@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import queue
@@ -31,6 +32,7 @@ CLIENT_INFO = {'name': 'veio-mcp-client', 'version': '0.1.0'}
 DEFAULT_TOOL_PERMISSION = 'app_control'
 MAX_USAGE_LOG_BYTES = 2 * 1024 * 1024
 MAX_ERROR_CHARS = 200
+MAX_TOOL_ARGUMENT_BYTES = 128_000
 
 
 class McpError(RuntimeError):
@@ -288,14 +290,38 @@ class McpClient:
             error = McpError('MCP tool arguments must be a JSON object.')
             self._record(tool, permission, 'denied', error)
             raise error
-        # الوصف يحمل اسم الأداة حرفيًا حتى تكون الموافقة مربوطة بالأداة لا عامة.
+        # Canonicalize arguments once, then bind approval to the exact payload digest.
+        # The digest avoids exposing personal data in approval prompts and audit records.
         try:
-            luna_gate.require(permission, f'mcp tool {self.server_name}.{tool}', origin='agent')
+            encoded_arguments = json.dumps(
+                arguments if arguments is not None else {},
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(',', ':'),
+                allow_nan=False,
+            ).encode('utf-8')
+        except (TypeError, ValueError, UnicodeError):
+            error = McpError('MCP tool arguments must be finite, serializable JSON.')
+            self._record(tool, permission, 'denied', error)
+            raise error from None
+        if len(encoded_arguments) > MAX_TOOL_ARGUMENT_BYTES:
+            error = McpError('MCP tool arguments exceed the 128 KiB safety limit.')
+            self._record(tool, permission, 'denied', error)
+            raise error
+        canonical_arguments = json.loads(encoded_arguments.decode('utf-8'))
+        payload_digest = hashlib.sha256(encoded_arguments).hexdigest()
+        action_description = (
+            f'mcp tool {self.server_name}.{tool} arguments_sha256={payload_digest}'
+        )
+        try:
+            luna_gate.require(permission, action_description, origin='agent')
         except Exception as exc:
             self._record(tool, permission, 'denied', exc)
             raise
         try:
-            result = self._request('tools/call', {'name': tool, 'arguments': dict(arguments or {})})
+            result = self._request(
+                'tools/call', {'name': tool, 'arguments': canonical_arguments}
+            )
         except Exception as exc:
             self._record(tool, permission, 'error', exc)
             raise
