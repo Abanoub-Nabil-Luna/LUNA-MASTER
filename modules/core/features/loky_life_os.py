@@ -195,15 +195,26 @@ class LifeOS:
             if len(self._goals) >= _MAX_GOALS:
                 raise LifeOSError("تم بلوغ الحد الأقصى للأهداف.")
             self._goals.append(goal)
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                self._goals.pop()
+                raise
         return dict(goal)
 
     def complete_goal(self, goal_id: str) -> dict[str, Any]:
         with self._lock:
             goal = self._find_goal(goal_id)
+            previous_status = goal["status"]
+            previous_done_on = goal["done_on"]
             goal["status"] = "done"
             goal["done_on"] = self._today_iso()
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                goal["status"] = previous_status
+                goal["done_on"] = previous_done_on
+                raise
             return dict(goal)
 
     def list_goals(self, *, include_done: bool = False) -> list[dict[str, Any]]:
@@ -228,7 +239,11 @@ class LifeOS:
             if len(self._routines) >= _MAX_ROUTINES:
                 raise LifeOSError("تم بلوغ الحد الأقصى للروتين.")
             self._routines.append(routine)
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                self._routines.pop()
+                raise
         return dict(routine)
 
     def list_routines(self) -> list[dict[str, Any]]:
@@ -240,12 +255,21 @@ class LifeOS:
             day_iso = _parse_day(day) or self._today_iso()
             if day_iso > self._today_iso():
                 raise LifeOSError("لا يمكن تسجيل إنجاز روتين في تاريخ مستقبلي.")
+            day_was_present = day_iso in self._checks
             done = self._checks.setdefault(day_iso, [])
             if routine_id not in done:
                 if len(done) >= _MAX_ROUTINES:
+                    if not day_was_present and not done:
+                        self._checks.pop(day_iso, None)
                     raise LifeOSError("تم بلوغ حد تسجيلات الروتين لهذا اليوم.")
                 done.append(routine_id)
-                self._save()
+                try:
+                    self._save()
+                except Exception:
+                    done.remove(routine_id)
+                    if not day_was_present and not done:
+                        self._checks.pop(day_iso, None)
+                    raise
             return {"routine": dict(routine), "day": day_iso, "done": True}
 
     def routine_streak(self, routine_id: str) -> int:
