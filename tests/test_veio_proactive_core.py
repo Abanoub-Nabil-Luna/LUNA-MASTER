@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -259,3 +260,42 @@ def test_intake_checkpoint_is_atomic_and_leaves_no_temporary_files(tmp_path):
     assert accepted is not None
     assert "gmail:message.received:atomic" in json.loads(store.read_text(encoding="utf-8"))
     assert list(store.parent.glob(".seen.json.*.tmp")) == []
+
+
+def test_intake_concurrent_instances_publish_one_persistent_event(tmp_path):
+    store = tmp_path / "seen.json"
+    instances = [
+        EventIntake(EventBus(), store_path=store)
+        for _ in range(8)
+    ]
+    with ThreadPoolExecutor(max_workers=len(instances)) as pool:
+        results = list(pool.map(
+            lambda intake: intake.submit(**_event(external_id="concurrent-shared-event")),
+            instances,
+        ))
+    assert sum(result is not None for result in results) == 1
+    assert sum(intake.rejected_duplicates for intake in instances) == len(instances) - 1
+    assert json.loads(store.read_text(encoding="utf-8")) == {
+        "gmail:message.received:concurrent-shared-event": next(
+            result["received_at"] for result in results if result is not None
+        )
+    }
+
+
+def test_intake_does_not_publish_when_dedupe_checkpoint_fails(tmp_path, monkeypatch):
+    store = tmp_path / "seen.json"
+    bus = EventBus()
+    published = []
+    bus.subscribe("integration.event_received", lambda event: published.append(event))
+    intake = EventIntake(bus, store_path=store)
+
+    def fail_replace(*_args, **_kwargs):
+        raise PermissionError("simulated checkpoint failure")
+
+    monkeypatch.setattr(event_intake_module.os, "replace", fail_replace)
+    with pytest.raises(IntakeError, match="checkpoint"):
+        intake.submit(**_event(external_id="must-not-publish"))
+    assert published == []
+    assert intake.seen_count() == 0
+    assert not store.exists()
+    assert list(tmp_path.glob(".seen.json.*.tmp")) == []
