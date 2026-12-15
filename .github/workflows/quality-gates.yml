@@ -86,6 +86,7 @@ jobs:
             tests/test_personal_systems_ui_helpers.py \
             tests/test_personal_systems_center_contract.py \
             tests/test_model_router.py \
+            tests/test_model_router_astra.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=0
 
