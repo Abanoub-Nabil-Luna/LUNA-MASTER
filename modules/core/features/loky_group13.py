@@ -173,6 +173,10 @@ class GroupThirteenServices:
         """Return a non-sensitive local protection diagnostic for the archive UI."""
         return str(self._archive.content_protection_error or "")
 
+    def archive_has_unprotected_legacy_content(self) -> bool:
+        """Whether the canonical archive still has plaintext rows or pending compaction."""
+        return bool(self._archive.has_unprotected_persistent_content)
+
     def index_archive_content(self, path: str | Path, content: str) -> dict[str, Any]:
         """Store extracted document text only after the user opts into content indexing."""
         self._require('smart_archive')
