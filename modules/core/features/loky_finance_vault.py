@@ -222,7 +222,11 @@ class FinanceVault:
             "day": self._clock().isoformat(),
         }
         self._transactions.append(entry)
-        self._save()
+        try:
+            self._save()
+        except Exception:
+            self._transactions.pop()
+            raise
         return dict(entry)
 
     @staticmethod
@@ -250,8 +254,17 @@ class FinanceVault:
         self._require_consent()
         clean = _safe_text(category, 60)
         limit = _positive_money(monthly_limit, "حد الميزانية")
+        had_previous = clean in self._budgets
+        previous_limit = self._budgets.get(clean)
         self._budgets[clean] = limit
-        self._save()
+        try:
+            self._save()
+        except Exception:
+            if had_previous:
+                self._budgets[clean] = previous_limit
+            else:
+                self._budgets.pop(clean, None)
+            raise
         return {"category": clean, "monthly_limit": limit}
 
     def monthly_report(self, month: str) -> dict[str, Any]:
