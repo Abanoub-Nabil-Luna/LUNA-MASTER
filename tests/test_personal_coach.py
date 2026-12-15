@@ -119,3 +119,32 @@ def test_persistence_across_instances(tmp_path):
     reopened = SkillCoach(tmp_path, life, clock=_clock)
     assert reopened.list_skills()[0]["name"] == "خط عربي"
     assert reopened.weekly_report()["skills"][0]["sessions"] == 1
+
+
+def test_corrupt_coach_store_fails_closed_without_overwriting(tmp_path):
+    life, coach = _make(tmp_path)
+    path = tmp_path / "skill_coach.json"
+    original = "broken coach data"
+    path.write_text(original, encoding="utf-8")
+    try:
+        SkillCoach(tmp_path, life, clock=_clock)
+        raise AssertionError("يجب رفض ملف المدرّب التالف")
+    except CoachError:
+        pass
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_coach_rejects_long_names_and_notes_without_truncating(tmp_path):
+    _, coach = _make(tmp_path)
+    try:
+        coach.add_skill("م" * 121)
+        raise AssertionError("يجب رفض الاسم الطويل")
+    except CoachError:
+        pass
+    skill = coach.add_skill("تصميم")
+    try:
+        coach.log_practice(skill["id"], 20, note="م" * 201)
+        raise AssertionError("يجب رفض الملاحظة الطويلة")
+    except CoachError:
+        pass
+    assert coach.weekly_report()["skills"][0]["sessions"] == 0
