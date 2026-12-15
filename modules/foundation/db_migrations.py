@@ -1,13 +1,10 @@
 # -*- coding: utf-8 -*-
-"""أساس ترحيلات قاعدة البيانات — إصدارية وذرّية (transactional) على SQLite.
+"""Transactional SQLite migrations used by future local-storage backends.
 
-حالة واضحة: **LUNA اليوم يخزن كل شيء JSON** (لا sqlite3 في المستودع). هذا
-الوحدة أساس مُهيّأ ومُختبَر للترحيلات المستقبلية — وليست جزءًا من تشغيل
-التطبيق الحالي. عند اعتماد SQLite فعليًا تُستخدم MIGRATIONS هنا كما هي.
-
-- جدول `schema_version` يسجل الإصدار الحالي.
-- كل ترحيل يعمل داخل معاملة واحدة (تُراجع كاملة عند الفشل).
-- الترتيب إلزامي: لا يمكن تطبيق ترحيل قبل سابقه.
+The current VEIO runtime still uses JSON stores. This module is a guarded
+migration engine for a future SQLite adoption, not an active runtime database.
+Migration callbacks are trusted application code and must not call commit(),
+rollback(), or change the connection's transaction mode themselves.
 """
 from __future__ import annotations
 
@@ -15,10 +12,15 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Callable
 
+from .secrets import scrub_text
+
+_MAX_MIGRATIONS = 1_000
+_MAX_MIGRATION_NAME = 200
+
 
 @dataclass(frozen=True)
 class Migration:
-    """ترحيل واحد: إصدار + اسم + دالة تطبق التغييرات على اتصال SQLite."""
+    """One ordered schema migration."""
     version: int
     name: str
     apply: Callable[[sqlite3.Connection], None]
@@ -28,54 +30,125 @@ class MigrationError(RuntimeError):
     pass
 
 
+def _validate_migrations(migrations: object) -> list[Migration]:
+    if not isinstance(migrations, (list, tuple)):
+        raise MigrationError("migrations must be a list or tuple")
+    if len(migrations) > _MAX_MIGRATIONS:
+        raise MigrationError("migration count exceeds the supported limit")
+
+    seen: set[int] = set()
+    validated: list[Migration] = []
+    for migration in migrations:
+        if not isinstance(migration, Migration):
+            raise MigrationError("each migration must be a Migration instance")
+        if (
+            isinstance(migration.version, bool)
+            or not isinstance(migration.version, int)
+            or migration.version <= 0
+        ):
+            raise MigrationError("migration version must be a positive integer")
+        if (
+            not isinstance(migration.name, str)
+            or not migration.name.strip()
+            or len(migration.name) > _MAX_MIGRATION_NAME
+        ):
+            raise MigrationError("migration name must be a non-empty bounded string")
+        if not callable(migration.apply):
+            raise MigrationError(f"migration v{migration.version} has no callable apply function")
+        if migration.version in seen:
+            raise MigrationError(f"duplicate migration version: {migration.version}")
+        seen.add(migration.version)
+        validated.append(migration)
+
+    return sorted(validated, key=lambda item: item.version)
+
+
 def _ensure_version_table(conn: sqlite3.Connection) -> None:
+    if not isinstance(conn, sqlite3.Connection):
+        raise MigrationError("connection must be sqlite3.Connection")
     conn.execute(
-        'CREATE TABLE IF NOT EXISTS schema_version ('
-        ' version INTEGER NOT NULL, applied_at TEXT NOT NULL DEFAULT'
-        " (datetime('now')))"
+        "CREATE TABLE IF NOT EXISTS schema_version ("
+        " version INTEGER NOT NULL, "
+        " applied_at TEXT NOT NULL DEFAULT (datetime('now'))"
+        ")"
     )
-    count = conn.execute('SELECT COUNT(*) FROM schema_version').fetchone()[0]
-    if count == 0:
-        conn.execute('INSERT INTO schema_version (version) VALUES (0)')
+    columns = {
+        row[1] for row in conn.execute("PRAGMA table_info(schema_version)").fetchall()
+    }
+    if not {"version", "applied_at"} <= columns:
+        raise MigrationError("schema_version table has an incompatible schema")
+
+    rows = conn.execute("SELECT version FROM schema_version").fetchall()
+    versions = []
+    for row in rows:
+        value = row[0]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise MigrationError("schema_version contains an invalid version value")
+        versions.append(value)
+    if len(versions) != len(set(versions)):
+        raise MigrationError("schema_version contains duplicate version rows")
+    if not versions:
+        conn.execute("INSERT INTO schema_version (version) VALUES (0)")
 
 
 def current_version(conn: sqlite3.Connection) -> int:
     _ensure_version_table(conn)
-    return int(conn.execute('SELECT COALESCE(MAX(version), 0) FROM schema_version').fetchone()[0])
+    value = conn.execute(
+        "SELECT COALESCE(MAX(version), 0) FROM schema_version"
+    ).fetchone()[0]
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise MigrationError("database current version is invalid")
+    return value
 
 
 def apply_migrations(conn: sqlite3.Connection, migrations: list) -> int:
-    """يطبق كل الترحيلات الأحدث من الإصدار الحالي بالترتيب — يرجع عدد المطبق.
+    """Apply newer migrations in order, each in an isolated explicit transaction.
 
-    الفشل يتراجع به عن المعاملة الحالية كاملة ويوقف الباقي (آمن لإعادة المحاولة).
-
-    ملاحظة: الدالة تضبط `conn.isolation_level = None` (autocommit) لتتحكم
-    صراحةً في BEGIN/COMMIT/ROLLBACK لكل ترحيل على حدة.
+    Existing caller transactions are rejected instead of being committed or
+    rolled back implicitly. The caller's isolation_level is restored afterward.
     """
-    conn.isolation_level = None  # تحكم صريح بالمعاملات — انظر docstring
-    ordered = sorted(migrations, key=lambda m: m.version)
-    seen: set = set()
-    for migration in ordered:
-        if migration.version in seen:
-            raise MigrationError(f'duplicate migration version: {migration.version}')
-        seen.add(migration.version)
-    _ensure_version_table(conn)
+    if not isinstance(conn, sqlite3.Connection):
+        raise MigrationError("connection must be sqlite3.Connection")
+    if conn.in_transaction:
+        raise MigrationError("connection already has an active transaction")
+
+    ordered = _validate_migrations(migrations)
+    original_isolation_level = conn.isolation_level
     applied = 0
-    for migration in ordered:
-        version = current_version(conn)
-        if migration.version <= version:
-            continue
-        if migration.version != version + 1:
-            raise MigrationError(
-                f'gap: current v{version}, migration v{migration.version} skips a version')
-        try:
-            conn.execute('BEGIN')
-            migration.apply(conn)
-            conn.execute('INSERT INTO schema_version (version) VALUES (?)',
-                         (migration.version,))
-            conn.commit()
-        except Exception as exc:
+    try:
+        conn.isolation_level = None
+        _ensure_version_table(conn)
+        for migration in ordered:
+            version = current_version(conn)
+            if migration.version <= version:
+                continue
+            if migration.version != version + 1:
+                raise MigrationError(
+                    f"gap: current v{version}, migration v{migration.version} skips a version"
+                )
+
+            try:
+                conn.execute("BEGIN")
+                migration.apply(conn)
+                if not conn.in_transaction:
+                    raise MigrationError(
+                        f"migration v{migration.version} ended its own transaction"
+                    )
+                conn.execute(
+                    "INSERT INTO schema_version (version) VALUES (?)",
+                    (migration.version,),
+                )
+                conn.commit()
+            except Exception as exc:
+                if conn.in_transaction:
+                    conn.rollback()
+                safe_error = scrub_text(str(exc), max_chars=500)
+                raise MigrationError(
+                    f"v{migration.version} ({migration.name}) failed: {safe_error}"
+                ) from exc
+            applied += 1
+        return applied
+    finally:
+        if conn.in_transaction:
             conn.rollback()
-            raise MigrationError(f'v{migration.version} ({migration.name}) failed: {exc}') from exc
-        applied += 1
-    return applied
+        conn.isolation_level = original_isolation_level
