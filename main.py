@@ -618,6 +618,18 @@ except Exception as _time_ledger_init_error:
     TIME_LEDGER = None
     LOK.audit('time_ledger_init_failed', {'error': type(_time_ledger_init_error).__name__})
 
+# Publish live registrations only for services that initialized successfully.
+# The finance vault remains absent from the live count while it is deliberately locked.
+for _system_id, _service in (
+    ('life_os', LIFE_OS),
+    ('personal_coach', PERSONAL_COACH),
+    ('decision_simulator', SCENARIO_LAB),
+    ('creative_intelligence', IDEA_LAB),
+    ('time_intelligence', TIME_LEDGER),
+):
+    if _service is not None:
+        register_loky_runtime(_system_id, connected=True, since=APP_STARTED_AT.isoformat())
+
 load_dotenv(BASE_DIR / '.env')
 from luna_integrations import IntegrationHub, IntegrationError  # GitHub + خوادم MCP (Context7, Graphify, ...)
 INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')  # لا اتصال شبكي قبل الاستخدام

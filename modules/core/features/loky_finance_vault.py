@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import threading
 import uuid
 from datetime import date, datetime
 from pathlib import Path
@@ -66,39 +67,46 @@ class FinanceVault:
         self._loaded = False
         self._transactions: list[dict[str, Any]] = []
         self._budgets: dict[str, float] = {}
+        self._lock = threading.RLock()
         # Constructor intentionally performs no filesystem reads or writes.
 
     def grant_consent(self) -> None:
         """Grant session-only consent, then load the encrypted store."""
-        if self._consent:
-            return
-        protector = self._protector
-        if protector is None:
+        with self._lock:
+            if self._consent:
+                return
+            protector = self._protector
+            if protector is None:
+                try:
+                    from modules.foundation.local_protection import WindowsDpapiProtector
+                    protector = WindowsDpapiProtector()
+                except Exception as exc:
+                    raise FinancePrivacyError(
+                        "الخزنة المالية تتطلب Windows DPAPI أو موفر حماية معتمد؛ لم يتم فتح البيانات."
+                    ) from exc
+            if not callable(getattr(protector, "protect", None)) or not callable(
+                getattr(protector, "unprotect", None)
+            ):
+                raise FinancePrivacyError("موفر التشفير غير صالح.")
+            previous_protector = self._protector
+            self._protector = protector
             try:
-                from modules.foundation.local_protection import WindowsDpapiProtector
-                protector = WindowsDpapiProtector()
-            except Exception as exc:
-                raise FinancePrivacyError(
-                    "الخزنة المالية تتطلب Windows DPAPI أو موفر حماية معتمد؛ لم يتم فتح البيانات."
-                ) from exc
-        if not callable(getattr(protector, "protect", None)) or not callable(
-            getattr(protector, "unprotect", None)
-        ):
-            raise FinancePrivacyError("موفر التشفير غير صالح.")
-        self._protector = protector
-        self._dir.mkdir(parents=True, exist_ok=True)
-        if self._dir.is_symlink() or self._path.is_symlink():
-            raise FinancePrivacyError("مسار الخزنة المالية لا يقبل الروابط الرمزية.")
-        self._load()
-        self._loaded = True
-        self._consent = True
+                self._dir.mkdir(parents=True, exist_ok=True)
+                if self._dir.is_symlink() or self._path.is_symlink():
+                    raise FinancePrivacyError("مسار الخزنة المالية لا يقبل الروابط الرمزية.")
+                self._load()
+            except Exception:
+                self._protector = previous_protector
+                raise
+            self._loaded = True
+            self._consent = True
 
     def revoke_consent(self) -> None:
-        self._consent = False
-        self._loaded = False
-        # Drop sensitive in-memory values when the owner revokes this session.
-        self._transactions.clear()
-        self._budgets.clear()
+        with self._lock:
+            self._consent = False
+            self._loaded = False
+            self._transactions.clear()
+            self._budgets.clear()
 
     def _require_consent(self) -> None:
         if not self._consent or not self._loaded or self._protector is None:
@@ -137,6 +145,7 @@ class FinanceVault:
         if len(transactions) > MAX_TRANSACTIONS:
             raise FinancePrivacyError("عدد الحركات المالية تجاوز الحد الآمن.")
         clean_transactions = []
+        seen_transaction_ids: set[str] = set()
         for item in transactions:
             if not isinstance(item, dict):
                 raise FinancePrivacyError("تحتوي الخزنة على حركة مالية غير صالحة.")
@@ -152,8 +161,10 @@ class FinanceVault:
                 if (
                     len(note) > 200 or not isinstance(item_id, str)
                     or not item_id.startswith("T-") or len(item_id) > 40
+                    or item_id in seen_transaction_ids
                 ):
-                    raise FinanceError("معرّف أو ملاحظة الحركة المحفوظة غير صالحة.")
+                    raise FinanceError("معرّف أو ملاحظة الحركة المحفوظة غير صالحة أو مكرر.")
+                seen_transaction_ids.add(item_id)
                 clean_transactions.append({
                     "id": item_id, "amount": amount, "kind": kind,
                     "category": category, "note": note, "day": day,
@@ -162,7 +173,10 @@ class FinanceVault:
                 raise FinancePrivacyError("تحتوي الخزنة على سجل مالي غير صالح.") from exc
         clean_budgets = {}
         for category, limit in budgets.items():
-            clean_budgets[_safe_text(category, 60)] = _positive_money(limit, "حد الميزانية المحفوظ")
+            clean_category = _safe_text(category, 60)
+            if clean_category in clean_budgets:
+                raise FinancePrivacyError("تحتوي الخزنة على فئات ميزانية مكررة بعد التنظيف.")
+            clean_budgets[clean_category] = _positive_money(limit, "حد الميزانية المحفوظ")
         self._transactions = clean_transactions
         self._budgets = clean_budgets
 
@@ -203,27 +217,32 @@ class FinanceVault:
         category: str,
         note: str = "",
     ) -> dict[str, Any]:
-        self._require_consent()
-        clean_amount = _positive_money(amount, "المبلغ")
-        if kind not in ("income", "expense"):
-            raise FinanceError("نوع الحركة يجب أن يكون income أو expense")
-        if len(self._transactions) >= MAX_TRANSACTIONS:
-            raise FinanceError("تم بلوغ الحد الأقصى للحركات المالية.")
-        clean_category = _safe_text(category, 60)
-        clean_note = " ".join(str(note or "").split())
-        if len(clean_note) > 200:
-            raise FinanceError("الملاحظة لا تتجاوز 200 حرف.")
-        entry = {
-            "id": "T-" + uuid.uuid4().hex[:12],
-            "amount": clean_amount,
-            "kind": kind,
-            "category": clean_category,
-            "note": clean_note,
-            "day": self._clock().isoformat(),
-        }
-        self._transactions.append(entry)
-        self._save()
-        return dict(entry)
+        with self._lock:
+            self._require_consent()
+            clean_amount = _positive_money(amount, "المبلغ")
+            if kind not in ("income", "expense"):
+                raise FinanceError("نوع الحركة يجب أن يكون income أو expense")
+            if len(self._transactions) >= MAX_TRANSACTIONS:
+                raise FinanceError("تم بلوغ الحد الأقصى للحركات المالية.")
+            clean_category = _safe_text(category, 60)
+            clean_note = " ".join(str(note or "").split())
+            if len(clean_note) > 200:
+                raise FinanceError("الملاحظة لا تتجاوز 200 حرف.")
+            entry = {
+                "id": "T-" + uuid.uuid4().hex[:12],
+                "amount": clean_amount,
+                "kind": kind,
+                "category": clean_category,
+                "note": clean_note,
+                "day": self._clock().isoformat(),
+            }
+            self._transactions.append(entry)
+            try:
+                self._save()
+            except Exception:
+                self._transactions.pop()
+                raise
+            return dict(entry)
 
     @staticmethod
     def _validate_month(month: str) -> str:
@@ -238,56 +257,69 @@ class FinanceVault:
         return month
 
     def list_transactions(self, *, month: str | None = None) -> list[dict[str, Any]]:
-        self._require_consent()
-        if month is None:
-            rows = self._transactions
-        else:
-            clean_month = self._validate_month(month)
-            rows = [item for item in self._transactions if item["day"][:7] == clean_month]
-        return [dict(item) for item in rows]
+        with self._lock:
+            self._require_consent()
+            if month is None:
+                rows = self._transactions
+            else:
+                clean_month = self._validate_month(month)
+                rows = [item for item in self._transactions if item["day"][:7] == clean_month]
+            return [dict(item) for item in rows]
 
     def set_budget(self, category: str, monthly_limit: float) -> dict[str, Any]:
-        self._require_consent()
-        clean = _safe_text(category, 60)
-        limit = _positive_money(monthly_limit, "حد الميزانية")
-        self._budgets[clean] = limit
-        self._save()
-        return {"category": clean, "monthly_limit": limit}
+        with self._lock:
+            self._require_consent()
+            clean = _safe_text(category, 60)
+            limit = _positive_money(monthly_limit, "حد الميزانية")
+            had_previous = clean in self._budgets
+            previous_limit = self._budgets.get(clean)
+            self._budgets[clean] = limit
+            try:
+                self._save()
+            except Exception:
+                if had_previous:
+                    self._budgets[clean] = previous_limit
+                else:
+                    self._budgets.pop(clean, None)
+                raise
+            return {"category": clean, "monthly_limit": limit}
 
     def monthly_report(self, month: str) -> dict[str, Any]:
-        self._require_consent()
-        clean_month = self._validate_month(month)
-        rows = self.list_transactions(month=clean_month)
-        income = round(sum(t["amount"] for t in rows if t["kind"] == "income"), 2)
-        expense = round(sum(t["amount"] for t in rows if t["kind"] == "expense"), 2)
-        by_category: dict[str, float] = {}
-        for item in rows:
-            if item["kind"] == "expense":
-                by_category[item["category"]] = round(
-                    by_category.get(item["category"], 0.0) + item["amount"], 2
-                )
-        budgets_status = []
-        for category, limit in sorted(self._budgets.items()):
-            spent = by_category.get(category, 0.0)
-            budgets_status.append({
-                "category": category, "limit": limit, "spent": spent, "over": spent > limit,
-            })
-        return {
-            "month": clean_month, "transactions": len(rows),
-            "income": income, "expense": expense, "net": round(income - expense, 2),
-            "by_category": dict(sorted(by_category.items())), "budgets": budgets_status,
-        }
+        with self._lock:
+            self._require_consent()
+            clean_month = self._validate_month(month)
+            rows = self.list_transactions(month=clean_month)
+            income = round(sum(t["amount"] for t in rows if t["kind"] == "income"), 2)
+            expense = round(sum(t["amount"] for t in rows if t["kind"] == "expense"), 2)
+            by_category: dict[str, float] = {}
+            for item in rows:
+                if item["kind"] == "expense":
+                    by_category[item["category"]] = round(
+                        by_category.get(item["category"], 0.0) + item["amount"], 2
+                    )
+            budgets_status = []
+            for category, limit in sorted(self._budgets.items()):
+                spent = by_category.get(category, 0.0)
+                budgets_status.append({
+                    "category": category, "limit": limit, "spent": spent, "over": spent > limit,
+                })
+            return {
+                "month": clean_month, "transactions": len(rows),
+                "income": income, "expense": expense, "net": round(income - expense, 2),
+                "by_category": dict(sorted(by_category.items())), "budgets": budgets_status,
+            }
 
     def report_text(self, month: str) -> str:
-        report = self.monthly_report(month)
-        lines = [f"الخزنة المالية — تقرير {month} (محلي ومشفّر)"]
-        if report["transactions"] == 0:
-            lines.append("لا حركات مالية هذا الشهر.")
+        with self._lock:
+            report = self.monthly_report(month)
+            lines = [f"الخزنة المالية — تقرير {month} (محلي ومشفّر)"]
+            if report["transactions"] == 0:
+                lines.append("لا حركات مالية هذا الشهر.")
+                return "\n".join(lines)
+            lines.append(f"دخل: {report['income']} — مصروف: {report['expense']} — صافي: {report['net']}")
+            for category, total in report["by_category"].items():
+                lines.append(f"- مصروف {category}: {total}")
+            for item in report["budgets"]:
+                state = "تجاوز الميزانية!" if item["over"] else "ضمن الميزانية"
+                lines.append(f"- ميزانية {item['category']}: {item['spent']}/{item['limit']} — {state}")
             return "\n".join(lines)
-        lines.append(f"دخل: {report['income']} — مصروف: {report['expense']} — صافي: {report['net']}")
-        for category, total in report["by_category"].items():
-            lines.append(f"- مصروف {category}: {total}")
-        for item in report["budgets"]:
-            state = "تجاوز الميزانية!" if item["over"] else "ضمن الميزانية"
-            lines.append(f"- ميزانية {item['category']}: {item['spent']}/{item['limit']} — {state}")
-        return "\n".join(lines)

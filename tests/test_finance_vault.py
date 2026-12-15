@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 import pytest
@@ -201,3 +202,64 @@ def test_revoking_consent_clears_in_memory_financial_values(tmp_path):
         vault.list_transactions()
     vault.grant_consent()
     assert vault.list_transactions()[0]["amount"] == 25
+
+
+def test_failed_encrypted_save_rolls_back_transactions_and_budgets(tmp_path):
+    vault = _make(tmp_path)
+
+    def fail_save():
+        raise OSError("simulated disk failure")
+
+    vault._save = fail_save
+    with pytest.raises(OSError):
+        vault.add_transaction(25, kind="expense", category="طعام")
+    with pytest.raises(OSError):
+        vault.set_budget("طعام", 100)
+
+    assert vault._transactions == []
+    assert vault._budgets == {}
+    assert not (tmp_path / "finance_private" / "finance_vault.dpapi").exists()
+
+
+
+def test_corrupt_encrypted_store_rejects_duplicate_transaction_ids(tmp_path):
+    import json
+    vault = _make(tmp_path)
+    entry = vault.add_transaction(10, kind="expense", category="طعام")
+    duplicate_payload = {
+        "version": 1,
+        "transactions": [entry, dict(entry)],
+        "budgets": {},
+    }
+    private = tmp_path / "finance_private" / "finance_vault.dpapi"
+    private.write_bytes(vault._protector.protect(
+        json.dumps(duplicate_payload, ensure_ascii=False).encode("utf-8")
+    ))
+
+    reopened = FinanceVault(tmp_path, clock=_clock, protector=FakeProtector())
+    with pytest.raises(FinancePrivacyError):
+        reopened.grant_consent()
+    assert reopened._consent is False
+    assert reopened._loaded is False
+    assert reopened._transactions == []
+
+
+def test_concurrent_finance_writes_are_serialized_and_persisted(tmp_path):
+    vault = _make(tmp_path)
+    amounts = list(range(1, 33))
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(
+            lambda amount: vault.add_transaction(
+                amount, kind="expense", category="متفرقات"
+            ),
+            amounts,
+        ))
+
+    rows = vault.list_transactions()
+    assert len(rows) == len(amounts)
+    assert len({row["id"] for row in rows}) == len(amounts)
+    assert sum(row["amount"] for row in rows) == sum(amounts)
+
+    reopened = FinanceVault(tmp_path, clock=_clock, protector=FakeProtector())
+    reopened.grant_consent()
+    assert len(reopened.list_transactions()) == len(amounts)
