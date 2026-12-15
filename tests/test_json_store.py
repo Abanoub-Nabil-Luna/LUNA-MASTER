@@ -69,3 +69,21 @@ def test_concurrent_json_saves_always_leave_a_complete_document(tmp_path):
     data = json.loads(target.read_text(encoding="utf-8"))
     assert data["index"] in range(32)
     assert data["values"] == list(range(100))
+
+
+
+def test_load_json_does_not_rename_file_on_permission_error(tmp_path, monkeypatch):
+    target = tmp_path / "memory.json"
+    target.write_text('{"keep": true}', encoding="utf-8")
+    original_open = Path.open
+
+    def denied_open(path, *args, **kwargs):
+        if path == target:
+            raise PermissionError("permission denied")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", denied_open)
+    assert load_json(target, {"default": True}) == {"default": True}
+    assert target.exists()
+    assert json.loads(target.read_text(encoding="utf-8")) == {"keep": True}
+    assert not list(tmp_path.glob("memory.json.corrupt-*"))
