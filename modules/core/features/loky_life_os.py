@@ -317,9 +317,9 @@ class LifeOS:
             return {"routine": dict(routine), "day": day_iso, "done": True}
 
     def routine_streak(self, routine_id: str) -> int:
+        """أيام متتالية منتهية باليوم (أو بالأمس إن لم يُعلَّم اليوم بعد)."""
         with self._lock:
             self._load()
-            """أيام متتالية منتهية باليوم (أو بالأمس إن لم يُعلَّم اليوم بعد)."""
             self._find_routine(routine_id)
             today = self._clock()
             cursor = today if self._is_checked(routine_id, today) else today - timedelta(days=1)
