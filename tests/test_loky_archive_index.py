@@ -583,6 +583,52 @@ def test_merge_from_database_encrypts_legacy_plaintext_in_destination(tmp_path):
     assert legacy_db.is_file()
 
 
+
+def test_legacy_content_import_retries_after_protection_becomes_available(tmp_path):
+    legacy_db = tmp_path / "legacy-pending.sqlite3"
+    canonical_db = tmp_path / "canonical-pending.sqlite3"
+    source = _write(tmp_path, "pending-source.txt", b"source")
+    secret = "TEXT_MUST_IMPORT_AFTER_DPAPI_IS_AVAILABLE"
+    legacy = lai.ArchiveIndex(legacy_db, content_protector=_TEST_PROTECTOR)
+    legacy.index_file(source)
+    with legacy._connection:
+        legacy._connection.execute(
+            """
+            INSERT INTO archive_content
+                (path, content_text, content_search, content_sha256, extracted_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(source.resolve()), secret, secret.casefold(),
+                hashlib.sha256(secret.encode("utf-8")).hexdigest(),
+                "2026-12-15T00:00:00+00:00",
+            ),
+        )
+    legacy.close()
+
+    without_protection = lai.ArchiveIndex(canonical_db, content_protector=False)
+    first = without_protection.merge_from_database(legacy_db)
+    assert first["status"] == "content_pending_protection"
+    assert first["items_imported"] == 1
+    assert first["content_imported"] == 0
+    assert without_protection.get_indexed_content(source) is None
+    event_count = len(without_protection.events(1000))
+    without_protection.close()
+
+    with_protection = lai.ArchiveIndex(canonical_db, content_protector=_TEST_PROTECTOR)
+    second = with_protection.merge_from_database(legacy_db)
+    assert second["status"] == "merged"
+    assert second["items_imported"] == 0
+    assert second["events_imported"] == 0
+    assert second["content_imported"] == 1
+    assert with_protection.get_indexed_content(source) == secret
+    assert len(with_protection.events(1000)) == event_count
+    again = with_protection.merge_from_database(legacy_db)
+    assert again["status"] == "already_imported"
+    with_protection.close()
+
+
+
 def test_archive_plaintext_migration_never_returns_rows_after_protection_failure(tmp_path):
     database = tmp_path / "failed-migration.sqlite3"
     source = _write(tmp_path, "old.txt", b"old source")
