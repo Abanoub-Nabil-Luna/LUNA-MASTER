@@ -1,4 +1,5 @@
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -156,3 +157,84 @@ def test_main_keeps_atomic_json_compatibility_snapshot_before_event_sync():
     event_sync = body.index("CHAT_EVENT_STORE.sync(CHAT_DATA)")
     assert json_save < event_sync
     assert "SessionEventStore(BASE_DIR / 'lok_data' / 'chat_sessions.sqlite3')" in source
+
+
+def test_store_rejects_redirected_database_and_wal_sidecar(tmp_path):
+    outside = tmp_path / "outside.sqlite3"
+    outside.write_bytes(b"do not touch")
+    linked_database = tmp_path / "linked.sqlite3"
+    try:
+        linked_database.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are unavailable on this platform.")
+    with pytest.raises(SessionEventStoreError):
+        SessionEventStore(linked_database)
+    assert outside.read_bytes() == b"do not touch"
+
+    normal_database = tmp_path / "safe.sqlite3"
+    try:
+        Path(f"{normal_database}-wal").symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are unavailable on this platform.")
+    with pytest.raises(SessionEventStoreError):
+        SessionEventStore(normal_database)
+    assert outside.read_bytes() == b"do not touch"
+
+
+def test_store_refreshes_projection_between_independent_instances(tmp_path):
+    path = tmp_path / "chat_events.sqlite3"
+    first = SessionEventStore(path)
+    second = SessionEventStore(path)
+    state = _state()
+
+    assert first.sync(state) == 4
+    recorded = second.record("turn_started", "session-1", {"turn_id": "t-cross"})
+    assert recorded["seq"] == 5
+    assert second.snapshot() == state
+
+    updated = _state()
+    updated["sessions"][0]["messages"].append(
+        {"sender": "أنت", "message": "written by another store"}
+    )
+    assert first.sync(updated) == 1
+    assert second.snapshot() == updated
+    assert second.integrity_report()["events"] == 6
+
+    first.close()
+    second.close()
+
+
+def test_invalid_live_events_are_not_committed(tmp_path):
+    store = SessionEventStore(tmp_path / "chat_events.sqlite3")
+    store.sync(_state())
+    before = store.integrity_report()["events"]
+    invalid = [
+        ("unknown_event", "session-1", {}),
+        ("turn_failed", "session-1", {"turn_id": "t1"}),
+        ("tool_call_failed", "session-1", {"tool": "web_search"}),
+        ("turn_started", "missing-session", {"turn_id": "t2"}),
+    ]
+    for event_type, session_id, payload in invalid:
+        with pytest.raises(SessionEventStoreError):
+            store.record(event_type, session_id, payload)
+        assert store.integrity_report()["ok"] is True
+        assert store.integrity_report()["events"] == before
+        assert len(store.events()) == before
+    store.close()
+
+    reopened = SessionEventStore(tmp_path / "chat_events.sqlite3")
+    assert reopened.integrity_report()["ok"] is True
+    assert reopened.integrity_report()["events"] == before
+    reopened.close()
+
+
+def test_invalid_snapshot_active_id_is_rejected_before_any_append(tmp_path):
+    store = SessionEventStore(tmp_path / "chat_events.sqlite3")
+    with pytest.raises(SessionEventStoreError):
+        store.sync({
+            "active_id": "missing",
+            "sessions": [{"id": "new-session", "title": "New", "messages": []}],
+        })
+    assert store.integrity_report()["events"] == 0
+    assert store.snapshot() == {"sessions": [], "active_id": None}
+    store.close()

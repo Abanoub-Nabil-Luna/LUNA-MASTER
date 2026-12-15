@@ -64,6 +64,8 @@ jobs:
             tests/test_json_store.py \
             tests/test_agent_task_lifecycle.py \
             tests/test_veio_background_jobs.py \
+            tests/test_veio_session_event_store.py \
+            tests/test_session_event_store_journal.py \
             tests/test_loky_foundation.py \
             tests/test_veio_project_workspace.py \
             tests/test_veio_artifact_workspace.py \

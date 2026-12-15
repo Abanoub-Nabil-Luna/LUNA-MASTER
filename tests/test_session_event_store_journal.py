@@ -9,6 +9,7 @@ chat_runtime معزول تمامًا (لا يرفع أبدًا ويعيد False 
 from __future__ import annotations
 
 import importlib
+import multiprocessing
 
 import pytest
 
@@ -154,3 +155,55 @@ def test_record_chat_event_is_fully_isolated(tmp_path):
         store.close()
     finally:
         chat_runtime.CHAT_EVENT_STORE = original
+
+
+def _append_turn_event_in_process(path_text, turn_id, barrier):
+    store = SessionEventStore(path_text)
+    barrier.wait(timeout=20)
+    store.record("turn_started", "session-1", {"turn_id": turn_id})
+    store.close()
+
+
+def test_two_processes_append_without_losing_hash_chain_events(tmp_path):
+    path = tmp_path / "chat_events.sqlite3"
+    seed = SessionEventStore(path)
+    seed.sync({
+        "active_id": "session-1",
+        "sessions": [{
+            "id": "session-1", "title": "Concurrent",
+            "created_at": "x", "updated_at": "x", "messages": [],
+        }],
+    })
+    seed.close()
+
+    context = multiprocessing.get_context("spawn")
+    barrier = context.Barrier(2)
+    processes = [
+        context.Process(
+            target=_append_turn_event_in_process,
+            args=(str(path), f"turn-{index}", barrier),
+        )
+        for index in range(2)
+    ]
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join(timeout=35)
+    for process in processes:
+        if process.is_alive():
+            process.terminate()
+            process.join(timeout=5)
+            pytest.fail("Session event writer process did not finish.")
+        assert process.exitcode == 0
+
+    restored = SessionEventStore(path)
+    report = restored.integrity_report()
+    assert report["ok"] is True
+    assert report["events"] == 3
+    turn_ids = {
+        event["payload"]["turn_id"]
+        for event in restored.events(session_id="session-1")
+        if event["event"] == "turn_started"
+    }
+    assert turn_ids == {"turn-0", "turn-1"}
+    restored.close()
