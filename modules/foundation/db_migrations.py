@@ -89,6 +89,8 @@ def _ensure_version_table(conn: sqlite3.Connection) -> None:
         raise MigrationError("schema_version contains duplicate version rows")
     if not versions:
         conn.execute("INSERT INTO schema_version (version) VALUES (0)")
+    elif min(versions) != 0 or len(versions) != max(versions) + 1:
+        raise MigrationError("schema_version history is not contiguous")
 
 
 def current_version(conn: sqlite3.Connection) -> int:
