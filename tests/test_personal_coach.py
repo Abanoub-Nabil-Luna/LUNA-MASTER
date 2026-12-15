@@ -214,3 +214,22 @@ def test_rejects_symlinked_storage_directory(tmp_path):
         pytest.skip("directory symlinks are unavailable on this platform")
     with pytest.raises(CoachError, match="رابطًا رمزيًا"):
         SkillCoach(link, LifeOS(tmp_path / "life"))
+
+
+
+def test_two_coach_instances_preserve_each_others_skills_and_sessions(tmp_path):
+    life = LifeOS(tmp_path / "life", clock=_clock)
+    first = SkillCoach(tmp_path / "coach", life, clock=_clock)
+    second = SkillCoach(tmp_path / "coach", life, clock=_clock)
+
+    first_skill = first.add_skill("مهارة النسخة الأولى")
+    second_skill = second.add_skill("مهارة النسخة الثانية")
+    first.log_practice(first_skill["id"], 20)
+    second.log_practice(second_skill["id"], 35)
+
+    report = first.weekly_report()
+    assert {item["name"] for item in report["skills"]} == {
+        "مهارة النسخة الأولى", "مهارة النسخة الثانية"
+    }
+    assert sum(item["sessions"] for item in report["skills"]) == 2
+    assert sum(item["minutes"] for item in report["skills"]) == 55
