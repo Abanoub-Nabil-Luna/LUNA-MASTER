@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import json
+import math
 import os
 import re
 import shutil
@@ -1341,7 +1342,8 @@ class SelfAwarenessDashboard:
 
     def __init__(self, project_dir: str | Path, error_log: Any | None = None,
                  started_at: datetime | None = None, system_registry: Any | None = None,
-                 capability_registry: Any | None = None):
+                 capability_registry: Any | None = None,
+                 resource_provider: Any | None = None):
         self.project_dir = Path(project_dir).resolve()
         # Reuse the application's single capability registry when one is supplied;
         # standalone diagnostics may still construct their own local registry.
@@ -1351,6 +1353,7 @@ class SelfAwarenessDashboard:
         )
         self.error_log = error_log
         self.started_at = started_at
+        self.resource_provider = resource_provider
         if system_registry is None:
             import loky_system_registry as system_registry
         self.systems = system_registry
@@ -1378,6 +1381,29 @@ class SelfAwarenessDashboard:
             return "لم يُوصل سجل الأخطاء بعد (observability 24)."
         return self.error_log.tail(limit)
 
+    def resource_text(self) -> str:
+        """Return a bounded, read-only process/resource snapshot when connected."""
+        if self.resource_provider is None:
+            return "قياس موارد الجهاز: غير موصول."
+        try:
+            metrics = self.resource_provider()
+            if not isinstance(metrics, dict):
+                raise TypeError("resource provider must return a mapping")
+            cpu = float(metrics["cpu_percent"])
+            memory = float(metrics["memory_percent"])
+            rss = int(metrics["process_rss_bytes"])
+            if not math.isfinite(cpu) or not math.isfinite(memory) or rss < 0:
+                raise ValueError("invalid resource metric")
+            cpu = min(100.0, max(0.0, cpu))
+            memory = min(100.0, max(0.0, memory))
+            rss_mib = rss / (1024 * 1024)
+        except Exception as error:
+            return "تعذر قياس موارد الجهاز: " + type(error).__name__
+        return (
+            f"الموارد: المعالج {cpu:.1f}% | الذاكرة {memory:.1f}% "
+            f"| استهلاك VEIO {rss_mib:.1f} MiB"
+        )
+
     def report(self, now: datetime | None = None) -> str:
         summary = self.systems.summary()
         return "\n".join([
@@ -1387,5 +1413,6 @@ class SelfAwarenessDashboard:
                 total=summary["total"], spec=summary["specification_only"], verified=summary["verified"]),
             f"المتصلة حيًا الآن: {self.live_systems_count()} من {summary['total']}",
             self.uptime_text(now),
+            self.resource_text(),
             "آخر الأخطاء:\n" + self.last_errors_text(),
         ])
