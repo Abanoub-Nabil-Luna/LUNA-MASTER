@@ -89,7 +89,7 @@ WORKER_CLASSES = [
 ]
 
 EXPECTED_SIGNALS = {
-    'AIWorker': ('answer_ready', 'error_ready'),
+    'AIWorker': ('answer_ready', 'error_ready', 'delta_ready', 'stream_reset'),
     'VisionAttachmentWorker': ('result_ready',),
     'WebCommandWorker': ('result_ready',),
 }

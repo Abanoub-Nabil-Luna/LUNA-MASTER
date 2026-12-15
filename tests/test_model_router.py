@@ -617,8 +617,11 @@ def test_provider_registry_is_the_single_safe_runtime_catalog():
     assert ModelRouter.supports_capability("deepseek", "image_input") is True
     assert by_id["deepseek"]["capabilities"]["native_tool_calls"] is True
     assert ModelRouter.supports_capability("deepseek", "native_tool_calls") is True
-    assert ModelRouter.providers_for_capability("streaming") == []
-    assert all(not entry["capabilities"]["streaming"] for entry in catalog)
+    assert ModelRouter.providers_for_capability("streaming") == [
+        "gemini", "groq", "openai", "nvidia", "deepseek", "mistral", "qwen",
+    ]
+    assert by_id["anthropic"]["capabilities"]["streaming"] is False
+    assert by_id["ollama"]["capabilities"]["streaming"] is False
     assert all(
         not entry["capabilities"]["native_tool_calls"]
         for entry in catalog if entry["provider_id"] != "deepseek"
@@ -669,6 +672,177 @@ def test_all_new_provider_keys_are_redacted_from_errors(monkeypatch):
     for secret in secrets.values():
         assert secret not in safe
     assert safe.count("[REDACTED]") == len(secrets)
+
+
+class _FakeSSEStream:
+    def __init__(self, payload: bytes):
+        import io
+        self._stream = io.BytesIO(payload)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        self._stream.close()
+
+    def readline(self, limit=-1):
+        return self._stream.readline(limit)
+
+
+def test_post_sse_parses_data_events_and_requires_done(monkeypatch):
+    import urllib.request
+
+    router = ModelRouter("deepseek")
+    stream = _FakeSSEStream(
+        b": keep-alive\n"
+        b"data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\n"
+        b"data: {\"choices\":[{\"delta\":{\"content\":\" world\"}}]}\n\n"
+        b"data: [DONE]\n\n"
+    )
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_args, **_kwargs: stream)
+    events = []
+    count = router._post_sse(
+        "https://provider.example/chat/completions",
+        {"stream": True},
+        {},
+        events.append,
+    )
+    assert count == 2
+    assert len(events) == 2
+
+
+def test_openai_compatible_stream_emits_only_visible_text(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "stream-secret")
+    router = ModelRouter("deepseek")
+    captured = {}
+    chunks = [
+        {"choices": [{"delta": {"reasoning_content": "hidden"}}]},
+        {"choices": [{"delta": {"content": "مرحب"}}]},
+        {"choices": [{"delta": {"content": "ًا"}}]},
+    ]
+
+    def fake_sse(url, payload, headers, on_event, *, require_done=True):
+        captured.update(url=url, payload=payload, headers=headers, require_done=require_done)
+        for chunk in chunks:
+            on_event(chunk)
+        return len(chunks)
+
+    monkeypatch.setattr(router, "_post_sse", fake_sse)
+    deltas = []
+    answer = router._request(
+        "deepseek", "deepseek-flash", "https://api.deepseek.com",
+        "stream-secret", [{"role": "user", "content": "اختبار"}], 0.2, 256,
+        on_delta=deltas.append,
+    )
+    assert answer == "مرحبًا"
+    assert "".join(deltas) == answer
+    assert captured["payload"]["stream"] is True
+    assert captured["require_done"] is True
+    assert "hidden" not in "".join(deltas)
+    assert captured["headers"]["Authorization"] == "Bearer stream-secret"
+
+
+def test_gemini_stream_uses_sse_and_ignores_thought_parts(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-stream-secret")
+    router = ModelRouter("gemini")
+    captured = {}
+    def fake_sse(url, payload, headers, on_event, *, require_done=True):
+        captured.update(url=url, payload=payload, headers=headers, require_done=require_done)
+        on_event({"candidates": [{"content": {"parts": [
+            {"text": "private thought", "thought": True},
+            {"text": "الإجابة "},
+        ]}}]})
+        on_event({"candidates": [{"content": {"parts": [
+            {"text": "وصلت"}
+        ]}, "finishReason": "STOP"}]})
+        return 2
+    monkeypatch.setattr(router, "_post_sse", fake_sse)
+    deltas = []
+    answer = router._request(
+        "gemini", router.model, router.endpoint, "gemini-stream-secret",
+        [{"role": "user", "content": "اختبار"}], 0.2, 256,
+        on_delta=deltas.append,
+    )
+    assert answer == "الإجابة وصلت"
+    assert "".join(deltas) == answer
+    assert ":streamGenerateContent?alt=sse" in captured["url"]
+    assert captured["require_done"] is False
+    assert "private thought" not in answer
+
+
+def test_streamed_completion_resets_partial_output_before_fallback(monkeypatch):
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "5")
+    monkeypatch.setenv("LOKY_PROVIDER_FALLBACKS", "mistral")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-stream-secret")
+    monkeypatch.setenv("MISTRAL_API_KEY", "mistral-stream-secret")
+    router = ModelRouter("deepseek", fallbacks=["mistral"])
+    calls = []
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens,
+                     on_delta=None, on_reset=None):
+        calls.append(provider)
+        if provider == "deepseek":
+            on_delta("جزء غير مكتمل")
+            raise ModelRouterError("stream disconnected")
+        on_delta("الرد ")
+        on_delta("الاحتياطي")
+        return "الرد الاحتياطي"
+
+    monkeypatch.setattr(router, "_request", fake_request)
+    visible = []
+    resets = []
+    result = router.complete_with_info(
+        [{"role": "user", "content": "اختبار"}],
+        purpose="chat",
+        on_delta=visible.append,
+        on_reset=lambda: (resets.append(True), visible.clear()),
+    )
+    assert calls == ["deepseek", "mistral"]
+    assert resets == [True]
+    assert result["provider"] == "mistral"
+    assert result["fallback_used"] is True
+    assert "".join(visible) == "الرد الاحتياطي"
+
+
+def test_provider_streaming_capabilities_match_implemented_adapters():
+    catalog = ModelRouter.get_provider_catalog()
+    by_id = {entry["provider_id"]: entry for entry in catalog}
+    for provider in ("gemini", "groq", "openai", "nvidia", "deepseek", "mistral", "qwen"):
+        assert by_id[provider]["capabilities"]["streaming"] is True
+    for provider in ("anthropic", "ollama"):
+        assert by_id[provider]["capabilities"]["streaming"] is False
+
+def test_post_sse_rejects_stream_without_done(monkeypatch):
+    import urllib.request
+
+    router = ModelRouter("deepseek")
+    stream = _FakeSSEStream(
+        b'data: {"choices":[{"delta":{"content":"partial"}}]}\n\n'
+    )
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_args, **_kwargs: stream)
+    with pytest.raises(ModelRouterError, match="علامة اكتمال"):
+        router._post_sse(
+            "https://provider.example/chat/completions",
+            {"stream": True},
+            {},
+            lambda _event: None,
+            require_done=True,
+        )
+
+
+def test_post_sse_rejects_oversized_event_line(monkeypatch):
+    import urllib.request
+
+    router = ModelRouter("deepseek")
+    stream = _FakeSSEStream(b"data: " + (b"x" * 70_000) + b"\n\n")
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_args, **_kwargs: stream)
+    with pytest.raises(ModelRouterError, match="طول السطر"):
+        router._post_sse(
+            "https://provider.example/chat/completions",
+            {"stream": True},
+            {},
+            lambda _event: None,
+        )
 
 
 def test_deepseek_native_tool_calls_are_sent_and_normalized(monkeypatch):
