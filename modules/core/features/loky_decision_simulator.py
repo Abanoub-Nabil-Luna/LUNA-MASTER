@@ -180,10 +180,13 @@ class ScenarioLab:
         total = sum(weights.values())
         if not math.isfinite(total) or total <= 0:
             raise SimulatorError("مجموع أوزان المعايير غير صالح")
+        names = list(weights)
+        normalized = {key: weights[key] / total for key in names[:-1]}
+        normalized[names[-1]] = max(0.0, 1.0 - sum(normalized.values()))
         decision = {
-            "id": "D-" + uuid.uuid4().hex[:6],
+            "id": "D-" + uuid.uuid4().hex[:12],
             "title": clean,
-            "criteria": {k: round(v / total, 6) for k, v in weights.items()},
+            "criteria": normalized,
             "scenarios": [],
             "created_on": date.today().isoformat(),
         }
@@ -220,7 +223,7 @@ class ScenarioLab:
         if missing:
             raise SimulatorError("معايير ناقصة في السيناريو: " + "، ".join(sorted(missing)))
         scenario = {
-            "id": "S-" + uuid.uuid4().hex[:6],
+            "id": "S-" + uuid.uuid4().hex[:12],
             "name": clean,
             "scores": graded,
             "notes": _safe_text(notes, 300) if notes else "",
@@ -272,7 +275,10 @@ class ScenarioLab:
         lines = [f"مُحاكي القرار — {result['title']}"]
         lines.append("المنهج: " + result["method_ar"])
         for i, item in enumerate(result["ranking"], start=1):
-            risks = f" — مخاطر: {'؛ '.join(item['risks'])}" if item["risks"] else ""
+            if not item.get("risk_assessment_available", False):
+                risks = " — لم تتوفر مراجعة المخاطر لهذا البديل"
+            else:
+                risks = f" — مخاطر: {'؛ '.join(item['risks'])}" if item["risks"] else " — لم يرصد فحص المخاطر المعلن عناصر"
             lines.append(f"{i}. {item['name']}: {item['weighted_score']}{risks}")
         lines.append(f"الأفضل حاليًا: {result['leader']} (القرار النهائي للمالك)")
         return "\n".join(lines)
