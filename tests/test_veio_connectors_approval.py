@@ -243,3 +243,68 @@ def test_emergency_reset_blocks_authorized_action():
     inbox._permissions.reset_session()
     with pytest.raises(PermissionDenied):
         inbox.authorize(req.id)
+
+
+def test_submit_result_cannot_mutate_internal_approval_request():
+    _, inbox = _inbox()
+    exposed = inbox.submit(action='إرسال رسالة', permission='network')
+    exposed.status = 'approved'
+    exposed.permission = 'shell'
+    exposed.action = 'تشغيل أمر خطير'
+    assert inbox.get(exposed.id)['status'] == 'pending'
+    assert inbox.get(exposed.id)['permission'] == 'network'
+    assert inbox.get(exposed.id)['action'] == 'إرسال رسالة'
+
+
+def test_approved_request_expires_and_revokes_unused_central_grant():
+    from datetime import datetime, timedelta, timezone
+
+    _, inbox = _inbox()
+    req = inbox.submit(action='إرسال رسالة', permission='network', ttl_minutes=1)
+    inbox.resolve(req.id, approved=True)
+    stored = inbox._requests[req.id]
+    approval_id = stored.approval_id
+    stored.expires_at = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
+    with pytest.raises(PermissionDenied, match='expired'):
+        inbox.authorize(req.id)
+    assert inbox.get(req.id)['status'] == 'expired'
+    assert not inbox._permissions.approvals.has_valid_approval('network')
+    assert inbox._permissions.approvals.revoke(approval_id) is False
+
+
+def test_authorize_returns_a_copy_of_internal_request():
+    _, inbox = _inbox()
+    req = inbox.submit(action='إرسال رسالة', permission='network')
+    inbox.resolve(req.id, approved=True)
+    exposed = inbox.authorize(req.id)
+    exposed.action = 'changed after authorization'
+    exposed.status = 'pending'
+    assert inbox.get(req.id)['action'] == 'إرسال رسالة'
+    assert inbox.get(req.id)['status'] == 'approved'
+
+
+def test_approval_inbox_central_grant_expires_with_request():
+    from datetime import datetime, timezone
+
+    _, inbox = _inbox()
+    req = inbox.submit(action='عملية مؤقتة', permission='network', ttl_minutes=2)
+    inbox.resolve(req.id, approved=True)
+    stored = inbox._requests[req.id]
+    approval = inbox._permissions.approvals._approvals[stored.approval_id]
+    request_expiry = datetime.fromisoformat(stored.expires_at)
+    central_expiry = datetime.fromisoformat(approval.expires_at)
+    assert abs((request_expiry - central_expiry).total_seconds()) < 0.1
+
+
+@pytest.mark.parametrize('ttl', [0, -1, True, 1.5, '5'])
+def test_approval_inbox_rejects_invalid_ttl_values(ttl):
+    _, inbox = _inbox()
+    with pytest.raises(ApprovalInboxError):
+        inbox.submit(action='عملية', permission='network', ttl_minutes=ttl)
+
+
+def test_approval_inbox_rejects_unknown_permission_before_creating_request():
+    _, inbox = _inbox()
+    with pytest.raises(ApprovalInboxError, match='unknown permission'):
+        inbox.submit(action='عملية', permission='root_override')
+    assert inbox.list() == []

@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modules'))
 
+from foundation.logging_setup import redact  # noqa: E402
 from foundation.secrets import (  # noqa: E402
     TOKEN_PATTERNS,
     detect,
@@ -74,3 +75,25 @@ def test_token_patterns_names_are_stable_contract():
     assert names == ['private_key', 'openai_or_compatible_key', 'groq_key',
                      'google_api_key', 'aws_access_key', 'github_token',
                      'slack_token', 'bearer_token']
+
+
+def test_structured_logger_uses_canonical_secret_scrubber():
+    samples = (
+        'AIza' + 'A' * 32,
+        'AKIA' + 'B' * 16,
+        'xoxb-' + 'c' * 24,
+        'Bearer ' + 'd' * 28,
+        'api_key=sk-' + 'e' * 20,
+    )
+    for secret in samples:
+        cleaned = redact('request failed ' + secret)
+        assert secret not in cleaned
+        assert '[REDACTED]' in cleaned
+
+
+def test_structured_logger_redacts_private_key_blocks():
+    cleaned = redact(
+        'before -----BEGIN PRIVATE KEY-----secret-material-----END PRIVATE KEY----- after'
+    )
+    assert 'secret-material' not in cleaned
+    assert '[REDACTED]' in cleaned

@@ -15,13 +15,14 @@
 """
 from __future__ import annotations
 
+import copy
 import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 from modules.foundation.events import EventBus
-from modules.foundation.permissions import PermissionDenied, PermissionManager
+from modules.foundation.permissions import PERMISSION_LEVELS, PermissionDenied, PermissionManager
 
 STATUSES = ('pending', 'approved', 'denied', 'expired', 'cancelled')
 DEFAULT_TTL_MINUTES = 60
@@ -86,13 +87,16 @@ class ApprovalInbox:
         action_text = str(action or '').strip()[:500]
         if not action_text:
             raise ApprovalInboxError('action description is required — no vague approvals')
-        if not 1 <= int(ttl_minutes or self._ttl) <= 24 * 60:
-            raise ApprovalInboxError('ttl_minutes must be within [1, 1440]')
+        ttl = self._ttl if ttl_minutes is None else ttl_minutes
+        if isinstance(ttl, bool) or not isinstance(ttl, int) or not 1 <= ttl <= 24 * 60:
+            raise ApprovalInboxError('ttl_minutes must be an integer within [1, 1440]')
+        permission_text = str(permission or '').strip()
+        if permission_text not in PERMISSION_LEVELS:
+            raise ApprovalInboxError(f'unknown permission: {permission_text!r}')
         req = ApprovalRequest(
-            action=action_text, permission=str(permission), target=str(target)[:300],
+            action=action_text, permission=permission_text, target=str(target)[:300],
             data_summary=str(data_summary)[:1000], source=str(source)[:200],
-            expires_at=(_now_utc() + timedelta(minutes=int(ttl_minutes or self._ttl))
-                        ).isoformat())
+            expires_at=(_now_utc() + timedelta(minutes=ttl)).isoformat())
         with self._lock:
             self._expire_stale()
             self._requests[req.id] = req
@@ -104,25 +108,29 @@ class ApprovalInbox:
         self._bus.publish('approval.requested',
                           {'request_id': req.id, 'action': req.action[:300]},
                           source='approval_inbox')
-        return req
+        return copy.deepcopy(req)
 
     def _expire_stale(self) -> int:
         now = _now_utc()
         count = 0
         for req in self._requests.values():
-            if req.status == 'pending' and req.expires_at:
+            if req.status in ('pending', 'approved') and req.expires_at:
                 try:
                     exp = datetime.fromisoformat(req.expires_at)
+                    if exp.tzinfo is None:
+                        exp = exp.replace(tzinfo=timezone.utc)
                 except (ValueError, TypeError):
-                    req.status = 'expired'
-                    count += 1
-                    continue
-                if exp.tzinfo is None:
-                    exp = exp.replace(tzinfo=timezone.utc)
-                if exp < now:
+                    exp = now
+                if exp <= now:
+                    # A request may be approved but left unused. Its central
+                    # one-shot grant must not outlive the request's visible TTL.
+                    if req.approval_id:
+                        # Do not hide revocation failures: fail closed before execution.
+                        self._permissions.approvals.revoke(
+                            req.approval_id, reason='approval request expired')
                     req.status = 'expired'
                     req.resolved_at = now.isoformat()
-                    req.decision_reason = 'expired without decision'
+                    req.decision_reason = 'expired without execution'
                     count += 1
         return count
 
@@ -152,8 +160,18 @@ class ApprovalInbox:
             now = _now_utc().isoformat()
             if approved:
                 # منح داخل مصدر الحقيقة الوحيد: مرة-واحدة، مربوط بوصف الفعل حرفيًا.
+                expiry = datetime.fromisoformat(req.expires_at)
+                if expiry.tzinfo is None:
+                    expiry = expiry.replace(tzinfo=timezone.utc)
+                remaining_seconds = (expiry - _now_utc()).total_seconds()
+                if remaining_seconds <= 0:
+                    req.status = 'expired'
+                    req.resolved_at = now
+                    req.decision_reason = 'expired before approval'
+                    raise ApprovalInboxError(f'approval request {req.id} expired')
                 approval = self._permissions.approvals.grant(
-                    req.permission, req.action, scope='once', bind_description=True)
+                    req.permission, req.action, scope='once', bind_description=True,
+                    ttl_seconds=remaining_seconds)
                 req.approval_id = approval.id
                 req.status = 'approved'
             else:
@@ -203,4 +221,4 @@ class ApprovalInbox:
             if not self._permissions.is_allowed(req.permission, req.action):
                 raise PermissionDenied(
                     f'central permission {req.permission!r} revoked or consumed')
-            return req
+            return copy.deepcopy(req)

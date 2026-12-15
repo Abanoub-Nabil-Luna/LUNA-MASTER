@@ -14,28 +14,19 @@ import logging
 import re
 import sys
 import threading
+
+from .secrets import scrub_text
 from datetime import datetime, timezone
 
-# أنماط أسرار شائعة تُخفى دائمًا قبل الكتابة.
-_SECRET_PATTERNS = (
-    re.compile(r'(sk-[A-Za-z0-9_\-]{8,})'),                      # OpenAI-style keys
-    re.compile(r'(gsk_[A-Za-z0-9_\-]{8,})'),                     # Groq keys
-    re.compile(r'(gh[pousr]_[A-Za-z0-9_]{8,})'),                 # GitHub tokens
-    re.compile(r'(?i)(Bearer\s+)([A-Za-z0-9._\-]{8,})'),         # Authorization headers
-    re.compile(r'(?i)((?:api[_-]?key|token|secret|password)\s*[=:]\s*)(["\']?)[^\s"\']+\2'),
-)
+# قناع متوافق مع واجهات السجل الحالية.
 _REDACTED = '[REDACTED]'
 
 _ERROR_CODE_RE = re.compile(r'^[A-Z][A-Z0-9]+(_[A-Z0-9]+)+$')
 
 
 def redact(text: str) -> str:
-    """يخفي أنماط الأسرار المعروفة في نص سجل — يُطبق داخليًا على كل الرسائل."""
-    out = text
-    for pattern in _SECRET_PATTERNS:
-        out = pattern.sub(lambda m: (m.group(1) + _REDACTED) if m.lastindex and m.lastindex >= 2
-                          else _REDACTED, out)
-    return out
+    """الواجهة المتوافقة لتنظيف السجلات — تستخدم مصدر الأسرار المركزي الوحيد."""
+    return scrub_text(str(text), replacement=_REDACTED)
 
 
 def is_valid_error_code(code: str) -> bool:
