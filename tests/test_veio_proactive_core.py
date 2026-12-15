@@ -2,6 +2,8 @@
 """اختبارات Proactive Core الدفعة 1: استقبال الأحداث + القاضي + السياسة + البريف."""
 from __future__ import annotations
 
+import json
+
 from datetime import datetime, timezone
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
