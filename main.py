@@ -1983,7 +1983,7 @@ except Exception:
 
 # تحديث لوحة الفريق من خيط الواجهة فقط. أثناء التشغيل تُحدّث الحالات دوريًا
 # لأن AgentTeamBoard يحدّث حالات المهام داخل خيط العامل ولا يصدر إشارة Qt لكل مهمة.
-def _refresh_team_runtime_panel(team_id: str) -> None:
+def _refresh_team_runtime_panel(team_id: str, poll_attempt: int = 0) -> None:
     if _team_panel is None or TEAM_RUNTIME is None or not str(team_id or '').strip():
         return
     try:
@@ -1993,10 +1993,14 @@ def _refresh_team_runtime_panel(team_id: str) -> None:
         update_team_panel(_team_panel, _status)
         if MULTI_PROVIDER_TEAM is not None:
             update_team_providers(_team_panel, MULTI_PROVIDER_TEAM.availability())
-        # Poll only while the board reports active execution/review. A stale draft
-        # or completed team must not leave a repeating timer behind.
-        if _status.get('status') in {'running', 'awaiting_review'}:
-            QTimer.singleShot(900, lambda _id=str(team_id): _refresh_team_runtime_panel(_id))
+        # Poll active/draft states with a hard cap. A failed or abandoned draft
+        # cannot create an endless chain of UI timers.
+        if _status.get('status') in {'draft', 'running', 'awaiting_review'} and poll_attempt < 180:
+            QTimer.singleShot(
+                900,
+                lambda _id=str(team_id), _attempt=poll_attempt + 1:
+                    _refresh_team_runtime_panel(_id, _attempt),
+            )
     except Exception:
         # فشل تحديث العرض لا يوقف تشغيل الفريق أو المحادثة.
         pass
