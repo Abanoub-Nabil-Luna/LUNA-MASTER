@@ -470,6 +470,7 @@ QLabel#appGlyph { color:#79d9e2; background:#1b3448; border:1px solid #31566a;
                  border-radius:14px; font-size:20px; font-weight:700; }
 QLabel#appName { color:#edf6fb; font-size:14px; font-weight:700; }
 QLabel#appMeta { color:#8ea7ba; font-size:11px; }
+QLabel#appMeta[connected="true"] { color:#65d5b2; }
 QLabel#appDescription { color:#b7c6d2; font-size:12px; }
 QPushButton#appPlus { color:#06161d; background:#73d4dc; border:0; border-radius:16px;
                      font-size:19px; font-weight:700; min-width:34px; max-width:34px;
