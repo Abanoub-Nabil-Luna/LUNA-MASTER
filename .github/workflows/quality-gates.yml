@@ -54,6 +54,9 @@ jobs:
             tests/test_foundation_events_tasks.py \
             tests/test_foundation_security_infra.py \
             tests/test_outbound_guard.py \
+            tests/test_loky_archive_index.py \
+            tests/test_group_thirteen.py \
+            tests/test_smart_archive_page_contract.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=0
 

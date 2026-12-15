@@ -54,12 +54,16 @@ class GroupThirteenServices:
         self.data = {}
         self._load_defaults()
         self._save()
-        self._archive = ArchiveIndex()
+        self._archive = ArchiveIndex(self.data_dir / 'archive_index.sqlite3')
         self._rights = SourceRightsManager()
         self._ledger = EvidenceLedger()
         self._autonomy = GradualAutonomy()
         self._reasoner = ExperienceReasoner()
         self._benchmark = CapabilityBenchmark()
+
+    def close(self) -> None:
+        """Release the SQLite archive connection when the service is shut down."""
+        self._archive.close()
 
     # ---------------------------------------------------------------- gates
     def _load_defaults(self) -> None:
@@ -143,6 +147,46 @@ class GroupThirteenServices:
         if not target.is_file():
             raise ValueError(f'الملف غير موجود: {target}')
         return hash_file(target)
+
+    def list_archived(self, query: str = '', tag: str | None = None) -> list[dict[str, Any]]:
+        self._require('smart_archive')
+        return [dict(item) for item in self._archive.list_items(
+            query=str(query or '').strip(),
+            tag=None if tag in (None, '') else str(tag).strip(),
+            include_expired=True,
+        )]
+
+    def update_archive_tags(self, path: str | Path, tags: list[str]) -> bool:
+        self._require('smart_archive')
+        return bool(self._archive.update_tags(path, tags))
+
+    def remove_archive_record(self, path: str | Path) -> bool:
+        """Remove an index record only. The original file is never deleted."""
+        self._require('smart_archive')
+        return bool(self._archive.remove(path))
+
+    def archive_retention_days(self) -> int | None:
+        self._require('smart_archive')
+        return self._archive.retention_days
+
+    def set_archive_retention(self, days: int | None) -> int:
+        self._require('smart_archive')
+        return int(self._archive.set_retention_policy(days))
+
+    def preview_expired_archive(self, now=None) -> dict[str, Any]:
+        self._require('smart_archive')
+        items = self._archive.expired_items(now)
+        return {
+            'status': 'preview',
+            'count': len(items),
+            'items': [dict(item) for item in items],
+            'source_files_deleted': 0,
+        }
+
+    def purge_expired_archive(self, *, dry_run: bool = True, now=None) -> dict[str, Any]:
+        """Purge expired index rows only; dry-run stays the default."""
+        self._require('smart_archive')
+        return dict(self._archive.purge_expired(now, dry_run=bool(dry_run)))
 
     # ------------------------------------------------------ 057 source rights
     def register_source(self, source_id: str, title: str, url: str = '',

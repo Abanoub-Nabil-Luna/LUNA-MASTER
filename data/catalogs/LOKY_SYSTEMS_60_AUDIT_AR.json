@@ -166,7 +166,9 @@
           "modules/core/loky_document_tools.py",
           "modules/core/lok_capabilities.py",
           "modules/core/luna_docling.py",
-          "modules/core/memory/loky_archive_index.py"
+          "modules/core/memory/loky_archive_index.py",
+          "modules/ui/smart_archive_page.py",
+          "modules/core/features/loky_group13.py"
         ],
         "test_files": [
           "tests/test_document_tools_exports.py",
@@ -174,16 +176,17 @@
           "tests/test_backup_manager.py",
           "tests/test_local_knowledge_properties.py",
           "tests/test_luna_docling.py",
-          "tests/test_loky_archive_index.py"
+          "tests/test_loky_archive_index.py",
+          "tests/test_smart_archive_page_contract.py",
+          "tests/test_group_thirteen.py"
         ]
       },
-      "next_step_ar": "دمج سجل الأرشيف مع مسارات استيراد/تصدير المستندات، وتطبيق حدود المسار عند التعامل مع مصادر خارجية في Windows، ثم توصيل واجهة الاسترجاع والاحتفاظ.",
-      "notes_ar": "قراءة مستندات وOffice آمنة، وفهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار وDocling اختياري محلي. أضيف سجل أرشيف SQLite دائم مستقلًا يدعم الوسوم والاحتفاظ والتحقق من حدود المسار، لكنه لم يُوصل بعد بمسار الاستيراد/التصدير ولا بواجهة ملفات VEIO.",
+      "next_step_ar": "ربط DocumentReader بفهرس الأرشيف بحيث يستطيع المستخدم أرشفة مستند بمحتواه وعلامات الصفحات/الشرائح، وتطبيق حدود المسارات على عمليات الاستيراد/التصدير، ثم قبول Windows.",
+      "notes_ar": "ArchiveIndex الدائم موصول بمسار المجموعة الثالثة عشرة وبواجهة أرشيف محلية للتصفح والبحث بالاسم/المسار والوسوم وإدارة الاحتفاظ بسجلات الفهرس. DocumentReader ما زال مسار قراءة مستقلًا؛ لا يتم فهرسة النص المستخرج تلقائيًا داخل الأرشيف، ولا تزال حدود المسارات تحتاج تعميمًا على كل عمليات الاستيراد والتصدير.",
       "missing_components_ar": [
-        "توصيل ArchiveIndex بمدخل DocumentReader ومسار الاستيراد/التصدير بدل بقائه مكوّنًا مستقلاً.",
-        "تطبيق فحص حدود المسارات على جميع عمليات استيراد وتصدير مصادر الملفات الخارجية داخل التطبيق.",
-        "إضافة واجهة مرئية للبحث والتصنيف وإدارة العناصر والأرشيف.",
-        "اختبار Windows فعلي لسلوك المسارات والملفات وقواعد SQLite."
+        "ربط DocumentReader بمسار الأرشفة وفهرسة المحتوى النصي مع علامات الصفحات والشرائح.",
+        "تطبيق فحص حدود المسارات على جميع عمليات استيراد وتصدير الملفات الخارجية داخل التطبيق.",
+        "اختبار Windows فعلي لمسارات الملفات والمحتوى وقواعد SQLite."
       ],
       "veio_service_links": [
         {
@@ -1228,22 +1231,27 @@
         "code_files": [
           "modules/core/lok_capabilities.py",
           "modules/core/loky_document_tools.py",
-          "modules/core/memory/loky_archive_index.py"
+          "modules/core/memory/loky_archive_index.py",
+          "modules/core/features/loky_group13.py",
+          "modules/ui/smart_archive_page.py",
+          "tests/test_smart_archive_page_contract.py",
+          "main.py"
         ],
         "test_files": [
           "tests/test_backup_manager.py",
           "tests/test_local_knowledge_properties.py",
           "tests/test_document_tools_exports.py",
-          "tests/test_loky_archive_index.py"
+          "tests/test_loky_archive_index.py",
+          "tests/test_group_thirteen.py",
+          "tests/test_smart_archive_page_contract.py"
         ]
       },
-      "next_step_ar": "ربط ArchiveIndex بمسار استيراد المستندات ومخزن بيانات VEIO، ثم بناء واجهة بحث/تصنيف/استرجاع وسياسة احتفاظ مرئية، واختبار حدود المسارات والسلوك على Windows.",
-      "notes_ar": "توجد طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي، وأضيف مكوّن ArchiveIndex مستقلًا بسجل SQLite دائم اختياري، وسوم، بحث، كشف تكرار SHA-256، حدود مسارات اختيارية، سجل أحداث append-only، وسياسة احتفاظ مع معاينة وتنظيف سجلات الفهرس فقط. لم يُربط المكوّن بعد بمسار استيراد المستندات أو واجهة الأرشيف، ولا يحذف الملفات الأصلية.",
+      "next_step_ar": "ربط محتوى DocumentReader/FTS5 بالأرشيف مع علامات الصفحات والشرائح ومصدر المستند، ثم اختبار الواجهة والملفات وSQLite على Windows وإثبات سلامة حزمة الإصدار.",
+      "notes_ar": "ArchiveIndex يعمل الآن على SQLite دائم داخل lok_data/group13/archive_index.sqlite3، ومربوط فعليًا بمسار GroupThirteenServices وشاشة أرشيف تفاعلية في VEIO. اللوحة تسمح باختيار ملف محلي وفهرسته، والبحث بالاسم/المسار/الوسم، وتعديل الوسوم، وعرض التفاصيل، وإزالة سجل الفهرس فقط، وضبط الاحتفاظ ومعاينة السجلات المنتهية وتنظيفها بعد تأكيد واضح. لا يُحذف الملف الأصلي. لم يُربط محتوى DocumentReader بالأرشيف بعد ولم يجرِ اختبار Windows.",
       "missing_components_ar": [
-        "دمج سجل ArchiveIndex داخل مسار استيراد المستندات والمحتوى حتى لا يبقى مكوّنًا مستقلًا.",
-        "واجهة مرئية لعرض الأرشيف والبحث والوسوم والتصنيف والاسترجاع.",
-        "توصيل سياسات الاحتفاظ والتنظيف بسير عمل واضح وموافقة المستخدم؛ التنظيف الحالي يزيل سجلات الفهرس فقط ولا يحذف الملفات.",
-        "اختبار Windows فعلي لمسارات الملفات والروابط الرمزية وقواعد SQLite."
+        "فهرسة محتوى المستندات المستوردة عبر DocumentReader مع مراجع الصفحات/الشرائح والبحث داخل المحتوى؛ البحث الحالي باسم الملف/مساره والوسوم فقط.",
+        "اختبار Windows فعلي للواجهة واختيار الملفات والروابط الرمزية وSQLite وإعادة التشغيل وسياسة الاحتفاظ.",
+        "إضافة تصنيف هرمي/مجلدات ومرفقات/استرجاع لمحتوى الملفات إذا احتاج المستخدم ذلك؛ المتاح الآن سجل metadata وليس مخزن محتوى."
       ],
       "veio_service_links": [
         {
