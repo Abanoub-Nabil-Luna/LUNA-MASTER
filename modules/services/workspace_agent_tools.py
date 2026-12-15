@@ -303,7 +303,7 @@ def build_workspace_tools(
         if not rows:
             return ""
         filename = str(rows[-1].get("filename", "") or "")
-        if not re.fullmatch(r"v[0-9]{6}\\.[a-z]+", filename):
+        if not re.fullmatch(r"v[0-9]{6}\.[a-z]+", filename):
             return ""
         artifact_id = str(manifest.get("id", "") or "")
         if not re.fullmatch(r"artifact-[a-f0-9]{12}", artifact_id):
