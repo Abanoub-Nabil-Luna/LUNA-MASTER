@@ -173,13 +173,15 @@ class SkillCoach:
         return dict(skill)
 
     def list_skills(self) -> list[dict[str, Any]]:
-        return [dict(s) for s in self._skills]
+        with self._lock:
+            return [dict(s) for s in self._skills]
 
     def _find(self, skill_id: str) -> dict[str, Any]:
-        for skill in self._skills:
-            if skill["id"] == skill_id:
-                return skill
-        raise CoachError(f"لا توجد مهارة بالمعرّف {skill_id}")
+        with self._lock:
+            for skill in self._skills:
+                if skill["id"] == skill_id:
+                    return skill
+            raise CoachError(f"لا توجد مهارة بالمعرّف {skill_id}")
 
     def log_practice(self, skill_id: str, minutes: int, *, note: str = "") -> dict[str, Any]:
         self._find(skill_id)
@@ -234,29 +236,30 @@ class SkillCoach:
             return {"skill": dict(skill), "routine_id": routine["id"], "created": True}
 
     def weekly_report(self) -> dict[str, Any]:
-        today = self._clock()
-        week_start = today - timedelta(days=6)
-        per_skill = []
-        for skill in self._skills:
-            sessions = [
-                s for s in self._sessions
-                if s["skill_id"] == skill["id"]
-                and week_start.isoformat() <= s["day"] <= today.isoformat()
-            ]
-            minutes = sum(int(s["minutes"]) for s in sessions)
-            per_skill.append({
-                "id": skill["id"],
-                "name": skill["name"],
-                "sessions": len(sessions),
-                "minutes": minutes,
-                "weekly_target": skill["weekly_target"],
-                "met": len(sessions) >= skill["weekly_target"],
-            })
-        return {
-            "week_start": week_start.isoformat(),
-            "week_end": today.isoformat(),
-            "skills": per_skill,
-        }
+        with self._lock:
+            today = self._clock()
+            week_start = today - timedelta(days=6)
+            per_skill = []
+            for skill in self._skills:
+                sessions = [
+                    s for s in self._sessions
+                    if s["skill_id"] == skill["id"]
+                    and week_start.isoformat() <= s["day"] <= today.isoformat()
+                ]
+                minutes = sum(int(s["minutes"]) for s in sessions)
+                per_skill.append({
+                    "id": skill["id"],
+                    "name": skill["name"],
+                    "sessions": len(sessions),
+                    "minutes": minutes,
+                    "weekly_target": skill["weekly_target"],
+                    "met": len(sessions) >= skill["weekly_target"],
+                })
+            return {
+                "week_start": week_start.isoformat(),
+                "week_end": today.isoformat(),
+                "skills": per_skill,
+            }
 
     def report_text(self) -> str:
         report = self.weekly_report()
