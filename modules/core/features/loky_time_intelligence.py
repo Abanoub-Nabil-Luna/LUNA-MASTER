@@ -62,9 +62,7 @@ def day_plan(now, tasks, *, focus_minutes=50, max_blocks=4) -> dict:
         raise ValueError("عدد كتل التركيز بين 1 و8.")
     if not isinstance(tasks, list) or len(tasks) > _MAX_TASKS:
         raise ValueError("المهام يجب أن تكون قائمة لا تتجاوز الحد الآمن.")
-    if len(tasks) > _MAX_TASKS:
-        raise ValueError(f"خطة اليوم تقبل حتى {_MAX_TASKS} مهمة.")
-    
+
     end_of_day = moment.replace(hour=23, minute=59, second=59, microsecond=0)
     rows = []
     for task in tasks:
