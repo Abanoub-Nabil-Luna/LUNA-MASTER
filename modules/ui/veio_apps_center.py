@@ -608,12 +608,21 @@ def open_apps_center(
             return True
         client_id = dialog.findChild(QLineEdit, "oauthClientId").text().strip()
         client_secret = dialog.findChild(QLineEdit, "oauthClientSecret").text().strip()
-        if not client_id or not client_secret:
-            QMessageBox.information(dialog, "بيانات OAuth مطلوبة", "أدخل Client ID وClient Secret أولًا.")
+        existing_id = os.environ.get(item["client_id_env"], "").strip()
+        try:
+            has_saved_secret = credential_store.has_secret(item["client_secret_env"])
+        except Exception:
+            has_saved_secret = False
+        if not client_id:
+            client_id = existing_id
+        if not client_id or (not client_secret and not has_saved_secret):
+            QMessageBox.information(dialog, "بيانات OAuth مطلوبة", "أدخل Client ID وClient Secret أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.")
             return False
         try:
-            credential_store.set_secret(item["client_id_env"], client_id)
-            credential_store.set_secret(item["client_secret_env"], client_secret)
+            if client_id:
+                credential_store.set_secret(item["client_id_env"], client_id)
+            if client_secret:
+                credential_store.set_secret(item["client_secret_env"], client_secret)
         except Exception as exc:
             QMessageBox.critical(dialog, "تعذر حفظ بيانات OAuth", str(exc))
             return False
@@ -819,13 +828,27 @@ def open_apps_center(
         endpoint = QLineEdit()
         endpoint.setPlaceholderText("https://example.com/mcp")
         auth = QComboBox()
-        auth.addItem("OAuth 2.1", "oauth")
-        auth.addItem("API Key", "key")
+        auth.addItem("OAuth 2.1 (تسجيل بالمتصفح)", "oauth")
+        auth.addItem("API Key (مخزن DPAPI)", "key")
+        secret = QLineEdit()
+        secret.setObjectName("secretInput")
+        secret.setEchoMode(QLineEdit.Password)
+        secret.setPlaceholderText("API Key — لا يُكتب في integrations.json")
+        secret_label = QLabel("مفتاح API")
         form.addRow("الاسم:", name)
         form.addRow("اسم العرض:", label)
         form.addRow("HTTPS endpoint:", endpoint)
         form.addRow("المصادقة:", auth)
+        form.addRow(secret_label, secret)
         layout.addLayout(form)
+
+        def update_custom_auth_fields() -> None:
+            is_key = auth.currentData() == "key"
+            secret.setVisible(is_key)
+            secret_label.setVisible(is_key)
+        auth.currentIndexChanged.connect(update_custom_auth_fields)
+        update_custom_auth_fields()
+
         note = QLabel("إضافة الخادم تحفظ الإعداد فقط ولا تتصل به. استخدم HTTPS وتحقق من الناشر قبل الاتصال.")
         note.setObjectName("appsHint")
         note.setWordWrap(True)
@@ -835,19 +858,30 @@ def open_apps_center(
 
         def add_custom() -> None:
             try:
+                server_name = name.text().strip()
                 use_oauth = auth.currentData() == "oauth"
+                key_env = ""
+                if not use_oauth:
+                    normalized = "".join(ch if ch.isalnum() else "_" for ch in server_name.upper())
+                    key_env = f"VEIO_MCP_{normalized}_TOKEN"
+                    if not secret.text().strip():
+                        QMessageBox.information(dialog, "مفتاح مطلوب", "أدخل API Key أو اختر OAuth 2.1.")
+                        return
+                    if credential_store is None:
+                        raise RuntimeError("مخزن Windows DPAPI غير متاح.")
+                    credential_store.set_secret(key_env, secret.text())
                 manager.add_mcp_server(
-                    name=name.text().strip(),
+                    name=server_name,
                     label=label.text().strip(),
                     url=endpoint.text().strip(),
-                    key_env="",
+                    key_env=key_env,
                     oauth_enabled=use_oauth,
                     oauth_client_id_env="",
                     oauth_client_secret_env="",
                     oauth_scope="",
                     oauth_auth_method="none",
                 )
-                QMessageBox.information(dialog, "تمت الإضافة", "تم حفظ إعداد الخادم. ارجع إلى صفحة التطبيق لبدء الاتصال.")
+                QMessageBox.information(dialog, "تمت الإضافة", "تم حفظ إعداد الخادم. ارجع إلى صفحة التطبيقات لتسجيل الدخول أو اختبار الاتصال.")
                 refresh_status()
                 dialog.accept()
             except Exception as exc:
