@@ -229,6 +229,35 @@ def test_cancel_from_running():
     assert task.cancellation_requested is True
 
 
+@pytest.mark.parametrize("stage", ("created", "planning", "ready"))
+def test_task_can_be_cancelled_before_execution_and_cannot_resume(stage):
+    bus = EventBus()
+    cancelled_events = []
+    bus.subscribe("task.cancelled", lambda event: cancelled_events.append(event.payload))
+    task = Task(goal="مهمة في قائمة الانتظار")
+    runner = TaskRunner(task, event_bus=bus)
+
+    if stage in ("planning", "ready"):
+        runner.start_planning()
+    if stage == "ready":
+        runner.mark_ready(plan=["خطوة لم تبدأ"])
+
+    runner.cancel("إلغاء قبل التنفيذ")
+
+    assert task.state == CANCELLED
+    assert task.cancellation_requested is True
+    assert len(cancelled_events) == 1
+    assert cancelled_events[0]["task_id"] == task.id
+
+    next_transition = {
+        "created": runner.start_planning,
+        "planning": runner.mark_ready,
+        "ready": runner.start,
+    }[stage]
+    with pytest.raises(IllegalTransition):
+        next_transition()
+
+
 def test_event_payload_isolated_between_subscribers_and_return_value():
     bus = EventBus()
     seen = []

@@ -339,22 +339,28 @@ class ToolAgent:
                  tool_event_listener: Callable[[dict], None] | None = None) -> None:
         self.llm, self.confirm, self.progress, self.should_stop = llm, confirm, progress, should_stop
         self.grant_permission = grant_permission
-        # Keep legacy duplicate-name behavior (last definition wins) while routing
-        # every tool through a shared schema and scope registry. Names beyond the
-        # registry's 128-char bound are registered under a deterministic capped
-        # alias; the original name stays on the legacy tool and in the dispatch map.
+        # Deduplicate legacy definitions before deriving registry-safe aliases.
+        # This keeps the final schema paired with the final handler for every name.
+        # Resolve duplicate legacy names before shortening them. This preserves the
+        # documented last-definition-wins contract for *all* names, including names
+        # longer than the registry limit, so a stale schema can never target another fn.
+        tools_by_original: dict[str, Tool] = {}
+        for tool in tools:
+            tools_by_original[str(tool.name)] = tool
+
+        reserved_original_names = set(tools_by_original)
         legacy_tools: dict[str, Tool] = {}
         self._registry_name_by_original: dict[str, str] = {}
         self._original_name_by_registry: dict[str, str] = {}
-        for tool in tools:
-            original = str(tool.name)
+        for original, tool in tools_by_original.items():
             key = original
             if not key or len(key) > 128 or any(ord(c) < 32 for c in key):
-                digest = hashlib.sha256(original.encode("utf-8")).hexdigest()[:10]
-                key = (re.sub(r"[\x00-\x1f\s]", "_", original)[:117].strip("_") or "veio_tool") + "_" + digest
+                digest = hashlib.sha256(original.encode("utf-8", errors="replace")).hexdigest()[:10]
+                stem = re.sub(r"[\x00-\x1f\s]", "_", original)[:100].strip("_") or "veio_tool"
+                key = f"{stem}_{digest}"
                 suffix = 1
-                while key in legacy_tools:
-                    key = f"{key}_{suffix}"
+                while key in legacy_tools or key in reserved_original_names:
+                    key = f"{stem}_{digest}_{suffix}"
                     suffix += 1
                 # السجل يشتق الاسم من الكائن — نسخة معاد تسميتها تحت الاسم المقصوص.
                 tool = replace(tool, name=key)
@@ -392,14 +398,19 @@ class ToolAgent:
         result: list[dict[str, Any]] = []
         for definition in self.tool_registry.get_all(self.tool_scope):
             original = str(self._original_name_by_registry.get(definition.name) or definition.name)
-            alias = re.sub(r"[^A-Za-z0-9_-]", "_", original).strip("_") or "veio_tool"
-            alias = alias[:64]
+            alias_base = re.sub(r"[^A-Za-z0-9_-]", "_", original).strip("_") or "veio_tool"
+            alias = alias_base[:64]
             if alias in used:
-                alias = alias[:53] + "_" + hashlib.sha256(original.encode("utf-8")).hexdigest()[:10]
-            if alias in used:
-                continue
+                digest = hashlib.sha256(definition.name.encode("utf-8")).hexdigest()[:10]
+                alias = alias_base[:53] + "_" + digest
+                suffix = 1
+                while alias in used:
+                    alias = f"veio_{digest}_{suffix}"
+                    suffix += 1
             used.add(alias)
-            self._native_tool_name_map[alias] = original
+            # Normalize provider calls directly to the exact registered definition;
+            # never round-trip through an ambiguous original name.
+            self._native_tool_name_map[alias] = definition.name
             schema = definition.parameters_schema or {
                 "type": "object", "properties": {}, "additionalProperties": False
             }
@@ -425,14 +436,14 @@ class ToolAgent:
         if isinstance(data.get("tools"), list):
             for call in data["tools"]:
                 if isinstance(call, dict):
-                    original = aliases.get(str(call.get("tool", "")))
-                    if original:
-                        call["tool"] = original
+                    registry_name = aliases.get(str(call.get("tool", "")))
+                    if registry_name:
+                        call["tool"] = registry_name
                         changed = True
         elif isinstance(data.get("tool"), str):
-            original = aliases.get(data["tool"])
-            if original:
-                data["tool"] = original
+            registry_name = aliases.get(data["tool"])
+            if registry_name:
+                data["tool"] = registry_name
                 changed = True
         return json.dumps(data, ensure_ascii=False) if changed else str(raw or "")
 

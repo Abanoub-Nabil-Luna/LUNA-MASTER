@@ -1,3 +1,5 @@
+import json
+
 from loky_agent_loop import Tool, ToolAgent
 
 
@@ -603,3 +605,48 @@ def test_tool_agent_does_not_send_native_schemas_on_final_fallback():
     assert calls == [True, False]
     assert result.text == "safe fallback"
 
+
+
+
+def test_duplicate_long_tool_names_keep_last_schema_and_exact_dispatch():
+    original_name = "custom_" + ("very_long_tool_name_" * 9)
+    calls = []
+    first = Tool(
+        original_name,
+        "first definition",
+        {"first_value": "value for the first definition"},
+        lambda args: calls.append("first") or "wrong definition",
+    )
+    last = Tool(
+        original_name,
+        "last definition",
+        {"last_value": "value for the last definition"},
+        lambda args: calls.append("last") or "last definition executed",
+    )
+    agent = ToolAgent(
+        llm=lambda messages, **kwargs: "{}",
+        tools=[first, last],
+        confirm=lambda prompt: True,
+        level="auto",
+    )
+
+    native = agent._native_tool_schemas()
+    assert len(native) == 1
+    function = native[0]["function"]
+    properties = function["parameters"]["properties"]
+    assert "last_value" in properties
+    assert "first_value" not in properties
+
+    registry_name = agent._native_tool_name_map[function["name"]]
+    assert registry_name in agent.tools
+    normalized = agent._normalize_native_tool_reply(json.dumps({
+        "tool": function["name"],
+        "args": {"last_value": "ok"},
+    }))
+    payload = json.loads(normalized)
+    assert payload["tool"] == registry_name
+    assert agent._call_tool(payload["tool"], payload["args"]) == (
+        "last definition executed",
+        True,
+    )
+    assert calls == ["last"]
