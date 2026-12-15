@@ -173,7 +173,7 @@ MONO_DARK = {
 }
 
 THEME_NAMES = ('veio_night', 'mono_dark', 'mono_light', 'dark', 'light', 'system', 'frost', 'frost_dark')
-THEME_LABELS = {'veio_night': 'ليل VEIO', 'mono_dark': 'أسود نقي', 'mono_light': 'أبيض نقي', 'dark': 'داكن',
+THEME_LABELS = {'veio_night': 'ليل VEIO', 'mono_dark': 'التصميم القديم — Mono Ink', 'mono_light': 'Mono Ink — فاتح', 'dark': 'داكن',
                 'light': 'فاتح', 'system': 'حسب النظام',
                 'frost': 'ثلجي فاتح', 'frost_dark': 'ثلجي داكن'}
 ACCENT_LABELS = {'ink': 'حبر', 'paper': 'ورق', 'jade': 'ياقوتي', 'ice': 'ثلجي',
