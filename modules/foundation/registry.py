@@ -12,9 +12,20 @@ import threading
 from typing import Callable
 
 from .contracts import ModuleManifest, require_valid_manifest
+from .secrets import scrub_text
 
 UNKNOWN = 'unknown'
 HEALTHY = 'healthy'
+_MAX_STOP_ERRORS = 100
+_MAX_REGISTRY_ERROR_CHARS = 1_000
+
+
+def _safe_error(exc: object) -> RuntimeError:
+    try:
+        message = scrub_text(str(exc), max_chars=_MAX_REGISTRY_ERROR_CHARS)
+    except Exception:
+        message = '[REDACTION_UNAVAILABLE]'
+    return RuntimeError(message)
 DEGRADED = 'degraded'
 FAILED = 'failed'
 
@@ -87,7 +98,8 @@ class ServiceRegistry:
 
     def error(self, module_id: str) -> Exception | None:
         with self._lock:
-            return self._errors.get(module_id)
+            error = self._errors.get(module_id)
+            return _safe_error(error) if error is not None else None
 
     def get(self, module_id: str):
         """الخدمة المُهيّأة (تُهيّأ كسولًا عند أول طلب) — تهيئة واحدة مضمونة.
@@ -171,7 +183,7 @@ class ServiceRegistry:
                 self.get(mid)
                 report[mid] = self.health(mid)
             except Exception as exc:
-                report[mid] = f'{self.health(mid)}: {exc}'
+                report[mid] = f'{self.health(mid)}: {_safe_error(exc)}'
         return report
 
     def stop_all(self) -> None:
@@ -187,10 +199,12 @@ class ServiceRegistry:
                     try:
                         stop()
                     except Exception as exc:
-                        self.last_stop_errors.append((module_id, exc))
+                        safe_exc = _safe_error(exc)
+                        self.last_stop_errors.append((module_id, safe_exc))
+                        del self.last_stop_errors[:-_MAX_STOP_ERRORS]
                         if self._on_stop_error is not None:
                             try:
-                                self._on_stop_error(module_id, exc)
+                                self._on_stop_error(module_id, safe_exc)
                             except Exception:
                                 pass
                     break
