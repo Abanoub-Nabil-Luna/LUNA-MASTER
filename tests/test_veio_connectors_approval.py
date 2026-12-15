@@ -103,6 +103,22 @@ def test_call_action_blocks_outbound_credentials_before_gate_or_provider():
     assert provider_calls == []
 
 
+def test_call_action_approval_binds_canonical_payload_without_disclosing_it():
+    descriptions = []
+    hub = _hub(authorize=lambda permission, description: descriptions.append(description))
+
+    hub.call_action("fake", "list_items", {"query": "private phrase", "page": 1})
+    hub.call_action("fake", "list_items", {"page": 1, "query": "private phrase"})
+    hub.call_action("fake", "list_items", {"query": "different phrase", "page": 1})
+
+    assert len(descriptions) == 3
+    assert descriptions[0] == descriptions[1]
+    assert descriptions[0] != descriptions[2]
+    assert "arguments_sha256=" in descriptions[0]
+    assert "private phrase" not in descriptions[0]
+    assert "different phrase" not in descriptions[2]
+
+
 def test_call_action_success_and_unregistered_refusal():
     hub = _hub(authorize=lambda p, d: None)
     assert hub.call_action('fake', 'list_items') == 'ok:list_items'
