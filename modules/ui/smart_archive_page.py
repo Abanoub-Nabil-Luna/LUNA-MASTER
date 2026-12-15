@@ -12,6 +12,7 @@ from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -32,7 +33,7 @@ def _tags_from_text(value: str) -> list[str]:
     return [part.strip() for part in str(value or "").split(",") if part.strip()]
 
 
-def build_smart_archive_panel(parent: QWidget, service: Any) -> QWidget:
+def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=None) -> QWidget:
     """Build the searchable archive UI over GroupThirteenServices."""
     panel = QWidget(parent)
     panel.setObjectName("veioSmartArchivePanel")
@@ -55,7 +56,8 @@ def build_smart_archive_panel(parent: QWidget, service: Any) -> QWidget:
 
     intro = QLabel(
         "الأرشيف يحفظ بيانات الفهرسة والوسوم والبصمة محليًا. "
-        "اختيار الملف لا يرفع محتواه إلى أي خدمة، وإزالة سجل الأرشيف لا تحذف الملف الأصلي."
+        "فهرسة النص اختيارية ومنفصلة؛ عند تفعيلها يُحفظ النص المستخرج محليًا في SQLite "
+        "بلا تشفير. لا تستخدمها للمستندات الحساسة. لا يتم رفع الملفات أو حذفها."
     )
     intro.setWordWrap(True)
     layout.addWidget(intro)
@@ -82,10 +84,18 @@ def build_smart_archive_panel(parent: QWidget, service: Any) -> QWidget:
     new_tags = QLineEdit()
     new_tags.setPlaceholderText("وسوم الملف الجديد، افصل بينها بفاصلة (مثال: دراسة، مهم)")
     layout.addWidget(new_tags)
+    index_content_checkbox = QCheckBox("استخراج النص وحفظه محليًا للبحث داخل محتوى المستند")
+    index_content_checkbox.setChecked(False)
+    index_content_checkbox.setEnabled(callable(document_reader))
+    index_content_checkbox.setToolTip(
+        "سيتم تخزين النص المستخرج من الملف في قاعدة الأرشيف المحلية غير المشفرة. "
+        "اترك الخيار مغلقًا للملفات الحساسة أو الخاصة."
+    )
+    layout.addWidget(index_content_checkbox)
 
     search_row = QHBoxLayout()
     search_input = QLineEdit()
-    search_input.setPlaceholderText("ابحث باسم الملف أو مساره…")
+    search_input.setPlaceholderText("ابحث باسم الملف أو مساره أو النص المستخرج…")
     tag_filter = QLineEdit()
     tag_filter.setPlaceholderText("تصفية حسب الوسم")
     search_button = QPushButton("بحث")
@@ -180,9 +190,14 @@ def build_smart_archive_panel(parent: QWidget, service: Any) -> QWidget:
             path = str(record.get("path", ""))
             records_by_path[path] = record
             tags = "، ".join(str(tag) for tag in record.get("tags", [])) or "بلا وسوم"
+            content_status = (
+                f" · نص مفهرس: {int(record.get('content_chars', 0)):,} حرف"
+                if record.get("content_indexed") else ""
+            )
             label = (
                 f"{record.get('name', Path(path).name)}\n"
                 f"{tags} · {int(record.get('size', 0)):,} بايت"
+                + content_status
             )
             item = QListWidgetItem(label)
             item.setData(Qt.UserRole, path)
@@ -228,10 +243,36 @@ def build_smart_archive_panel(parent: QWidget, service: Any) -> QWidget:
                     error=True,
                 )
                 return
+            content_message = "تمت فهرسة بيانات الملف فقط."
+            if index_content_checkbox.isChecked():
+                try:
+                    extracted = document_reader(path)
+                    if not isinstance(extracted, str) or not extracted.strip():
+                        content_message = "تمت فهرسة البيانات الوصفية، لكن لم يُستخرج نص صالح."
+                    elif extracted.startswith(("لم أتمكن من استخراج نص", "لم يتم العثور على نص", "تعذر قراءة")):
+                        content_message = "تمت فهرسة البيانات الوصفية؛ تعذر استخراج النص: " + extracted[:180]
+                    else:
+                        content_result = service.index_archive_content(path, extracted)
+                        if content_result.get("status") == "ok":
+                            content_message = (
+                                f"تم حفظ النص المستخرج محليًا ({content_result.get('content_chars', 0):,} حرف) "
+                                "وأصبح البحث يشمل محتوى المستند."
+                            )
+                        else:
+                            content_message = (
+                                "تمت فهرسة البيانات الوصفية، ولم يُحفظ النص: "
+                                + str(content_result.get("status", "خطأ غير معروف"))
+                            )
+                except Exception as content_error:
+                    content_message = (
+                        "تمت فهرسة البيانات الوصفية فقط؛ تعذر استخراج النص: "
+                        + type(content_error).__name__
+                    )
             pending_path["value"] = ""
             picked_file_label.setText("تمت إضافة الملف إلى الأرشيف.")
             index_button.setEnabled(False)
             refresh_items(str(result.get("path", "")))
+            show_message("الأرشيف الذكي", content_message)
         except Exception as exc:
             show_message("تعذر فهرسة الملف", f"{type(exc).__name__}: {exc}", error=True)
 
