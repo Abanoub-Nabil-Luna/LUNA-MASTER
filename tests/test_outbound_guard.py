@@ -56,3 +56,42 @@ def test_unknown_uppercase_credential_values_are_not_treated_as_placeholders():
     assert "credential_field" in find_outbound_secrets(
         {"token": "UPPERCASESECRET123456"}
     )
+
+
+def test_outbound_guard_fails_closed_when_mapping_key_cannot_be_stringified():
+    class UnsafeKey:
+        def __str__(self):
+            raise RuntimeError("not stringifiable")
+
+    assert "scan_limit_exceeded" in find_outbound_secrets({UnsafeKey(): "safe"})
+
+
+def test_outbound_guard_scans_byte_payloads_for_credentials():
+    secret = "ghp_" + "X" * 24
+    result = find_outbound_secrets({"blob": ("token=" + secret).encode("utf-8")})
+    assert "credential_assignment" in result
+    assert secret not in repr(result)
+
+
+def test_outbound_guard_still_ignores_placeholder_assignments():
+    assert find_outbound_secrets("api_key=YOUR_API_KEY") == ()
+
+
+
+def test_outbound_guard_detects_credential_tokens_in_mapping_keys():
+    secret = "ghp_" + "Z" * 24
+    assert "github_token" in find_outbound_secrets({secret: "ordinary value"})
+
+
+def test_outbound_guard_fails_closed_on_unsupported_object_values():
+    class HiddenPayload:
+        def __init__(self):
+            self.api_key = "not serialized"
+
+    assert "scan_limit_exceeded" in find_outbound_secrets({"body": HiddenPayload()})
+
+
+def test_outbound_guard_scans_credential_at_end_of_long_mapping_key():
+    secret = "ghp_" + "Y" * 24
+    key = ("ordinary_" * 20) + secret
+    assert "github_token" in find_outbound_secrets({key: "value"})

@@ -23,8 +23,18 @@ from datetime import datetime, timedelta, timezone
 
 from modules.foundation.events import EventBus
 from modules.foundation.permissions import PERMISSION_LEVELS, PermissionDenied, PermissionManager
+from modules.foundation.secrets import scrub_text
 
-STATUSES = ('pending', 'approved', 'denied', 'expired', 'cancelled')
+STATUSES = ('pending', 'approved', 'consumed', 'denied', 'expired', 'cancelled')
+MAX_REQUESTS_HARD_LIMIT = 1_000
+
+
+def _safe_text(value: object, *, limit: int) -> str:
+    try:
+        return scrub_text(str(value or ''), max_chars=limit)
+    except Exception:
+        return '[REDACTION_UNAVAILABLE]'
+
 DEFAULT_TTL_MINUTES = 60
 MAX_REQUESTS = 200
 
@@ -72,39 +82,63 @@ class ApprovalInbox:
                  max_requests: int = MAX_REQUESTS):
         if bus is None or permissions is None:
             raise ApprovalInboxError('EventBus and PermissionManager are required')
-        if not 1 <= int(default_ttl_minutes) <= 24 * 60:
-            raise ApprovalInboxError('default_ttl_minutes must be within [1, 1440]')
+        if (
+            isinstance(default_ttl_minutes, bool)
+            or not isinstance(default_ttl_minutes, int)
+            or not 1 <= default_ttl_minutes <= 24 * 60
+        ):
+            raise ApprovalInboxError('default_ttl_minutes must be an integer within [1, 1440]')
+        if (
+            isinstance(max_requests, bool)
+            or not isinstance(max_requests, int)
+            or not 10 <= max_requests <= MAX_REQUESTS_HARD_LIMIT
+        ):
+            raise ApprovalInboxError(
+                f'max_requests must be an integer within [10, {MAX_REQUESTS_HARD_LIMIT}]'
+            )
         self._bus = bus
         self._permissions = permissions
-        self._ttl = int(default_ttl_minutes)
-        self._max = max(10, int(max_requests))
+        self._ttl = default_ttl_minutes
+        self._max = max_requests
         self._lock = threading.RLock()
         self._requests: dict[str, ApprovalRequest] = {}
 
     def submit(self, *, action: str, permission: str, target: str = '',
                data_summary: str = '', source: str = '',
                ttl_minutes: int | None = None) -> ApprovalRequest:
-        action_text = str(action or '').strip()[:500]
+        if not isinstance(action, str):
+            raise ApprovalInboxError('action description must be a string')
+        action_text = _safe_text(action, limit=500).strip()
         if not action_text:
             raise ApprovalInboxError('action description is required — no vague approvals')
         ttl = self._ttl if ttl_minutes is None else ttl_minutes
         if isinstance(ttl, bool) or not isinstance(ttl, int) or not 1 <= ttl <= 24 * 60:
             raise ApprovalInboxError('ttl_minutes must be an integer within [1, 1440]')
-        permission_text = str(permission or '').strip()
+        permission_text = _safe_text(permission, limit=100).strip()
         if permission_text not in PERMISSION_LEVELS:
-            raise ApprovalInboxError(f'unknown permission: {permission_text!r}')
+            raise ApprovalInboxError('unknown permission')
         req = ApprovalRequest(
-            action=action_text, permission=permission_text, target=str(target)[:300],
-            data_summary=str(data_summary)[:1000], source=str(source)[:200],
+            action=action_text, permission=permission_text,
+            target=_safe_text(target, limit=300),
+            data_summary=_safe_text(data_summary, limit=1000),
+            source=_safe_text(source, limit=200),
             expires_at=(_now_utc() + timedelta(minutes=ttl)).isoformat())
         with self._lock:
             self._expire_stale()
-            self._requests[req.id] = req
-            if len(self._requests) > self._max:
-                for key in list(self._requests)[:len(self._requests) - self._max]:
+            if len(self._requests) >= self._max:
+                for key in list(self._requests):
                     old = self._requests[key]
-                    if old.status in ('approved', 'denied', 'expired', 'cancelled'):
+                    # Never evict an approved-but-unused grant: that would
+                    # orphan a live central permission outside its request record.
+                    if old.status in ('consumed', 'denied', 'expired', 'cancelled'):
                         del self._requests[key]
+                    if len(self._requests) < self._max:
+                        break
+            if len(self._requests) >= self._max:
+                raise ApprovalInboxError(
+                    'approval inbox is full; resolve, consume, or expire existing requests first'
+                )
+            self._requests[req.id] = req
         self._bus.publish('approval.requested',
                           {'request_id': req.id, 'action': req.action[:300]},
                           source='approval_inbox')
@@ -150,6 +184,9 @@ class ApprovalInbox:
 
     def resolve(self, request_id: str, approved: bool, reason: str = '') -> dict:
         """يحسم طلبًا: موافقة تُمنح داخل PermissionManager (once + bind) — لا مكان آخر."""
+        if not isinstance(approved, bool):
+            raise ApprovalInboxError('approved must be a boolean')
+        safe_reason = _safe_text(reason, limit=300) if reason else ''
         with self._lock:
             self._expire_stale()
             req = self._requests.get(str(request_id))
@@ -177,7 +214,7 @@ class ApprovalInbox:
             else:
                 req.status = 'denied'
             req.resolved_at = now
-            req.decision_reason = str(reason or ('approved' if approved else 'denied'))[:300]
+            req.decision_reason = safe_reason or ('approved' if approved else 'denied')
         self._bus.publish('approval.resolved',
                           {'request_id': req.id,
                            'decision': 'approved' if approved else 'denied'},
@@ -185,7 +222,9 @@ class ApprovalInbox:
         return req.to_dict()
 
     def cancel(self, request_id: str, reason: str = '') -> dict:
+        safe_reason = _safe_text(reason, limit=300) if reason else 'cancelled'
         with self._lock:
+            self._expire_stale()
             req = self._requests.get(str(request_id))
             if req is None:
                 raise ApprovalInboxError(f'unknown request: {request_id!r}')
@@ -193,7 +232,7 @@ class ApprovalInbox:
                 raise ApprovalInboxError(f'request {req.id} already {req.status}')
             req.status = 'cancelled'
             req.resolved_at = _now_utc().isoformat()
-            req.decision_reason = str(reason or 'cancelled')[:300]
+            req.decision_reason = safe_reason
             return req.to_dict()
 
     def authorize(self, request_id: str, *, action: str | None = None) -> ApprovalRequest:
@@ -214,11 +253,16 @@ class ApprovalInbox:
                 raise PermissionDenied(f'approval request {req.id} expired')
             if req.status != 'approved':
                 raise PermissionDenied(f'approval request {req.id} is {req.status}, not approved')
-            check_action = req.action if action is None else str(action)
+            if action is not None and not isinstance(action, str):
+                raise PermissionDenied('approved action must be a string')
+            check_action = req.action if action is None else action
             if check_action != req.action:
                 raise PermissionDenied(
                     f'inputs differ from the approved action — re-approval required')
             if not self._permissions.is_allowed(req.permission, req.action):
                 raise PermissionDenied(
                     f'central permission {req.permission!r} revoked or consumed')
+            req.status = 'consumed'
+            req.resolved_at = _now_utc().isoformat()
+            req.decision_reason = 'approved and consumed'
             return copy.deepcopy(req)

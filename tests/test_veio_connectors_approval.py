@@ -280,7 +280,7 @@ def test_authorize_returns_a_copy_of_internal_request():
     exposed.action = 'changed after authorization'
     exposed.status = 'pending'
     assert inbox.get(req.id)['action'] == 'إرسال رسالة'
-    assert inbox.get(req.id)['status'] == 'approved'
+    assert inbox.get(req.id)['status'] == 'consumed'
 
 
 def test_approval_inbox_central_grant_expires_with_request():
@@ -308,3 +308,56 @@ def test_approval_inbox_rejects_unknown_permission_before_creating_request():
     with pytest.raises(ApprovalInboxError, match='unknown permission'):
         inbox.submit(action='عملية', permission='root_override')
     assert inbox.list() == []
+
+
+def test_resolve_rejects_truthy_non_boolean_decisions():
+    _, inbox = _inbox()
+    request = inbox.submit(action="عملية", permission="network")
+    with pytest.raises(ApprovalInboxError, match="boolean"):
+        inbox.resolve(request.id, approved="false")
+    assert inbox.get(request.id)["status"] == "pending"
+    assert inbox._permissions.approvals.has_valid_approval("network") is False
+
+
+def test_approval_inbox_capacity_never_evicts_an_approved_unused_grant():
+    bus = EventBus()
+    inbox = ApprovalInbox(bus, PermissionManager(), max_requests=10)
+    approved = inbox.submit(action="approved operation", permission="network")
+    inbox.resolve(approved.id, approved=True)
+    for index in range(9):
+        inbox.submit(action=f"pending {index}", permission="fs_read")
+
+    with pytest.raises(ApprovalInboxError, match="inbox is full"):
+        inbox.submit(action="must not silently evict approved grant", permission="fs_read")
+
+    assert inbox.get(approved.id)["status"] == "approved"
+    inbox.authorize(approved.id)
+    assert inbox.get(approved.id)["status"] == "consumed"
+    replacement = inbox.submit(action="new operation", permission="fs_read")
+    assert inbox.get(replacement.id)["status"] == "pending"
+
+
+@pytest.mark.parametrize("bad", [True, False, 0, -1, 1001, "10"])
+def test_approval_inbox_rejects_invalid_capacity_values(bad):
+    with pytest.raises(ApprovalInboxError, match="max_requests"):
+        ApprovalInbox(EventBus(), PermissionManager(), max_requests=bad)
+
+
+def test_approval_inbox_sanitizes_action_target_summary_source_and_reason():
+    _, inbox = _inbox()
+    google_key = "AIza" + "A" * 32
+    github_token = "ghp_" + "B" * 24
+    request = inbox.submit(
+        action=f"send api_key={google_key}",
+        permission="network",
+        target=f"account token={github_token}",
+        data_summary=f"payload secret={google_key}",
+        source=f"event {github_token}",
+    )
+    exposed = inbox.get(request.id)
+    assert google_key not in repr(exposed)
+    assert github_token not in repr(exposed)
+    assert "[redacted]" in repr(exposed).lower()
+
+    resolved = inbox.resolve(request.id, approved=False, reason=f"denied token={google_key}")
+    assert google_key not in repr(resolved)
