@@ -679,3 +679,15 @@ def test_cancel_reason_is_redacted_before_task_checkpoint(tmp_path):
     assert secret not in saved
     assert "[redacted]" in saved.lower()
 
+def test_checkpoint_rejects_credentials_added_after_task_creation(tmp_path):
+    runner = _runner(tmp_path)
+    task = runner.create_task("mutable task", [{"name": "safe"}])
+    secret = "ghp_" + "X" * 28
+    task.steps[0].payload = {"api_key": secret}
+
+    with pytest.raises(DurableRunnerError, match="checkpoint contains credential-like"):
+        runner._persist(task)
+
+    saved = json.loads(runner._task_path(task.id).read_text(encoding="utf-8"))
+    assert saved["steps"][0]["payload"] is None
+
