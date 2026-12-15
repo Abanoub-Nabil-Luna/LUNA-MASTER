@@ -138,8 +138,9 @@ def default_engines() -> dict:
         from loky_windows_native import WindowsNativeControl
 
         class NativeEngine:
-            capabilities = {"click", "type", "send_keys", "invoke", "set_text",
-                            "focus", "window", "read", "inspect"}
+            # Advertise only actions handled below. Click/type/inspect require
+            # UIA/visual adapters that are not registered by this native wrapper.
+            capabilities = {"send_keys", "invoke", "set_text", "focus", "window", "read"}
 
             def execute(self, action: dict) -> dict:
                 control = WindowsNativeControl(str(action.get("window", "")))
