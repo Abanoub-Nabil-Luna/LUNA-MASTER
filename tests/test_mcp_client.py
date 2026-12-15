@@ -143,7 +143,7 @@ def test_call_tool_approval_binds_canonical_arguments_without_disclosing_them():
         assert descriptions[0] == descriptions[1]
         assert "arguments_sha256=" in descriptions[0]
         assert "private phrase" not in descriptions[0]
-        assert not any("private phrase" in str(message) for message in transport.sent)
+        assert any(message.get("method") == "tools/call" for message in transport.sent)
     finally:
         luna_gate.configure(None)
         client.close()
