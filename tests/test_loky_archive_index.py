@@ -320,6 +320,24 @@ def test_persistent_archive_refuses_plaintext_when_no_protector_is_available(tmp
     index.close()
 
 
+def test_protected_database_is_unreadable_without_the_original_user_protector(tmp_path):
+    database = tmp_path / "user-bound.sqlite3"
+    source = _write(tmp_path, "user-bound.txt", b"source")
+    secret = "USER_BOUND_PRIVATE_TEXT"
+    writer = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    writer.index_file(source)
+    assert writer.index_content(source, secret)["status"] == "ok"
+    writer.close()
+
+    reader_without_key = lai.ArchiveIndex(database, content_protector=False)
+    assert reader_without_key.content_protection_available is False
+    assert reader_without_key.get_indexed_content(source) is None
+    assert reader_without_key.list_items(query=secret) == []
+    assert reader_without_key.stats()["content_protection_available"] is False
+    assert reader_without_key.stats()["content_indexed_files"] == 1
+    reader_without_key.close()
+
+
 def test_opening_legacy_plaintext_content_encrypts_and_compacts_the_database(tmp_path):
     database = tmp_path / "legacy-plain.sqlite3"
     source = _write(tmp_path, "legacy.txt", b"source")
@@ -346,7 +364,9 @@ def test_opening_legacy_plaintext_content_encrypts_and_compacts_the_database(tmp
     assert any(event["event_type"] == "legacy_archive_content_encrypted"
                for event in reopened.events(1000))
     reopened.close()
-    assert secret.encode("utf-8") not in database.read_bytes()
+    for candidate in (database, Path(str(database) + "-wal")):
+        if candidate.is_file():
+            assert secret.encode("utf-8") not in candidate.read_bytes()
 
 def test_source_refresh_invalidates_stale_extracted_content(tmp_path):
     source = _write(tmp_path, "changed.txt", b"version one")
