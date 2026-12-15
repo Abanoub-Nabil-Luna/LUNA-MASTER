@@ -60,6 +60,7 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
         "بحماية DPAPI المرتبطة بحساب Windows الحالي قبل حفظه في SQLite. "
         "لا يمكن نقل النص المحمي تلقائيًا إلى حساب Windows آخر. الملفات الأصلية لا تُرفع ولا تُحذف."
     )
+    intro.setObjectName("archiveIntro")
     intro.setWordWrap(True)
     layout.addWidget(intro)
 
@@ -112,9 +113,12 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
 
     pick_row = QHBoxLayout()
     picked_file_label = QLabel("لم يتم اختيار ملف بعد")
+    picked_file_label.setObjectName("archivePickedFile")
     picked_file_label.setWordWrap(True)
     pick_button = QPushButton("اختيار ملف من الجهاز")
+    pick_button.setObjectName("archivePickButton")
     index_button = QPushButton("إضافة إلى الأرشيف")
+    index_button.setObjectName("archiveIndexButton")
     index_button.setEnabled(False)
     pick_row.addWidget(picked_file_label, 1)
     pick_row.addWidget(pick_button)
@@ -122,9 +126,11 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     layout.addLayout(pick_row)
 
     new_tags = QLineEdit()
+    new_tags.setObjectName("archiveNewTags")
     new_tags.setPlaceholderText("وسوم الملف الجديد، افصل بينها بفاصلة (مثال: دراسة، مهم)")
     layout.addWidget(new_tags)
     index_content_checkbox = QCheckBox("استخراج النص وحفظه محليًا للبحث داخل محتوى المستند")
+    index_content_checkbox.setObjectName("archiveIndexContentCheckbox")
     index_content_checkbox.setChecked(False)
     content_protection_available = bool(
         callable(getattr(service, "archive_content_indexing_available", None))
@@ -147,11 +153,15 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
 
     search_row = QHBoxLayout()
     search_input = QLineEdit()
+    search_input.setObjectName("archiveSearchInput")
     search_input.setPlaceholderText("ابحث باسم الملف أو مساره أو النص المستخرج…")
     tag_filter = QLineEdit()
+    tag_filter.setObjectName("archiveTagFilter")
     tag_filter.setPlaceholderText("تصفية حسب الوسم")
     search_button = QPushButton("بحث")
+    search_button.setObjectName("archiveSearchButton")
     refresh_button = QPushButton("تحديث")
+    refresh_button.setObjectName("archiveRefreshButton")
     search_row.addWidget(search_input, 2)
     search_row.addWidget(tag_filter, 1)
     search_row.addWidget(search_button)
@@ -164,11 +174,15 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     layout.addWidget(archive_list)
 
     selected_tags = QLineEdit()
+    selected_tags.setObjectName("archiveSelectedTags")
     selected_tags.setPlaceholderText("وسوم العنصر المحدد")
     action_row = QHBoxLayout()
     update_tags_button = QPushButton("حفظ الوسوم")
+    update_tags_button.setObjectName("archiveUpdateTagsButton")
     view_content_button = QPushButton("عرض النص المستخرج")
+    view_content_button.setObjectName("archiveViewContentButton")
     remove_button = QPushButton("إزالة سجل الفهرس")
+    remove_button.setObjectName("archiveRemoveButton")
     update_tags_button.setEnabled(False)
     view_content_button.setEnabled(False)
     remove_button.setEnabled(False)
@@ -185,15 +199,19 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     layout.addWidget(details)
 
     retention_title = QLabel("سياسة الاحتفاظ بسجلات الأرشيف")
-    retention_title.setObjectName("sectionTitle")
+    retention_title.setObjectName("archiveRetentionTitle")
     layout.addWidget(retention_title)
     retention_row = QHBoxLayout()
     retention_days = QLineEdit()
+    retention_days.setObjectName("archiveRetentionDays")
     retention_days.setPlaceholderText("عدد الأيام — اتركه فارغًا للاحتفاظ بلا انتهاء")
     retention_days.setMaximumWidth(320)
     save_retention_button = QPushButton("حفظ السياسة")
+    save_retention_button.setObjectName("archiveSaveRetentionButton")
     preview_expired_button = QPushButton("معاينة السجلات المنتهية")
+    preview_expired_button.setObjectName("archivePreviewExpiredButton")
     purge_expired_button = QPushButton("تنظيف السجلات المنتهية")
+    purge_expired_button.setObjectName("archivePurgeExpiredButton")
     retention_row.addWidget(retention_days)
     retention_row.addWidget(save_retention_button)
     retention_row.addWidget(preview_expired_button)
@@ -201,6 +219,7 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     layout.addLayout(retention_row)
 
     retention_note = QLabel()
+    retention_note.setObjectName("archiveRetentionNote")
     retention_note.setWordWrap(True)
     layout.addWidget(retention_note)
 
