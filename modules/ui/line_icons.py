@@ -9,6 +9,11 @@ OPS = {
  "settings":(("circle",(12,12,7)),("circle",(12,12,2.5)),("line",(12,2),(12,4)),("line",(12,20),(12,22)),("line",(2,12),(4,12)),("line",(20,12),(22,12))),
  "plus":(("line",(12,5),(12,19)),("line",(5,12),(19,12))),
  "file":(("poly",((6,3),(14,3),(19,8),(19,21),(6,21),(6,3))),("line",(14,3),(14,8)),("line",(14,8),(19,8))),
+ "book":(("poly",((3,5),(10,7),(10,20),(3,18),(3,5))),("poly",((14,7),(21,5),(21,18),(14,20),(14,7))),("line",(12,7),(12,20))),
+ "paperclip":(("poly",((8,14),(15,7),(19,11),(10,20),(5,15),(14,6),(17,9))),),
+ "mic":(("rect",(9,3,6,12,3)),("arc",(6,8,12,12,180,180)),("line",(12,20),(12,16)),("line",(8,21),(16,21))),
+ "send":(("poly",((3,4),(21,12),(3,20),(6,12),(3,4))),("line",(6,12),(21,12))),
+ "infinity":(("curve",((3,12),(6,5),(9,5),(12,12),(15,19),(18,19),(21,12),(18,5),(15,5),(12,12),(9,19),(6,19),(3,12))),),
  "memory":(("rect",(6,6,12,12,2)),("rect",(9,9,6,6,1))),
  "team":(("circle",(9,8,3)),("circle",(17,9,2)),("arc",(3,12,12,9,0,180))),
  "globe":(("circle",(12,12,8)),("line",(4,12),(20,12)),("arc",(8,4,8,16,0,360))),
@@ -19,7 +24,7 @@ OPS = {
  "link":(("arc",(3,9,10,10,45,220)),("arc",(11,5,10,10,225,220))),
  "sparkle":(("poly",((12,2),(14,10),(22,12),(14,14),(12,22),(10,14),(2,12),(10,10),(12,2))),),
 }
-ALIASES={"history":"chat","folder":"projects","gear":"settings","agents":"team","listen":"speaker"}
+ALIASES={"history":"chat","folder":"projects","gear":"settings","agents":"team","listen":"speaker","attachment":"paperclip","study":"book","microphone":"mic"}
 
 def icon_names():
     return tuple(OPS)
@@ -56,6 +61,12 @@ def line_icon(name,color="#ffffff",size=20,stroke=1.7):
             x,y,r=data; painter.drawEllipse(pt((x,y)),r*scale,r*scale)
         elif kind=="arc":
             x,y,w,h,start,span=data; painter.drawArc(QRectF(x*scale,y*scale,w*scale,h*scale),int(start*16),int(span*16))
+        elif kind=="curve":
+            path=QPainterPath(pt(data[0]))
+            for i in range(1,len(data),3):
+                if i+2 < len(data):
+                    path.cubicTo(pt(data[i]),pt(data[i+1]),pt(data[i+2]))
+            painter.drawPath(path)
     painter.end(); pix.setDevicePixelRatio(2)
     return QIcon(pix)
 
