@@ -198,8 +198,11 @@ class MCPClient:
     """Minimal MCP client over Streamable HTTP (JSON-RPC 2.0 via POST)."""
 
     def __init__(self, url: str, headers: dict | None = None, session=None, timeout: int = 25,
-                 secrets: list[str] | None = None, authorize: Callable[[str], None] | None = None):
+                 secrets: list[str] | None = None, authorize: Callable[[str], None] | None = None,
+                 server_name: str = "", usage_log: McpUsageLog | None = None):
         self.url = _validate_mcp_url(url)
+        self.server_name = str(server_name or urlparse(self.url).hostname or "mcp")[:120]
+        self.usage_log = usage_log
         self.headers = dict(headers or {})
         if any(str(name).lower() in {"a2a-version", "content-type", "accept", "host"} for name in self.headers):
             raise IntegrationError("ترويسة المصادقة في A2A تتعارض مع ترويسة بروتوكول محجوزة.")
@@ -234,6 +237,36 @@ class MCPClient:
             raise IntegrationError(
                 "تم رفض عملية MCP بواسطة بوابة الشبكة المركزية (%s)." % type(exc).__name__
             ) from None
+
+    def _record_usage(self, operation: str, decision: str, error: Exception | None = None) -> None:
+        if self.usage_log is None:
+            return
+        # Log only the operation name and exception class; never arguments, response bodies,
+        # endpoint query strings, credentials, or remote error text.
+        try:
+            self.usage_log.record(
+                self.server_name,
+                operation,
+                "network",
+                decision,
+                type(error).__name__ if error is not None else "",
+            )
+        except Exception:
+            return
+
+    def _run_audited_operation(self, operation: str, callback):
+        try:
+            self._require_operation_approval(operation)
+        except Exception as exc:
+            self._record_usage(operation, "denied", exc)
+            raise
+        try:
+            result = callback()
+        except Exception as exc:
+            self._record_usage(operation, "error", exc)
+            raise
+        self._record_usage(operation, "granted")
+        return result
 
     def _post(self, payload: dict, expect_reply: bool = True):
         if self.session is None:
@@ -314,28 +347,31 @@ class MCPClient:
         return result or {}
 
     def initialize(self) -> dict:
-        self._require_operation_approval("initialize")
-        return self._initialize_transport()
+        return self._run_audited_operation("initialize", self._initialize_transport)
 
     def list_tools(self) -> list[dict]:
-        self._require_operation_approval("tools/list")
-        if not self._ready:
-            self._initialize_transport()
-        return (self._rpc('tools/list') or {}).get('tools', [])
+        def operation():
+            if not self._ready:
+                self._initialize_transport()
+            return (self._rpc('tools/list') or {}).get('tools', [])
+        return self._run_audited_operation("tools/list", operation)
 
     def call_tool(self, name: str, arguments: dict | None = None) -> str:
         tool_name = str(name or "").strip()
         if not tool_name or len(tool_name) > 256 or any(ord(ch) < 32 for ch in tool_name):
             raise IntegrationError("اسم أداة MCP غير صالح.")
-        self._require_operation_approval("tools/call:" + tool_name)
-        if not self._ready:
-            self._initialize_transport()
-        result = self._rpc('tools/call', {'name': tool_name, 'arguments': arguments or {}}) or {}
-        parts = [c.get('text', '') for c in result.get('content', []) if isinstance(c, dict) and c.get('type') == 'text']
-        text = '\n'.join(p for p in parts if p) or json.dumps(result.get('structuredContent', result), ensure_ascii=False)
-        if result.get('isError'):
-            raise IntegrationError('أداة MCP أعادت خطأ: ' + _clip(text, 400))
-        return _clip(text)
+
+        def operation():
+            if not self._ready:
+                self._initialize_transport()
+            result = self._rpc('tools/call', {'name': tool_name, 'arguments': arguments or {}}) or {}
+            parts = [c.get('text', '') for c in result.get('content', []) if isinstance(c, dict) and c.get('type') == 'text']
+            text = '\n'.join(p for p in parts if p) or json.dumps(result.get('structuredContent', result), ensure_ascii=False)
+            if result.get('isError'):
+                raise IntegrationError('أداة MCP أعادت خطأ: ' + _clip(text, 400))
+            return _clip(text)
+
+        return self._run_audited_operation("tools/call:" + tool_name, operation)
 
 
 
@@ -923,6 +959,10 @@ class IntegrationHub:
         self.env = os.environ if env is None else env
         self.session = session
         self._network_authorizer = network_authorizer
+        # Load the audit writer lazily: importing this module must not initialize
+        # the wider integration package or any Qt-facing bootstrap code.
+        from modules.integration.mcp_client import McpUsageLog
+        self._mcp_usage_log = McpUsageLog(path=self.env.get("LUNA_MCP_USAGE_LOG") or None)
         self.custom_path = Path(custom_path).expanduser() if custom_path is not None else None
         self._google_calendar = None
         self.specs = dict(PRESETS)
@@ -1205,6 +1245,7 @@ class IntegrationHub:
                         authorize=lambda operation, server=name: self._authorize_mcp_operation(
                             server, operation
                         ),
+                        usage_log=self._mcp_usage_log,
                     )
                 except Exception as exc:
                     raise IntegrationError(
@@ -1227,8 +1268,15 @@ class IntegrationHub:
                 authorize=lambda operation, server=name: self._authorize_mcp_operation(
                     server, operation
                 ),
+                server_name=name,
+                usage_log=self._mcp_usage_log,
             )
         return self._mcp[name]
+
+    def mcp_usage_report(self, limit: int = 50, *, server: str | None = None,
+                         tool: str | None = None) -> list[dict]:
+        """Return recent MCP audit metadata; tool arguments and result bodies are never stored."""
+        return self._mcp_usage_log.read(limit=limit, server=server, tool=tool)
 
     def oauth_status(self, name: str) -> dict[str, bool]:
         spec = self.specs.get(name)

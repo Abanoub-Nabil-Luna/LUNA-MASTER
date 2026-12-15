@@ -410,6 +410,7 @@ class OAuthMCPClient:
         client_secret_env: str = "",
         token_endpoint_auth_method: str = "none",
         authorize=None,
+        usage_log=None,
         callback_port: int | None = None,
         storage_root: str | Path | None = None,
     ) -> None:
@@ -421,6 +422,7 @@ class OAuthMCPClient:
         self.client_secret_env = str(client_secret_env or "").strip()
         self.token_endpoint_auth_method = str(token_endpoint_auth_method or "none").strip()
         self.authorize = authorize
+        self.usage_log = usage_log
         raw_port = callback_port if callback_port is not None else self.env.get(
             "VEIO_OAUTH_REDIRECT_PORT", _DEFAULT_CALLBACK_PORT
         )
@@ -443,6 +445,34 @@ class OAuthMCPClient:
         if not callable(self.authorize):
             raise OAuthMCPError("تم رفض اتصال OAuth: لا توجد موافقة شبكة مركزية.")
         self.authorize(operation)
+
+    def _record_usage(self, operation: str, decision: str, error: Exception | None = None) -> None:
+        if self.usage_log is None:
+            return
+        try:
+            self.usage_log.record(
+                self.server_name,
+                operation,
+                "network",
+                decision,
+                type(error).__name__ if error is not None else "",
+            )
+        except Exception:
+            return
+
+    def _run_audited_operation(self, operation: str, callback):
+        try:
+            self._require_approval(operation)
+        except Exception as exc:
+            self._record_usage(operation, "denied", exc)
+            raise
+        try:
+            result = callback()
+        except Exception as exc:
+            self._record_usage(operation, "error", exc)
+            raise
+        self._record_usage(operation, "granted")
+        return result
 
     async def _prepare_provider(self):
         import httpx2
@@ -574,29 +604,32 @@ class OAuthMCPClient:
         return result[0] if result else None
 
     def list_tools(self) -> list[dict[str, Any]]:
-        self._require_approval("tools/list")
-        try:
-            return self._run_sync(lambda: self._perform("tools/list"))
-        except OAuthMCPError:
-            raise
-        except Exception as exc:
-            raise OAuthMCPError(
-                f"تعذر إكمال اتصال MCP عبر OAuth ({type(exc).__name__}). راجع إعداد OAuth وموافقة مساحة العمل."
-            ) from None
+        def operation():
+            try:
+                return self._run_sync(lambda: self._perform("tools/list"))
+            except OAuthMCPError:
+                raise
+            except Exception as exc:
+                raise OAuthMCPError(
+                    f"تعذر إكمال اتصال MCP عبر OAuth ({type(exc).__name__}). راجع إعداد OAuth وموافقة مساحة العمل."
+                ) from None
+        return self._run_audited_operation("tools/list", operation)
 
     def call_tool(self, name: str, arguments: dict | None = None) -> str:
         tool_name = str(name or "").strip()
         if not tool_name or len(tool_name) > 256 or any(ord(ch) < 32 for ch in tool_name):
             raise OAuthMCPError("اسم أداة MCP غير صالح.")
-        self._require_approval("tools/call:" + tool_name)
-        try:
-            return self._run_sync(lambda: self._perform("tools/call", tool_name, arguments))
-        except OAuthMCPError:
-            raise
-        except Exception as exc:
-            raise OAuthMCPError(
-                f"تعذر تنفيذ أداة MCP بعد تسجيل الدخول ({type(exc).__name__})."
-            ) from None
+
+        def operation():
+            try:
+                return self._run_sync(lambda: self._perform("tools/call", tool_name, arguments))
+            except OAuthMCPError:
+                raise
+            except Exception as exc:
+                raise OAuthMCPError(
+                    f"تعذر تنفيذ أداة MCP بعد تسجيل الدخول ({type(exc).__name__})."
+                ) from None
+        return self._run_audited_operation("tools/call:" + tool_name, operation)
 
     def has_saved_session(self) -> bool:
         return self.storage.has_saved_session()
