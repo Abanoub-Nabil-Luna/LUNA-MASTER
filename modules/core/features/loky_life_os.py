@@ -60,6 +60,8 @@ class LifeOS:
         clock: Callable[[], date] | None = None,
     ):
         self._dir = Path(project_dir)
+        if self._dir.is_symlink():
+            raise LifeOSError("مسار حياة OS لا يجوز أن يكون رابطًا رمزيًا.")
         self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "life_os.json"
         self._lock = threading.RLock()
@@ -71,6 +73,8 @@ class LifeOS:
         self._load()
 
     def _load(self) -> None:
+        if self._dir.is_symlink():
+            raise LifeOSError("مسار حياة OS لا يجوز أن يكون رابطًا رمزيًا.")
         if self._path.is_symlink():
             raise LifeOSError("ملف حياة OS لا يجوز أن يكون رابطًا رمزيًا.")
         if not self._path.exists():

@@ -213,3 +213,15 @@ def test_ledger_limit_refuses_new_record_without_dropping_old_sessions(tmp_path,
         ledger.add_session(30, "جلسة جديدة", when=NOW)
     assert path.read_bytes() == before
     assert TimeLedger(path).weekly_report(now=NOW)["sessions"] == 1
+
+
+def test_rejects_symlinked_storage_parent(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = tmp_path / "time-link"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlinks are unavailable on this platform")
+    with pytest.raises(ValueError, match="رابطًا رمزيًا"):
+        TimeLedger(link / "time.json").weekly_report()
