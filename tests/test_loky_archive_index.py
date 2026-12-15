@@ -174,6 +174,28 @@ def test_retention_policy_can_be_changed_or_disabled(tmp_path):
     index.close()
 
 
+
+def test_retention_policy_persists_across_restarts(tmp_path):
+    database = tmp_path / "archive.sqlite3"
+    first_file = _write(tmp_path, "first.txt", b"first")
+    second_file = _write(tmp_path, "second.txt", b"second")
+
+    first = lai.ArchiveIndex(database, retention_days=3)
+    first.index_file(first_file)
+    first.close()
+
+    reopened = lai.ArchiveIndex(database)
+    assert reopened.retention_days == 3
+    second = reopened.index_file(second_file)
+    assert second["status"] == "ok"
+    assert reopened.get_item(second_file)["expires_at"] is not None
+    reopened.close()
+
+    disabled = lai.ArchiveIndex(database, retention_days=None)
+    assert disabled.retention_days is None
+    assert disabled.get_item(first_file)["expires_at"] is None
+    disabled.close()
+
 def test_manual_remove_only_removes_the_index_record(tmp_path):
     source = _write(tmp_path, "manual.txt", b"source")
     index = lai.ArchiveIndex()
