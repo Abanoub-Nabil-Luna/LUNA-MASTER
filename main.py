@@ -384,7 +384,6 @@ from modules.services.voice_runtime import (bind as _bind_voice_runtime_services
                                           _on_audio_duration_changed,
                                           on_audio_status_changed)
 from modules.ui.widgets import _WorkspaceParts
-from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 from modules.ui.veio_apps_center import open_apps_center  # متجر التطبيقات وتسجيل الدخول الموحد
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
