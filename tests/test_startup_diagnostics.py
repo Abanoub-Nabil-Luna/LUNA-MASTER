@@ -67,3 +67,21 @@ def test_startup_diagnostics_file_growth_is_bounded(tmp_path):
     assert len(path.read_bytes()) < startup_diagnostics._MAX_STARTUP_LOG_BYTES
     assert "[older startup diagnostics truncated]" in written
     assert "new safe error" in written
+
+
+def test_main_early_exception_hook_uses_only_shared_fail_closed_diagnostics():
+    root = Path(__file__).resolve().parents[1]
+    main_source = (root / "main.py").read_text(encoding="utf-8")
+    start = main_source.index("def _luna_early_excepthook(")
+    end = main_source.index("sys.excepthook = _luna_early_excepthook", start)
+    hook = main_source[start:end]
+    assert "write_startup_diagnostic" in hook
+    assert "_luna_scrub" not in main_source
+    assert "sys.__excepthook__" not in hook
+    assert "startup failure captured" in hook
+
+
+def test_packaged_build_explicitly_includes_startup_diagnostics():
+    root = Path(__file__).resolve().parents[1]
+    spec = (root / "VEIO.spec").read_text(encoding="utf-8")
+    assert '"modules.foundation.startup_diagnostics"' in spec
