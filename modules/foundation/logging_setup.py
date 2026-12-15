@@ -11,13 +11,16 @@ from __future__ import annotations
 import io
 import json
 import logging
+import re
 import sys
 import threading
 
 from .secrets import scrub_text
 from datetime import datetime, timezone
 
-# أنماط أسرار شائعة تُخفى دائمًا قبل الكتابة.
+# قناع متوافق مع واجهات السجل الحالية.
+_REDACTED = '[REDACTED]'
+
 _ERROR_CODE_RE = re.compile(r'^[A-Z][A-Z0-9]+(_[A-Z0-9]+)+$')
 
 
