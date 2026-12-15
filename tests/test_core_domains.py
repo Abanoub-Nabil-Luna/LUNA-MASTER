@@ -312,10 +312,8 @@ def test_domain_shims_reexport_impl_with_identity():
                         dep in message for dep in ENV_UNAVAILABLE_DEPS):
                     env_skipped.append(f'{domain}/{name}: {missing or "ImportError"}')
                     continue
-                if 'cannot open shared object file' in message:
-                    # مكتبة نظام رسومية ناقصة (libglib/libGL) — نفس التخطي البيئي
-                    # المتّبع لوحدات PySide6 في هذه البيئة؛ الفحص الكامل على Windows.
-                    env_skipped.append(f'{domain}/{name}: {message.strip()[:60]}')
+                if _is_known_qt_graphics_import_error(domain, name, error):
+                    env_skipped.append(f'{domain}/{name}: known Qt graphics dependency')
                     continue
                 raise
             public = [n for n in dir(impl) if not n.startswith('_')]
@@ -324,8 +322,8 @@ def test_domain_shims_reexport_impl_with_identity():
                 assert getattr(flat, attr) is getattr(impl, attr), \
                     f'{domain}.{name}.{attr} identity differs between flat shim and impl'
     assert all(
-        s.split(': ')[-1].split('.')[0] in ENV_UNAVAILABLE_DEPS
-        or 'cannot open shared object file' in s
+        s.split(': ', 1)[-1].split('.')[0] in ENV_UNAVAILABLE_DEPS
+        or s.endswith(': known Qt graphics dependency')
         for s in env_skipped
     ), env_skipped
 
@@ -362,15 +360,65 @@ __FILE___ADAPTATIONS = {
     'ui_support/luna_avatar_identity': 'Path(__file__).resolve().parent',
 }
 
-# اعتماديات لا تتوفر في كل بيئة اختبار: مكتبات ثقيلة اختيارية (PySide6،
-# numpy) ووحدات stdlib خاصة بـWindows (msvcrt، winreg، _winapi، nt، _wmi).
-# وحدات تستوردها على مستوى الموديول لا يمكن استيرادها في بيئة Linux أو بلا
-# مكتبات النظام — نفس اصطلاح التخطي البيئي المتبع في اختبارات Qt بالمسار
-# tests/test_luna_avatar_companion.py. فحص الهوية يُطبَّق كاملًا في البيئة
-# المستهدفة (Windows مع الاعتماديات).
+# اعتماديات اختيارية/خاصة بالنظام لا تتوفر في كل بيئات الاختبار.
+# لا تُدرج PySide6 هنا؛ تخطي Qt محصور في الوحدات الرسومية التي تستورده فعليًا.
 ENV_UNAVAILABLE_DEPS = {
-    'PySide6', 'numpy', 'msvcrt', 'winreg', '_winapi', 'nt', '_wmi',
+    'numpy', 'msvcrt', 'winreg', '_winapi', 'nt', '_wmi',
 }
+
+QT_GRAPHICS_MODULES = {
+    ('ui_support', 'luna_avatar_companion'),
+    ('ui_support', 'luna_avatar_host'),
+    ('ui_support', 'luna_holographic_control_room'),
+    ('ui_support', 'luna_vrm_renderer'),
+}
+QT_GRAPHICS_SHARED_LIBRARIES = ('libglib-2.0.so.0', 'libGL.so.1')
+
+
+def _is_known_qt_graphics_import_error(domain: str, name: str, error: ImportError) -> bool:
+    """Allow only known Qt widgets/renderers to skip missing Qt/system graphics libraries."""
+    if (domain, name) not in QT_GRAPHICS_MODULES:
+        return False
+    missing = str(getattr(error, 'name', '') or '')
+    if missing == 'PySide6' or missing.startswith('PySide6.'):
+        return True
+    message = str(error)
+    return any(library in message for library in QT_GRAPHICS_SHARED_LIBRARIES)
+
+
+
+def test_qt_graphics_import_skips_are_exact_and_module_scoped():
+    missing_gl = ImportError(
+        'libGL.so.1: cannot open shared object file: No such file or directory'
+    )
+    assert _is_known_qt_graphics_import_error(
+        'ui_support', 'luna_vrm_renderer', missing_gl
+    )
+    assert not _is_known_qt_graphics_import_error(
+        'agents', 'loky_agent_loop', missing_gl
+    )
+    assert not _is_known_qt_graphics_import_error(
+        'ui_support', 'luna_control_room_layout', missing_gl
+    )
+
+    missing_other_library = ImportError(
+        'libcustom-runtime.so.1: cannot open shared object file'
+    )
+    assert not _is_known_qt_graphics_import_error(
+        'ui_support', 'luna_vrm_renderer', missing_other_library
+    )
+    missing_pyside = ImportError(
+        "No module named 'PySide6'", name='PySide6'
+    )
+    assert _is_known_qt_graphics_import_error(
+        'ui_support', 'luna_holographic_control_room', missing_pyside
+    )
+    missing_unrelated_package = ImportError(
+        "No module named 'missing_runtime'", name='missing_runtime'
+    )
+    assert not _is_known_qt_graphics_import_error(
+        'ui_support', 'luna_holographic_control_room', missing_unrelated_package
+    )
 
 
 def test_domain_impl_files_were_moved_verbatim():
