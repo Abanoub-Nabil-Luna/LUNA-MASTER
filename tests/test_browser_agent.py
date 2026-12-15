@@ -351,6 +351,13 @@ def test_tool_specs_require_central_browser_approval(fake_browser):
         "browser_scan_course",
         "browser_click_element",
         "browser_type_text",
+        "browser_list_tabs",
+        "browser_switch_tab",
+        "browser_new_tab",
+        "browser_close_tab",
+        "browser_scroll",
+        "browser_press_key",
+        "browser_screenshot",
     }
     assert all(item["permission"] == "browser" for item in specs)
     assert all(item["always_confirm"] is True for item in specs)

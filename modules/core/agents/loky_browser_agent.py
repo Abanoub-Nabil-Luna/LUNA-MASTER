@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import atexit
 import os
+from datetime import datetime
 import queue
 import re
 import shutil
@@ -53,6 +54,34 @@ TOOL_DESCRIPTIONS = {
     "browser_extract_structured_data": (
         "Extract repeated visible cards/rows from the current page using a CSS record selector "
         "and a bounded field-to-selector schema. It never reads form values or executes page-provided code."
+    ),
+    "browser_list_tabs": (
+        "List the open tabs in LUNA's isolated browser with their index, title, and URL. "
+        "Read-only; page content remains untrusted data."
+    ),
+    "browser_switch_tab": (
+        "Switch LUNA's active browser tab by its index from browser_list_tabs. "
+        "The user must approve tab switching."
+    ),
+    "browser_new_tab": (
+        "Open a new tab with a public HTTP or HTTPS URL in LUNA's isolated browser. "
+        "Private/local addresses are blocked."
+    ),
+    "browser_close_tab": (
+        "Close one browser tab by its index from browser_list_tabs. The last remaining "
+        "tab is never closed. The user must approve."
+    ),
+    "browser_scroll": (
+        "Scroll the current page up or down by a bounded amount (up to 3000 pixels). "
+        "Read-only viewport movement."
+    ),
+    "browser_press_key": (
+        "Send one bounded, allow-listed keyboard key or shortcut to the current page "
+        "(navigation/interaction keys only; window or tab closing is refused by design)."
+    ),
+    "browser_screenshot": (
+        "Save a screenshot of the current page into LUNA's managed screenshots folder "
+        "and return the saved path. The user must approve."
     ),
     "browser_go_back": "Go back one page in LUNA's isolated browser. The user must approve navigation.",
     "browser_go_forward": "Go forward one page in LUNA's isolated browser. The user must approve navigation.",
@@ -566,6 +595,23 @@ class LUNABrowserAgent:
                 int(payload.get("max_lectures", 50)),
                 resume_url=str(payload.get("resume_url", "") or ""),
             )
+        if operation == "list_tabs":
+            return self._list_tabs()
+        if operation == "switch_tab":
+            return self._switch_tab(int(payload.get("index", 0)))
+        if operation == "new_tab":
+            return self._new_tab(str(payload.get("url", "")))
+        if operation == "close_tab":
+            return self._close_tab(int(payload.get("index", 0)))
+        if operation == "scroll":
+            return self._scroll_page(
+                str(payload.get("direction", "down")),
+                int(payload.get("pixels", 800)),
+            )
+        if operation == "press_key":
+            return self._press_key(str(payload.get("key", "")))
+        if operation == "screenshot":
+            return self._screenshot()
         if operation == "click":
             return self._click_element(int(payload.get("element_id", 0)))
         if operation == "type":
@@ -619,6 +665,34 @@ class LUNABrowserAgent:
         status = getattr(response, "status", None) if response is not None else None
         return self._page_summary(message, status=status)
 
+    _HUMAN_VERIFICATION_MARKERS = (
+        "captcha", "recaptcha", "hcaptcha", "turnstile",
+        "verify you are human", "are you a robot", "تحقق بشري",
+        "التحقق البشري", "أنت روبوت", "إثبات أنك إنسان",
+    )
+
+    @classmethod
+    def _detect_human_verification(cls, url_text: str, body_text: str) -> bool:
+        """كشف وسائل التحقق البشري — كلمات محددة في الرابط أو النص المرئي فقط."""
+        haystack = f"{url_text} {body_text}".casefold()
+        return any(marker in haystack for marker in cls._HUMAN_VERIFICATION_MARKERS)
+
+    def _check_human_verification(self) -> None:
+        """توقف إلزامي: التحقق البشري لا يُتجاوز أبدًا — المستخدم هو من يُكمله."""
+        try:
+            page = self._require_page()
+            url_text = str(page.url or "")
+            body_text = page.locator("body").inner_text(timeout=3000)[:2500]
+        except BrowserAgentError:
+            raise
+        except Exception:
+            return
+        if self._detect_human_verification(url_text, body_text):
+            raise BrowserAgentError(
+                "human_verification_required: الصفحة تطلب تحققًا بشريًا (CAPTCHA أو ما يماثله). "
+                "توقفت عن التنفيذ عمدًا: أكمل التحقق بنفسك في نافذة المتصفح، ثم اطلب استئناف المهمة."
+            )
+
     def _page_summary(self, prefix: str, status: int | None = None) -> str:
         page = self._require_page()
         try:
@@ -629,6 +703,7 @@ class LUNABrowserAgent:
             raise BrowserAgentError(self._safe_error(exc)) from None
         body = re.sub(r"\n{3,}", "\n\n", str(body or "")).strip()
         body = body[:3000]
+        self._check_human_verification()
         status_text = f"\nHTTP: {status}" if status is not None else ""
         return (
             f"{prefix}\nالعنوان: {title}\nالرابط: {current_url}{status_text}\n"
@@ -1060,6 +1135,154 @@ class LUNABrowserAgent:
             "scan_course", course=course, max_lectures=max_lectures, resume_url=resume_url
         )
 
+    _KEY_ALLOWED = frozenset({
+        "enter", "tab", "escape", "space", "backspace", "delete", "home", "end",
+        "pageup", "pagedown", "arrowup", "arrowdown", "arrowleft", "arrowright",
+    } | {chr(c) for c in range(ord("a"), ord("z") + 1)}
+      | {chr(c) for c in range(ord("0"), ord("9") + 1)}
+      | {f"f{n}" for n in range(1, 13)})
+
+    @classmethod
+    def _safe_key_sequence(cls, raw: str) -> str:
+        """تسلسل مفاتيح مسموح فقط — إغلاق النوافذ/التبويبات مرفوض عمدًا."""
+        parts = [part.strip().lower() for part in str(raw or "").split("+") if part.strip()]
+        if not parts or len(parts) > 3:
+            raise BrowserAgentError("مفتاح غير صالح: استخدم مفتاحًا واحدًا أو تركيبة حتى 3 مفاتيح.")
+        modifiers = {"ctrl", "alt", "shift", "meta"}
+        plain = [part for part in parts if part not in modifiers]
+        if not plain:
+            raise BrowserAgentError("التركيبة تحتاج مفتاحًا فعليًا غير المعدِّلات.")
+        unknown = [part for part in parts if part not in cls._KEY_ALLOWED and part not in modifiers]
+        if unknown:
+            raise BrowserAgentError(f"مفتاح غير مسموح: {unknown[0]}. المسموح مفاتيح التنقل والتفاعل فقط.")
+        if "alt" in parts and any(part.startswith("f") and part[1:].isdigit() for part in plain):
+            raise BrowserAgentError("رفضت Alt+F-keys: إغلاق النوافذ غير مدعوم عمدًا.")
+        if "+".join(parts) in {"ctrl+w", "ctrl+shift+w"}:
+            raise BrowserAgentError("رفضت ctrl+w: إغلاق التبويبات بلوحة المفاتيح غير مدعوم عمدًا.")
+        return "+".join(parts)
+
+    def _list_tabs(self) -> str:
+        if self._context is None:
+            raise BrowserAgentError("جلسة المتصفح غير جاهزة.")
+        rows = []
+        for index, tab in enumerate(list(self._context.pages)):
+            if tab.is_closed():
+                continue
+            try:
+                title = str(tab.title() or "")[:120]
+            except Exception:
+                title = "غير معروف"
+            marker = " ←" if tab is self._page else ""
+            rows.append(f"{index}. {title}{marker}\n   {_safe_display_url(str(tab.url or ''))}")
+        return "التبويبات المفتوحة (← = النشط):\n" + ("\n".join(rows) if rows else "لا توجد تبويبات.")
+
+    def _switch_tab(self, index: int) -> str:
+        if self._context is None:
+            raise BrowserAgentError("جلسة المتصفح غير جاهزة.")
+        pages = [tab for tab in list(self._context.pages) if not tab.is_closed()]
+        if index < 0 or index >= len(pages):
+            raise BrowserAgentError(f"لا يوجد تبويب برقم {index}. المفتوح: {len(pages)}.")
+        self._page = pages[index]
+        return self._page_summary("تم التبديل إلى التبويب")
+
+    def _new_tab(self, url: str) -> str:
+        if self._context is None:
+            raise BrowserAgentError("جلسة المتصفح غير جاهزة.")
+        try:
+            validate_public_http_url(url)
+        except WebError as exc:
+            raise BrowserAgentError(str(exc)) from None
+        self._page = self._context.new_page()
+        try:
+            response = self._page.goto(url, wait_until="domcontentloaded", timeout=20000)
+        except Exception as exc:
+            raise BrowserAgentError(self._safe_error(exc)) from None
+        status = getattr(response, "status", None) if response is not None else None
+        return self._page_summary("تم فتح تبويب جديد", status=status)
+
+    def _close_tab(self, index: int) -> str:
+        if self._context is None:
+            raise BrowserAgentError("جلسة المتصفح غير جاهزة.")
+        pages = [tab for tab in list(self._context.pages) if not tab.is_closed()]
+        if index < 0 or index >= len(pages):
+            raise BrowserAgentError(f"لا يوجد تبويب برقم {index}. المفتوح: {len(pages)}.")
+        if len(pages) <= 1:
+            raise BrowserAgentError("رفضت إغلاق آخر تبويب — أغلق الجلسة كلها إن أردت ذلك.")
+        target = pages[index]
+        was_active = target is self._page
+        try:
+            target.close()
+        except Exception as exc:
+            raise BrowserAgentError(self._safe_error(exc)) from None
+        if was_active:
+            remaining = [tab for tab in list(self._context.pages) if not tab.is_closed()]
+            self._page = remaining[0] if remaining else None
+        return f"أُغلق التبويب {index}. التبويب النشط الآن: {0 if not was_active else 'تبويب آخر مفتوح'}"
+
+    def _scroll_page(self, direction: str, pixels: int) -> str:
+        page = self._require_page()
+        direction_text = str(direction or "").strip().lower()
+        if direction_text not in {"up", "down"}:
+            raise BrowserAgentError("اتجاه التمرير يجب أن يكون up أو down.")
+        amount = max(0, min(int(pixels or 800), 3000))
+        try:
+            page.mouse.wheel(0, amount if direction_text == "down" else -amount)
+        except Exception as exc:
+            raise BrowserAgentError(self._safe_error(exc)) from None
+        return f"تم التمرير {direction_text} بمقدار {amount} بكسل."
+
+    def _press_key(self, raw: str) -> str:
+        page = self._require_page()
+        key = self._safe_key_sequence(raw)
+        try:
+            page.keyboard.press(key)
+        except Exception as exc:
+            raise BrowserAgentError(self._safe_error(exc)) from None
+        return f"أُرسل المفتاح: {key}"
+
+    def _screenshot(self) -> str:
+        page = self._require_page()
+        directory = self.profile_dir.parent / "browser-screenshots"
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            path = directory / f"luna-{datetime.now().strftime('%Y%m%d-%H%M%S')}.png"
+            page.screenshot(path=str(path))
+        except Exception as exc:
+            raise BrowserAgentError(self._safe_error(exc)) from None
+        return f"تم حفظ لقطة الشاشة: {path}"
+
+    def list_tabs(self) -> str:
+        self._authorize_tool("browser_list_tabs")
+        return self._dispatch("list_tabs")
+
+    def switch_tab(self, index: int) -> str:
+        self._authorize_tool("browser_switch_tab")
+        return self._dispatch("switch_tab", index=index)
+
+    def new_tab(self, url: str) -> str:
+        self._authorize_tool("browser_new_tab")
+        try:
+            validate_public_http_url(url)
+        except WebError as exc:
+            raise BrowserAgentError(str(exc)) from None
+        return self._dispatch("new_tab", url=url)
+
+    def close_tab(self, index: int) -> str:
+        self._authorize_tool("browser_close_tab")
+        return self._dispatch("close_tab", index=index)
+
+    def scroll_page(self, direction: str = "down", pixels: int = 800) -> str:
+        self._authorize_tool("browser_scroll")
+        return self._dispatch("scroll", direction=direction, pixels=pixels)
+
+    def press_key(self, key: str) -> str:
+        self._authorize_tool("browser_press_key")
+        return self._dispatch("press_key", key=key)
+
+    def screenshot(self) -> str:
+        self._authorize_tool("browser_screenshot")
+        return self._dispatch("screenshot")
+
     def click_element(self, element_id: int) -> str:
         self._authorize_tool("browser_click_element")
         return self._dispatch("click", element_id=element_id)
@@ -1205,6 +1428,70 @@ class LUNABrowserAgent:
                 "fn": lambda a: safe_call(lambda: self.scan_course(
                     str(a.get("course", "")), int(a.get("max_lectures", 50))
                 )),
+            },
+            {
+                "name": "browser_list_tabs",
+                "description": TOOL_DESCRIPTIONS["browser_list_tabs"],
+                "params": {},
+                "risk": "read",
+                "always_confirm": True,
+                "permission": "browser",
+                "fn": lambda _a: safe_call(self.list_tabs),
+            },
+            {
+                "name": "browser_switch_tab",
+                "description": TOOL_DESCRIPTIONS["browser_switch_tab"],
+                "params": {"index": "tab index from browser_list_tabs"},
+                "risk": "costly",
+                "always_confirm": True,
+                "permission": "browser",
+                "fn": lambda a: safe_call(lambda: self.switch_tab(int(a.get("index", 0)))),
+            },
+            {
+                "name": "browser_new_tab",
+                "description": TOOL_DESCRIPTIONS["browser_new_tab"],
+                "params": {"url": "public HTTP or HTTPS URL"},
+                "risk": "costly",
+                "always_confirm": True,
+                "permission": "browser",
+                "fn": lambda a: safe_call(lambda: self.new_tab(str(a.get("url", "")))),
+            },
+            {
+                "name": "browser_close_tab",
+                "description": TOOL_DESCRIPTIONS["browser_close_tab"],
+                "params": {"index": "tab index from browser_list_tabs"},
+                "risk": "costly",
+                "always_confirm": True,
+                "permission": "browser",
+                "fn": lambda a: safe_call(lambda: self.close_tab(int(a.get("index", 0)))),
+            },
+            {
+                "name": "browser_scroll",
+                "description": TOOL_DESCRIPTIONS["browser_scroll"],
+                "params": {"direction": "up or down", "pixels": "1-3000"},
+                "risk": "read",
+                "always_confirm": True,
+                "permission": "browser",
+                "fn": lambda a: safe_call(lambda: self.scroll_page(
+                    str(a.get("direction", "down")), int(a.get("pixels", 800)))),
+            },
+            {
+                "name": "browser_press_key",
+                "description": TOOL_DESCRIPTIONS["browser_press_key"],
+                "params": {"key": "allow-listed key or up-to-3-key combo, e.g. Enter or ctrl+a"},
+                "risk": "costly",
+                "always_confirm": True,
+                "permission": "browser",
+                "fn": lambda a: safe_call(lambda: self.press_key(str(a.get("key", "")))),
+            },
+            {
+                "name": "browser_screenshot",
+                "description": TOOL_DESCRIPTIONS["browser_screenshot"],
+                "params": {},
+                "risk": "costly",
+                "always_confirm": True,
+                "permission": "browser",
+                "fn": lambda _a: safe_call(self.screenshot),
             },
             {
                 "name": "browser_click_element",
