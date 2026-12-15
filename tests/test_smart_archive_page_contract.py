@@ -66,6 +66,15 @@ def test_archive_panel_exposes_explicit_content_indexing_opt_in():
     assert "document_reader" in source
     assert "بلا تشفير" in source
 
+def test_archive_panel_displays_indexed_content_only_on_request():
+    source = UI_PATH.read_text(encoding="utf-8")
+    assert 'QCheckBox("استخراج النص وحفظه محليًا للبحث داخل محتوى المستند")' in source
+    assert 'index_content_checkbox.setChecked(False)' in source
+    assert "service.index_archive_content(path, extracted)" in source
+    assert 'service.get_archive_content(path)' in source
+    assert "view_content_button" in source
+
+
 def test_archive_panel_preserves_symlink_validation_and_metadata_only_cleanup():
     source = UI_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
