@@ -83,7 +83,7 @@
 
 - مصفوفة التتبع: 238 سجلًا؛ 236 تتطلب اختبار جهاز و2 تحتاج إعدادًا.
 - الأنظمة الستون: 23 partial، و3 تتطلب اختبار جهاز، و32 specification_only، و2 needs_setup.
-- ثلاثة أنظمة فقط موسومة runtime-connected في سجل الأنظمة، وصفر أنظمة موسومة verified بالكامل.
+- خمسة أنظمة موسومة runtime-connected في سجل الأنظمة الحالية (`files_data`, `security_governance`, `internet_research`, `communication_manager`, `digital_archive`)، وصفر أنظمة موسومة verified بالكامل.
 - مهارات Agent Skills المدمجة: 31 ملف `SKILL.md`؛ الاختبار الشامل للتحقق من اكتشافها وعدم تنفيذ محتواها مضاف.
 - وجود بطاقة تكامل أو مهارة لا يعني أن حساب Google/Microsoft/Slack أو خدمة صحية مرتبطة فعليًا.
 
