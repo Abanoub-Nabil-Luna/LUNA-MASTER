@@ -4,6 +4,8 @@ opt-in through environment variables; secrets are never written to project JSON.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import ipaddress
 import threading
@@ -698,8 +700,25 @@ class ModelRouter:
                     mime = header_mime or mime
                     data = encoded
                 if url:
-                    if not (url.startswith("https://") or url.startswith("http://")) or len(url) > 8192:
-                        raise ModelRouterError("رابط صورة DeepSeek غير صالح.")
+                    try:
+                        parsed = urllib.parse.urlsplit(url)
+                        host = (parsed.hostname or "").lower().rstrip(".")
+                        private_host = host in {"localhost", "metadata.google.internal"} or (
+                            host.endswith((".localhost", ".local", ".internal"))
+                        )
+                        try:
+                            address = ipaddress.ip_address(host)
+                            private_host = private_host or not address.is_global
+                        except ValueError:
+                            pass
+                    except ValueError:
+                        parsed, host, private_host = None, "", True
+                    if (
+                        parsed is None or parsed.scheme.lower() != "https"
+                        or not host or parsed.username is not None or parsed.password is not None
+                        or private_host or len(url) > 8192
+                    ):
+                        raise ModelRouterError("رابط صورة DeepSeek يجب أن يكون HTTPS عامًا وصالحًا.")
                     image_url = url
                 elif data:
                     if mime == "image/jpg":
@@ -708,11 +727,12 @@ class ModelRouter:
                         raise ModelRouterError("صيغة الصورة غير مدعومة في DeepSeek.")
                     if len(data) > 44 * 1024 * 1024:
                         raise ModelRouterError("حجم الصورة يتجاوز حد DeepSeek للصور المضمنة.")
-                    if len(data) % 4 or not all(
-                        char in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
-                        for char in data
-                    ):
-                        raise ModelRouterError("بيانات الصورة Base64 غير صالحة.")
+                    try:
+                        decoded_image = base64.b64decode(data, validate=True)
+                    except (binascii.Error, ValueError):
+                        raise ModelRouterError("بيانات الصورة Base64 غير صالحة.") from None
+                    if len(decoded_image) > 32 * 1024 * 1024:
+                        raise ModelRouterError("حجم الصورة المفكوك يتجاوز حد 32 MiB لكل صورة.")
                     total_inline_chars += len(data)
                     if total_inline_chars > 44 * 1024 * 1024:
                         raise ModelRouterError("إجمالي الصور يتجاوز حد DeepSeek للطلب الواحد.")

@@ -786,3 +786,35 @@ def test_deepseek_malformed_native_tool_arguments_fail_closed(monkeypatch):
             }}],
         )
 
+
+def test_deepseek_image_input_rejects_invalid_base64_and_private_urls():
+    invalid_payloads = [
+        {"mime": "image/png", "data": "AQ=!"},  # invalid alphabet / padding
+        {"mime": "image/png", "data": "A==="},  # invalid padding position
+    ]
+    for image in invalid_payloads:
+        with pytest.raises(ModelRouterError, match="Base64 غير صالحة"):
+            ModelRouter._deepseek_messages([
+                {"role": "user", "content": "image", "images": [image]}
+            ])
+
+    for url in (
+        "http://images.example.com/photo.png",
+        "https://127.0.0.1/private.png",
+        "https://localhost/image.png",
+        "https://user:password@images.example.com/photo.png",
+    ):
+        with pytest.raises(ModelRouterError, match="HTTPS عام"):
+            ModelRouter._deepseek_messages([
+                {"role": "user", "content": "image", "images": [{"url": url}]}
+            ])
+
+
+def test_deepseek_image_input_rejects_non_user_attachment_roles():
+    with pytest.raises(ModelRouterError, match="رسالة المستخدم فقط"):
+        ModelRouter._deepseek_messages([
+            {"role": "assistant", "content": "image", "images": [
+                {"mime": "image/png", "data": "AQID"}
+            ]}
+        ])
+
