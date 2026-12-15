@@ -313,7 +313,10 @@ class TaskBoard:
                 if type(task_id) is not str or not task_id.strip():
                     continue
                 progress = row.get('progress', 0.0)
-                progress_value = float(progress) if type(progress) in (int, float) else 0.0
+                try:
+                    progress_value = float(progress) if type(progress) in (int, float) else 0.0
+                except (OverflowError, ValueError):
+                    progress_value = 0.0
                 if not math.isfinite(progress_value):
                     progress_value = 0.0
                 history = row.get('history')
@@ -432,8 +435,9 @@ class TaskBoard:
         # Messages are fixed categories; paths, exception strings and payloads
         # are intentionally excluded from the observable status.
         safe = message[:120]
-        self._persistence_errors.append(safe)
-        del self._persistence_errors[:-20]
+        with self._lock:
+            self._persistence_errors.append(safe)
+            del self._persistence_errors[:-20]
 
     def _queue_change(self, change: dict) -> None:
         kind = change.get('kind')
@@ -453,8 +457,12 @@ class TaskBoard:
             self._pending_changes = [
                 item for item in self._pending_changes
                 if not (
-                    item.get('kind') == 'approval_upsert'
-                    and (item.get('row') or {}).get('request_id') == key
+                    item.get('kind') in ('approval_upsert', 'approval_remove')
+                    and (
+                        (item.get('row') or {}).get('request_id') == key
+                        if item.get('kind') == 'approval_upsert'
+                        else item.get('request_id') == key
+                    )
                 )
             ]
         elif kind == 'decision_append':
