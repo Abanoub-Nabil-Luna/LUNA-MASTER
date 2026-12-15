@@ -6422,7 +6422,8 @@ LINK = LinkManager(BASE_DIR, {'chat': _mobile_chat, 'facts': lambda: list(MEMORY
                               'add_fact': lambda f: (_MOBILE_PROMPT.update(text=''), save_memory(f))[1],
                               'delete_fact': lambda k: (_MOBILE_PROMPT.update(text=''), delete_memory(k))[1],
                               'study_sync_export': _link_study_sync_export,
-                              'study_sync_import': _link_study_sync_import})
+                              'study_sync_import': _link_study_sync_import},
+                    control_lock=_CONTROL_LOCK)
 
 
 def social_tick(first_open=False):
