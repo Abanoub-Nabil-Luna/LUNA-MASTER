@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title_ar": "تدقيق الأنظمة المتخصصة الستين — مبني على أدلة",
-  "method_ar": "لكل نظام: حالة مشتقة من أدلة قابلة للفحص (ملفات تنفيذ موجودة فعلًا + اختبارات موجودة فعلًا). لا يُرقّى أي نظام من specification_only إلا بوجود ملفات تنفيذ حقيقية واختبارات، ولا يُعد أي نظام مكتملًا لوجود اسمه أو سجله. الحالة للنظام ككل: partial تعني تنفيذًا جزئيًا موثقًا، وimplemented_needs_device_test تعني تنفيذًا قائمًا يلزم اختباره على جهاز Windows حقيقي، وneeds_setup تعني أن التنفيذ موجود لكنه يتطلب مفتاحًا أو مكتبة أو عتادًا خارجيًا. الأنظمة الجزئية موثقة بمكوناتها الناقصة (missing_components_ar) وروابطها بخدمات VEIO الحقيقية (veio_service_links)؛ الحقلان لا يرقّيان النظام ولا يغيّران حالته.",
+  "method_ar": "لكل نظام: حالة مشتقة من أدلة قابلة للفحص (ملفات تنفيذ موجودة فعلًا + اختبارات موجودة فعلًا). لا يُرقّى أي نظام من specification_only إلا بوجود ملفات تنفيذ حقيقية واختبارات، ولا يُعد أي نظام مكتملًا لوجود اسمه أو سجله. الحالة للنظام ككل: partial تعني تنفيذًا جزئيًا موثقًا، وimplemented_needs_device_test تعني تنفيذًا قائمًا يلزم اختباره على جهاز Windows حقيقي، وneeds_setup تعني أن التنفيذ موجود لكنه يتطلب مفتاحًا أو مكتبة أو عتادًا خارجيًا. الأنظمة الجزئية موثقة بمكوناتها الناقصة (missing_components_ar) وروابطها بخدمات VEIO الحقيقية (veio_service_links)؛ الحقلان لا يرقّيان النظام ولا يغيّران حالته. تم توثيق قرار التوحيد للأنظمة 35،37،40،48،55،56،58 كـdeprecated بدل تكرار التنفيذ.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
     "implemented_needs_device_test": "التنفيذ موجود ويحتاج اختبارًا حقيقيًا على الجهاز",
@@ -647,15 +647,24 @@
     {
       "id": "finance_management",
       "number": 20,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_finance_vault.py"
+        ],
+        "test_files": [
+          "tests/test_finance_vault.py"
+        ]
       },
-      "next_step_ar": "قرار مالك قبل أي تنفيذ — بيانات مالية حساسة تتطلب خصوصية معزولة محليًا.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "الخزنة مشفرة بـWindows DPAPI للمستخدم الحالي، وقراءة البيانات محجوبة حتى موافقة جلسة صريحة. المتبقي اختبار DPAPI على Windows، واجهة محاسبة/تصدير يختارها المستخدم، ومراجعة استعادة النسخ الاحتياطية.",
+      "notes_ar": "خزنة محلية بلا شبكة، لا تقرأ ملف البيانات في constructor، DPAPI دون fallback نصي، موافقة الجلسة غير محفوظة، تنقية مدخلات مالية وحدود حجم وعدد سجلات. سجل البيانات يبقى خارج GitHub تحت lok_data.",
+      "missing_components_ar": [
+        "اختبار DPAPI الحقيقي على Windows 10 تحت حساب المستخدم نفسه، وفشل فك التشفير/تغيير الحساب دون فقد البيانات.",
+        "واجهة مستخدم لإدارة الحركات والميزانيات والتصدير بعد موافقة منفصلة.",
+        "خطة نسخ احتياطي واستعادة تحافظ على تشفير DPAPI ولا تنقل المفاتيح."
+      ]
     },
     {
       "id": "communication_manager",
@@ -983,15 +992,23 @@
     {
       "id": "life_os",
       "number": 31,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_life_os.py"
+        ],
+        "test_files": [
+          "tests/test_life_os.py"
+        ]
       },
-      "next_step_ar": "أهداف وروتين يومي فوق الذاكرة اليومية (22) — يُنفذ بعد تثبيت واجهتها.",
-      "notes_ar": "مواصفة فقط."
+      "next_step_ar": "أهداف وروتين يومي متصلان بالذاكرة اليومية عبر المحادثة وأدوات الوكيل. المتبقي واجهة مرئية واختبار Windows وتقرير استخدام فعلي.",
+      "notes_ar": "مخزن JSON محلي محدود وحفظ ذري، يتحقق من بنية البيانات ويغلق عند التلف بدل استبدالها، يمنع تواريخ إنجاز مستقبلية، ويقرأ سياق DailyAdaptiveMemory المحقون فقط.",
+      "missing_components_ar": [
+        "واجهة مرئية لأهداف اليوم والروتين وتعديلهما مباشرة.",
+        "قبول Windows فعلي وإدارة ترحيل أي بيانات محلية قديمة غير مطابقة."
+      ]
     },
     {
       "id": "social_intelligence",
@@ -1028,7 +1045,7 @@
       ]
     },
     {
-            "id": "creative_intelligence",
+      "id": "creative_intelligence",
       "number": 33,
       "implementation_state": "partial",
       "runtime_connected": false,
@@ -1060,15 +1077,21 @@
     {
       "id": "digital_security_center",
       "number": 35,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_safety_net.py",
+          "modules/core/luna_capability_runtime.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "توحيد مع security_governance (6) عبر المصفوفة الموحدة قبل أي تنفيذ — لا تكرار وظائف.",
-      "notes_ar": "تداخل مباشر مع النظام 6؛ أي تنفيذ مستقل سيكرر الوظائف."
+      "next_step_ar": "قرار توحيد موثق: الوظيفة مستوعبة في النظام security_governance؛ لا يُعاد بناء نظام مكرر مستقل.",
+      "notes_ar": "Deprecated بقرار توحيد موثق مع security_governance. يبقى الاسم للتوافق والفهرسة فقط؛ التنفيذ المرجعي في النظام المستوعِب.",
+      "missing_components_ar": []
     },
     {
       "id": "smart_home",
@@ -1086,18 +1109,24 @@
     {
       "id": "knowledge_universe",
       "number": 37,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_memory_plus.py",
+          "modules/core/loky_document_tools.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع digital_second_brain (22) والبحث الدلالي — لا نظام معرفة منفصل.",
-      "notes_ar": "تداخل مع الذاكرة وRAG الموجودين جزئيًا."
+      "next_step_ar": "قرار توحيد موثق: الوظيفة مستوعبة في النظام digital_second_brain؛ لا يُعاد بناء نظام مكرر مستقل.",
+      "notes_ar": "Deprecated بقرار توحيد موثق مع digital_second_brain. يبقى الاسم للتوافق والفهرسة فقط؛ التنفيذ المرجعي في النظام المستوعِب.",
+      "missing_components_ar": []
     },
     {
-            "id": "time_intelligence",
+      "id": "time_intelligence",
       "number": 38,
       "implementation_state": "partial",
       "runtime_connected": false,
@@ -1116,28 +1145,42 @@
     {
       "id": "decision_simulator",
       "number": 39,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_decision_simulator.py"
+        ],
+        "test_files": [
+          "tests/test_decision_simulator.py"
+        ]
       },
-      "next_step_ar": "تقييم المخاطر موجود في cognition (2)؛ المحاكاة المقارنة للسيناريوهات تحتاج تنفيذًا جديدًا فوقه.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "مقارنة بدائل بأوزان ودرجات يحددها المستخدم مع عرض صريح لتوفر تقييم المخاطر. المتبقي واجهة مرئية واختبار سيناريوهات Windows.",
+      "notes_ar": "محاكي محلي فوق طبقة cognition (2)، لا يخترع درجات ولا يحسم القرار. يتحقق من القيم المحدودة، ويغلق عند تلف السجل، ويميّز فشل تقييم المخاطر عن عدم اكتشاف مخاطر.",
+      "missing_components_ar": [
+        "واجهة مرئية لإنشاء القرارات والسيناريوهات وتعديلها وحفظ المقارنة.",
+        "قبول Windows فعلي، واختبار قاعدة البيانات والسيناريوهات الطويلة ومخرجات cognition."
+      ]
     },
     {
       "id": "digital_communication_hub",
       "number": 40,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_notify.py",
+          "modules/core/loky_integrations.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع communication_manager (21) — الإشعارات فقط موجودة هناك.",
-      "notes_ar": "تداخل مع النظام 21."
+      "next_step_ar": "قرار توحيد موثق: الوظيفة مستوعبة في النظام communication_manager؛ لا يُعاد بناء نظام مكرر مستقل.",
+      "notes_ar": "Deprecated بقرار توحيد موثق مع communication_manager. يبقى الاسم للتوافق والفهرسة فقط؛ التنفيذ المرجعي في النظام المستوعِب.",
+      "missing_components_ar": []
     },
     {
       "id": "language_intelligence",
@@ -1181,15 +1224,23 @@
     {
       "id": "personal_coach",
       "number": 44,
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/loky_personal_coach.py"
+        ],
+        "test_files": [
+          "tests/test_personal_coach.py"
+        ]
       },
-      "next_step_ar": "loky_friend رفيق محادثة وليس مدرّبًا؛ التدريب على مهارات يحتاج تنفيذًا فوق Life OS (31).",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "مدرب مهارات شخصي متصل بحياة OS (31)، يتتبع جلسات الممارسة والأهداف الأسبوعية ويشارك الروتين دون ازدواج. المتبقي الواجهة وقبول Windows.",
+      "notes_ar": "سجل مهارات وجلسات محلي محدود مع حفظ ذري وفشل مغلق عند فساد البيانات، ولا يعتبر الجلسات غير المسجلة تقدمًا. حياة OS تملك الروتين المشترك.",
+      "missing_components_ar": [
+        "واجهة مرئية لتسجيل الجلسات وعرض تقدم أسبوعي وخطة قابلة للتعديل.",
+        "قبول Windows فعلي واختبار تعافي البيانات وسيناريوهات تكرار الجلسات."
+      ]
     },
     {
       "id": "digital_identity",
@@ -1233,15 +1284,21 @@
     {
       "id": "knowledge_teaching",
       "number": 48,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/study/loky_study_suite.py",
+          "modules/study/loky_tutor_engine.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "توحيد مع study_center (8) — دوال تعليمية موجودة هناك؛ لا تكرار.",
-      "notes_ar": "تداخل مع النظام 8."
+      "next_step_ar": "قرار توحيد موثق: الوظيفة مستوعبة في النظام study_center؛ لا يُعاد بناء نظام مكرر مستقل.",
+      "notes_ar": "Deprecated بقرار توحيد موثق مع study_center. يبقى الاسم للتوافق والفهرسة فقط؛ التنفيذ المرجعي في النظام المستوعِب.",
+      "missing_components_ar": []
     },
     {
       "id": "digital_archive",
@@ -1385,28 +1442,39 @@
     {
       "id": "knowledge_fusion",
       "number": 55,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_memory_plus.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع digital_second_brain (22) — دمج التكرارات جزئي هناك.",
-      "notes_ar": "تداخل مع النظام 22."
+      "next_step_ar": "قرار توحيد موثق: الوظيفة مستوعبة في النظام digital_second_brain؛ لا يُعاد بناء نظام مكرر مستقل.",
+      "notes_ar": "Deprecated بقرار توحيد موثق مع digital_second_brain. يبقى الاسم للتوافق والفهرسة فقط؛ التنفيذ المرجعي في النظام المستوعِب.",
+      "missing_components_ar": []
     },
     {
       "id": "personalization_core",
       "number": 56,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/learning/self_improvement.py",
+          "modules/core/loky_persona.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع evolution_personalization (10) — لا تكرار وظائف التخصيص.",
-      "notes_ar": "تداخل مع النظام 10."
+      "next_step_ar": "قرار توحيد موثق: الوظيفة مستوعبة في النظام evolution_personalization؛ لا يُعاد بناء نظام مكرر مستقل.",
+      "notes_ar": "Deprecated بقرار توحيد موثق مع evolution_personalization. يبقى الاسم للتوافق والفهرسة فقط؛ التنفيذ المرجعي في النظام المستوعِب.",
+      "missing_components_ar": []
     },
     {
       "id": "crisis_manager",
@@ -1424,15 +1492,21 @@
     {
       "id": "collaboration_engine",
       "number": 58,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_agents.py",
+          "modules/core/luna_subagents.py"
+        ],
+        "test_files": [
+          "tests/test_unification_decisions.py"
+        ]
       },
-      "next_step_ar": "التعاون متعدد الوكلاء داخل agent_orchestrator (3) — لا نظام تعاون مستقل.",
-      "notes_ar": "تداخل مع النظام 3."
+      "next_step_ar": "قرار توحيد موثق: الوظيفة مستوعبة في النظام agent_orchestrator؛ لا يُعاد بناء نظام مكرر مستقل.",
+      "notes_ar": "Deprecated بقرار توحيد موثق مع agent_orchestrator. يبقى الاسم للتوافق والفهرسة فقط؛ التنفيذ المرجعي في النظام المستوعِب.",
+      "missing_components_ar": []
     },
     {
       "id": "innovation_engine",
