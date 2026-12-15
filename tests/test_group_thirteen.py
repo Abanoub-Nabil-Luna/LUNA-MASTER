@@ -269,3 +269,58 @@ def test_benchmark_demo_baseline_and_compare(tmp_path):
         assert 'شغّل القياس' in str(exc)
     else:
         raise AssertionError('المفروض يرفض حفظ خط أساس قبل التشغيل')
+
+
+def test_group_thirteen_migrates_the_previous_files_page_archive_database(tmp_path):
+    import sqlite3
+    from loky_archive_index import ArchiveIndex
+
+    legacy_path = tmp_path / "lok_data" / "archive" / "archive.sqlite3"
+    legacy_path.parent.mkdir(parents=True)
+    source = tmp_path / "documents" / "old-archive.txt"
+    source.parent.mkdir(parents=True)
+    source.write_text("previous VEIO archive", encoding="utf-8")
+
+    legacy = ArchiveIndex(legacy_path, retention_days=12)
+    legacy.index_file(source, tags=["from-files-page", "important"])
+    legacy.index_content(source, "نص قديم يجب أن يظل قابلًا للبحث")
+    legacy.close()
+
+    service = make_service(tmp_path)
+    assert service.archive_migration_error == ""
+    assert service.archive_database_path == (
+        tmp_path / "lok_data" / "group13" / "archive_index.sqlite3"
+    )
+    assert service.archive_index is service._archive
+    assert len(service.list_archived(tag="from-files-page")) == 1
+    assert service.archive_retention_days() == 12
+    assert len(service.list_archived(query="نص قديم")) == 1
+    assert legacy_path.is_file()
+
+    # The source is opened read-only and remains a usable rollback copy.
+    connection = sqlite3.connect(legacy_path.as_uri() + "?mode=ro", uri=True)
+    try:
+        assert connection.execute("SELECT COUNT(*) FROM archive_items").fetchone()[0] == 1
+    finally:
+        connection.close()
+
+
+def test_group_thirteen_surfaces_unrecognized_legacy_archive_schema_without_deleting_it(tmp_path):
+    import sqlite3
+
+    legacy_path = tmp_path / "lok_data" / "archive" / "archive.sqlite3"
+    legacy_path.parent.mkdir(parents=True)
+    connection = sqlite3.connect(legacy_path)
+    connection.execute("CREATE TABLE unrelated_data(value TEXT)")
+    connection.execute("INSERT INTO unrelated_data(value) VALUES ('preserve')")
+    connection.commit()
+    connection.close()
+
+    service = make_service(tmp_path)
+    assert service.archive_migration_error == "source_schema_unrecognized"
+    assert legacy_path.is_file()
+    check = sqlite3.connect(legacy_path)
+    try:
+        assert check.execute("SELECT value FROM unrelated_data").fetchone()[0] == "preserve"
+    finally:
+        check.close()

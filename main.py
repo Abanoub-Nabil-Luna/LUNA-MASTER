@@ -6886,6 +6886,14 @@ def archive_selected_file():
 
 def open_archive_center():
     try:
+        migration_error = getattr(GROUP_THIRTEEN, 'archive_migration_error', '')
+        if migration_error:
+            QMessageBox.warning(
+                window,
+                'ترحيل الأرشيف القديم',
+                'تعذر دمج قاعدة أرشيف قديمة بالكامل (' + str(migration_error) + '). '
+                'تم الاحتفاظ بقاعدة المصدر دون تعديل. راجع سجل التشغيل قبل حذف أي نسخة قديمة.',
+            )
         from modules.ui.archive_center import show_archive_center
         show_archive_center(GROUP_THIRTEEN, parent=window)
     except Exception as error:
