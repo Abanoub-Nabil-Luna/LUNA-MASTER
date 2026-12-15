@@ -42,3 +42,21 @@ def test_missing_path_components_are_not_treated_as_reparse_points(tmp_path):
 def test_parent_traversal_is_rejected_before_path_normalization(tmp_path):
     unsafe = tmp_path / "linked" / ".." / "credentials.bin"
     assert has_reparse_component(unsafe)
+
+
+
+def test_path_guard_detects_windows_reparse_attribute(tmp_path, monkeypatch):
+    import stat
+    from types import SimpleNamespace
+
+    target = tmp_path / "windows-junction"
+    real_lstat = Path.lstat
+
+    def fake_lstat(path):
+        if path == target:
+            return SimpleNamespace(st_mode=stat.S_IFDIR, st_file_attributes=0x0400)
+        return real_lstat(path)
+
+    monkeypatch.setattr(Path, "lstat", fake_lstat)
+    assert is_reparse_point(target)
+    assert has_reparse_component(target)
