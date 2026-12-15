@@ -64,6 +64,8 @@ def _strings(payload: Any):
                     yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
                     return
                 stack.append((f"{path}.{safe_key}", item, depth + 1))
+                # Keys themselves can contain provider or platform credentials.
+                stack.append((f"{path}.__key__", safe_key, depth + 1))
         elif isinstance(value, (bytes, bytearray)):
             if len(value) > _MAX_TEXT_CHARS:
                 yield ("$", "__LUNA_SCAN_LIMIT_EXCEEDED__")
