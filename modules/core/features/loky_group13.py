@@ -129,6 +129,11 @@ class GroupThirteenServices:
         entry = self._archive.index_file(target, tags=[str(t) for t in (tags or [])])
         return dict(entry)
 
+    def index_archive_content(self, path: str | Path, content: str) -> dict[str, Any]:
+        """Store extracted document text only after the user opts into content indexing."""
+        self._require('smart_archive')
+        return dict(self._archive.index_content(path, content))
+
     def find_archived(self, tag: str) -> list[dict[str, Any]]:
         self._require('smart_archive')
         return [dict(e) for e in self._archive.find_by_tag(str(tag or '').strip())]
