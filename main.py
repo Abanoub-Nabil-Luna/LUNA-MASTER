@@ -3018,7 +3018,10 @@ def open_group_thirteen_center(embedded=False):
     lay,out=page(47,'الأرشيف الذكي','smart_archive')
     out.hide()
     from smart_archive_page import build_smart_archive_panel
-    lay.addWidget(build_smart_archive_panel(dialog, GROUP_THIRTEEN))
+    _archive_document_reader = lambda path: DocumentReader.read(
+        path, ocr_enabled=CAPABILITIES.enabled('ocr'))
+    lay.addWidget(build_smart_archive_panel(
+        dialog, GROUP_THIRTEEN, document_reader=_archive_document_reader))
     lay,out=page(57,'إدارة الحقوق والمصادر','source_rights'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.register_source('ويكي-مرجع','ويكي المرجع',url='https://example.test',license='MIT',allowed_uses=['quote','embed']),GROUP_THIRTEEN.register_source('خاص-1','ملاحظات شخصية',allowed_uses=['quote']),GROUP_THIRTEEN.check_source_use('ويكي-مرجع','quote'),GROUP_THIRTEEN.check_source_use('خاص-1','embed'),GROUP_THIRTEEN.source_rights_audit())[-1],'سجّل مصدرًا مرخّصًا وآخر خاصًا ثم اختبر الاستخدام المسموح وراجع تقرير الحقوق'))
     lay,out=page(76,'إثبات إنجاز المهام بالأدلة','task_evidence'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.register_proof_task('مهمة-عرض','عرض توضيحي للإثبات',['تحضير','تنفيذ']),GROUP_THIRTEEN.attach_proof_evidence('مهمة-عرض','تحضير','تم تجهيز الملفات','محتوى الدليل الأول'),GROUP_THIRTEEN.attach_proof_evidence('مهمة-عرض','تنفيذ','تم التنفيذ والتحقق','محتوى الدليل الثاني'),GROUP_THIRTEEN.declare_task_complete('مهمة-عرض'),GROUP_THIRTEEN.proof_report('مهمة-عرض'))[-1],'سجّل مهمة بمعايير إنجاز وأرفق أدلة ببصمة SHA-256 ثم أعلن الإنجاز وشاهد التقرير'))
     lay,out=page(92,'الاستقلالية التدريجية','gradual_autonomy'); lay.addWidget(button(out,lambda:(GROUP_THIRTEEN.authorize_action('read'),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.record_action_result('read',True),GROUP_THIRTEEN.autonomy_state())[-1],'اجرأ فعلًا منخفض الخطورة وسجّل نتائجه الناجحة وشاهد كيف ترتفع درجة الاستقلالية تدريجيًا'))
