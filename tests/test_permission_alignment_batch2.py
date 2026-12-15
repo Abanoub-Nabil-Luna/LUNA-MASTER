@@ -150,3 +150,21 @@ def test_approval_manager_rejects_ambiguous_or_invalid_ttls():
         manager.grant("network", "bad", ttl_minutes=1, ttl_seconds=1)
     with pytest.raises(ValueError):
         manager.grant("network", "bad", ttl_seconds=0)
+
+
+def test_permission_denial_messages_redact_secret_descriptions():
+    from modules.foundation.permissions import PermissionDenied, PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    secret = "sk-1234567890abcdef"
+    description = f"send request with api_key={secret}"
+
+    with pytest.raises(PermissionDenied) as manager_error:
+        PermissionManager().authorize("network", description)
+    assert secret not in str(manager_error.value)
+    assert "[REDACTED]" in str(manager_error.value)
+
+    with pytest.raises(PermissionDenied) as gate_error:
+        ExecutionGate().require("network", description)
+    assert secret not in str(gate_error.value)
+    assert "[REDACTED]" in str(gate_error.value)
