@@ -8,6 +8,7 @@ MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
 APPS = (ROOT / "modules" / "ui" / "veio_apps_center.py").read_text(encoding="utf-8")
 CREDENTIALS = (ROOT / "modules" / "core" / "integrations" / "app_credentials.py").read_text(encoding="utf-8")
 OAUTH = (ROOT / "modules" / "core" / "integrations" / "luna_oauth.py").read_text(encoding="utf-8")
+EXTENSIONS = (ROOT / "modules" / "core" / "integrations" / "loky_extensions.py").read_text(encoding="utf-8")
 
 
 def _block(source: str, start: str, end: str) -> str:
@@ -17,7 +18,7 @@ def _block(source: str, start: str, end: str) -> str:
 
 
 def test_new_apps_sources_parse_as_python():
-    for source in (MAIN, APPS, CREDENTIALS, OAUTH):
+    for source in (MAIN, APPS, CREDENTIALS, OAUTH, EXTENSIONS):
         ast.parse(source)
 
 
@@ -42,20 +43,30 @@ def test_apps_page_has_plus_cards_for_apps_models_and_existing_skills_store():
 
 
 def test_oauth_connection_requires_ui_consent_and_one_use_central_network_grant():
-    body = _block(APPS, "def start_oauth_connection(", "def disconnect_app(")
+    body = _block(APPS, "def start_oauth_connection(", "def test_custom_mcp_connection(")
     assert "QMessageBox.question(" in body
     assert 'authorize_network("network", permission_description)' in body
     assert body.index("QMessageBox.question(") < body.index("authorize_network(")
-    assert body.index("authorize_network(") < body.index("_add_oauth_server(")
+    assert body.index("authorize_network(") < body.index("persist=True")
+    assert body.index("persist=True") < body.index("_add_oauth_server(")
     assert body.index("_add_oauth_server(") < body.index("manager.connect_mcp_oauth(")
-    assert "MCP server {item['mcp_name']}: tools/list" in body
+    assert "MCP server {configured_item['mcp_name']}: tools/list" in body
+    assert "persist=False" in body
 
 
 def test_saved_oauth_settings_are_checked_before_reusing_existing_server_name():
     body = _block(APPS, "def _add_oauth_server(", "def _card_status(")
     assert 'str(row.get("url", "")) != str(item["endpoint"])' in body
     assert 'row.get("oauth_enabled") is not True' in body
+    assert 'row.get("oauth_scope", "")' in body
+    assert 'row.get("oauth_auth_method", "none")' in body
     assert "لم نغيّر أي إعداد موجود" in body
+
+
+def test_linear_uses_the_official_readonly_endpoint():
+    item = _block(APPS, '"id": "linear"', '"id": "atlassian"')
+    assert '"endpoint": "https://mcp.linear.app/mcp/readonly"' in item
+    assert "Dynamic Client Registration" in item
 
 
 def test_google_workspace_uses_static_oauth_client_and_non_elicitation_readonly_endpoints():
@@ -110,9 +121,10 @@ def test_google_shared_client_and_elicitation_limit_are_explained_in_the_sign_in
 
 
 def test_custom_api_key_mcp_connection_is_separately_consent_gated():
-    block = _block(APPS, "def test_custom_mcp_connection(", "def disconnect_app(")
+    block = _block(APPS, "def test_custom_mcp_connection(", "def remove_app_configuration(")
     assert "QMessageBox.question(" in block
-    assert "authorize_network(\"network\", permission_description)" in block
+    assert 'for operation in ("initialize", "tools/list")' in block
+    assert 'authorize_network("network", exact_description)' in block
     assert "integration_hub.test(name)" in block
 
 
@@ -145,3 +157,43 @@ def test_gpt_63_astra_is_an_explicit_model_card_not_a_fake_responses_harness():
     assert '"id": "notion"' in APPS
     assert "Responses المتقدمة" in APPS
     assert "authorize_network=_grant_agent_permission" in MAIN
+
+
+def test_oauth_client_secrets_are_not_saved_before_consent_and_central_grant():
+    save = _block(APPS, "def save_static_client_credentials(", "def start_oauth_connection(")
+    assert save.index("if persist:") < save.index("credential_store.set_secret(")
+    body = _block(APPS, "def start_oauth_connection(", "def test_custom_mcp_connection(")
+    assert body.index("persist=False") < body.index("QMessageBox.question(")
+    assert body.index("QMessageBox.question(") < body.index("authorize_network(")
+    assert body.index("authorize_network(") < body.index("persist=True")
+
+
+def test_saved_oauth_status_does_not_hide_missing_client_configuration():
+    body = _block(APPS, "def _card_status(", "def open_apps_center(")
+    assert body.index('not row.get("configured", True)') < body.index('row.get("oauth_session_saved")')
+
+
+def test_oauth_scopes_and_custom_mcp_apps_are_restored_after_restart():
+    assert 'scope_input.setObjectName("oauthScopes")' in APPS
+    assert "catalog_server_names = {" in APPS
+    assert "for saved_server in manager.list_mcp_servers():" in APPS
+    assert "register_custom_app(saved_server)" in APPS
+    assert '"oauth_scope": str(record.get("oauth_scope", "") or "")' in APPS
+    assert '"oauth_scope": str(item.get("oauth_scope", "") or "")' in EXTENSIONS
+    assert '"oauth_auth_method": str(item.get("oauth_auth_method", "none") or "none")' in EXTENSIONS
+
+
+def test_app_configuration_can_be_removed_without_deleting_shared_provider_credentials():
+    assert "def remove_app_configuration(" in APPS
+    assert 'manager.remove_mcp_server(item["mcp_name"])' in APPS
+    assert 'str(item.get("id", "")).startswith("custom:")' in APPS
+    assert "Google Client ID/Secret" in APPS
+
+
+def test_restricted_providers_are_not_misrepresented_as_signin_ready():
+    figma = _block(APPS, '"id": "figma"', '"id": "vercel"')
+    vercel = _block(APPS, '"id": "vercel"', '"id": "custom_mcp"')
+    assert '"kind": "restricted"' in figma and '"status": "approval_required"' in figma
+    assert '"kind": "restricted"' in vercel and '"status": "approval_required"' in vercel
+    assert "https://mcp.figma.com/mcp" in figma
+    assert "https://mcp.vercel.com" in vercel
