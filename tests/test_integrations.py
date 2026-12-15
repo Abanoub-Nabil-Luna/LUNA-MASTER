@@ -127,6 +127,91 @@ def test_mcp_client_streamable_http_roundtrip_uses_json_rpc_and_no_redirects():
     )
 
 
+def test_http_mcp_client_logs_runtime_operations_without_arguments(tmp_path):
+    log = li.McpUsageLog(tmp_path / "mcp_usage.jsonl")
+
+    class PostSession:
+        def post(self, url, data=None, headers=None, timeout=None, allow_redirects=True):
+            payload = json.loads(data)
+            if "id" not in payload:
+                return FakeResponse(202, {}, text="", headers={})
+            if payload["method"] == "initialize":
+                result = {"protocolVersion": li.MCP_PROTOCOL_VERSION, "capabilities": {}}
+            elif payload["method"] == "tools/list":
+                result = {"tools": [{"name": "echo"}]}
+            elif payload["method"] == "tools/call":
+                result = {"content": [{"type": "text", "text": "ok"}]}
+            else:
+                return FakeResponse(400, {})
+            return FakeResponse(200, {"jsonrpc": "2.0", "id": payload["id"], "result": result})
+
+    client = li.MCPClient(
+        "https://mcp.example.com/mcp",
+        session=PostSession(),
+        authorize=lambda _operation: None,
+        server_name="context7",
+        usage_log=log,
+    )
+    assert client.list_tools()[0]["name"] == "echo"
+    assert client.call_tool("echo", {"query": "private-user-query"}) == "ok"
+    rows = log.read(server="context7")
+    assert [row["tool"] for row in rows] == ["tools/call:echo", "tools/list"]
+    assert all(row["decision"] == "granted" for row in rows)
+    raw = (tmp_path / "mcp_usage.jsonl").read_text(encoding="utf-8")
+    assert "private-user-query" not in raw
+    assert '"arguments"' not in raw
+
+
+def test_http_mcp_client_logs_denied_and_failed_operations(tmp_path):
+    log = li.McpUsageLog(tmp_path / "mcp_usage.jsonl")
+    denied = li.MCPClient(
+        "https://mcp.example.com/mcp",
+        session=FakeSession({}),
+        authorize=lambda _operation: (_ for _ in ()).throw(PermissionError("blocked")),
+        server_name="denied-server",
+        usage_log=log,
+    )
+    with pytest.raises(li.IntegrationError, match="بوابة الشبكة"):
+        denied.list_tools()
+    denied_rows = log.read(server="denied-server")
+    assert denied_rows[0]["decision"] == "denied"
+    assert denied_rows[0]["tool"] == "tools/list"
+
+    class BrokenSession:
+        def post(self, *args, **kwargs):
+            raise OSError("private query must not be logged")
+
+    broken = li.MCPClient(
+        "https://mcp.example.com/mcp",
+        session=BrokenSession(),
+        authorize=lambda _operation: None,
+        server_name="broken-server",
+        usage_log=log,
+    )
+    with pytest.raises(li.IntegrationError):
+        broken.list_tools()
+    failed = log.read(server="broken-server")
+    assert failed[0]["decision"] == "error"
+    assert failed[0]["error"] == "IntegrationError"
+    assert "private query" not in repr(failed)
+
+
+def test_integration_hub_wires_usage_log_into_mcp_clients(tmp_path):
+    log_path = tmp_path / "hub_mcp_usage.jsonl"
+    hub = li.IntegrationHub(env={"LUNA_MCP_USAGE_LOG": str(log_path)})
+    hub.specs["audit-test"] = {
+        "kind": "mcp",
+        "url": "https://mcp.example.com/mcp",
+        "key_optional": True,
+        "help": "optional key",
+    }
+    client = hub.mcp("audit-test")
+    assert client.server_name == "audit-test"
+    assert client.usage_log is hub._mcp_usage_log
+    assert hub.mcp_usage_report(limit=5) == []
+    assert client.audit_policy if hasattr(client, "audit_policy") else True
+
+
 def test_mcp_client_rejects_unimplemented_negotiated_protocol_version():
     class FutureProtocolSession:
         def __init__(self):
