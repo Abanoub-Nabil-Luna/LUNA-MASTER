@@ -68,6 +68,25 @@ def test_export_xlsx_sheet_name_comes_from_title(tmp_path):
         wb.close()
 
 
+def test_export_xlsx_writes_formula_like_chat_text_as_literal(tmp_path):
+    pytest.importorskip("openpyxl")
+    from openpyxl import load_workbook
+
+    formula_like_text = '=HYPERLINK("https://example.invalid","open")'
+    target = export_xlsx(
+        tmp_path,
+        "رد المحادثة",
+        f"| النوع | المحتوى |\n| --- | --- |\n| نص | {formula_like_text} |",
+    )
+    workbook = load_workbook(target, data_only=False)
+    try:
+        exported = workbook.active["B2"]
+        assert exported.value == formula_like_text
+        assert exported.data_type == "s"
+    finally:
+        workbook.close()
+
+
 def test_export_xlsx_falls_back_to_default_sheet_name(tmp_path):
     pytest.importorskip("openpyxl")
     target = export_xlsx(tmp_path, "", "نص حر بلا جدول")
