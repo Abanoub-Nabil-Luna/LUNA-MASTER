@@ -8,13 +8,17 @@ records only; deleting a user's original file is deliberately outside this API.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+from modules.foundation.local_protection import LocalProtectionUnavailable, WindowsDpapiProtector
 
 FEATURE_ID = "LOKY-047"
 FEATURE_NAME = "الأرشيف الذكي"
@@ -23,6 +27,8 @@ MAX_CONTENT_CHARS = 120_000
 _MAX_TAGS = 64
 _MAX_TAG_CHARS = 128
 _MAX_RETENTION_DAYS = 36500
+_CONTENT_PROTECTED_PREFIX = "veio-protected-v1:"
+_CONTENT_MIGRATION_KEY = "content_protection_migration_pending"
 _UNSET = object()
 
 
@@ -87,7 +93,7 @@ class ArchiveIndex:
     A purge removes only metadata rows. Original files are never unlinked.
     """
 
-    def __init__(self, database_path=None, *, allowed_roots=(), retention_days=_UNSET):
+    def __init__(self, database_path=None, *, allowed_roots=(), retention_days=_UNSET, content_protector=None):
         self.retention_days = None
         self._lock = threading.RLock()
         self._allowed_roots = tuple(
@@ -107,6 +113,7 @@ class ArchiveIndex:
         self._connection.row_factory = sqlite3.Row
         self._connection.execute("PRAGMA foreign_keys = ON")
         self._connection.execute("PRAGMA busy_timeout = 10000")
+        self._connection.execute("PRAGMA secure_delete = ON")
         if self._database_path != ":memory:":
             self._connection.execute("PRAGMA journal_mode = WAL")
         self._create_schema()
@@ -125,6 +132,139 @@ class ArchiveIndex:
         else:
             self._validate_retention(retention_days)
             self.set_retention_policy(retention_days)
+
+        if content_protector is None and self._database_path != ":memory:" and os.name == "nt":
+            try:
+                content_protector = WindowsDpapiProtector()
+            except LocalProtectionUnavailable:
+                content_protector = None
+        if content_protector is not None and not all(
+            callable(getattr(content_protector, method, None)) for method in ("protect", "unprotect")
+        ):
+            self._connection.close()
+            raise TypeError("content_protector must provide protect(bytes) and unprotect(bytes).")
+        self._content_protector = content_protector
+        self._content_protection_ready = (
+            self._database_path == ":memory:" or self._content_protector is not None
+        )
+        self._content_protection_error = ""
+        if self._database_path != ":memory:" and self._content_protector is not None:
+            self._migrate_legacy_content()
+
+    @property
+    def content_protection_available(self) -> bool:
+        """Whether this database can safely persist and search extracted text."""
+        return bool(self._content_protection_ready)
+
+    def _encode_content(self, value: str) -> str:
+        if self._database_path == ":memory:":
+            return value
+        if self._content_protector is None or not self._content_protection_ready:
+            raise LocalProtectionUnavailable("Encrypted persistent archive content is unavailable.")
+        protected = self._content_protector.protect(value.encode("utf-8"))
+        if not isinstance(protected, (bytes, bytearray)):
+            raise TypeError("Content protector must return bytes.")
+        encoded = base64.b64encode(bytes(protected)).decode("ascii")
+        return _CONTENT_PROTECTED_PREFIX + encoded
+
+    def _decode_content(self, value, *, allow_legacy: bool = False) -> str | None:
+        if not isinstance(value, str):
+            return None
+        if value.startswith(_CONTENT_PROTECTED_PREFIX):
+            if self._content_protector is None:
+                return None
+            try:
+                payload = base64.b64decode(
+                    value[len(_CONTENT_PROTECTED_PREFIX):].encode("ascii"),
+                    validate=True,
+                )
+                plaintext = self._content_protector.unprotect(payload)
+                return plaintext.decode("utf-8")
+            except (ValueError, TypeError, UnicodeDecodeError, OSError, RuntimeError):
+                return None
+        if self._database_path == ":memory:" or allow_legacy:
+            return value
+        # Persistent plaintext rows are never returned directly to the UI/search.
+        return None
+
+    def _migrate_legacy_content(self) -> None:
+        """Encrypt legacy plaintext content and compact SQLite before enabling search.
+
+        A durable pending marker makes interrupted compaction retry on the next
+        startup. If compaction cannot complete (for example, another process has
+        the database open), content search remains disabled rather than silently
+        claiming the legacy plaintext has been removed from SQLite/WAL pages.
+        """
+        if self._database_path == ":memory:" or self._content_protector is None:
+            return
+        try:
+            with self._lock:
+                rows = self._connection.execute(
+                    "SELECT path, content_text, content_search FROM archive_content"
+                ).fetchall()
+                pending = self._connection.execute(
+                    "SELECT 1 FROM archive_settings WHERE key = ?",
+                    (_CONTENT_MIGRATION_KEY,),
+                ).fetchone()
+                legacy_rows = [
+                    row for row in rows
+                    if not str(row["content_text"]).startswith(_CONTENT_PROTECTED_PREFIX)
+                    or not str(row["content_search"]).startswith(_CONTENT_PROTECTED_PREFIX)
+                ]
+                if not legacy_rows and pending is None:
+                    return
+
+                with self._connection:
+                    self._connection.execute(
+                        """
+                        INSERT INTO archive_settings(key, value) VALUES (?, ?)
+                        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                        """,
+                        (_CONTENT_MIGRATION_KEY, _iso()),
+                    )
+                    for row in legacy_rows:
+                        text_value = str(row["content_text"])
+                        search_value = str(row["content_search"])
+                        protected_text = (
+                            text_value if text_value.startswith(_CONTENT_PROTECTED_PREFIX)
+                            else self._encode_content(text_value)
+                        )
+                        protected_search = (
+                            search_value if search_value.startswith(_CONTENT_PROTECTED_PREFIX)
+                            else self._encode_content(search_value)
+                        )
+                        self._connection.execute(
+                            """
+                            UPDATE archive_content
+                            SET content_text = ?, content_search = ?
+                            WHERE path = ?
+                            """,
+                            (protected_text, protected_search, str(row["path"])),
+                        )
+                    if legacy_rows:
+                        self._event(
+                            "legacy_archive_content_encrypted",
+                            None,
+                            {"records": len(legacy_rows), "protection": "windows_dpapi_current_user"},
+                            _iso(),
+                        )
+
+                self._connection.commit()
+                checkpoint = self._connection.execute(
+                    "PRAGMA wal_checkpoint(TRUNCATE)"
+                ).fetchone()
+                if checkpoint is not None and int(checkpoint[0]) != 0:
+                    raise RuntimeError("SQLite WAL checkpoint is busy.")
+                self._connection.execute("VACUUM")
+                with self._connection:
+                    self._connection.execute(
+                        "DELETE FROM archive_settings WHERE key = ?",
+                        (_CONTENT_MIGRATION_KEY,),
+                    )
+            self._content_protection_ready = True
+        except Exception as exc:
+            self._content_protection_ready = False
+            self._content_protection_error = type(exc).__name__
 
     @staticmethod
     def _validate_retention(days):
@@ -335,6 +475,18 @@ class ArchiveIndex:
                 "max_chars": MAX_CONTENT_CHARS,
                 "actual_chars": len(clean),
             }
+        if not self._content_protection_ready:
+            return {"status": "error_content_protection_unavailable", "path": str(resolved)}
+
+        try:
+            stored_text = self._encode_content(clean)
+            stored_search = self._encode_content(clean.casefold())
+        except Exception as exc:
+            return {
+                "status": "error_content_protection_failed",
+                "path": str(resolved),
+                "reason": type(exc).__name__,
+            }
 
         key = str(resolved)
         digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
@@ -373,7 +525,7 @@ class ArchiveIndex:
                     content_sha256=excluded.content_sha256,
                     extracted_at=excluded.extracted_at
                 """,
-                (key, clean, normalized, digest, now),
+                (key, stored_text, stored_search, digest, now),
             )
             self._event(
                 "content_indexed" if previous is None else "content_refreshed",
@@ -397,7 +549,7 @@ class ArchiveIndex:
                 "SELECT content_text FROM archive_content WHERE path = ?",
                 (str(resolved),),
             ).fetchone()
-        return str(row["content_text"]) if row else None
+        return self._decode_content(row["content_text"]) if row else None
 
     def get_item(self, path) -> dict | None:
         resolved = self._path_for_record(path)
@@ -416,21 +568,19 @@ class ArchiveIndex:
                 "SELECT * FROM archive_items ORDER BY path COLLATE NOCASE"
             ).fetchall()
             content_rows = self._connection.execute(
-                "SELECT path, length(content_text) AS content_chars FROM archive_content"
+                "SELECT path, content_text, content_search FROM archive_content"
             ).fetchall()
-            content_meta = {
-                str(row["path"]): int(row["content_chars"] or 0)
-                for row in content_rows
-            }
+            content_meta = {}
             content_matches = set()
-            if needle:
-                content_matches = {
-                    str(row["path"])
-                    for row in self._connection.execute(
-                        "SELECT path FROM archive_content WHERE instr(content_search, ?) > 0",
-                        (needle,),
-                    ).fetchall()
-                }
+            for content_row in content_rows:
+                path = str(content_row["path"])
+                text_value = self._decode_content(content_row["content_text"])
+                search_value = self._decode_content(content_row["content_search"])
+                if text_value is None or search_value is None:
+                    continue
+                content_meta[path] = len(text_value)
+                if needle and needle in search_value:
+                    content_matches.add(path)
         now_text = _iso(now)
         wanted_tag = str(tag).strip() if tag is not None else None
         result = []
@@ -856,7 +1006,10 @@ class ArchiveIndex:
                 text_value = content_row["content_text"]
                 if not isinstance(text_value, str):
                     continue
-                clean = text_value.strip()
+                clean = self._decode_content(text_value, allow_legacy=True)
+                if clean is None:
+                    continue
+                clean = clean.strip()
                 if not clean or len(clean) > MAX_CONTENT_CHARS:
                     continue
                 content_digest = hashlib.sha256(clean.encode("utf-8")).hexdigest()
@@ -868,6 +1021,13 @@ class ArchiveIndex:
                 ).fetchone()
                 if target is None or source_digest != str(target["sha256"]):
                     continue
+                try:
+                    stored_text = self._encode_content(clean)
+                    stored_search = self._encode_content(clean.casefold())
+                except Exception:
+                    # Metadata migration must still complete, but plaintext text
+                    # is never copied into a persistent target without protection.
+                    continue
                 self._connection.execute(
                     """
                     INSERT INTO archive_content
@@ -875,7 +1035,7 @@ class ArchiveIndex:
                     VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(path) DO NOTHING
                     """,
-                    (path, clean, clean.casefold(), content_digest,
+                    (path, stored_text, stored_search, content_digest,
                      str(content_row["extracted_at"] or _iso())),
                 )
                 if self._connection.execute(
