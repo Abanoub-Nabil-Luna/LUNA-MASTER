@@ -109,7 +109,7 @@ class Approval:
                 return False
             if exp.tzinfo is None:
                 exp = exp.replace(tzinfo=timezone.utc)
-            if exp < now:
+            if exp <= now:
                 return False
         return True
 
@@ -123,14 +123,20 @@ class ApprovalManager:
         self._audit: list = []
 
     def grant(self, permission: str, description: str, scope: str = 'session',
-              ttl_minutes: int | None = None, bind_description: bool = False) -> Approval:
+              ttl_minutes: int | None = None, bind_description: bool = False,
+              ttl_seconds: float | None = None) -> Approval:
         if permission not in PERMISSION_LEVELS:
             raise ValueError(f'unknown permission: {permission!r}')
         if scope not in ('session', 'once'):
             raise ValueError(f'unknown scope: {scope!r}')
+        if ttl_minutes is not None and ttl_seconds is not None:
+            raise ValueError('specify ttl_minutes or ttl_seconds, not both')
         if ttl_minutes is not None:
-            if not isinstance(ttl_minutes, (int, float)) or ttl_minutes <= 0:
+            if isinstance(ttl_minutes, bool) or not isinstance(ttl_minutes, (int, float)) or ttl_minutes <= 0:
                 raise ValueError(f'ttl_minutes must be a positive number, got {ttl_minutes!r}')
+        if ttl_seconds is not None:
+            if isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, (int, float)) or ttl_seconds <= 0:
+                raise ValueError(f'ttl_seconds must be a positive number, got {ttl_seconds!r}')
         if not isinstance(bind_description, bool):
             raise ValueError('bind_description must be a boolean')
         now = datetime.now(timezone.utc)
@@ -140,7 +146,10 @@ class ApprovalManager:
             description=description,
             scope=scope,
             granted_at=now.isoformat(),
-            expires_at=(now + timedelta(minutes=ttl_minutes)).isoformat() if ttl_minutes else None,
+            expires_at=(
+                now + (timedelta(minutes=ttl_minutes) if ttl_minutes is not None
+                       else timedelta(seconds=ttl_seconds))
+            ).isoformat() if ttl_minutes is not None or ttl_seconds is not None else None,
             uses_remaining=1 if scope == 'once' else None,
             bind_description=bind_description,
         )
