@@ -171,3 +171,64 @@ def test_empty_goal_and_missing_tasks_are_rejected(tmp_path):
         rt.plan("   ")
     with pytest.raises(AgentTeamError):
         rt.board.create_team("")
+
+class BindableOrchestrator(FakeOrchestrator):
+    def __init__(self, plan=None):
+        super().__init__(plan=plan)
+        self._providers = None
+
+    def bind_provider_registry(self, registry):
+        self._providers = registry
+
+
+def test_team_runtime_reuses_the_orchestrators_single_provider_registry(tmp_path):
+    from luna_agent_teams import SubagentProviderRegistry
+
+    orchestrator = BindableOrchestrator()
+    shared = SubagentProviderRegistry(router=object())
+    rt = TeamRuntime(
+        orchestrator=orchestrator,
+        registry=shared,
+        teams_path=tmp_path / "teams.json",
+        tasks_path=tmp_path / "tasks.json",
+    )
+    assert rt.registry is shared
+    assert orchestrator._providers is shared
+
+
+def test_team_runtime_uses_existing_orchestrator_registry_when_not_explicit(tmp_path):
+    from luna_agent_teams import SubagentProviderRegistry
+
+    orchestrator = BindableOrchestrator()
+    shared = SubagentProviderRegistry(router=object())
+    orchestrator.bind_provider_registry(shared)
+    rt = TeamRuntime(
+        orchestrator=orchestrator,
+        teams_path=tmp_path / "teams.json",
+        tasks_path=tmp_path / "tasks.json",
+    )
+    assert rt.registry is shared
+    assert orchestrator._providers is shared
+
+
+def test_configure_passes_the_shared_registry_into_runtime():
+    from luna_agent_teams import SubagentProviderRegistry
+
+    reset()
+    shared = SubagentProviderRegistry(router=object())
+    orchestrator = BindableOrchestrator()
+    rt = configure(orchestrator=orchestrator, registry=shared)
+    try:
+        assert rt.registry is shared
+        assert orchestrator._providers is shared
+    finally:
+        reset()
+
+
+def test_main_registers_all_agent_roles_with_purpose_routing_and_shares_registry():
+    main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "AGENTS as _AGENT_SPECS" in main_source
+    assert "AGENT_PROVIDER_REGISTRY.register(_agent_role, purpose=f'agent_{_agent_role}')" in main_source
+    assert "registry=AGENT_PROVIDER_REGISTRY" in main_source
+    assert "if _agent_role != 'verifier':" in main_source
+

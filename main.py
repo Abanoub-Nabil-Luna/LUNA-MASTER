@@ -768,7 +768,7 @@ THINKING_ENABLED = bool(PARTIAL_FEATURES.state.get('thinking_engine', True))
 THINKING = ThinkingEngine(_thinking_llm)
 PREDICTION = PredictionEngine(_thinking_llm)
 
-from loky_agents import Orchestrator as _AgentOrchestrator, route as _agent_route
+from loky_agents import AGENTS as _AGENT_SPECS, Orchestrator as _AgentOrchestrator, route as _agent_route
 # Reuse the existing runtime profile; council parallelism is clamped again inside Orchestrator.
 try:
     _agent_resource_profile = FOUNDATION.runtime.snapshot().get('profile', {})
@@ -780,6 +780,9 @@ except Exception as _agent_resource_error:
 try:
     from luna_agent_teams import SubagentProviderRegistry as _AgentProviderRegistry
     AGENT_PROVIDER_REGISTRY = _AgentProviderRegistry(MODEL_ROUTER, allow_cloud_fn=_luna_allow_cloud)
+    for _agent_role in sorted(_AGENT_SPECS):
+        if _agent_role != 'verifier':
+            AGENT_PROVIDER_REGISTRY.register(_agent_role, purpose=f'agent_{_agent_role}')
 except Exception as _agent_registry_error:
     AGENT_PROVIDER_REGISTRY = None
     LOK.audit('agent_provider_registry_init_failed', {'error': type(_agent_registry_error).__name__})
@@ -799,7 +802,8 @@ try:
     from agents.luna_team_runtime import configure as _configure_team_runtime
     TEAM_RUNTIME = _configure_team_runtime(
         orchestrator=AGENT_ORCHESTRATOR, router=MODEL_ROUTER,
-        allow_cloud_fn=_luna_allow_cloud, memory=MEMORY_PLUS)
+        allow_cloud_fn=_luna_allow_cloud, memory=MEMORY_PLUS,
+        registry=AGENT_PROVIDER_REGISTRY)
 except Exception as _team_runtime_error:
     LOK.audit('team_runtime_configure_failed', {'error': str(_team_runtime_error)[:250]})
 

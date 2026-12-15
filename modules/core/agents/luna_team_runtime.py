@@ -57,6 +57,7 @@ _KNOWN_SERVICE_KEYS = (
     "memory",
     "teams_path",
     "tasks_path",
+    "registry",
 )
 
 
@@ -118,7 +119,17 @@ class TeamRuntime:
             raise TeamRuntimeError("منسق الوكلاء مطلوب — لا يوجد منسق ثانٍ.")
         self.orchestrator = orchestrator
         self.memory = memory
-        self.registry = registry or SubagentProviderRegistry(router, allow_cloud_fn=allow_cloud_fn)
+        # Share the orchestrator's live registry; never create a shadow registry
+        # that the manager will not actually consult.
+        existing_registry = getattr(orchestrator, "_providers", None)
+        self.registry = (
+            registry if registry is not None
+            else existing_registry if existing_registry is not None
+            else SubagentProviderRegistry(router, allow_cloud_fn=allow_cloud_fn)
+        )
+        bind_registry = getattr(orchestrator, "bind_provider_registry", None)
+        if callable(bind_registry) and existing_registry is not self.registry:
+            bind_registry(self.registry)
         self.manager = manager or LunaSubagentManager(tasks_path, orchestrator=orchestrator)
         self.board = board or AgentTeamBoard(self.manager, teams_path, orchestrator=orchestrator)
         self._threads: dict[str, threading.Thread] = {}
@@ -338,6 +349,7 @@ def configure(**services) -> TeamRuntime:
             memory=services.get("memory"),
             teams_path=services.get("teams_path"),
             tasks_path=services.get("tasks_path"),
+            registry=services.get("registry"),
         )
         return _RUNTIME
 
