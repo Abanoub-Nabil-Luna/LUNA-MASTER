@@ -160,12 +160,13 @@ class IdeaLab:
             raise ValueError("اختر كل استراتيجية مرة واحدة كحد أقصى.")
         unknown = [s for s in wanted if s not in STRATEGIES]
         if unknown:
-            raise ValueError(f"استراتيجيات غير معروفة: {', '.join(map(str, unknown))}")
+            raise ValueError(f"استراتيجيات غير معروفة: {', '.join(map(str, unknown))}.")
 
-        data = self._load()
+        # Generate outside the storage lock; only the bounded read-modify-write
+        # phase is serialized. Model output is accepted as strings only.
+        pending: list[dict] = []
         model_calls = 0
         model_errors = 0
-        recorded: list[dict] = []
         for strategy in wanted:
             ideas: list[str] = []
             source = "local"
@@ -175,31 +176,39 @@ class IdeaLab:
                     raw = generator(self._prompt(clean_topic, strategy, per))
                     if isinstance(raw, (list, tuple)):
                         ideas = [
-                            value.strip() for value in raw
+                            value.strip()[:MAX_IDEA_CHARS]
+                            for value in raw
                             if isinstance(value, str) and value.strip()
                         ]
-                except Exception:  # noqa: BLE001 - فشل النموذج لا يمنع التوليد المحلي
+                    else:
+                        model_errors += 1
+                except Exception:
                     model_errors += 1
                 if ideas:
                     source = "model"
             if not ideas:
                 ideas = [template.format(topic=clean_topic) for template in _TEMPLATES[strategy]]
-            for text in ideas[:per]:
-                record = {
-                    "id": data["next_id"],
+            for idea_text in ideas[:per]:
+                pending.append({
                     "topic": clean_topic,
                     "strategy": strategy,
-                    "text": text[:MAX_IDEA_CHARS],
+                    "text": idea_text[:MAX_IDEA_CHARS],
                     "status": "raw",
                     "source": source,
                     "created_at": _now(),
-                }
+                })
+
+        with self._lock:
+            data = self._load()
+            if len(data["ideas"]) + len(pending) > MAX_STORED_IDEAS:
+                raise ValueError("تم بلوغ حد سجل الأفكار؛ احذف أو أرشف أفكارًا قديمة أولًا.")
+            recorded = []
+            for item in pending:
+                record = {"id": data["next_id"], **item}
                 data["next_id"] += 1
                 data["ideas"].append(record)
                 recorded.append(record)
-        if len(data["ideas"]) + len(recorded) > MAX_STORED_IDEAS:
-            raise ValueError("تم بلوغ حد سجل الأفكار؛ احذف أو أرشف أفكارًا قديمة أولًا.")
-        self._save(data)
+            self._save(data)
         return {
             "topic": clean_topic,
             "count": len(recorded),
@@ -212,6 +221,8 @@ class IdeaLab:
         clean_topic = str(topic or "").strip()
         if not clean_topic:
             raise ValueError("موضوع الفكرة لا يكون فارغًا.")
+        if len(clean_topic) > MAX_TOPIC_CHARS:
+            raise ValueError(f"الموضوع لا يتجاوز {MAX_TOPIC_CHARS} حرفًا.")
         if strategy not in STRATEGIES:
             raise ValueError(f"استراتيجية غير معروفة: {strategy}")
         clean_text = str(text or "").strip()
@@ -223,24 +234,21 @@ class IdeaLab:
             raise ValueError(f"المصدر يكون أحد: {', '.join(sorted(_VALID_SOURCES))}")
         with self._lock:
             data = self._load()
-        record_item = {
-            "id": data["next_id"],
-            "topic": clean_topic,
-            "strategy": strategy,
-            "text": clean_text,
-            "status": "raw",
-            "source": source,
-            "created_at": _now(),
-        }
-        with self._lock:
-            data = self._load()
-            record_item["id"] = data["next_id"]
-            data["next_id"] += 1
             if len(data["ideas"]) >= MAX_STORED_IDEAS:
                 raise ValueError("تم بلوغ حد سجل الأفكار؛ احذف أو أرشف أفكارًا قديمة أولًا.")
+            record_item = {
+                "id": data["next_id"],
+                "topic": clean_topic,
+                "strategy": strategy,
+                "text": clean_text,
+                "status": "raw",
+                "source": source,
+                "created_at": _now(),
+            }
+            data["next_id"] += 1
             data["ideas"].append(record_item)
             self._save(data)
-        return record_item
+            return record_item
 
     def list_ideas(self, *, topic=None, strategy=None, status=None) -> list[dict]:
         if strategy is not None and strategy not in STRATEGIES:
@@ -263,14 +271,18 @@ class IdeaLab:
     def decide(self, idea_id, decision) -> dict | None:
         if decision not in {"raw", "selected", "rejected"}:
             raise ValueError("القرار يكون: raw أو selected أو rejected.")
+        try:
+            wanted_id = int(idea_id)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("معرّف الفكرة غير صالح.") from exc
         with self._lock:
             data = self._load()
-        for idea in data["ideas"]:
-            if idea.get("id") == int(idea_id):
-                idea["status"] = decision
-                idea["decided_at"] = _now()
-                self._save(data)
-                return idea
+            for idea in data["ideas"]:
+                if idea.get("id") == wanted_id:
+                    idea["status"] = decision
+                    idea["decided_at"] = _now()
+                    self._save(data)
+                    return dict(idea)
         return None
 
     def stats(self) -> dict:
