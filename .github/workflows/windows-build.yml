@@ -144,6 +144,7 @@ jobs:
           modules/integration/veio_connectors.py
           modules/core/veio_tool_registry.py
           modules/core/veio_session_event_store.py
+          modules/core/core_foundation/veio_session_event_store.py
           modules/core/veio_background_jobs.py
           modules/core/agent_task_lifecycle.py
           modules/learning/proactive_engine.py
@@ -151,6 +152,7 @@ jobs:
           modules/core/loky_agent_loop.py
           tests/test_veio_tool_registry.py
           tests/test_veio_session_event_store.py
+          tests/test_session_event_store_journal.py
           tests/test_veio_background_jobs.py
           tests/test_veio_durable_host.py
           tests/test_workspace_agent_tools.py
