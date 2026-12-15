@@ -299,6 +299,18 @@ class ModelRouter:
                 raise ModelRouterError(
                     "وضع الخصوصية الخاص لا يسمح بمزود سحابي، ولا يوجد مسار Ollama محلي مُعدّ ضمن البدائل."
                 )
+        stream_enabled = callable(on_delta) and any(
+            self.supports_capability(candidate[0], "streaming")
+            and not (
+                candidate[0] == "groq"
+                and candidate[1].startswith("openai/gpt-oss")
+            )
+            for candidate in plan
+        )
+        if not stream_enabled:
+            on_delta = None
+            on_reset = None
+
         budget = self._reply_budget()
         # A streamed response must have a single visible winner; hedged concurrent
         # providers would interleave partial text and cannot be safely rolled back.

@@ -1825,7 +1825,7 @@ column_layout.addWidget(chat_follow_button, 0, Qt.AlignRight)
 # مؤشر "يفكّر..." ومعاينة الرد الحي (لا تُحفظ في سجل المحادثة).
 typing_label = QLabel(''); typing_label.setObjectName('typing'); typing_label.hide()
 column_layout.addWidget(typing_label)
-stream_preview_label = QLabel("الرد الجاري")
+stream_preview_label = QLabel("معاينة الرد الجاري — غير نهائية")
 stream_preview_label.setObjectName("streamPreviewLabel")
 stream_preview_label.hide()
 stream_preview = QTextBrowser()
