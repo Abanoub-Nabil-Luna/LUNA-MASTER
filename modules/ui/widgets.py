@@ -18,6 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 import lok_ui_kit as UI
+from luna_design.motion import motion_allowed
 from loky_speech import InputHistory
 from PySide6.QtCore import (QAbstractAnimation, QEasingCurve, QPointF,
                             QPropertyAnimation, QRectF, Qt, QTimer, Signal)
@@ -326,7 +327,7 @@ class StateBanner(QFrame):
         self._timer.stop()
         if timeout_ms:
             self._timer.start(int(timeout_ms))
-        if not self.isVisible() and os.environ.get('VEIO_REDUCE_MOTION', os.environ.get('LUNA_REDUCE_MOTION', '0')) != '1':
+        if not self.isVisible() and motion_allowed():
             self.setMaximumHeight(0); self.show()
             self._reveal = QPropertyAnimation(self, b'maximumHeight', self)
             self._reveal.setDuration(160); self._reveal.setStartValue(0)
