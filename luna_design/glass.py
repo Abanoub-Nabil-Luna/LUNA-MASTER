@@ -124,6 +124,77 @@ def _composition_blur(hwnd: int, dark: bool, bg_hex: str) -> bool:
     return False
 
 
+
+def apply_widget_blur(widget, dark: bool = False, bg_hex: str | None = None,
+                      alpha: int = 132) -> str:
+    """Apply an independent Windows blur/acrylic accent to a native child widget.
+
+    Unlike QGraphicsBlurEffect, this blurs the pixels behind the widget, not its
+    child text and controls. It is a safe no-op off Windows or when glass is
+    disabled. Windows AccentPolicy is a compatibility API and may be disabled
+    by future Windows builds, so callers must keep their normal QSS fallback.
+    """
+    mode = resolve_backdrop(windows_build())
+    if mode in ('off', 'simulate') or sys.platform != 'win32':
+        return ''
+    try:
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QWidget
+        if not isinstance(widget, QWidget):
+            return ''
+        widget.setAttribute(Qt.WA_NativeWindow, True)
+        widget.setAttribute(Qt.WA_TranslucentBackground, True)
+        hwnd = int(widget.winId())
+        if not hwnd:
+            widget.setAttribute(Qt.WA_TranslucentBackground, False)
+            return ''
+        tint = tint_argb(bg_hex or (_TINT_DARK if dark else _TINT_LIGHT), alpha)
+        user32 = ctypes.windll.user32
+        states = (ACCENT_ENABLE_ACRYLICBLURBEHIND, ACCENT_ENABLE_BLURBEHIND)
+        for state in states:
+            policy = _AccentPolicy(AccentState=state, AccentFlags=2,
+                                   GradientColor=tint)
+            data = _WindowCompositionAttributeData(
+                Attribute=WCA_ACCENT_POLICY,
+                Data=ctypes.pointer(policy),
+                SizeOfData=ctypes.sizeof(_AccentPolicy),
+            )
+            if user32.SetWindowCompositionAttribute(ctypes.c_void_p(hwnd),
+                                                    ctypes.byref(data)):
+                return 'acrylic' if state == ACCENT_ENABLE_ACRYLICBLURBEHIND else 'blur_behind'
+        widget.setAttribute(Qt.WA_TranslucentBackground, False)
+        return ''
+    except Exception:
+        try:
+            from PySide6.QtCore import Qt
+            widget.setAttribute(Qt.WA_TranslucentBackground, False)
+        except Exception:
+            pass
+        return ''
+
+
+def clear_widget_blur(widget) -> bool:
+    """Remove the independent accent from a child widget when supported."""
+    if sys.platform != 'win32':
+        return False
+    try:
+        from PySide6.QtCore import Qt
+        hwnd = int(widget.winId())
+        policy = _AccentPolicy(AccentState=0, AccentFlags=0,
+                               GradientColor=0, AnimationId=0)
+        data = _WindowCompositionAttributeData(
+            Attribute=WCA_ACCENT_POLICY,
+            Data=ctypes.pointer(policy),
+            SizeOfData=ctypes.sizeof(_AccentPolicy),
+        )
+        ok = bool(ctypes.windll.user32.SetWindowCompositionAttribute(
+            ctypes.c_void_p(hwnd), ctypes.byref(data)))
+        widget.setAttribute(Qt.WA_TranslucentBackground, False)
+        return ok
+    except Exception:
+        return False
+
+
 def apply(window, dark: bool = False, bg_hex: str | None = None) -> str:
     """Apply frosted glass to a top-level widget. Returns the mode applied ('' = none).
 

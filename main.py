@@ -116,6 +116,9 @@ from lok_partial_features import PartialFeatureSuite, is_image_attachment
 import lok_ui_kit as UI
 from command_palette import CommandPalette
 from luna_design import glass as _glass
+from modules.ui.chat_transcript import ChatTranscript
+from modules.ui.projects_workspace_page import ProjectsWorkspacePage
+from modules.ui import line_icons as _veio_line_icons
 
 def _repolish(widget):
     style = widget.style()
@@ -1407,6 +1410,23 @@ def apply_luna_theme(mode=None, accent=None):
     PARTIAL_FEATURES._save()
     UI.set_theme(_resolve_theme_name(), _active_accent_name())
     app.setStyleSheet(UI.WINDOW_QSS)
+    try:
+        _veio_line_icons.clear_cache()
+        _rail_icon_map = {
+            home_nav_button: 'home', chat_nav_button: 'chat', projects_nav_button: 'projects',
+            agent_nav_button: 'team', memory_nav_button: 'memory', study_nav_button: 'sparkle',
+            voice_nav_button: 'speaker', files_nav_button: 'file', vision_nav_button: 'globe',
+            settings_nav_button: 'settings',
+        }
+        for _rail_button, _icon_name in _rail_icon_map.items():
+            _veio_line_icons.apply_icon(_rail_button, _icon_name, UI.palette()['accent'], 18)
+        if '_apply_dashboard_rail_glass' in globals():
+            _apply_dashboard_rail_glass(
+                bool(PARTIAL_FEATURES.state.get('rail_glass_enabled', True)),
+                int(PARTIAL_FEATURES.state.get('rail_glass_alpha', 138)),
+            )
+    except Exception:
+        pass
     if GLASS_MODE:
         _glass_dark = UI.theme_name() not in ('light', 'frost')
         window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
@@ -1519,14 +1539,24 @@ rail_layout.addSpacing(8)
 
 def make_rail_button(glyph, label, tooltip):
     button = QToolButton(); button.setObjectName('railButton')
-    button.setText(f'{glyph}   {label}')
+    button.setText(str(label))
     button.setToolTip(tooltip); button.setCursor(Qt.PointingHandCursor); button.setCheckable(True)
     button.setFixedHeight(40); button.setAccessibleName(tooltip)
+    button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+    icon_names = {
+        'Home': 'home', 'Chat': 'chat', 'Projects': 'projects', 'Agents': 'team',
+        'Memory': 'memory', 'Study': 'sparkle', 'Voice': 'speaker',
+        'Files': 'file', 'Vision': 'globe', 'Features': 'sparkle',
+        'Improve': 'refresh', 'Settings': 'settings',
+    }
+    _veio_line_icons.apply_icon(button, icon_names.get(str(label), 'sparkle'),
+                                UI.palette()['accent'], 18)
     rail_layout.addWidget(button)
     return button
 
 home_nav_button = make_rail_button('\u2302', 'Home', '\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629')
 chat_nav_button = make_rail_button('\u275d', 'Chat', '\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629 \u0648\u0633\u062c\u0644 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a')
+projects_nav_button = make_rail_button('\u25a3', 'Projects', '\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0645\u0634\u0631\u0648\u0639\u0627\u062a')
 agent_nav_button = make_rail_button('\u2295', 'Agents', '\u0627\u0644\u0648\u0643\u064a\u0644 \u0648\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u0647\u0627\u0645')
 memory_nav_button = make_rail_button('\u2b22', 'Memory', '\u0627\u0644\u0630\u0627\u0643\u0631\u0629 \u0648\u0625\u062f\u0627\u0631\u062a\u0647\u0627')
 study_nav_button = make_rail_button('\u2211', 'Study', '\u0627\u0644\u062f\u0631\u0627\u0633\u0629 \u0648\u0627\u0644\u062a\u0639\u0644\u0645')
@@ -1543,7 +1573,7 @@ rail_layout.addSpacing(8)
 # Motion: staggered entrance + hover depth on the rail (luna_design.motion).
 try:
     from luna_design.motion import attach_rail_motion
-    attach_rail_motion([home_nav_button, chat_nav_button, agent_nav_button,
+    attach_rail_motion([home_nav_button, chat_nav_button, projects_nav_button, agent_nav_button,
                         memory_nav_button, study_nav_button, voice_nav_button,
                         files_nav_button, vision_nav_button,
                         settings_nav_button])
@@ -1809,6 +1839,48 @@ dash_columns_layout.addWidget(dashboard_content, 1)
 dash_columns_layout.addWidget(overview_panel, 0, Qt.AlignTop)
 dashboard_root.addWidget(dash_columns, 1)
 apply_card_shadow(dashboard_rail, blur=26, offset_y=7, alpha=17)
+
+def _apply_dashboard_rail_glass(enabled=True, alpha=138):
+    """Apply a genuine Windows backdrop to the rail, never blur its child text."""
+    try:
+        if not enabled or not GLASS_MODE:
+            _glass.clear_widget_blur(dashboard_rail)
+            dashboard_rail.setStyleSheet("")
+            return ""
+        palette = UI.palette()
+        mode = _glass.apply_widget_blur(
+            dashboard_rail, UI.theme_name() not in ('light', 'frost'),
+            palette["bg"], alpha=max(70, min(220, int(alpha)))
+        )
+        if not mode:
+            dashboard_rail.setStyleSheet("")
+            return ""
+        bg = str(palette["bg"]).lstrip("#")
+        border = str(palette["border"])
+        if len(bg) != 6:
+            bg = "111827"
+        red, green, blue = (int(bg[i:i+2], 16) for i in (0, 2, 4))
+        tint_alpha = max(120, min(224, int(alpha) + 50))
+        dashboard_rail.setStyleSheet(
+            "QFrame#dashboardRail {"
+            f"background-color: rgba({red}, {green}, {blue}, {tint_alpha});"
+            f"border: 1px solid {border}; border-radius: 20px;"
+            "}"
+        )
+        return mode
+    except Exception as error:
+        try:
+            LOK.audit("rail_glass_apply_failed", {"error_type": type(error).__name__})
+        except Exception:
+            pass
+        dashboard_rail.setStyleSheet("")
+        return ""
+
+
+_RAIL_GLASS_MODE = _apply_dashboard_rail_glass(
+    bool(PARTIAL_FEATURES.state.get("rail_glass_enabled", True)),
+    int(PARTIAL_FEATURES.state.get("rail_glass_alpha", 138)),
+)
 apply_card_shadow(dashboard_content, blur=34, offset_y=9, alpha=24)
 for _card in (privacy_card, context_card, suggestions_card):
     apply_card_shadow(_card, blur=20, offset_y=5, alpha=13)
@@ -1953,6 +2025,53 @@ except Exception as _projects_ui_error:
     except Exception:
         pass
 
+# Register a full Projects workspace page while preserving the existing Chat sidebar.
+_projects_workspace_page = None
+
+
+def _after_project_delete(deleted_project_id: str) -> None:
+    changed = False
+    try:
+        for session in chat_data().get("sessions", []):
+            if str(session.get("project_id", "") or "") == str(deleted_project_id):
+                session.pop("project_id", None)
+                changed = True
+        if changed:
+            persist_chats()
+        if str(active_session().get("project_id", "") or "") != str(deleted_project_id):
+            refresh_system_prompt()
+        _refresh_projects_sidebar()
+    except Exception as error:
+        LOK.audit("project_delete_session_detach_failed", {"error_type": type(error).__name__})
+
+
+def _after_project_page_change() -> None:
+    try:
+        _refresh_projects_sidebar()
+        refresh_system_prompt()
+    except Exception as error:
+        LOK.audit("project_page_refresh_failed", {"error_type": type(error).__name__})
+
+
+try:
+    _projects_workspace_page = ProjectsWorkspacePage(
+        PROJECT_WORKSPACES,
+        authorize=_authorize_project_metadata_write,
+        rtl=lambda: True,
+        icon_color=lambda: UI.palette()["accent"],
+        notify=lambda message: QMessageBox.information(window, "المشاريع", str(message)),
+        after_change=_after_project_page_change,
+        on_deleted=_after_project_delete,
+        parent=pages,
+    )
+    projects_workspace_page = _projects_workspace_page
+    pages.addWidget(projects_workspace_page)
+except Exception as _projects_page_error:
+    _projects_workspace_page = None
+    projects_workspace_page = None
+    LOK.audit("projects_workspace_page_unavailable",
+              {"error_type": type(_projects_page_error).__name__})
+
 # ---- منطقة المحادثة: عمود واحد في المنتصف بعرض أقصى ثابت ----
 main_chat = QWidget(); main_layout = QHBoxLayout(main_chat)
 main_layout.setContentsMargins(0, 0, 0, 0); main_layout.setSpacing(0)
@@ -1997,7 +2116,7 @@ for _i, (_label, _prompt) in enumerate(UI.SUGGESTIONS):
 empty_layout.addLayout(chips_grid)
 empty_layout.addStretch(3)
 
-chat = QTextBrowser(); chat.setOpenLinks(False); chat.setOpenExternalLinks(False)
+chat = ChatTranscript()
 chat.setLayoutDirection(Qt.LeftToRight)
 chat.setObjectName('chatView')
 chat.setMinimumHeight(250)
@@ -2419,7 +2538,11 @@ def add_chat_message(sender, message, color='#eeeeee', save=True, ai=False):
     index = len(session['messages']) if session is not None else None
     previous_scroll = chat.verticalScrollBar().value()
     is_user_message = sender in UI.USER_SENDERS
-    chat.append(render_message_html(sender, message, index, can_regen=bool(ai)))
+    timestamp = _message_stamp() if save else ''
+    chat.append_message(
+        render_message_html(sender, message, None, can_regen=False),
+        sender=str(sender), index=index, can_regen=bool(ai), timestamp=timestamp,
+    )
     # أظهر رسالة المستخدم فور إرسالها، لكن اترك رد المساعد ينمو أسفلها دون سحب الشاشة.
     if is_user_message:
         QTimer.singleShot(0, scroll_chat_to_end)
@@ -2427,7 +2550,7 @@ def add_chat_message(sender, message, color='#eeeeee', save=True, ai=False):
         QTimer.singleShot(0, lambda value=previous_scroll: _restore_chat_scroll(value))
     if save:
         _mirror_to_conversation(sender, message)
-        record = {'sender': str(sender), 'message': str(message)}
+        record = {'sender': str(sender), 'message': str(message), 'timestamp': timestamp}
         if ai:
             record['ai'] = True  # رد جاء من نموذج المحادثة، فيصلح لزر «إعادة التوليد»
         session['messages'].append(record)
@@ -2502,8 +2625,12 @@ def render_active_session():
     messages = active_session().get('messages', [])
     last = len(messages) - 1
     for i, item in enumerate(messages):
-        chat.append(render_message_html(item.get('sender', 'LOKY'), item.get('message', ''), i,
-                                        can_regen=(i == last and bool(item.get('ai')))))
+        sender = str(item.get('sender', 'LOKY'))
+        chat.append_message(
+            render_message_html(sender, item.get('message', ''), None, can_regen=False),
+            sender=sender, index=i, can_regen=(i == last and bool(item.get('ai'))),
+            timestamp=str(item.get('timestamp', '') or ''),
+        )
     scroll_chat_to_end()
     _refresh_projects_sidebar()
     rebuild_conversation(); refresh_chat_list(); update_empty_state()
@@ -3500,9 +3627,11 @@ def _deliver_reminder_to_session(session_id, title, message):
     if not isinstance(messages, list):
         messages = []
         session["messages"] = messages
+    reminder_timestamp = _message_stamp()
     messages.append({
         "sender": str(title or "تذكير من VEIO")[:120],
         "message": str(message or "")[:4000],
+        "timestamp": reminder_timestamp,
     })
     session["updated_at"] = datetime.now().isoformat()
     try:
@@ -3510,7 +3639,11 @@ def _deliver_reminder_to_session(session_id, title, message):
     except Exception as exc:
         LOK.audit("reminder_target_persist_failed", {"error": type(exc).__name__})
     if str(chat_data().get("active_id", "")) == owner:
-        chat.append(render_message_html(str(title or "تذكير من VEIO"), str(message or ""), len(messages) - 1))
+        chat.append_message(
+            render_message_html(str(title or "تذكير من VEIO"), str(message or ""), None),
+            sender=str(title or "تذكير من VEIO"), index=len(messages) - 1,
+            timestamp=reminder_timestamp,
+        )
         QTimer.singleShot(0, scroll_chat_to_end)
         refresh_chat_list()
 
@@ -6580,10 +6713,12 @@ def sync_dashboard_navigation(index=None):
     selected = {
         home_nav_button: current is dashboard_page,
         chat_nav_button: current is chat_page,
+        projects_nav_button: current is projects_workspace_page,
         learning_nav_button: current is improvement_page,
     }
     for button_name, page_name in (
         ('voice_nav_button', 'voice_page'), ('memory_nav_button', 'memory_page'),
+        ('projects_nav_button', 'projects_workspace_page'),
         ('vision_nav_button', 'vision_page'), ('agent_nav_button', 'agent_page'),
         ('study_nav_button', 'study_page'), ('files_nav_button', 'files_page'),
         ('settings_nav_button', 'settings_page'),
@@ -6615,6 +6750,10 @@ sync_dashboard_navigation()
 
 home_nav_button.clicked.connect(lambda: pages.setCurrentWidget(dashboard_page))
 chat_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
+projects_nav_button.clicked.connect(
+    lambda: pages.setCurrentWidget(projects_workspace_page)
+    if projects_workspace_page is not None else None
+)
 study_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 features_nav_button.clicked.connect(lambda: open_settings_section('manage'))
 learning_nav_button.clicked.connect(lambda: open_settings_section('improve'))
@@ -7551,6 +7690,57 @@ settings_memory_layout.addWidget(settings_memory_auto_toggle)
 settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.')
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
+
+# Independent rail backdrop controls. The slider changes tint/opacity, not the
+# Windows blur radius (Windows exposes blur as a system effect, not a numeric radius).
+settings_rail_glass_card, settings_rail_glass_layout = _workspace_card(
+    settings_page_layout, 'الزجاج المستقل للشريط الجانبي',
+    'تمويه خلفية Windows للشريط فقط؛ النص والأيقونات تظل حادة. شريط التمرير يضبط كثافة الطبقة الزجاجية، وليس نصف قطر التمويه.'
+)
+settings_rail_glass_toggle = QCheckBox('تفعيل تمويه الخلفية المستقل للشريط')
+settings_rail_glass_toggle.setChecked(bool(PARTIAL_FEATURES.state.get('rail_glass_enabled', True)))
+settings_rail_glass_layout.addWidget(settings_rail_glass_toggle)
+settings_rail_glass_row = QHBoxLayout()
+settings_rail_glass_row.addWidget(QLabel('كثافة الطبقة'))
+settings_rail_glass_slider = QSlider(Qt.Horizontal)
+settings_rail_glass_slider.setRange(70, 210)
+settings_rail_glass_slider.setValue(max(70, min(210, int(PARTIAL_FEATURES.state.get('rail_glass_alpha', 138)))))
+settings_rail_glass_row.addWidget(settings_rail_glass_slider, 1)
+settings_rail_glass_value = QLabel(str(settings_rail_glass_slider.value()))
+settings_rail_glass_value.setMinimumWidth(32)
+settings_rail_glass_row.addWidget(settings_rail_glass_value)
+settings_rail_glass_layout.addLayout(settings_rail_glass_row)
+settings_rail_glass_status = QLabel('')
+settings_rail_glass_status.setObjectName('workspaceCardHint')
+settings_rail_glass_status.setWordWrap(True)
+settings_rail_glass_layout.addWidget(settings_rail_glass_status)
+if not _glass.windows_build():
+    settings_rail_glass_toggle.setEnabled(False)
+    settings_rail_glass_slider.setEnabled(False)
+    settings_rail_glass_status.setText('التمويه المستقل متاح على Windows فقط؛ سيبقى الشريط على تأثير الثيم العادي هنا.')
+
+
+def _update_rail_glass_setting(persist=False):
+    enabled = settings_rail_glass_toggle.isChecked()
+    alpha = int(settings_rail_glass_slider.value())
+    settings_rail_glass_value.setText(str(alpha))
+    PARTIAL_FEATURES.state['rail_glass_enabled'] = enabled
+    PARTIAL_FEATURES.state['rail_glass_alpha'] = alpha
+    if persist:
+        PARTIAL_FEATURES._save()
+    mode = _apply_dashboard_rail_glass(enabled, alpha)
+    if settings_rail_glass_status.text().startswith('التمويه المستقل متاح'):
+        return
+    settings_rail_glass_status.setText(
+        'تمويه Acrylic مستقل للشريط مفعّل.' if mode == 'acrylic'
+        else 'تمويه خلفية مستقل للشريط مفعّل.' if mode == 'blur_behind'
+        else 'تعذّر تفعيل التمويه على إصدار Windows الحالي؛ تم الحفاظ على مظهر الشريط العادي.'
+    )
+
+
+settings_rail_glass_toggle.toggled.connect(lambda _checked: _update_rail_glass_setting(True))
+settings_rail_glass_slider.valueChanged.connect(lambda _value: _update_rail_glass_setting(False))
+settings_rail_glass_slider.sliderReleased.connect(lambda: _update_rail_glass_setting(True))
 
 # All secondary management areas are grouped inside Settings.
 # Move the existing settings cards without rebuilding their underlying controls or state.
