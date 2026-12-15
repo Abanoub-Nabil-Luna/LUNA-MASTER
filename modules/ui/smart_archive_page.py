@@ -86,10 +86,16 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     layout.addWidget(new_tags)
     index_content_checkbox = QCheckBox("استخراج النص وحفظه محليًا للبحث داخل محتوى المستند")
     index_content_checkbox.setChecked(False)
-    index_content_checkbox.setEnabled(callable(document_reader))
+    content_protection_available = bool(
+        callable(getattr(service, "archive_content_indexing_available", None))
+        and service.archive_content_indexing_available()
+    )
+    index_content_checkbox.setEnabled(callable(document_reader) and content_protection_available)
     index_content_checkbox.setToolTip(
-        "سيتم تخزين النص المستخرج من الملف في قاعدة الأرشيف المحلية غير المشفرة. "
-        "اترك الخيار مغلقًا للملفات الحساسة أو الخاصة."
+        "سيتم تشفير النص المستخرج عبر حماية Windows DPAPI المرتبطة بحساب Windows الحالي "
+        "قبل حفظه في قاعدة SQLite المحلية. لا يمكن فتح النص من حساب Windows آخر."
+        if content_protection_available
+        else "فهرسة المحتوى معطلة: لا تتوفر حماية محلية مدعومة لتشفير النص قبل حفظه."
     )
     layout.addWidget(index_content_checkbox)
 
