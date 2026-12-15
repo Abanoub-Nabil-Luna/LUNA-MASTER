@@ -155,3 +155,27 @@ def test_store_serializes_updates_across_instances_and_threads(tmp_path):
     assert len(values) == 24
     for index in range(24):
         assert values[f"VEIO_TEST_KEY_{index}"] == f"secret-{index}"
+
+
+def test_core_compatibility_import_finds_credentials_without_flat_integrations_path():
+    import importlib
+    import sys
+
+    core_path = str(ROOT / "modules" / "core")
+    integrations_path = str(ROOT / "modules" / "core" / "integrations")
+    previous_path = list(sys.path)
+    previous_module = sys.modules.pop("app_credentials", None)
+    try:
+        sys.path[:] = [core_path] + [
+            item for item in sys.path if item not in {core_path, integrations_path}
+        ]
+        module = importlib.import_module("app_credentials")
+        assert Path(module.__file__).resolve() == (
+            ROOT / "modules" / "core" / "integrations" / "app_credentials.py"
+        ).resolve()
+        assert hasattr(module, "AppCredentialStore")
+    finally:
+        sys.path[:] = previous_path
+        sys.modules.pop("app_credentials", None)
+        if previous_module is not None:
+            sys.modules["app_credentials"] = previous_module
