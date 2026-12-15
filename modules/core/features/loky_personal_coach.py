@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import json
 import os
-import threading
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Callable
+
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 FEATURE_ID = "LOKY-044"
 _MAX_SKILLS = 500
@@ -49,20 +50,20 @@ class SkillCoach:
         self._life = life_os
         self._clock = clock or date.today
         self._dir = Path(project_dir)
-        if self._dir.is_symlink():
-            raise CoachError("مسار المدرّب لا يجوز أن يكون رابطًا رمزيًا.")
-        self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "skill_coach.json"
-        self._lock = threading.RLock()
+        if has_reparse_component(self._path):
+            raise CoachError("مسار المدرّب يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
+        self._dir.mkdir(parents=True, exist_ok=True)
+        if has_reparse_component(self._path):
+            raise CoachError("مسار المدرّب يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
+        self._lock = path_lock(self._path)
         self._skills: list[dict[str, Any]] = []
         self._sessions: list[dict[str, Any]] = []
         self._load()
 
     def _load(self) -> None:
-        if self._dir.is_symlink():
-            raise CoachError("مسار المدرّب لا يجوز أن يكون رابطًا رمزيًا.")
-        if self._path.is_symlink():
-            raise CoachError("ملف المدرّب لا يجوز أن يكون رابطًا رمزيًا.")
+        if has_reparse_component(self._path):
+            raise CoachError("مسار المدرّب يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         if not self._path.exists():
             return
         if self._path.stat().st_size > _MAX_STORE_BYTES:
@@ -135,9 +136,11 @@ class SkillCoach:
         if len(self._skills) > _MAX_SKILLS or len(self._sessions) > _MAX_SESSIONS:
             raise CoachError("تم بلوغ حد بيانات المدرّب.")
         payload = {"skills": self._skills, "sessions": self._sessions}
+        if has_reparse_component(self._path):
+            raise CoachError("مسار المدرّب يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self._dir.mkdir(parents=True, exist_ok=True)
-        if self._dir.is_symlink() or self._path.is_symlink():
-            raise CoachError("مسار المدرّب لا يقبل الروابط الرمزية.")
+        if has_reparse_component(self._path):
+            raise CoachError("مسار المدرّب يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         encoded = json.dumps(payload, ensure_ascii=False, indent=2)
         if len(encoded.encode("utf-8")) > _MAX_STORE_BYTES:
             raise CoachError("ملف المدرّب تجاوز حد الحجم.")
@@ -147,6 +150,8 @@ class SkillCoach:
                 stream.write(encoded)
                 stream.flush()
                 os.fsync(stream.fileno())
+            if has_reparse_component(self._path):
+                raise CoachError("مسار المدرّب يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
             os.replace(tmp, self._path)
         finally:
             try:
@@ -166,6 +171,7 @@ class SkillCoach:
             "created_on": self._clock().isoformat(),
         }
         with self._lock:
+            self._load()
             if len(self._skills) >= _MAX_SKILLS:
                 raise CoachError("تم بلوغ الحد الأقصى للمهارات.")
             self._skills.append(skill)
@@ -178,10 +184,12 @@ class SkillCoach:
 
     def list_skills(self) -> list[dict[str, Any]]:
         with self._lock:
+            self._load()
             return [dict(s) for s in self._skills]
 
     def _find(self, skill_id: str) -> dict[str, Any]:
         with self._lock:
+            self._load()
             for skill in self._skills:
                 if skill["id"] == skill_id:
                     return skill
@@ -199,6 +207,8 @@ class SkillCoach:
             "day": self._clock().isoformat(),
         }
         with self._lock:
+            self._load()
+            self._find(skill_id)
             if len(self._sessions) >= _MAX_SESSIONS:
                 raise CoachError("تم بلوغ الحد الأقصى لجلسات التدريب.")
             self._sessions.append(session)
@@ -241,6 +251,7 @@ class SkillCoach:
 
     def weekly_report(self) -> dict[str, Any]:
         with self._lock:
+            self._load()
             today = self._clock()
             week_start = today - timedelta(days=6)
             per_skill = []

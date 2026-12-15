@@ -10,11 +10,12 @@ from __future__ import annotations
 import json
 import math
 import os
-import threading
 import uuid
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Callable
+
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 FEATURE_ID = "LOKY-020"
 MAX_TRANSACTIONS = 10_000
@@ -67,7 +68,7 @@ class FinanceVault:
         self._loaded = False
         self._transactions: list[dict[str, Any]] = []
         self._budgets: dict[str, float] = {}
-        self._lock = threading.RLock()
+        self._lock = path_lock(self._path)
         # Constructor intentionally performs no filesystem reads or writes.
 
     def grant_consent(self) -> None:
@@ -91,9 +92,11 @@ class FinanceVault:
             previous_protector = self._protector
             self._protector = protector
             try:
+                if has_reparse_component(self._path):
+                    raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
                 self._dir.mkdir(parents=True, exist_ok=True)
-                if self._dir.is_symlink() or self._path.is_symlink():
-                    raise FinancePrivacyError("مسار الخزنة المالية لا يقبل الروابط الرمزية.")
+                if has_reparse_component(self._path):
+                    raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
                 self._load()
             except Exception:
                 self._protector = previous_protector
@@ -115,8 +118,8 @@ class FinanceVault:
             )
 
     def _load(self) -> None:
-        if self._path.is_symlink():
-            raise FinancePrivacyError("ملف الخزنة لا يجوز أن يكون رابطًا رمزيًا.")
+        if has_reparse_component(self._path):
+            raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         if not self._path.exists():
             self._transactions = []
             self._budgets = {}
@@ -193,15 +196,19 @@ class FinanceVault:
         ciphertext = self._protector.protect(plaintext)
         if not isinstance(ciphertext, bytes) or not ciphertext or len(ciphertext) > MAX_STORE_BYTES:
             raise FinancePrivacyError("موفر التشفير أعاد بيانات غير صالحة.")
+        if has_reparse_component(self._path):
+            raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self._dir.mkdir(parents=True, exist_ok=True)
-        if self._dir.is_symlink() or self._path.is_symlink():
-            raise FinancePrivacyError("مسار الخزنة المالية لا يقبل الروابط الرمزية.")
+        if has_reparse_component(self._path):
+            raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         tmp = self._dir / f".finance-vault-{uuid.uuid4().hex}.tmp"
         try:
             with tmp.open("xb") as stream:
                 stream.write(ciphertext)
                 stream.flush()
                 os.fsync(stream.fileno())
+            if has_reparse_component(self._path):
+                raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
             os.replace(tmp, self._path)
         finally:
             try:
@@ -219,6 +226,7 @@ class FinanceVault:
     ) -> dict[str, Any]:
         with self._lock:
             self._require_consent()
+            self._load()
             clean_amount = _positive_money(amount, "المبلغ")
             if kind not in ("income", "expense"):
                 raise FinanceError("نوع الحركة يجب أن يكون income أو expense")
@@ -259,6 +267,7 @@ class FinanceVault:
     def list_transactions(self, *, month: str | None = None) -> list[dict[str, Any]]:
         with self._lock:
             self._require_consent()
+            self._load()
             if month is None:
                 rows = self._transactions
             else:
@@ -269,6 +278,7 @@ class FinanceVault:
     def set_budget(self, category: str, monthly_limit: float) -> dict[str, Any]:
         with self._lock:
             self._require_consent()
+            self._load()
             clean = _safe_text(category, 60)
             limit = _positive_money(monthly_limit, "حد الميزانية")
             had_previous = clean in self._budgets
@@ -287,6 +297,7 @@ class FinanceVault:
     def monthly_report(self, month: str) -> dict[str, Any]:
         with self._lock:
             self._require_consent()
+            self._load()
             clean_month = self._validate_month(month)
             rows = self.list_transactions(month=clean_month)
             income = round(sum(t["amount"] for t in rows if t["kind"] == "income"), 2)

@@ -4,6 +4,7 @@ import asyncio
 import http.client
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -268,3 +269,64 @@ def test_disconnect_removes_saved_oauth_credentials_synchronously(tmp_path):
 
     assert store_path.exists() is False
     assert client.has_saved_session() is False
+
+
+def test_token_store_rejects_symlinked_parent_directory(tmp_path):
+    _, _ = _sdk_models()
+    real_parent = tmp_path / "real-oauth-parent"
+    real_parent.mkdir()
+    linked_parent = tmp_path / "linked-oauth-parent"
+    try:
+        linked_parent.symlink_to(real_parent, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are not available in this test environment.")
+
+    store = oauth.MCPTokenStorage(
+        "slack", "https://mcp.slack.com/mcp", root=linked_parent / "oauth"
+    )
+    with pytest.raises(oauth.OAuthMCPError, match="رابط"):
+        asyncio.run(store.get_tokens())
+
+
+def test_token_and_client_info_updates_are_serialized_across_instances(tmp_path):
+    OAuthClientInformationFull, OAuthToken = _sdk_models()
+    token_store = oauth.MCPTokenStorage(
+        "slack", "https://mcp.slack.com/mcp", root=tmp_path
+    )
+    client_info = OAuthClientInformationFull(
+        client_id="veio-concurrent-client",
+        redirect_uris=["http://127.0.0.1:18765/oauth/callback"],
+        response_types=["code"],
+        grant_types=["authorization_code", "refresh_token"],
+        token_endpoint_auth_method="none",
+        application_type="native",
+    )
+    tokens = OAuthToken(
+        access_token="concurrent-access-token",
+        refresh_token="concurrent-refresh-token",
+        expires_in=3600,
+    )
+
+    def write_tokens():
+        store = oauth.MCPTokenStorage(
+            "slack", "https://mcp.slack.com/mcp", root=tmp_path
+        )
+        asyncio.run(store.set_tokens(tokens))
+
+    def write_client_info():
+        store = oauth.MCPTokenStorage(
+            "slack", "https://mcp.slack.com/mcp", root=tmp_path
+        )
+        asyncio.run(store.set_client_info(client_info))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(write_tokens)
+        second = pool.submit(write_client_info)
+        first.result()
+        second.result()
+
+    reloaded = oauth.MCPTokenStorage(
+        "slack", "https://mcp.slack.com/mcp", root=tmp_path
+    )
+    assert asyncio.run(reloaded.get_tokens()).access_token == "concurrent-access-token"
+    assert asyncio.run(reloaded.get_client_info()).client_id == "veio-concurrent-client"

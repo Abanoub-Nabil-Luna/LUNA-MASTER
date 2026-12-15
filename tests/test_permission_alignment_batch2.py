@@ -150,3 +150,181 @@ def test_approval_manager_rejects_ambiguous_or_invalid_ttls():
         manager.grant("network", "bad", ttl_minutes=1, ttl_seconds=1)
     with pytest.raises(ValueError):
         manager.grant("network", "bad", ttl_seconds=0)
+
+
+def test_permission_denial_messages_redact_secret_descriptions():
+    from modules.foundation.permissions import PermissionDenied, PermissionManager
+    from modules.integration.gates import ExecutionGate
+
+    secret = "sk-1234567890abcdef"
+    description = f"send request with api_key={secret}"
+
+    with pytest.raises(PermissionDenied) as manager_error:
+        PermissionManager().authorize("network", description)
+    assert secret not in str(manager_error.value)
+    assert "[REDACTED]" in str(manager_error.value)
+
+    with pytest.raises(PermissionDenied) as gate_error:
+        ExecutionGate().require("network", description)
+    assert secret not in str(gate_error.value)
+    assert "[REDACTED]" in str(gate_error.value)
+
+
+
+def test_bound_approval_stores_only_sanitized_description_but_matches_raw_action():
+    from modules.foundation.permissions import ApprovalManager
+
+    manager = ApprovalManager()
+    secret = "ghp_" + "V" * 24
+    description = f"send operation with api_key={secret}"
+    approval = manager.grant(
+        "network", description, scope="once", bind_description=True
+    )
+    assert secret not in repr(approval)
+    assert "[redacted]" in approval.description.lower()
+    assert manager.consume("network", description) is True
+    assert manager.consume("network", description) is False
+
+
+@pytest.mark.parametrize(
+    "ttl",
+    [float("nan"), float("inf"), float("-inf"), 0, -1, True, 30 * 24 * 60 * 60 + 1],
+)
+def test_approval_manager_rejects_non_finite_or_out_of_range_ttl_seconds(ttl):
+    from modules.foundation.permissions import ApprovalManager
+
+    with pytest.raises(ValueError):
+        ApprovalManager().grant("network", "bounded lease", ttl_seconds=ttl)
+
+
+def test_approval_manager_rejects_malformed_permission_scope_and_description_types():
+    from modules.foundation.permissions import ApprovalManager
+
+    manager = ApprovalManager()
+    with pytest.raises(ValueError, match="unknown permission"):
+        manager.grant([], "bad")
+    with pytest.raises(ValueError, match="scope"):
+        manager.grant("network", "bad", scope=[])
+    with pytest.raises(ValueError, match="description must be a string"):
+        manager.grant("network", object())
+
+
+def test_approval_manager_does_not_evict_live_grants_at_capacity():
+    from modules.foundation.permissions import (
+        Approval,
+        ApprovalManager,
+        _MAX_APPROVAL_RECORDS,
+    )
+
+    manager = ApprovalManager()
+    with manager._lock:
+        for index in range(_MAX_APPROVAL_RECORDS):
+            approval = Approval(
+                id=f"capacity-{index}",
+                permission="network",
+                description="bounded",
+                scope="session",
+            )
+            manager._approvals[approval.id] = approval
+    with pytest.raises(RuntimeError, match="capacity reached"):
+        manager.grant("network", "one more")
+    assert len(manager._approvals) == _MAX_APPROVAL_RECORDS
+
+
+def test_approval_manager_audit_log_is_bounded_and_returns_a_copy():
+    from modules.foundation.permissions import ApprovalManager, _MAX_AUDIT_RECORDS
+
+    manager = ApprovalManager()
+    with manager._lock:
+        for index in range(_MAX_AUDIT_RECORDS + 25):
+            manager._append_audit_locked(("now", "test", "network", str(index)))
+    exposed = manager.audit_log()
+    assert len(exposed) == _MAX_AUDIT_RECORDS
+    assert isinstance(exposed, tuple)
+    assert exposed == manager.audit_log()
+
+
+
+def test_approval_manager_prunes_expired_and_consumed_records_before_capacity_check():
+    from modules.foundation.permissions import Approval, ApprovalManager, _MAX_APPROVAL_RECORDS
+
+    manager = ApprovalManager()
+    with manager._lock:
+        for index in range(_MAX_APPROVAL_RECORDS):
+            manager._approvals[f"expired-{index}"] = Approval(
+                id=f"expired-{index}",
+                permission="network",
+                description="expired",
+                scope="once",
+                expires_at="2000-01-01T00:00:00+00:00",
+                uses_remaining=1,
+            )
+    fresh = manager.grant("network", "fresh")
+    assert fresh.id in manager._approvals
+    assert len(manager._approvals) == 1
+
+
+def test_approval_manager_bounds_approval_descriptions_and_audit_reason_types():
+    from modules.foundation.permissions import ApprovalManager, _MAX_APPROVAL_DESCRIPTION_CHARS
+
+    manager = ApprovalManager()
+    with pytest.raises(ValueError, match="size limit"):
+        manager.grant("network", "x" * (_MAX_APPROVAL_DESCRIPTION_CHARS + 1))
+    approval = manager.grant("network", "brief")
+    with pytest.raises(ValueError, match="reason must be a string"):
+        manager.revoke(approval.id, reason=object())
+
+
+def test_permission_manager_rejects_malformed_permission_inputs_safely():
+    from modules.foundation.permissions import PermissionManager
+
+    manager = PermissionManager()
+    assert manager.risk_of([]) == "unknown"
+    with pytest.raises(ValueError, match="unknown permission"):
+        manager.is_allowed([], "description")
+    with pytest.raises(ValueError, match="description must be a string"):
+        manager.is_allowed("network", [])
+    with pytest.raises(TypeError, match="ApprovalManager"):
+        PermissionManager(approvals=object())
+
+
+def test_computer_permission_mapping_fails_closed_for_non_string_actions():
+    from modules.foundation.permissions import APP_CONTROL, computer_permission_for
+
+    assert computer_permission_for(None) == APP_CONTROL
+    assert computer_permission_for([]) == APP_CONTROL
+
+
+
+def test_execution_gate_requires_boolean_emergency_stop_and_denies_when_set():
+    from modules.foundation.permissions import PermissionDenied
+    from modules.integration.gates import ExecutionGate
+
+    gate = ExecutionGate()
+    with pytest.raises(TypeError, match="boolean"):
+        gate.set_emergency_stop("false")
+    assert gate.check("fs_read", "read a local file")
+    gate.set_emergency_stop(True)
+    assert not gate.check("fs_read", "read a local file")
+    with pytest.raises(PermissionDenied):
+        gate.require("fs_read", "read a local file")
+    gate.set_emergency_stop(False)
+    assert gate.check("fs_read", "read a local file")
+
+
+def test_execution_gate_rejects_malformed_permission_description_and_origin():
+    from modules.integration.gates import ExecutionGate
+
+    gate = ExecutionGate()
+    assert not gate.check([], "read", origin="agent")
+    assert not gate.check("fs_read", [], origin="agent")
+    assert not gate.check("fs_read", "read", origin="system")
+    with pytest.raises(PermissionDenied):
+        gate.require("network", "safe text", origin="unknown")
+
+
+def test_execution_gate_requires_a_real_permission_manager():
+    from modules.integration.gates import ExecutionGate
+
+    with pytest.raises(TypeError, match="PermissionManager"):
+        ExecutionGate(permissions=object())

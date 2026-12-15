@@ -7,13 +7,25 @@ ModuleManifest + مصنع (factory). التهيئة تتم بترتيب اعتم
 """
 from __future__ import annotations
 
+import copy
 import threading
 from typing import Callable
 
 from .contracts import ModuleManifest, require_valid_manifest
+from .secrets import scrub_text
 
 UNKNOWN = 'unknown'
 HEALTHY = 'healthy'
+_MAX_STOP_ERRORS = 100
+_MAX_REGISTRY_ERROR_CHARS = 1_000
+
+
+def _safe_error(exc: object) -> RuntimeError:
+    try:
+        message = scrub_text(str(exc), max_chars=_MAX_REGISTRY_ERROR_CHARS)
+    except Exception:
+        message = '[REDACTION_UNAVAILABLE]'
+    return RuntimeError(message)
 DEGRADED = 'degraded'
 FAILED = 'failed'
 
@@ -40,14 +52,20 @@ class ServiceRegistry:
 
     # --- التسجيل ----------------------------------------------------------
     def register(self, manifest: ModuleManifest, factory: Callable[[], object] | None = None) -> None:
-        require_valid_manifest(manifest)
+        if not isinstance(manifest, ModuleManifest):
+            raise RegistryError("manifest must be a ModuleManifest")
+        try:
+            safe_manifest = copy.deepcopy(manifest)
+        except Exception as exc:
+            raise RegistryError("manifest could not be copied safely") from exc
+        require_valid_manifest(safe_manifest)
         with self._lock:
-            if manifest.id in self._manifests:
-                raise RegistryError(f'duplicate module id: {manifest.id}')
-            self._manifests[manifest.id] = manifest
-            self._factories[manifest.id] = factory
-            self._health[manifest.id] = UNKNOWN
-            self._errors[manifest.id] = None
+            if safe_manifest.id in self._manifests:
+                raise RegistryError(f'duplicate module id: {safe_manifest.id}')
+            self._manifests[safe_manifest.id] = safe_manifest
+            self._factories[safe_manifest.id] = factory
+            self._health[safe_manifest.id] = UNKNOWN
+            self._errors[safe_manifest.id] = None
 
     def unregister(self, module_id: str) -> None:
         with self._lock:
@@ -62,7 +80,7 @@ class ServiceRegistry:
         with self._lock:
             if module_id not in self._manifests:
                 raise RegistryError(module_id)
-            return self._manifests[module_id]
+            return copy.deepcopy(self._manifests[module_id])
 
     def ids(self) -> list:
         with self._lock:
@@ -80,7 +98,8 @@ class ServiceRegistry:
 
     def error(self, module_id: str) -> Exception | None:
         with self._lock:
-            return self._errors.get(module_id)
+            error = self._errors.get(module_id)
+            return _safe_error(error) if error is not None else None
 
     def get(self, module_id: str):
         """الخدمة المُهيّأة (تُهيّأ كسولًا عند أول طلب) — تهيئة واحدة مضمونة.
@@ -164,7 +183,7 @@ class ServiceRegistry:
                 self.get(mid)
                 report[mid] = self.health(mid)
             except Exception as exc:
-                report[mid] = f'{self.health(mid)}: {exc}'
+                report[mid] = f'{self.health(mid)}: {_safe_error(exc)}'
         return report
 
     def stop_all(self) -> None:
@@ -180,10 +199,12 @@ class ServiceRegistry:
                     try:
                         stop()
                     except Exception as exc:
-                        self.last_stop_errors.append((module_id, exc))
+                        safe_exc = _safe_error(exc)
+                        self.last_stop_errors.append((module_id, safe_exc))
+                        del self.last_stop_errors[:-_MAX_STOP_ERRORS]
                         if self._on_stop_error is not None:
                             try:
-                                self._on_stop_error(module_id, exc)
+                                self._on_stop_error(module_id, safe_exc)
                             except Exception:
                                 pass
                     break

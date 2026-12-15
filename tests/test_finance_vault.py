@@ -263,3 +263,36 @@ def test_concurrent_finance_writes_are_serialized_and_persisted(tmp_path):
     reopened = FinanceVault(tmp_path, clock=_clock, protector=FakeProtector())
     reopened.grant_consent()
     assert len(reopened.list_transactions()) == len(amounts)
+
+
+
+def test_finance_vault_rejects_reparse_parent_before_creating_private_store(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    linked_root = tmp_path / "linked-root"
+    try:
+        linked_root.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are not available in this test environment.")
+
+    vault = FinanceVault(linked_root, clock=_clock, protector=FakeProtector())
+    with pytest.raises(FinancePrivacyError, match="رابطًا رمزيًا"):
+        vault.grant_consent()
+    assert not (outside / "finance_private").exists()
+
+
+
+def test_two_finance_vault_instances_preserve_each_others_encrypted_writes(tmp_path):
+    first = _make(tmp_path)
+    second = _make(tmp_path)
+
+    first.add_transaction(15, kind="expense", category="طعام")
+    second.add_transaction(25, kind="expense", category="مواصلات")
+    first.set_budget("طعام", 100)
+    second.set_budget("مواصلات", 80)
+
+    rows = first.list_transactions()
+    assert {item["category"] for item in rows} == {"طعام", "مواصلات"}
+    report = second.monthly_report("2026-12")
+    assert report["transactions"] == 2
+    assert {item["category"] for item in report["budgets"]} == {"طعام", "مواصلات"}

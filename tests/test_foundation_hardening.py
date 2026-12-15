@@ -379,3 +379,92 @@ def test_write_failure_counted_not_silent(tmp_path):
     before = logger.write_failures
     logger.info('hello')
     assert logger.write_failures == before + 1
+
+
+def test_registry_manifest_is_a_defensive_snapshot():
+    manifest = _manifest(id="snapshot.mod", dependencies=(), permissions=("fs_read",))
+    registry = ServiceRegistry()
+    registry.register(manifest, factory=lambda: object())
+
+    manifest.dependencies = ("missing.dependency",)
+    manifest.permissions = ("shell",)
+    returned = registry.manifest("snapshot.mod")
+    returned.permissions = ("network",)
+    returned.config_schema["changed"] = {"type": "str"}
+
+    stored = registry.manifest("snapshot.mod")
+    assert stored.dependencies == ()
+    assert stored.permissions == ("fs_read",)
+    assert "changed" not in stored.config_schema
+
+
+def test_task_runner_rejects_bool_and_non_finite_progress():
+    runner = _ready_runner()
+    runner.start()
+    for value in (True, float("nan"), float("inf"), -0.1, 1.1, 10**1000):
+        with pytest.raises(ValueError):
+            runner.report_progress(value)
+    assert runner.task.progress == 0.0
+
+
+def test_failed_cancel_does_not_mutate_cancellation_metadata():
+    runner = TaskRunner(Task(goal="not started"))
+    with pytest.raises(IllegalTransition):
+        runner.cancel("not allowed yet")
+    assert runner.task.cancellation_requested is False
+    assert runner.task.state == "CREATED"
+
+
+def test_failed_transition_does_not_append_task_error():
+    runner = TaskRunner(Task(goal="not started"))
+    with pytest.raises(IllegalTransition):
+        runner.fail("should not be written")
+    assert runner.task.errors == []
+    assert runner.task.state == "CREATED"
+
+
+def test_task_runner_sanitizes_sensitive_diagnostic_text():
+    secret = "AIza" + "A" * 32
+    task = Task(goal="test")
+    runner = TaskRunner(task)
+    runner.start_planning()
+    runner.mark_ready()
+    runner.start()
+    runner.fail(f"provider failed api_key={secret}")
+    assert secret not in repr(task.errors)
+    assert secret not in repr(task.execution_log)
+    assert "[redacted]" in repr(task.errors).lower()
+
+
+def test_registry_redacts_factory_and_stop_errors_before_exposing_them():
+    secret = "ghp_" + "B" * 24
+    registry = ServiceRegistry()
+    registry.register(
+        _manifest(id="secret.factory"),
+        factory=lambda: (_ for _ in ()).throw(RuntimeError(f"api_key={secret}")),
+    )
+    report = registry.initialize_all()
+    assert secret not in repr(report)
+    assert secret not in str(registry.error("secret.factory"))
+
+    class BadStop:
+        def close(self):
+            raise RuntimeError(f"shutdown token={secret}")
+
+    registry.register(_manifest(id="secret.stop"), factory=BadStop)
+    registry.get("secret.stop")
+    registry.stop_all()
+    assert secret not in repr(registry.last_stop_errors)
+
+
+def test_task_runner_task_property_returns_defensive_snapshot():
+    runner = _ready_runner()
+    runner.start()
+    snapshot = runner.task
+    snapshot.state = COMPLETED
+    snapshot.errors.append("injected by caller")
+    snapshot.plan.append("injected step")
+
+    assert runner.task.state == "RUNNING"
+    assert runner.task.errors == []
+    assert "injected step" not in runner.task.plan

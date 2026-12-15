@@ -227,3 +227,120 @@ def test_cancel_from_running():
     runner.cancel('طلب المستخدم')
     assert task.state == CANCELLED
     assert task.cancellation_requested is True
+
+
+def test_event_payload_isolated_between_subscribers_and_return_value():
+    bus = EventBus()
+    seen = []
+
+    def mutate(event):
+        event.payload["task_id"] = "MUTATED"
+
+    bus.subscribe("task.created", mutate)
+    bus.subscribe("task.created", lambda event: seen.append(event.payload["task_id"]))
+    returned = bus.publish("task.created", {"task_id": "original"})
+
+    assert seen == ["original"]
+    assert returned.payload["task_id"] == "original"
+    assert bus.history()[0].payload["task_id"] == "original"
+
+
+def test_event_history_returns_defensive_payload_copies():
+    bus = EventBus()
+    bus.publish("task.created", {"task_id": "original"})
+    snapshot = bus.history()
+    snapshot[0].payload["task_id"] = "mutated"
+    assert bus.history()[0].payload["task_id"] == "original"
+
+
+def test_event_bus_rejects_boolean_progress_and_non_dict_payloads():
+    bus = EventBus()
+    with pytest.raises(EventError):
+        bus.publish("task.progress", {"task_id": "t1", "progress": True})
+    with pytest.raises(EventError, match="payload must be a dict"):
+        bus.publish("task.created", ["t1"])
+    with pytest.raises(EventError, match="source must be a string"):
+        bus.publish("task.created", {"task_id": "t1"}, source=123)
+
+
+def test_subscriber_error_history_is_redacted_and_bounded():
+    bus = EventBus()
+    secret = "AIza" + "A" * 32
+
+    def failing(_event):
+        raise RuntimeError(f"provider error api_key={secret}")
+
+    bus.subscribe("task.created", failing)
+    for index in range(260):
+        bus.publish("task.created", {"task_id": str(index)})
+
+    assert len(bus.subscriber_errors) == 200
+    assert secret not in repr(bus.subscriber_errors)
+    assert "[redacted]" in repr(bus.subscriber_errors).lower()
+
+
+def test_event_bus_rejects_non_finite_or_out_of_range_progress():
+    bus = EventBus()
+    for value in (float("nan"), float("inf"), -0.1, 1.1, 10**1000):
+        with pytest.raises(EventError):
+            bus.publish("task.progress", {"task_id": "t1", "progress": value})
+
+
+def test_event_bus_rejects_non_callable_subscriber():
+    bus = EventBus()
+    with pytest.raises(EventError, match="callable"):
+        bus.subscribe("task.created", "not a callback")
+
+
+def test_subscriber_error_hook_receives_redacted_exception_and_isolated_event():
+    from modules.foundation.events import EventBus
+
+    received = []
+    secret = "AIza" + "Q" * 32
+
+    def bad(event):
+        event.payload["task_id"] = "MUTATED"
+        raise RuntimeError(f"provider failed api_key={secret}")
+
+    bus = EventBus(
+        on_subscriber_error=lambda name, event, exc: received.append(
+            (event.payload["task_id"], str(exc))
+        )
+    )
+    bus.subscribe("task.created", bad)
+    bus.subscribe("task.created", lambda event: None)
+    bus.publish("task.created", {"task_id": "original"})
+    assert received[0][0] == "original"
+    assert secret not in received[0][1]
+
+
+def test_event_payload_secret_fields_are_redacted_before_delivery():
+    from modules.foundation.events import EventBus
+
+    secret = "ghp_" + "C" * 24
+    seen = []
+    bus = EventBus()
+    bus.subscribe("task.failed", lambda event: seen.append(event.payload))
+    returned = bus.publish(
+        "task.failed",
+        {
+            "task_id": "t1",
+            "error": f"request failed {secret}",
+            "details": {"api_key": secret},
+        },
+    )
+    assert secret not in repr(returned.payload)
+    assert secret not in repr(seen)
+    assert secret not in repr(bus.history())
+    assert "[redacted]" in repr(returned.payload).lower()
+
+
+def test_event_bus_rejects_oversized_payload_before_delivery():
+    from modules.foundation.events import EventBus, EventError, _MAX_EVENT_PAYLOAD_BYTES
+
+    bus = EventBus()
+    with pytest.raises(EventError, match="size limit"):
+        bus.publish(
+            "task.failed",
+            {"task_id": "t1", "error": "x" * (_MAX_EVENT_PAYLOAD_BYTES + 1)},
+        )

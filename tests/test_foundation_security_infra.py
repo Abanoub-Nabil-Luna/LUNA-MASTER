@@ -336,3 +336,66 @@ def test_computer_power_is_critical_and_never_default_allowed():
     assert not pm.is_allowed('computer_input', 'unapproved click')
     with pytest.raises(ValueError):
         pm.is_allowed('computer_unknown', 'x')
+
+
+def test_structured_loggers_share_path_lock_and_write_complete_jsonl_records(tmp_path):
+    import json
+    import threading
+    from modules.foundation.logging_setup import StructuredLogger
+
+    path = tmp_path / "shared.jsonl"
+    first = StructuredLogger("phase1.first", path=str(path))
+    second = StructuredLogger("phase1.second", path=str(path))
+
+    def write(logger, prefix):
+        for index in range(60):
+            logger.info(f"{prefix}-{index}", sequence=index)
+
+    threads = [
+        threading.Thread(target=write, args=(first, "a")),
+        threading.Thread(target=write, args=(second, "b")),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    first.close()
+    second.close()
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    records = [json.loads(line) for line in lines]
+    assert len(records) == 120
+    assert len({record["message"] for record in records}) == 120
+
+
+def test_structured_logger_bounds_messages_fields_and_field_count():
+    import io
+    import json
+    from modules.foundation.logging_setup import (
+        _MAX_LOG_FIELD_CHARS,
+        _MAX_LOG_FIELDS,
+        _MAX_LOG_MESSAGE_CHARS,
+        StructuredLogger,
+    )
+
+    stream = io.StringIO()
+    logger = StructuredLogger("bounded", stream=stream)
+    logger.info("m" * (_MAX_LOG_FIELD_CHARS * 3), **{
+        f"field_{index}": "x" * (_MAX_LOG_FIELD_CHARS * 3)
+        for index in range(_MAX_LOG_FIELDS + 6)
+    })
+    record = json.loads(stream.getvalue())
+    assert len(record["message"]) <= _MAX_LOG_MESSAGE_CHARS
+    assert len(record["fields"]) == _MAX_LOG_FIELDS
+    assert record["fields_truncated"] == 6
+    assert all(len(value) <= _MAX_LOG_FIELD_CHARS for value in record["fields"].values())
+
+
+def test_structured_logger_fails_closed_when_redactor_is_unavailable(monkeypatch):
+    import modules.foundation.logging_setup as logging_setup
+
+    monkeypatch.setattr(
+        logging_setup, "scrub_text",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("unavailable")),
+    )
+    assert logging_setup.redact("private token") == "[REDACTION_UNAVAILABLE]"

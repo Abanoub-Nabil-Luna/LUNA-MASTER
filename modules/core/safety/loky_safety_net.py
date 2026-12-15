@@ -7,6 +7,8 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
+from modules.foundation.path_safety import has_reparse_component
+
 MAX_LOG_BYTES = 1_000_000
 BACKUP_FILES = ("chat_history.json", "lok_config.json", "knowledge.json", "group_features.json",
                 "improvement_suggestions.json", "learning_sources.json")
@@ -25,19 +27,23 @@ def sanitize_log_text(value: object, max_chars: int = MAX_LOG_ENTRY_CHARS) -> st
     try:
         from modules.foundation.secrets import scrub_text
     except Exception:
-        # فشل استيراد لا يوقف حماية السجلات — أسوأ حالة: اقتصاص بلا تنظيف.
-        return str(value or "")[: max(0, int(max_chars))]
+        # Never write unredacted text when the canonical scrubber is unavailable.
+        return "[REDACTION_UNAVAILABLE]"[: max(0, int(max_chars))]
     return scrub_text(str(value or ""), max_chars=max_chars)
 
 
 def _log_path(log_dir: Path) -> Path:
-    log_dir.mkdir(parents=True, exist_ok=True)
     path = log_dir / "loky_errors.log"
-    try:
-        if path.exists() and path.stat().st_size > MAX_LOG_BYTES:
-            path.replace(log_dir / "loky_errors.1.log")  # keep one old copy
-    except OSError:
-        pass
+    if has_reparse_component(path):
+        raise OSError("Refusing redirected error-log path.")
+    log_dir.mkdir(parents=True, exist_ok=True)
+    if has_reparse_component(path):
+        raise OSError("Refusing redirected error-log path.")
+    if path.exists() and path.stat().st_size > MAX_LOG_BYTES:
+        rotated = log_dir / "loky_errors.1.log"
+        if has_reparse_component(rotated):
+            raise OSError("Refusing redirected rotated error-log path.")
+        path.replace(rotated)  # keep one old copy
     return path
 
 
@@ -82,9 +88,12 @@ def install_excepthook(log_dir: str | Path) -> None:
 
 def read_error_log(log_dir: str | Path, lines: int = 40) -> str:
     path = Path(log_dir) / "loky_errors.log"
-    if not path.is_file():
+    try:
+        if has_reparse_component(path) or not path.is_file():
+            return "لا توجد أخطاء مسجّلة."
+        text = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
         return "لا توجد أخطاء مسجّلة."
-    text = path.read_text(encoding="utf-8", errors="replace").splitlines()
     # Historical logs may predate redaction; sanitize at display time as well.
     recent = sanitize_log_text("\n".join(text[-max(1, int(lines)):]))
     return "آخر الأخطاء المسجّلة:\n" + recent
