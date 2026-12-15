@@ -371,6 +371,7 @@ def test_migration_engine_rejects_non_migration_items_and_unbounded_lists():
 def test_migration_engine_rejects_existing_caller_transaction_without_touching_it():
     conn = sqlite3.connect(":memory:")
     conn.execute("CREATE TABLE caller_work (id INTEGER)")
+    conn.execute("INSERT INTO caller_work (id) VALUES (1)")
     assert conn.in_transaction
     previous_isolation = conn.isolation_level
     with pytest.raises(MigrationError, match="active transaction"):
