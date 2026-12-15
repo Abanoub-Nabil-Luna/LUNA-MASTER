@@ -430,3 +430,14 @@ def test_manifest_accepts_a_valid_manifest_with_sequence_fields():
         config_schema={"enabled": {"type": "bool", "default": True}},
     )
     assert validate_manifest(manifest) == []
+
+
+def test_manifest_validation_error_does_not_echo_secret_module_id():
+    from modules.foundation.contracts import require_valid_manifest
+
+    secret_id = "ghp_" + "S" * 24
+    manifest = _manifest(id=secret_id, version="invalid")
+    with pytest.raises(ManifestError) as caught:
+        require_valid_manifest(manifest)
+    assert secret_id not in str(caught.value)
+    assert "[redacted]" in str(caught.value).lower()
