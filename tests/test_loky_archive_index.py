@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for the persistent, metadata-only LOKY-047 archive ledger."""
+"""Tests for the persistent LOKY-047 archive ledger and protected text indexing."""
 from __future__ import annotations
 
 import hashlib
