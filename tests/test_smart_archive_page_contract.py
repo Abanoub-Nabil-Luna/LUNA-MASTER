@@ -67,6 +67,9 @@ def test_archive_panel_exposes_explicit_content_indexing_opt_in():
     assert "DPAPI" in source
     assert "مشفّر" in source
     assert "archive_content_indexing_available" in source
+    assert "archive_legacy_backup_retained" in source
+    assert "archiveLegacyBackupNotice" in source
+    assert "archiveMigrationErrorNotice" in source
 
 def test_archive_panel_preserves_symlink_validation_and_metadata_only_cleanup():
     source = UI_PATH.read_text(encoding="utf-8")
