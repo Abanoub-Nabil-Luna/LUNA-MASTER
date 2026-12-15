@@ -483,6 +483,7 @@ class ArchiveIndex:
                 return
             try:
                 memory = sqlite3.connect(":memory:", check_same_thread=False)
+                memory.execute("PRAGMA temp_store = MEMORY")
                 memory.execute(
                     """
                     CREATE VIRTUAL TABLE archive_content_fts
