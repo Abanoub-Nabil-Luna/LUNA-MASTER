@@ -130,6 +130,16 @@ def test_report_includes_capability_summary(root):
     assert "كتالوج الأنظمة: 60 نظامًا" in report
 
 
+def test_dashboard_reuses_application_capability_registry(root):
+    registry = CapabilityRegistry(root)
+    dashboard = SelfAwarenessDashboard(
+        root,
+        capability_registry=registry,
+        system_registry=systems_registry,
+    )
+    assert dashboard.capabilities is registry
+
+
 def test_dashboard_capability_switches_still_persist(root):
     dashboard = _dashboard(root)
     dashboard.capabilities.set_enabled("ocr", True)
