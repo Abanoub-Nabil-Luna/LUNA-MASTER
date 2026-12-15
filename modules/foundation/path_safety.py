@@ -37,7 +37,12 @@ def is_reparse_point(path: str | Path) -> bool:
 
 def has_reparse_component(path: str | Path) -> bool:
     """Check the target and every existing ancestor without resolving links."""
-    candidate = Path(os.path.abspath(os.fspath(path)))
+    raw = Path(path).expanduser()
+    # Do not normalize away a path component before checking it: on Windows
+    # a symlink/junction followed by ".." can redirect resolution elsewhere.
+    if ".." in raw.parts:
+        return True
+    candidate = Path(os.path.abspath(os.fspath(raw)))
     return any(is_reparse_point(part) for part in (candidate, *candidate.parents))
 
 
