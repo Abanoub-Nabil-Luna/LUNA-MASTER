@@ -4006,11 +4006,14 @@ PREDICTIVE_CORE = PredictiveCore(
 def _self_awareness_resource_snapshot():
     """Read process/device metrics only; never collect document or conversation data."""
     process = psutil.Process()
-    return {
+    metrics = {
         'cpu_percent': psutil.cpu_percent(interval=None),
         'memory_percent': psutil.virtual_memory().percent,
         'process_rss_bytes': process.memory_info().rss,
     }
+    # Do not mark observability live until a real resource read succeeds.
+    register_loky_runtime('observability', connected=True, since=APP_STARTED_AT.isoformat())
+    return metrics
 
 
 SELF_AWARENESS_DASHBOARD = SelfAwarenessDashboard(
