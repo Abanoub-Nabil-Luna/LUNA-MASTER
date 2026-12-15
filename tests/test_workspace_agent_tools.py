@@ -10,6 +10,7 @@ from modules.core.features.veio_project_workspace import ProjectWorkspaceStore
 from modules.foundation.permissions import PermissionManager
 from modules.integration.gates import ExecutionGate
 from modules.services.workspace_agent_tools import build_workspace_tools
+import modules.services.workspace_agent_tools as workspace_agent_tools_module
 
 
 def make_agent(tmp_path: Path):
@@ -277,3 +278,70 @@ def test_workspace_tools_fail_closed_when_stores_are_unavailable(tmp_path):
         lambda: {"id": "chat"}, lambda path, label: "", lambda: [],
     )
     assert tools == []
+
+
+
+def test_agent_rejects_windows_reparse_source_before_resolving(tmp_path, monkeypatch):
+    agent, projects, _artifacts, allowed_root = make_agent(tmp_path)
+    project = projects.create_project("No reparse source")
+    source = allowed_root / "notes.txt"
+    source.write_text("private", encoding="utf-8")
+    original_guard = workspace_agent_tools_module.has_reparse_component
+
+    def guard(candidate):
+        if Path(candidate) == source:
+            return True
+        return original_guard(candidate)
+
+    monkeypatch.setattr(workspace_agent_tools_module, "has_reparse_component", guard)
+    output, ok = agent._call_tool(
+        "add_project_attachment",
+        {"project_id": project["id"], "file_path": str(source)},
+    )
+    assert not ok
+    assert projects.get_project(project["id"])["attachments"] == []
+
+
+def test_agent_read_refuses_reparse_attachment_even_when_metadata_is_valid(tmp_path, monkeypatch):
+    agent, projects, _artifacts, allowed_root = make_agent(tmp_path)
+    project = projects.create_project("No reparse read")
+    source = allowed_root / "notes.txt"
+    source.write_text("must not be read", encoding="utf-8")
+    projects.add_attachment(project["id"], source)
+    stored = projects.attachment_directory(project["id"]) / "notes.txt"
+    original_guard = workspace_agent_tools_module.has_reparse_component
+
+    def guard(candidate):
+        if Path(candidate) == stored:
+            return True
+        return original_guard(candidate)
+
+    monkeypatch.setattr(workspace_agent_tools_module, "has_reparse_component", guard)
+    output, ok = agent._call_tool(
+        "read_project_attachment",
+        {"project_id": project["id"], "filename": "notes.txt"},
+    )
+    assert not ok
+    assert "unsafe" in output.lower() or "reparse" in output.lower()
+
+
+def test_artifact_open_link_is_suppressed_for_reparse_version_path(tmp_path, monkeypatch):
+    agent, _projects, artifacts, _allowed_root = make_agent(tmp_path)
+    original_guard = workspace_agent_tools_module.has_reparse_component
+    target = artifacts.artifacts_root / "artifact-placeholder" / "versions"
+
+    def guard(candidate):
+        path = Path(candidate)
+        if path.name == "v000001.txt" or path == target:
+            return True
+        return original_guard(candidate)
+
+    monkeypatch.setattr(workspace_agent_tools_module, "has_reparse_component", guard)
+    output, ok = agent._call_tool(
+        "create_workspace_artifact",
+        {"title": "Safe link", "kind": "text", "content": "local only"},
+    )
+    assert ok
+    import json
+    result = json.loads(output)
+    assert result["open_link"] == ""
