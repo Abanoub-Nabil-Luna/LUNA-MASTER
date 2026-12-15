@@ -2,6 +2,8 @@
 """Tests for the persistent, metadata-only LOKY-047 archive ledger."""
 from __future__ import annotations
 
+import hashlib
+import os
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
@@ -39,6 +41,28 @@ def _write(tmp_path, name, content: bytes):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(content)
     return path
+
+
+
+def test_windows_dpapi_is_unavailable_off_windows():
+    from modules.foundation.local_protection import (
+        LocalProtectionUnavailable,
+        WindowsDpapiProtector,
+    )
+    if os.name != "nt":
+        with pytest.raises(LocalProtectionUnavailable):
+            WindowsDpapiProtector()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows DPAPI is available only on Windows")
+def test_windows_dpapi_round_trips_archive_text():
+    from modules.foundation.local_protection import WindowsDpapiProtector
+
+    protector = WindowsDpapiProtector()
+    value = "اختبار نص عربي خاص داخل أرشيف VEIO"
+    encrypted = protector.protect(value.encode("utf-8"))
+    assert encrypted != value.encode("utf-8")
+    assert protector.unprotect(encrypted).decode("utf-8") == value
 
 
 def test_feature_identity():
@@ -309,7 +333,7 @@ def test_opening_legacy_plaintext_content_encrypts_and_compacts_the_database(tmp
             """,
             (
                 str(source.resolve()), secret, secret.casefold(),
-                __import__("hashlib").sha256(secret.encode("utf-8")).hexdigest(),
+                hashlib.sha256(secret.encode("utf-8")).hexdigest(),
                 "2026-12-15T00:00:00+00:00",
             ),
         )
