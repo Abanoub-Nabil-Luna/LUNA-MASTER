@@ -365,8 +365,10 @@ class ProjectsWorkspacePage(QWidget):
             card.setProperty("projectId", model["id"])
             card.opened.connect(self.open_project)
             try:
-                from luna_design.motion import attach_depth
-                attach_depth(card, lift=6)
+                from luna_design import theme_name
+                if theme_name() == "veio_night":
+                    from luna_design.motion import attach_depth
+                    attach_depth(card, lift=6)
             except Exception:
                 pass
             self.grid.addWidget(card, index // self._columns, index % self._columns)
