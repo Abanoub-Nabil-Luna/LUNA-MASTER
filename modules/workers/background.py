@@ -1597,12 +1597,13 @@ class ComputerAgentWorker(QThread):
     outcome_ready = Signal(object)
 
     def __init__(self, task: str, api_key: str, monitor_index: int = 1,
-                 sandbox_runner=None):
+                 sandbox_runner=None, control_lock=None):
         super().__init__()
         self.task = task
         self.api_key = api_key
         self.monitor_index = int(monitor_index)
         self.sandbox_runner = sandbox_runner
+        self.control_lock = control_lock
         self._confirm_event = threading.Event()
         self._confirm_answer = False
         self._cancelled = False
@@ -1645,6 +1646,7 @@ class ComputerAgentWorker(QThread):
                 launch_app=_cc_launch_app,
                 log_dir=BASE_DIR / 'agent_logs',
                 sandbox_runner=self.sandbox_runner,
+                control_lock=self.control_lock,
             )
             result = agent.run(self.task)
             if self._cancelled or self.isInterruptionRequested():
