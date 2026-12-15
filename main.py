@@ -6021,34 +6021,49 @@ def send_message():
         finish_attached_files()
         return
 
-    # رقاقة Team: تشغيل فريق وكلاء لهذه المهمة فقط عبر TeamRuntime الوحيد، ثم تصفير الرقاقة.
+    # رقاقة Team: تستهلك مرة واحدة فقط. يجب تصفير الحالة والزر المرئي معًا
+    # قبل فحص الخصوصية أو تشغيل الفريق حتى لا يتسرّب الاختيار إلى الرسالة التالية.
     _team_requested = False
     try:
         _team_requested = bool(COMPOSER_CHIP_STATE is not None and COMPOSER_CHIP_STATE.team_enabled)
     except Exception:
         pass
-    if _team_requested and message.strip() and PARTIAL_FEATURES.state.get('privacy_mode') != 'private':
+    if _team_requested and message.strip():
         try:
             if COMPOSER_CHIP_STATE is not None:
-                COMPOSER_CHIP_STATE.after_send()
+                _team_requested = COMPOSER_CHIP_STATE.consume_team_request()
+            _team_button = getattr(composer_chips_bar, 'team_chip', None)
+            if _team_button is not None and _team_button.isChecked():
+                _team_button.setChecked(False)
         except Exception:
-            pass
-        if TEAM_RUNTIME is None:
-            add_chat_message('LOKY', 'فريق الوكلاء مش مهيأ في الجلسة دي — رسالتك هتتكمل في المسار العادي.', '#ffcc66')
+            # لا نترك اختيار Team عالقًا إذا تعذر تحديث عنصر الواجهة.
+            try:
+                if COMPOSER_CHIP_STATE is not None:
+                    COMPOSER_CHIP_STATE.after_send()
+            except Exception:
+                pass
+
+        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+            # وضع الخصوصية يمنع تشغيل الفريق السحابي؛ أكمل نفس الرسالة في المسار العادي.
+            add_chat_message('LOKY', 'وضع الخصوصية يمنع تشغيل فريق الوكلاء لهذه الرسالة؛ هكملها في المحادثة الخاصة العادية.', '#ffcc66')
+        elif TEAM_RUNTIME is None:
+            # لا نعلن fallback ثم نسقط الرسالة: نتركها تكمل في مسار المحادثة أدناه.
+            add_chat_message('LOKY', 'فريق الوكلاء غير مهيأ في الجلسة دي؛ هكمل رسالتك في المسار العادي.', '#ffcc66')
         else:
             try:
                 _team_summary = TEAM_RUNTIME.create_from_goal(message)
                 TEAM_RUNTIME.run_background(_team_summary['id'])
-                _task_count = len(_team_summary.get('task_ids') or [])
-                add_chat_message('LOKY', '👥 شغّلت فريق وكلاء للمهمة (معرّف ' + str(_team_summary.get('id', ''))
-                                 + ') بعدد ' + str(_task_count) + ' مهام — الحالة في لوحة الفريق, '
-                                 + 'والنتيجة تتسجل في الذاكرة العامة عند الاكتمال.', '#00d9ff')
             except Exception as _team_launch_error:
                 LOK.audit('team_chip_launch_failed', {'error': type(_team_launch_error).__name__})
                 add_chat_message('LOKY', 'تعذر تشغيل الفريق (' + type(_team_launch_error).__name__
-                                 + ') — رسالتك هتتكمل في المسار العادي.', '#ffcc66')
-        finish_attached_files()
-        return
+                                 + ')؛ هكمل رسالتك في المسار العادي.', '#ffcc66')
+            else:
+                _task_count = len(_team_summary.get('task_ids') or [])
+                add_chat_message('LOKY', '👥 شغّلت فريق وكلاء للمهمة (معرّف ' + str(_team_summary.get('id', ''))
+                                 + ') بعدد ' + str(_task_count) + ' مهام — الحالة في لوحة الفريق، '
+                                 + 'والنتيجة تتسجل في الذاكرة العامة عند الاكتمال.', '#00d9ff')
+                finish_attached_files()
+                return
     if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
         try:
             memory_context = ''
