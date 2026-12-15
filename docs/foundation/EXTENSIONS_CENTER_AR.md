@@ -103,16 +103,25 @@
 
 ## الملفات والربط
 
-- modules/core/loky_extensions.py — بحث GitHub، استكشاف SKILL.md، معاينة التثبيت، الفحص، التثبيت والتحديث الذري، الإزالة، المفضلة والتقييمات المحلية، ومصادر الحياة اليومية وإعدادات MCP.
-- modules/ui/veio_extensions_center.py — متجر 42 بطاقة، بحث وتصنيفات، اكتشاف مهارات وخوادم MCP من GitHub، تفاصيل وترخيص وحدود ثقة، وصفحة المثبتة، بالإضافة إلى قوالب Discord وTelegram وLinear وAtlassian وFigma وTodoist وMicrosoft 365 وSpotify وn8n.
-- modules/core/luna_integrations.py — أضيف reload_custom_config() لإعادة تحميل إعدادات MCP/A2A دون تهيئة اتصال جديد.
-- main.py — تهيئة ExtensionManager وربطه بالقائمة الرئيسية ومحمّل المهارات الحالي.
-- tests/test_extensions_manager.py — اختبارات الروابط وأرشيف ZIP والمسارات ودورة المهارات والبحث والتحديث والتفضيلات وإعداد MCP وبيانات مصادر الحياة اليومية.
-- modules/core/loky_plugin_runtime.py — مشغل إضافات Python تجريبي عبر Eryx/WASM؛ لا يستبدل PluginRegistry، والتنفيذ يحتاج بوابة موافقات VEIO المركزية.
-- modules/core/loky_plugin_signatures.py — واجهة Sigstore للتحقق من توقيع ZIP وهوية GitHub Actions، وفحص الأرشيف دون استخراج مسارات عشوائية، ثم إعادة استخدام مثبّت VEIO الحالي.
-- requirements-plugin-runtime.txt — اعتماد pyeryx اختياري لـWindows x64 وPython 3.12+ فقط.
-- requirements-plugin-verification.txt — اعتماد Sigstore الاختياري لـPython 3.11+، ويستخدم python-tuf الذي يأتي ضمن اعتمادية Sigstore.
-- tests/test_plugin_runtime.py وtests/test_plugin_signatures.py — اختبارات عقد العزل والموافقة والبصمات والتحقق من التوقيع وبنية ZIP، باستخدام محركات وهمية دون تشغيل كود خارجي.
+> ملاحظة بنيوية: بعض الأسماء المسطّحة القديمة أصبحت ملفات توافق تسجّل وحدة التنفيذ الفعلية في `sys.modules`. عند تعديل السلوك، عدّل ملف التنفيذ في `features/` أو `integrations/`، لا ملف التوافق.
+
+- `modules/core/features/loky_skills.py` — محمّل Agent Skills: اكتشاف المهارات، قراءة بيانات الواجهة، التحميل التدريجي، الموارد النصية، الحزم، وأدوات `list_skills` و`use_skill`.
+- `modules/core/features/loky_skill_security.py` — تدقيق إرشادي محدود لمحتوى المهارات والملفات المشبوهة؛ لا يشغّل ملفات ولا يثبت أمانًا مطلقًا.
+- `modules/core/integrations/loky_extensions.py` — التنفيذ الحقيقي لـExtensionManager: البحث في GitHub، معاينة واستيراد المهارات المحلية والبعيدة، Claude Plugins، التثبيت والتحديث الذري، الإزالة، المفضلة والتقييمات، مصادر الكتالوج وإعداد MCP.
+- `modules/core/loky_skills.py` و`modules/core/loky_skill_security.py` و`modules/core/loky_extensions.py` — واجهات توافق قديمة؛ لا تضع منطقًا جديدًا فيها.
+- `modules/ui/veio_extensions_center.py` — متجر 42 بطاقة، البحث والتصنيفات، معاينة واستيراد المهارات، استيراد Claude Plugins، إدارة المثبتة، وخوادم MCP.
+- `modules/core/integrations/luna_integrations.py` — تنفيذ IntegrationHub وعمليات MCP/A2A؛ `modules/core/luna_integrations.py` واجهة توافق.
+- `modules/services/agent_tools.py` — يضيف أدوات SkillRegistry للوكيل كأدوات قراءة فقط، مع فصل تعليمات المهارات عن صلاحيات التنفيذ.
+- `main.py` — إنشاء سجل المهارات وربطه بـIntegrationHub وExtensionManager ثم إتاحة الأدوات لمسار الوكيل.
+- `tests/test_agent_skills.py` — اختبارات محمّل المهارات، metadata، الأمان، الموارد والحزم.
+- `tests/test_extensions_manager.py` — اختبارات الاستيراد، Claude Plugins، التثبيت والتحديث والإزالة، الفئات، MCP والكتالوج.
+- `tests/test_extensions_center_skill_navigation.py` — اختبارات عقود تنقل بطاقات المتجر إلى المهارات المدمجة وإزالة الفلاتر السابقة.
+- `modules/core/integrations/loky_plugin_runtime.py` — مشغل إضافات Python اختياري عبر Eryx/WASM؛ لا يستورد كود الإضافة إلى مفسر VEIO المضيف، ويظل معطلاً دون الاعتماد وبوابة الموافقة.
+- `modules/core/integrations/loky_plugin_signatures.py` — التنفيذ الحقيقي للتحقق من Sigstore وهوية GitHub Actions وفحص ZIP؛ واجهة `modules/core/loky_plugin_signatures.py` للتوافق فقط.
+- `modules/core/loky_plugin_runtime.py` — واجهة توافق؛ التنفيذ في `modules/core/integrations/loky_plugin_runtime.py`.
+- `requirements-plugin-runtime.txt` — اعتماد pyeryx اختياري لـWindows x64 وPython 3.12+ فقط.
+- `requirements-plugin-verification.txt` — اعتماد Sigstore الاختياري لـPython 3.11+، ويستخدم python-tuf الذي يأتي ضمن اعتمادية Sigstore.
+- `tests/test_plugin_runtime.py` و`tests/test_plugin_signatures.py` — اختبارات عقود العزل والموافقة والبصمات والتحقق من التوقيع وبنية ZIP باستخدام محركات وهمية، دون تشغيل كود خارجي.
 
 
 ## إضافات Python التجريبية
