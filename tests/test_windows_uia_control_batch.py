@@ -28,7 +28,7 @@ import loky_windows_native as W  # noqa: E402
 def test_send_keys_source_contract_is_gated_and_honest():
     source = (ROOT / 'modules' / 'core' / 'agents' / 'loky_windows_native.py').read_text(encoding='utf-8')
     assert 'def send_keys' in source
-    assert "_require_gate('app_control', f'UIA send_keys: {self._title}')" in source
+    assert "_require_gate('computer_input', f'UIA send_keys: {self._title}')" in source
     assert 'windows_native_send_keys' in source
     assert 'verification=not_checked' in source
     assert 'Alt+F4' in source

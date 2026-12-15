@@ -216,6 +216,8 @@ class DocumentReader:
                     if not ocr_enabled:
                         raise
                     text = cls._ocr_pdf(path)
+                except ValueError as exc:
+                    raise ValueError(f"الملف PDF تالفًا أو محميًا ولا يمكن قراءته: {exc}") from exc
             else:
                 raise ValueError("محرك قراءة PDF غير معروف. استخدم pypdf أو docling.")
             if not text.strip() and ocr_enabled:

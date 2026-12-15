@@ -43,7 +43,7 @@ INTERFACE_ROLES = (
 )
 
 # مستويات الصلاحيات القياسية (يجب أن تتطابق مع permissions.py).
-PERMISSION_LEVELS = ('none', 'fs_read', 'fs_write', 'app_control', 'browser', 'shell', 'network', 'memory_write', 'privacy_read', 'plugin_execute')
+PERMISSION_LEVELS = ('none', 'fs_read', 'fs_write', 'app_control', 'browser', 'shell', 'network', 'memory_write', 'privacy_read', 'plugin_execute', 'computer_files', 'computer_input', 'computer_power', 'computer_screen')
 
 
 @dataclass

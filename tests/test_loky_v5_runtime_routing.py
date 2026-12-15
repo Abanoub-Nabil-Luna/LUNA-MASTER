@@ -21,7 +21,7 @@ def test_all_60_systems_are_registered_without_false_runtime_claims():
     assert summary()['specification_only'] == spec_only
     assert summary()['runtime_connected'] == sum(1 for s in audit['systems'] if s['runtime_connected'])
     assert summary()['verified'] == sum(1 for s in audit['systems'] if s['verified'])
-    assert 'لم يتم توصيل' in status_text('Life OS')
+    assert 'أُوقفت بقرار موثق' in status_text('Language Intelligence')
 
 def test_task_requests_route_automatically_but_chat_does_not():
     assert should_route_to_agent('عدّل الكود ده وصلّح الخطأ')

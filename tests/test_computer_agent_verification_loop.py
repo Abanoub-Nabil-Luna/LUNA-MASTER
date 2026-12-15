@@ -32,6 +32,8 @@ def _central_gate_with_session_approval():
     """
     gate = ExecutionGate(PermissionManager())
     gate.permissions.approvals.grant("app_control", "test session grant", scope="session")
+    gate.permissions.approvals.grant("computer_input", "test session grant", scope="session")
+    gate.permissions.approvals.grant("computer_screen", "test session grant", scope="session")
     luna_gate.configure(gate)
     yield
     luna_gate.configure(None)

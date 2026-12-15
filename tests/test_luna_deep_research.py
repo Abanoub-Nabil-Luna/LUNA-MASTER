@@ -1,5 +1,7 @@
 """Offline tests for VEIO-native deep research (no live network)."""
+from datetime import date
 from pathlib import Path
+import re
 import sys
 
 import pytest
@@ -18,13 +20,21 @@ class FakeWeb:
         self.prompts = []
         self.logged = []
         self.synthesis_count = 0
+        self.review_calls = 0
 
     def _ask(self, system, user, max_tokens):
         self.prompts.append((system, user, max_tokens))
         if "مخطط بحث فقط" in system:
             return '{"queries":["secondary question","my key gsk_abcdefghijkl1234"]}'
         if "مراجع جودة بحث" in system:
+            self.review_calls += 1
             return '{"missing_aspects":["مقارنة إضافية"],"followup_queries":["follow-up query"]}'
+        if "مدقق تعارض" in system:
+            return ('{"conflicts":[{"topic":"اختلاف في الرقم","sources":[1,2],'
+                    '"note":"مصدران يذكران رقماً مختلفاً"}]}')
+        if "مدقق ادعاءات" in system:
+            return ('{"claims":[{"text":"ادعاء مسند للمصدر","kind":"fact","sources":[1]},'
+                    '{"text":"ربما يتغير الأمر لاحقاً","kind":"inference","sources":[]}]}')
         self.synthesis_count += 1
         return "التقرير النهائي [1] ويدعم المصدر الثاني [2]."
 
@@ -123,8 +133,133 @@ def test_web_intelligence_deep_mode_is_wired_to_the_new_engine(monkeypatch, tmp_
     assert calls["args"] == ("test", 5)
 
 
-def test_max_pages_caps_followup_sources():
+def test_followup_round_has_bounded_budget_independent_of_page_cap():
     web = FakeWeb()
     result = DeepResearchEngine(web).run("original question", max_pages=3)
-    assert "https://fourth.example.org/page" not in result
-    assert web.synthesis_count == 1
+    # جولة سد النقص لها ميزانية مستقلة — لا تُلغى لأن الجولة الأولى استهلكت الحد.
+    assert "https://fourth.example.org/page" in result
+    assert web.synthesis_count == 2
+    total_sources = len(re.findall(r"^\[\d+\] ", result, flags=re.M))
+    assert total_sources <= 3 + DeepResearchEngine.FOLLOWUP_PAGES_PER_ROUND
+
+
+def test_gap_rounds_are_bounded_and_each_round_has_its_own_budget():
+    class MultiGapWeb(FakeWeb):
+        def _ask(self, system, user, max_tokens):
+            if "مراجع جودة بحث" in system:
+                self.review_calls += 1
+                if self.review_calls == 1:
+                    return '{"followup_queries":["follow-up query"]}'
+                return '{"followup_queries":["second follow-up"]}'
+            return super()._ask(system, user, max_tokens)
+
+        def search(self, query, limit=7, timeout=24):
+            if query == "second follow-up":
+                return {"results": [
+                    {"title": "Fifth", "url": "https://fifth.example.org/page",
+                     "snippet": "second follow-up snippet", "source": "provider-d"}
+                ], "errors": {}}
+            return super().search(query, limit=limit, timeout=timeout)
+
+    web = MultiGapWeb()
+    result = DeepResearchEngine(web).run("original question", max_pages=4)
+    assert web.synthesis_count == 3  # الجولة الأولى + جولتا سد نقص محكومتان
+    assert "https://fourth.example.org/page" in result
+    assert "https://fifth.example.org/page" in result
+    assert web.review_calls == DeepResearchEngine.MAX_GAP_ROUNDS
+
+
+def test_conflict_detection_is_reported_with_source_numbers():
+    web = FakeWeb()
+    result = DeepResearchEngine(web).run("original question", max_pages=4)
+    assert "## التعارضات بين المصادر" in result
+    assert "اختلاف في الرقم" in result
+    assert "[1] و[2]" in result
+
+
+def test_claim_classification_is_rendered_with_kinds():
+    web = FakeWeb()
+    result = DeepResearchEngine(web).run("original question", max_pages=4)
+    assert "## توصيف الادعاءات" in result
+    assert "[حقيقة مسندة] [1]" in result
+    assert "[استنتاج]" in result
+
+
+def test_claim_classification_heuristic_fallback_without_model():
+    draft = (
+        "خلاصة\n"
+        "السعر الحالي للمعدن ارتفع وفق المصدر الأول [1] وفقًا للبيانات.\n"
+        "ربما يستمر الارتفاع خلال الأشهر القادمة حسب الاتجاه.\n"
+        "السعر سيصل إلى مئة دولار بالضبط في يناير.\n"
+        "- نقطة قائمة قصيرة\n"
+    )
+    claims = DeepResearchEngine._classify_claims_heuristic(draft, source_count=2)
+    kinds = {claim["kind"] for claim in claims}
+    assert kinds == {"fact", "inference", "unverified"}
+    fact = next(c for c in claims if c["kind"] == "fact")
+    assert fact["sources"] == [1]
+
+
+def test_recency_flags_stale_sources_and_missing_dates_for_time_sensitive_question():
+    class DatedWeb(FakeWeb):
+        def fetch_many(self, urls, max_chars, timeout=45):
+            pages = {}
+            for url in urls:
+                published = "2020-01-15" if "second.example.org" in url else ""
+                pages[url] = {"title": "Fetched " + url, "text": "دليل موثوق للاختبار",
+                              "status": 200, "published_at": published}
+            return pages
+
+    web = DatedWeb()
+    result = DeepResearchEngine(web).run("ما هو سعر الذهب اليوم؟", max_pages=4)
+    assert "## حداثة المصادر" in result
+    assert "تجاوز حد الحداثة" in result
+    assert "2020-01-15" in result
+    assert "لم تُعامل على أنها حديثة" in result
+
+
+def test_check_recency_parses_dates_and_honors_only_extracted_data():
+    engine = DeepResearchEngine(FakeWeb())
+    assert DeepResearchEngine._parse_published("2024-06-01T10:00:00") == date(2024, 6, 1)
+    assert DeepResearchEngine._parse_published("2023/02/03") == date(2023, 2, 3)
+    assert DeepResearchEngine._parse_published("2020") is None  # سنة بلا يوم: غير متاح
+    assert DeepResearchEngine._parse_published("بدون تاريخ") is None
+    report = engine.check_recency("آخر أخبار السوق", [
+        {"published_at": "2020-01-01"},
+        {"published_at": ""},
+    ])
+    assert report["recency_sensitive"] is True
+    assert report["stale"][0]["source"] == 1
+    assert report["missing_dates"] == [2]
+    plain = engine.check_recency("ما تعريف التمثيل الضوئي؟", [{"published_at": ""}])
+    assert plain["recency_sensitive"] is False
+
+
+def test_evidence_index_verifies_every_citation():
+    engine = DeepResearchEngine(FakeWeb())
+    evidence = [
+        {"title": "أول", "url": "https://a.example/1", "domain": "a.example",
+         "published_at": "2024-05-01", "fetched": True, "providers": ["p1"]},
+        {"title": "ثاني", "url": "https://b.example/2", "domain": "b.example",
+         "published_at": "", "fetched": False, "providers": []},
+    ]
+    index = engine.build_evidence_index("ادعاء [1] وادعاء آخر [2].", evidence)
+    assert index["citations_checked"] == 2 and index["valid"] is True
+    assert index["entries"][0]["url"] == "https://a.example/1"
+    assert index["entries"][0]["published_at"] == "2024-05-01"
+    assert index["entries"][1]["fetched"] is False
+    assert index["unused_sources"] == []
+
+    bad = engine.build_evidence_index("إحالة [1] وإحالة وهمية [9].", evidence)
+    assert bad["valid"] is False and bad["out_of_range"] == [9]
+    assert len(bad["unused_sources"]) == 1 and bad["unused_sources"][0]["citation"] == 2
+
+    empty = engine.build_evidence_index("لا إحالات هنا.", evidence)
+    assert empty["citations_checked"] == 0 and len(empty["unused_sources"]) == 2
+
+
+def test_report_includes_evidence_index_section():
+    web = FakeWeb()
+    result = DeepResearchEngine(web).run("ما تعريف التمثيل الضوئي؟", max_pages=4)
+    assert "## فهرس الأدلة والإحالات" in result
+    assert "تم التحقق من" in result

@@ -298,3 +298,41 @@ def test_example_manifests_are_valid():
 def validate_errors(manifest):
     from modules.foundation.contracts import validate_manifest
     return validate_manifest(manifest)
+
+
+def test_computer_control_permissions_are_split_into_categories():
+    from modules.foundation.contracts import PERMISSION_LEVELS
+    from modules.foundation.permissions import (
+        COMPUTER_CONTROL_CATEGORIES,
+        COMPUTER_FILES,
+        COMPUTER_INPUT,
+        COMPUTER_POWER,
+        COMPUTER_SCREEN,
+        computer_permission_for,
+    )
+
+    assert set(COMPUTER_CONTROL_CATEGORIES) == {
+        COMPUTER_FILES, COMPUTER_INPUT, COMPUTER_POWER, COMPUTER_SCREEN}
+    for category in COMPUTER_CONTROL_CATEGORIES:
+        assert category in PERMISSION_LEVELS
+
+    assert computer_permission_for('screenshot') == COMPUTER_SCREEN
+    assert computer_permission_for('read_screen') == COMPUTER_SCREEN
+    assert computer_permission_for('click') == COMPUTER_INPUT
+    assert computer_permission_for('set_text') == COMPUTER_INPUT
+    assert computer_permission_for('send_keys') == COMPUTER_INPUT
+    assert computer_permission_for('delete_file') == COMPUTER_FILES
+    assert computer_permission_for('shutdown') == COMPUTER_POWER
+    assert computer_permission_for('restart') == COMPUTER_POWER
+    assert computer_permission_for('launch_app') == 'app_control'  # غير معروف = الفئة العامة
+    assert computer_permission_for('') == 'app_control'
+
+
+def test_computer_power_is_critical_and_never_default_allowed():
+    pm = PermissionManager()
+    assert pm.risk_of('computer_power') == 'critical'
+    assert not pm.is_allowed('computer_power', 'shutdown request')
+    assert pm.risk_of('computer_input') == 'high'
+    assert not pm.is_allowed('computer_input', 'unapproved click')
+    with pytest.raises(ValueError):
+        pm.is_allowed('computer_unknown', 'x')

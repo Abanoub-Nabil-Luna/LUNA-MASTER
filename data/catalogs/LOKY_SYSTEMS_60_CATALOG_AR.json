@@ -110,7 +110,7 @@
       "category": "أساسي",
       "description": "التكيف والتخصيص والتعلم من التصحيحات بإشراف المستخدم.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {
@@ -153,7 +153,7 @@
       "name_ar": "إدارة دورة حياة البرمجيات",
       "category": "توسعة سابقة",
       "description": "إدارة التثبيت والتحديث والإزالة والتوافق.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -164,7 +164,7 @@
       "name_ar": "إنشاء ثلاثي الأبعاد",
       "category": "توسعة سابقة",
       "description": "تنظيم إنشاء الأصول والمشاهد ثلاثية الأبعاد.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -176,7 +176,7 @@
       "category": "توسعة سابقة",
       "description": "تحليل البيانات والإحصاء والتصورات.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {
@@ -186,7 +186,7 @@
       "name_ar": "البحث العلمي",
       "category": "توسعة سابقة",
       "description": "تحليل الأوراق العلمية والفرضيات والأدلة.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -208,7 +208,7 @@
       "name_ar": "إدارة المشاريع",
       "category": "توسعة سابقة",
       "description": "المهام والمراحل والاعتماديات ومتابعة التقدم.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -252,7 +252,7 @@
       "name_ar": "المحاكاة الرقمية",
       "category": "توسعة سابقة",
       "description": "محاكاة السيناريوهات والنتائج الافتراضية.",
-      "implementation_state": "specification_only",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -296,7 +296,7 @@
       "name_ar": "الرؤية الحاسوبية",
       "category": "توسعة سابقة",
       "description": "فهم الصور والمشاهد والمستندات بصريًا.",
-      "implementation_state": "needs_setup",
+      "implementation_state": "partial",
       "runtime_connected": false,
       "verified": false
     },
@@ -373,7 +373,7 @@
       "name_ar": "ذكاء الأعمال",
       "category": "أنظمة جديدة",
       "description": "تحليل السوق والمشاريع ومؤشرات الأداء.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -429,7 +429,7 @@
       "category": "أنظمة جديدة",
       "description": "مقارنة سيناريوهات القرارات ونتائجها المحتملة.",
       "implementation_state": "partial",
-      "runtime_connected": false,
+      "runtime_connected": true,
       "verified": false
     },
     {
@@ -450,7 +450,7 @@
       "name_ar": "ذكاء اللغات",
       "category": "أنظمة جديدة",
       "description": "الترجمة والتدريب اللغوي وفهم اللغات المختلطة.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -461,7 +461,7 @@
       "name_ar": "الاكتشاف العلمي",
       "category": "أنظمة جديدة",
       "description": "استكشاف المعرفة العلمية وصياغة أسئلة بحثية.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -472,7 +472,7 @@
       "name_ar": "مراقب العالم",
       "category": "أنظمة جديدة",
       "description": "متابعة الأحداث والتغيرات من مصادر موثوقة.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -494,7 +494,7 @@
       "name_ar": "إدارة الهوية الرقمية",
       "category": "أنظمة جديدة",
       "description": "تنظيم بيانات الهوية الرقمية دون تخزين كلمات المرور.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -505,7 +505,7 @@
       "name_ar": "مساعد إمكانية الوصول",
       "category": "أنظمة جديدة",
       "description": "تسهيل استخدام النظام بوسائل إدخال وإخراج بديلة.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -549,7 +549,7 @@
       "name_ar": "محرك التوقعات",
       "category": "أنظمة جديدة",
       "description": "تحليل الاتجاهات وتقديم توقعات احتمالية موضحة الحدود.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -560,7 +560,7 @@
       "name_ar": "محرك فهم الواقع",
       "category": "أنظمة متقدمة",
       "description": "دمج المدخلات المرئية والبيانات لفهم السياق.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -582,7 +582,7 @@
       "name_ar": "مختبر لوكي المستقل",
       "category": "أنظمة متقدمة",
       "description": "اختبار الوظائف في بيئة معزولة قبل اعتمادها.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -626,7 +626,7 @@
       "name_ar": "مدير الأزمات",
       "category": "أنظمة متقدمة",
       "description": "تنسيق الاستجابة للأعطال والحوادث التقنية.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },
@@ -648,7 +648,7 @@
       "name_ar": "محرك الابتكار",
       "category": "أنظمة متقدمة",
       "description": "اقتراح تطويرات وتجارب قابلة للتقييم.",
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false
     },

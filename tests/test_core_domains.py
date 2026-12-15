@@ -69,7 +69,9 @@ FEATURES_MODULES = (
     'loky_patch', 'loky_project_map', 'loky_project_portfolio',
     'loky_qwencleo', 'loky_user_experiment_log', 'veio_durable_runner',
     'veio_proactive_v2', 'veio_project_workspace', 'veio_task_board',
-    'veio_artifact_workspace',
+    'veio_artifact_workspace', 'loky_decision_simulator',
+    'veio_avatar_bridge', 'veio_control_lock', 'veio_conversation_intelligence',
+    'veio_model_capabilities', 'veio_project_activation', 'veio_team_planner',
 )
 
 # NOTE: the physical package is core_foundation/ (not foundation/) on purpose:
@@ -334,6 +336,10 @@ __FILE___ADAPTATIONS = {
     # modules/core/; after the move to modules/core/integrations/ it is
     # parents[3] (repo root).
     'integrations/luna_integrations': 'Path(__file__).resolve().parents[3]',
+    # lok_model_router: the approximate price table default (ai_model_intelligence,
+    # batch 6) resolves data/catalogs/MODEL_PRICES_AR.json from the repo root,
+    # which is parents[3] from modules/core/providers/.
+    'providers/lok_model_router': 'Path(__file__).resolve().parents[3]',
     # luna_avatar_behavior / luna_avatar_host: avatar asset lookups resolved
     # modules/avatar3d/... via parents[1] from modules/core/; after the move
     # to modules/core/ui_support/ they are parents[2] (same resolved paths —

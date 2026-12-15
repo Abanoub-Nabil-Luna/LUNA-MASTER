@@ -126,3 +126,52 @@ def test_allowed_root_files_work_outside_the_project(tmp_path):
     result = LunaDataAnalyzer(tmp_path / "project", home=home).analyze_csv(source)
     assert result["rows_analyzed"] == 2
     assert result["columns_profile"][0]["statistics"]["mean"] == 10.0
+
+
+def _write_csv(tmp_path, content, name="data.csv"):
+    path = tmp_path / name
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+def test_correlations_compute_pearson_and_flag_strength(tmp_path):
+    from modules.core.integrations.luna_data_analysis import LunaDataAnalyzer
+    path = _write_csv(tmp_path, "x,y,z\n1,2,a\n2,4,b\n3,6,c\n4,8,d\n5,10,e\n")
+    out = LunaDataAnalyzer(tmp_path).correlations(path)
+    pair_xy = next(p for p in out["pairs"] if {p["a"], p["b"]} == {"x", "y"})
+    assert pair_xy["pearson_r"] == 1.0 and pair_xy["strength"] == "strong"
+    assert pair_xy["n"] == 5
+    assert "السببية" in out["note"]
+
+
+def test_distribution_bins_and_quantiles(tmp_path):
+    from modules.core.integrations.luna_data_analysis import LunaDataAnalyzer
+    rows = "\n".join(f"v\n{i}" for i in range(1, 21))
+    path = _write_csv(tmp_path, rows + "\n")
+    out = LunaDataAnalyzer(tmp_path).distribution(path, "v", bins=4)
+    assert out["n"] == 20 and out["min"] == 1 and out["max"] == 20
+    assert len(out["histogram"]) == 4
+    assert sum(bin_["count"] for bin_ in out["histogram"]) == 20
+    assert set(out["quantiles"]) == {"q1", "q2", "q3"}
+    try:
+        LunaDataAnalyzer(tmp_path).distribution(path, "غير موجود")
+    except Exception as exc:
+        assert "غير موجود" in str(exc)
+    else:
+        raise AssertionError("unknown column must be rejected")
+
+
+def test_group_compare_means_and_counts(tmp_path):
+    from modules.core.integrations.luna_data_analysis import LunaDataAnalyzer
+    path = _write_csv(tmp_path, "group,value\nأ,10\nأ,20\nب,5\nب,15\nب,25\n,99\n")
+    out = LunaDataAnalyzer(tmp_path).group_compare(path, "group", "value")
+    groups = {g["group"]: g for g in out["groups"]}
+    assert groups["أ"]["count"] == 2 and groups["أ"]["mean"] == 15
+    assert groups["ب"]["count"] == 3 and groups["ب"]["median"] == 15
+    assert all("" != g["group"] for g in out["groups"])  # المجموعات الفارغة مستبعدة
+    try:
+        LunaDataAnalyzer(tmp_path).group_compare(path, "value", "group")
+    except Exception as exc:
+        assert "لا توجد قيم رقمية" in str(exc) or "يتجاوز الحد" in str(exc)
+    else:
+        raise AssertionError("non-numeric grouping must be rejected")

@@ -47,6 +47,7 @@ FEATURES = [
     (10, 'مدير الإصدارات وبوابة الجاهزية', 'release_manager'),
     (11, 'تقييم مهارات لونا', 'skills_assessment'),
     (12, 'الإدراك الزمني لتوقّيت الخطوات', 'temporal_perception'),
+    (13, 'محاكي القرارات والمقارنة العددية', 'decision_simulator'),
 ]
 
 _SKILL_SEED = [
@@ -102,6 +103,15 @@ class ExtraHubServices:
             except ValueError:
                 pass
         self._temporal = TemporalPerception(now_fn=time.time)
+        self._semantic_memory = None
+
+    def bind_semantic_memory(self, memory) -> None:
+        """Attach the single persistent SemanticMemory instance owned by main.py.
+
+        الربط بالذاكرة العامة المشروعة: تصحيح مقبول يُكتب فيها مباشرة —
+        بلا ذاكرة تصحيحات ثانية وبلا نسخة موازية.
+        """
+        self._semantic_memory = memory
 
     # ---------------------------------------------------------------- gates
     def _load_defaults(self) -> None:
@@ -186,7 +196,17 @@ class ExtraHubServices:
     # ----------------------------------------------- 2 correction learning
     def teach_correction(self, original: str, corrected: str) -> dict[str, Any]:
         self._require('correction_learning')
-        return self._corrections.add_correction(original, corrected)
+        result = self._corrections.add_correction(original, corrected)
+        if result.get('status') == 'ok' and self._semantic_memory is not None:
+            try:
+                memory_result = self._semantic_memory.learn_from_correction(original, corrected)
+                result['memory_write'] = {
+                    'status': 'ok',
+                    'item_id': str(memory_result.get('item', {}).get('id', '')),
+                }
+            except Exception as exc:
+                result['memory_write'] = {'status': 'error', 'error': type(exc).__name__}
+        return result
 
     def assist_turn(self, text: str, mode: str = 'focused', interruptible: bool = True,
                     unread: int = 0, active_task: str | None = None,
@@ -209,7 +229,9 @@ class ExtraHubServices:
 
     def correction_stats(self) -> dict[str, Any]:
         self._require('correction_learning')
-        return self._corrections.stats()
+        stats = dict(self._corrections.stats())
+        stats['memory_bound'] = self._semantic_memory is not None
+        return stats
 
     # -------------------------------------------------- 3 decision journal
     def record_decision(self, title: str, context: str = '', causes: list[str] | None = None,
@@ -226,6 +248,16 @@ class ExtraHubServices:
     def decision_report(self) -> dict[str, Any]:
         self._require('decision_journal')
         return self._journal.stats()
+
+    # ------------------------------------------- 3-ب محاكي القرارات (039+023)
+    # لا يوجد مسار ثانٍ للمحاكي داخل الـHub: النظام الواحد (39) يُخدَم عبر
+    # features.loky_decision_simulator.ScenarioLab — المهارة المرتبطة في
+    # main.py وأدوات decision_simulator_* في agent_tools. صف الميزة 13 هنا
+    # للعرض فقط، وبأي استدعاء محلي مكرر سينكسر التوحيد الموثق.
+    def decision_simulator_path(self) -> str:
+        """المسار الوحيد الموثق لمحاكي القرارات (النظام 39)."""
+        self._require('decision_simulator')
+        return 'features.loky_decision_simulator.ScenarioLab'
 
     # ------------------------------------------------- 4 dialogue context
     def dialogue_plan(self, mode: str = 'focused', interruptible: bool = True,

@@ -144,7 +144,7 @@ def test_set_text_reads_back_value_before_reporting_verified(fake_uia, monkeypat
     result = ctrl.set_text([{'title': 'زر الحفظ'}], 'نص تجريبي')
 
     assert result.endswith('verification=verified')
-    assert seen['permission'] == 'app_control' and seen['origin'] == 'agent'
+    assert seen['permission'] == 'computer_input' and seen['origin'] == 'agent'
 
 
 def test_set_text_reports_mismatch_without_echoing_entered_text(fake_uia, monkeypatch):
@@ -195,7 +195,7 @@ def test_invoke_passes_gate_and_executes(fake_uia, monkeypatch):
     ctrl = W.WindowsNativeControl('محرر النصوص')
     result = ctrl.invoke([{'title': 'زر الحفظ'}])
     assert result.startswith('invoked:')
-    assert seen['permission'] == 'app_control' and seen['origin'] == 'agent'
+    assert seen['permission'] == 'computer_input' and seen['origin'] == 'agent'
 
 def test_walk_includes_screen_bounds_and_automation_id(fake_uia):
     ctrl = W.WindowsNativeControl('محرر النصوص')
@@ -303,7 +303,7 @@ def test_focus_element_sets_real_keyboard_focus_and_uses_gate(fake_uia, monkeypa
     result = W.WindowsNativeControl('محرر النصوص').focus_element([{'title': 'زر الحفظ'}])
 
     assert result.endswith('verification=verified')
-    assert seen and seen[0][0] == 'app_control' and seen[0][2] == 'agent'
+    assert seen and seen[0][0] == 'computer_input' and seen[0][2] == 'agent'
     assert fake_uia._child.has_keyboard_focus()
 
 

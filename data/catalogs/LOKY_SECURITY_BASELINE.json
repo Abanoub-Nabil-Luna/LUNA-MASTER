@@ -1,0 +1,576 @@
+{
+ "version": 1,
+ "findings": [
+  {
+   "file": "test_control_tower.py",
+   "pattern": "github_pat",
+   "line": 73,
+   "context": "ecret(\"github_token="
+  },
+  {
+   "file": "tests/test_batch4_systems.py",
+   "pattern": "openai_like_key",
+   "line": 93,
+   "context": "rection('المفتاح هو"
+  },
+  {
+   "file": "tests/test_batch4_systems.py",
+   "pattern": "openai_like_key",
+   "line": 93,
+   "context": "t', 'المفتاح الجديد"
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "openai_like_key",
+   "line": 8,
+   "context": "et-token '\n        '"
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "openai_like_key",
+   "line": 13,
+   "context": "in text\n    assert '"
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "github_pat",
+   "line": 30,
+   "context": "op123456 \"\n        \""
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "github_pat",
+   "line": 38,
+   "context": "op123456\",\n        \""
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "github_pat",
+   "line": 49,
+   "context": "legacy_secret = \""
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "bearer_literal",
+   "line": 31,
+   "context": "yz123456 \"\n        \""
+  },
+  {
+   "file": "tests/test_foundation_secrets.py",
+   "pattern": "private_key_block",
+   "line": 43,
+   "context": "assert scrub_text('"
+  },
+  {
+   "file": "tests/test_integration_bootstrap.py",
+   "pattern": "assigned_secret",
+   "line": 310,
+   "context": "udit=audit)"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 290,
+   "context": "rivate source\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 329,
+   "context": "xt\", b\"source\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 347,
+   "context": "xt\", b\"source\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 466,
+   "context": "source bytes\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 520,
+   "context": "ex_file(source)"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 619,
+   "context": "nt file bytes\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 660,
+   "context": "xt\", b\"source\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 704,
+   "context": "b\"old source\")"
+  },
+  {
+   "file": "tests/test_loky_browser_extraction.py",
+   "pattern": "openai_like_key",
+   "line": 114,
+   "context": "ublic title api_key="
+  },
+  {
+   "file": "tests/test_loky_browser_extraction.py",
+   "pattern": "openai_like_key",
+   "line": 118,
+   "context": "\"h2\"}))\n    assert \""
+  },
+  {
+   "file": "tests/test_loky_correction_learning.py",
+   "pattern": "openai_like_key",
+   "line": 47,
+   "context": "_correction(\"مفتاحي"
+  },
+  {
+   "file": "tests/test_loky_correction_learning.py",
+   "pattern": "openai_like_key",
+   "line": 74,
+   "context": "ext('[{\"original\": \""
+  },
+  {
+   "file": "tests/test_loky_correction_learning.py",
+   "pattern": "github_pat",
+   "line": 49,
+   "context": "ection(\"y\", \"token:"
+  },
+  {
+   "file": "tests/test_loky_correction_learning.py",
+   "pattern": "aws_access_key",
+   "line": 50,
+   "context": "orrection(\"z\", \"رمز"
+  },
+  {
+   "file": "tests/test_loky_finetuning.py",
+   "pattern": "openai_like_key",
+   "line": 55,
+   "context": "output\": \"api_key ="
+  },
+  {
+   "file": "tests/test_loky_office_com.py",
+   "pattern": "openai_like_key",
+   "line": 109,
+   "context": "secret = \"api_key="
+  },
+  {
+   "file": "tests/test_loky_office_com.py",
+   "pattern": "openai_like_key",
+   "line": 116,
+   "context": "<= 120\n    assert \""
+  },
+  {
+   "file": "tests/test_loky_office_com.py",
+   "pattern": "assigned_secret",
+   "line": 109,
+   "context": "ecret_values():"
+  },
+  {
+   "file": "tests/test_outbound_guard.py",
+   "pattern": "private_key_block",
+   "line": 13,
+   "context": "_token\"),\n        (\""
+  },
+  {
+   "file": "tests/test_outbound_guard.py",
+   "pattern": "private_key_block",
+   "line": 39,
+   "context": "d_outbound_secrets(\""
+  },
+  {
+   "file": "tests/test_outbound_guard.py",
+   "pattern": "assigned_secret",
+   "line": 20,
+   "context": "ecret_values():"
+  },
+  {
+   "file": "tests/test_safety_and_pdf_layout.py",
+   "pattern": "github_pat",
+   "line": 233,
+   "context": "ss_super\",\n        \""
+  },
+  {
+   "file": "tests/test_safety_and_pdf_layout.py",
+   "pattern": "private_key_block",
+   "line": 275,
+   "context": "te_key = (\n        \""
+  },
+  {
+   "file": "tests/test_tool_agent_permission_gate.py",
+   "pattern": "private_key_block",
+   "line": 373,
+   "context": "ivate_key_header = \""
+  },
+  {
+   "file": "tests/test_veio_poll_sources.py",
+   "pattern": "slack_token",
+   "line": 193,
+   "context": "ts():\n    secret = '"
+  },
+  {
+   "file": "tests/test_veio_poll_sources.py",
+   "pattern": "assigned_secret",
+   "line": 193,
+   "context": "d_of_secrets():"
+  },
+  {
+   "file": "tests/test_windows_native.py",
+   "pattern": "openai_like_key",
+   "line": 264,
+   "context": "[\n        \"API_KEY="
+  },
+  {
+   "file": "tests/test_windows_native.py",
+   "pattern": "openai_like_key",
+   "line": 276,
+   "context": "d._title = \"API_KEY="
+  },
+  {
+   "file": "tests/test_windows_native.py",
+   "pattern": "github_pat",
+   "line": 266,
+   "context": "5\",\n        \"token:"
+  },
+  {
+   "file": "tests/test_windows_native.py",
+   "pattern": "bearer_literal",
+   "line": 265,
+   "context": "\"Authorization:"
+  },
+  {
+   "file": "tests/test_windows_native_selection.py",
+   "pattern": "openai_like_key",
+   "line": 124,
+   "context": "secret = \"api_key="
+  },
+  {
+   "file": "tests/test_windows_native_selection.py",
+   "pattern": "assigned_secret",
+   "line": 124,
+   "context": "t(monkeypatch):"
+  },
+  {
+   "file": "third_party/browser-use/tests/ci/test_browser.py",
+   "pattern": "assigned_secret",
+   "line": 339,
+   "context": "import ChatOpenAI"
+  },
+  {
+   "file": "third_party/browser-use/tests/ci/test_browser.py",
+   "pattern": "assigned_secret",
+   "line": 366,
+   "context": "import ChatOpenAI"
+  },
+  {
+   "file": "third_party/browser-use/tests/ci/test_llm.py",
+   "pattern": "assigned_secret",
+   "line": 1324,
+   "context": "(\n\t\tChatOpenAI('m',"
+  },
+  {
+   "file": "third_party/browser-use/tests/ci/test_llm.py",
+   "pattern": "assigned_secret",
+   "line": 1325,
+   "context": ",\n\t\tChatGoogle('g',"
+  },
+  {
+   "file": "third_party/browser-use/tests/ci/test_loop.py",
+   "pattern": "assigned_secret",
+   "line": 1052,
+   "context": "eModel):\n\t\tn: int"
+  },
+  {
+   "file": "third_party/browser-use/tests/ci/test_telemetry.py",
+   "pattern": "aws_access_key",
+   "line": 1303,
+   "context": "dential>'),\n\t\t('aws"
+  },
+  {
+   "file": "third_party/browser-use/tests/ci/test_telemetry.py",
+   "pattern": "assigned_secret",
+   "line": 312,
+   "context": "ath, monkeypatch):"
+  },
+  {
+   "file": "third_party/lobsterai/src/main/browserCredentials/agentBrowserCredentialLogin.test.ts",
+   "pattern": "assigned_secret",
+   "line": 41,
+   "context": "ummary: credential,"
+  },
+  {
+   "file": "third_party/lobsterai/src/main/browserCredentials/browserCredentialService.test.ts",
+   "pattern": "assigned_secret",
+   "line": 79,
+   "context": "example.com',"
+  },
+  {
+   "file": "third_party/lobsterai/src/main/browserCredentials/manualCredentialCaptureService.test.ts",
+   "pattern": "assigned_secret",
+   "line": 151,
+   "context": ": 'new-user',"
+  },
+  {
+   "file": "third_party/lobsterai/src/main/libs/sanitizeForLog.test.ts",
+   "pattern": "bearer_literal",
+   "line": 85,
+   "context": "Authorization: '"
+  },
+  {
+   "file": "third_party/lobsterai/src/main/mcp/mcpOAuthDsh.e2e.test.ts",
+   "pattern": "bearer_literal",
+   "line": 699,
+   "context": ": { authorization: '"
+  },
+  {
+   "file": "third_party/lobsterai/src/shared/desktopCompanion/contextActions.test.ts",
+   "pattern": "openai_like_key",
+   "line": 235,
+   "context": "ooksLikeSecretText('"
+  },
+  {
+   "file": "third_party/lobsterai/src/shared/desktopCompanion/contextActions.test.ts",
+   "pattern": "github_pat",
+   "line": 236,
+   "context": "ooksLikeSecretText('"
+  },
+  {
+   "file": "third_party/lobsterai/src/shared/desktopCompanion/contextActions.test.ts",
+   "pattern": "private_key_block",
+   "line": 238,
+   "context": "ooksLikeSecretText('"
+  },
+  {
+   "file": "third_party/openeidon/docs/overrides/main.html",
+   "pattern": "assigned_secret",
+   "line": 9,
+   "context": "a.app_id }}\","
+  },
+  {
+   "file": "third_party/openeidon/docs/user-guide/security.md",
+   "pattern": "aws_access_key",
+   "line": 112,
+   "context": "Role.USER, content=\""
+  },
+  {
+   "file": "third_party/openeidon/docs/user-guide/security.md",
+   "pattern": "private_key_block",
+   "line": 180,
+   "context": "private key header `"
+  },
+  {
+   "file": "third_party/openeidon/src/openeidon/evals/datasets/security_scanner.py",
+   "pattern": "assigned_secret",
+   "line": 70,
+   "context": "n\"\n                \""
+  },
+  {
+   "file": "third_party/openeidon/tests/core/test_rust_bridge.py",
+   "pattern": "openai_like_key",
+   "line": 138,
+   "context": "ner.scan(\"my key is"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_boundary_guard.py",
+   "pattern": "aws_access_key",
+   "line": 80,
+   "context": "text = \"AWS key:"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_boundary_guard.py",
+   "pattern": "aws_access_key",
+   "line": 82,
+   "context": "i\")\n        assert \""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_boundary_guard.py",
+   "pattern": "aws_access_key",
+   "line": 135,
+   "context": "guments='{\"query\": \""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_credential_stripper.py",
+   "pattern": "github_pat",
+   "line": 31,
+   "context": "text = \"Token:"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_credential_stripper.py",
+   "pattern": "aws_access_key",
+   "line": 21,
+   "context": "\"Using credentials"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 34,
+   "context": "_engine(\"The key is"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 41,
+   "context": "nt\"] == \"The key is"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 64,
+   "context": "_engine(\"The key is"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 88,
+   "context": "_engine(\"The key is"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 120,
+   "context": "secret = \"my key"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 140,
+   "context": "secret = \"my key"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 161,
+   "context": "secret = \"my key"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 239,
+   "context": "[\"The key is \", \""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 256,
+   "context": "[\"The key is \", \""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "openai_like_key",
+   "line": 274,
+   "context": "[\"The key is \", \""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "assigned_secret",
+   "line": 120,
+   "context": ")"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "assigned_secret",
+   "line": 140,
+   "context": ")"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_guardrails.py",
+   "pattern": "assigned_secret",
+   "line": 161,
+   "context": ")"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_log_sanitization.py",
+   "pattern": "aws_access_key",
+   "line": 40,
+   "context": "msg=\"AWS:"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_log_sanitization.py",
+   "pattern": "aws_access_key",
+   "line": 45,
+   "context": "rd)\n        assert \""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_log_sanitization.py",
+   "pattern": "slack_token",
+   "line": 72,
+   "context": "msg=\"Token:"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_scanner.py",
+   "pattern": "openai_like_key",
+   "line": 16,
+   "context": "ner.scan(\"my key is"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_scanner.py",
+   "pattern": "openai_like_key",
+   "line": 67,
+   "context": "text = \"my key is"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_scanner.py",
+   "pattern": "openai_like_key",
+   "line": 163,
+   "context": "ult = scanner.scan(\""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_scanner.py",
+   "pattern": "openai_like_key",
+   "line": 173,
+   "context": "\"secret123\" and key"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_scanner.py",
+   "pattern": "aws_access_key",
+   "line": 29,
+   "context": "ult = scanner.scan(\""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_scanner.py",
+   "pattern": "private_key_block",
+   "line": 42,
+   "context": "ult = scanner.scan(\""
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_scanner.py",
+   "pattern": "assigned_secret",
+   "line": 86,
+   "context": "ult = scanner.scan('"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_taint.py",
+   "pattern": "openai_like_key",
+   "line": 111,
+   "context": "_detect_taint(\"Key:"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_taint.py",
+   "pattern": "openai_like_key",
+   "line": 140,
+   "context": "(input_taint, \"Key:"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_taint.py",
+   "pattern": "github_pat",
+   "line": 115,
+   "context": "etect_taint(\"Token:"
+  },
+  {
+   "file": "third_party/openeidon/tests/security/test_taint.py",
+   "pattern": "private_key_block",
+   "line": 123,
+   "context": "auto_detect_taint(\""
+  }
+ ],
+ "note": "خط أساس معروف — الجديد فقط يفشل في --check"
+}

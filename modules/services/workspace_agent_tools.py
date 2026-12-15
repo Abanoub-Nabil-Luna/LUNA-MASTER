@@ -409,6 +409,39 @@ def build_workspace_tools(
         manifest = artifact_store.archive_artifact(_artifact_id(args), archived=archived)
         return _as_json({"updated": True, "artifact": manifest})
 
+    def compare_workspace_artifact_versions(args: dict) -> str:
+        description = "Compare two artifact versions and report added/removed lines."
+        _authorize(_READ_PERMISSION, "compare_workspace_artifact_versions", description)
+        result = artifact_store.compare_versions(
+            _artifact_id(args),
+            int(args.get("version_a", 0) or 0),
+            int(args.get("version_b", 0) or 0),
+        )
+        return _as_json(result)
+
+    def export_workspace_artifact(args: dict) -> str:
+        description = "Export an artifact version to a real file on disk (refuses overwriting an existing file unless overwrite=true)."
+        _authorize(_WRITE_PERMISSION, "export_workspace_artifact", description)
+        result = artifact_store.export_artifact(
+            _artifact_id(args),
+            str(args.get("target_path", "") or ""),
+            version=args.get("version") or None,
+            overwrite=_as_bool(args.get("overwrite"), "overwrite", default=False),
+        )
+        return _as_json(result)
+
+    def preview_workspace_artifact(args: dict) -> str:
+        description = "Return a sanitized, inert preview of an artifact (scripts, iframes and event handlers are stripped from HTML/SVG; other kinds are escaped text). The preview never executes content."
+        _authorize(_READ_PERMISSION, "preview_workspace_artifact", description)
+        from modules.core.features.veio_artifact_workspace import sanitize_preview
+
+        manifest = artifact_store.get_artifact(_artifact_id(args), include_content=True)
+        kind = str(manifest.get("kind", "text"))
+        sanitized = sanitize_preview(str(manifest.get("content") or ""), kind)
+        return _as_json({"artifact_id": manifest.get("id"), "kind": kind,
+                         "version": manifest.get("selected_version"),
+                         "preview_html": sanitized[:40000]})
+
     tools = [
         Tool("list_project_workspaces",
              "List local project workspaces and their chat/file/reference counts. Use before creating a duplicate project.",
@@ -478,6 +511,18 @@ def build_workspace_tools(
              "Archive or unarchive an artifact without deleting its history.",
              {"artifact_id": "exact artifact ID", "archived": "true to archive, false to restore"},
              archive_workspace_artifact, risk="write", always_confirm=True, permission=_WRITE_PERMISSION),
+        Tool("compare_workspace_artifact_versions",
+             "Compare two historical versions of an artifact and report added/removed lines.",
+             {"artifact_id": "exact artifact ID", "version_a": "first version number", "version_b": "second version number"},
+             compare_workspace_artifact_versions, risk="read", always_confirm=True, permission=_READ_PERMISSION),
+        Tool("export_workspace_artifact",
+             "Export an artifact version to a real file path on disk. Refuses to overwrite an existing file unless overwrite=true.",
+             {"artifact_id": "exact artifact ID", "target_path": "destination file path", "version": "optional version number", "overwrite": "optional true/false"},
+             export_workspace_artifact, risk="write", always_confirm=True, permission=_WRITE_PERMISSION),
+        Tool("preview_workspace_artifact",
+             "Return a sanitized inert preview of an artifact for safe display; scripts/iframes/event handlers are stripped and nothing is executed.",
+             {"artifact_id": "exact artifact ID", "version": "optional version number"},
+             preview_workspace_artifact, risk="read", always_confirm=True, permission=_READ_PERMISSION),
     ]
     for registered in tools:
         registered_descriptions[registered.name] = registered.description

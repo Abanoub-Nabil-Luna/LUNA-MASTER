@@ -22,10 +22,10 @@ def test_default_is_gemini_registry_model_with_local_first_fallback(monkeypatch)
     assert router.fallbacks == ["ollama", "groq"]
 
 
-@pytest.mark.parametrize("retired_model", ["gemini-2.0-flash", "gemini-2.5-flash"])
-def test_legacy_gemini_model_in_old_env_is_migrated(monkeypatch, retired_model):
+@pytest.mark.parametrize("legacy_model", ["gemini-2.0-flash", "gemini-2.5-flash"])
+def test_legacy_gemini_model_in_old_env_is_migrated(monkeypatch, legacy_model):
     monkeypatch.delenv("LOKY_PROVIDER", raising=False)
-    monkeypatch.setenv("LOKY_GEMINI_MODEL", retired_model)
+    monkeypatch.setenv("LOKY_GEMINI_MODEL", legacy_model)
     router = ModelRouter.from_env()
     assert router.model == "gemini-3.8-flash"
     assert os.environ["LOKY_GEMINI_MODEL"] == "gemini-3.8-flash"
@@ -1003,3 +1003,52 @@ def test_deepseek_image_input_rejects_non_user_attachment_roles():
             ]}
         ])
 
+
+def test_http_error_classification_is_precise():
+    assert ModelRouter._is_provider_auth_error("HTTP 401: bad key") is True
+    assert ModelRouter._is_provider_auth_error("HTTP 403: forbidden") is True
+    assert ModelRouter._is_provider_auth_error("HTTP 429: rate limited") is False
+    assert ModelRouter._is_provider_auth_error("HTTP 500: server error") is False
+    assert ModelRouter._is_provider_auth_error("HTTP 503: unavailable") is False
+    assert ModelRouter._is_overload("HTTP 429: rate limited") is True
+    assert ModelRouter._is_overload("HTTP 503: unavailable") is True
+    assert ModelRouter._is_overload("HTTP 500: server error") is False
+    assert ModelRouter._is_overload("HTTP 401: bad key") is False
+
+
+def test_last_call_summary_reports_provider_model_and_attempts(monkeypatch):
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter.from_env()
+    router.provider = "groq"
+    router.model = "llama-test"
+    router.fallbacks = ["gemini"]
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    calls = {"n": 0}
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls["n"] += 1
+        if provider == "groq":
+            raise ModelRouterError("HTTP 401 unauthorized")
+        return "رد البديل"
+
+    with patch.object(router, "_request", side_effect=fake_request):
+        info = router.complete_with_info(
+            [{"role": "user", "content": "سلام"}], purpose="reasoning")
+        assert info["provider"] == "gemini" and info["fallback_used"] is True
+
+    summary = router.last_call_summary()
+    assert summary["provider"] == "gemini" and summary["ok"] is True
+    assert summary["fallback_used"] is True
+    assert [a["provider"] for a in summary["attempts"]] == ["groq", "gemini"]
+    assert any(a["error"] for a in summary["attempts"])  # فشل groq موثق
+    assert all("test-key" not in json.dumps(a) for a in summary["attempts"])
+
+
+
+def test_last_call_summary_before_any_call_is_honest(monkeypatch):
+    router = ModelRouter.from_env()
+    summary = router.last_call_summary()
+    assert summary["ok"] is False
+    assert summary["attempts"] == [] and summary["total_seconds"] is None

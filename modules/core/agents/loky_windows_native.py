@@ -115,6 +115,15 @@ def list_windows() -> list[dict]:
         raise WindowsNativeError(f'تعذر سرد النوافذ: {type(exc).__name__}') from exc
 
 
+try:  # القفل المشترك للتحكم الفعلي (المرحلة 6) — تنسيق فقط، لا صلاحيات.
+    from modules.core.features.veio_control_lock import with_control_lock as _with_control_lock
+except ImportError:
+    try:
+        from veio_control_lock import with_control_lock as _with_control_lock
+    except ImportError:
+        _with_control_lock = None
+
+
 class WindowsNativeControl:
     """جسر محدود إلى نافذة واحدة عبر UIA. المسارات قوائم من (نوع/عنوان) متتالية."""
 
@@ -487,7 +496,7 @@ class WindowsNativeControl:
         """Move real keyboard focus to one selected UIA element (not avatar gaze)."""
         node, trail = self._resolve(steps)
         self._require_interactable(node)
-        _require_gate('app_control', f'UIA focus element: {trail}')
+        _require_gate('computer_input', f'UIA focus element: {trail}')
         try:
             node.set_focus()
         except Exception as exc:
@@ -529,7 +538,7 @@ class WindowsNativeControl:
         """استدعاء عنصر (نقر افتراضي عبر UIA) — عبر البوابة المركزية."""
         node, trail = self._resolve(steps)
         self._require_interactable(node)
-        _require_gate('app_control', f'UIA invoke: {trail}')
+        _require_gate('computer_input', f'UIA invoke: {trail}')
         try:
             node.invoke()
         except Exception:
@@ -551,7 +560,7 @@ class WindowsNativeControl:
         value = str(text or '')
         if len(value) > 2000:
             raise WindowsNativeError('النص أطول من الحد المسموح (2000 حرف).')
-        _require_gate('app_control', f'UIA set_text: {trail}')
+        _require_gate('computer_input', f'UIA set_text: {trail}')
         try:
             node.set_edit_text(value)
         except Exception as exc:
@@ -588,7 +597,7 @@ class WindowsNativeControl:
         if re.search(r'%\s*\{\s*F4\s*\}', value, re.IGNORECASE):
             raise WindowsNativeError('رفضت Alt+F4: إغلاق النوافذ غير مدعوم عمدًا في طبقة التحكم.')
         win = self._window()
-        _require_gate('app_control', f'UIA send_keys: {self._title}')
+        _require_gate('computer_input', f'UIA send_keys: {self._title}')
         try:
             win.set_focus()
             win.type_keys(value)
@@ -598,3 +607,11 @@ class WindowsNativeControl:
             'window': self._title, 'chars': len(value), 'verification': 'not_checked',
         })
         return f'send_keys: {self._title}; chars={len(value)}; verification=not_checked; re-inspect the window to confirm the result'
+
+# المرحلة 6: كل أساليب التعديل الفعلي على النوافذ/الكيبورد تمر من القفل المشترك
+# نفسه الذي يخضع له الوكيل المرئي — وكيل واحد يمسك التحكم في كل لحظة.
+if _with_control_lock is not None:
+    for _locked_name in ('activate_window', 'focus_element', 'set_window_state',
+                         'invoke', 'set_text', 'send_keys'):
+        setattr(WindowsNativeControl, _locked_name,
+                _with_control_lock('uia_agent')(getattr(WindowsNativeControl, _locked_name)))

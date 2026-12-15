@@ -14,6 +14,7 @@ import base64
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -21,6 +22,7 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+import zlib
 
 from modules.core.safety.veio_command_risk import classify_command
 from datetime import datetime
@@ -28,6 +30,7 @@ from datetime import datetime
 import luna_gate  # الحد المركزي للصلاحيات — فشل مفتوح: بلا بوابة/موافقة = رفض
 from loky_safety_net import sanitize_log_text
 from modules.foundation.permissions import PermissionDenied
+from modules.foundation.permissions import computer_permission_for
 from pathlib import Path
 from typing import Any, Callable
 
@@ -136,6 +139,15 @@ def list_computer_monitors() -> list[dict[str, Any]]:
             instance.close()
         except Exception:
             pass
+
+
+try:  # القفل المشترك للتحكم الفعلي (المرحلة 6) — تنسيق فقط، لا صلاحيات.
+    from modules.core.features.veio_control_lock import with_control_lock as _with_control_lock
+except ImportError:
+    try:
+        from veio_control_lock import with_control_lock as _with_control_lock
+    except ImportError:
+        _with_control_lock = None
 
 
 class PyAutoGuiDriver:
@@ -397,6 +409,193 @@ class GeminiVision:
         raise AgentError("تعذر الحصول على رد من خدمة الرؤية.")
 
 
+# ---------------------------------------------------------------------- local vision
+def _png_unfilter(raw: bytes, width: int, height: int, bpp: int) -> list[bytes]:
+    stride = width * bpp
+    out: list[bytes] = []
+    prev = bytes(stride)
+    pos = 0
+    for _ in range(height):
+        if pos + 1 + stride > len(raw):
+            raise ValueError("بيانات PNG غير مكتملة.")
+        filter_type = raw[pos]
+        pos += 1
+        line = bytearray(raw[pos:pos + stride])
+        pos += stride
+        if filter_type == 1:
+            for i in range(bpp, stride):
+                line[i] = (line[i] + line[i - bpp]) & 0xFF
+        elif filter_type == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 0xFF
+        elif filter_type == 3:
+            for i in range(stride):
+                left = line[i - bpp] if i >= bpp else 0
+                line[i] = (line[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif filter_type == 4:
+            for i in range(stride):
+                a = line[i - bpp] if i >= bpp else 0
+                b = prev[i]
+                c = prev[i - bpp] if i >= bpp else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pred = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pred) & 0xFF
+        out.append(bytes(line))
+        prev = bytes(line)
+    return out
+
+
+def analyze_image_bytes(data: bytes) -> dict:
+    """تحليل محلي خفيف لصورة: بلا مفتاح ولا شبكة ولا مكتبات — PNG كامل، JPEG أبعاد فقط.
+
+    الوصف أساسي وصادق الحدود: أبعاد/سطوع/ألوان مسيطرة، لا فهم دلالي للمحتوى.
+    """
+    data = bytes(data or b"")
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return _analyze_png(data)
+    if data[:2] == b"\xff\xd8":
+        return _analyze_jpeg(data)
+    return {"format": "unknown", "analysis": "unsupported",
+            "note": "صيغة الصورة غير مدعومة في التحليل المحلي الخفيف (PNG وJPEG فقط)."}
+
+
+def _analyze_png(data: bytes) -> dict:
+    pos = 8
+    header = None
+    plte = None
+    idat = bytearray()
+    while pos + 8 <= len(data):
+        length = int.from_bytes(data[pos:pos + 4], "big")
+        ctype = data[pos + 4:pos + 8]
+        pos += 8
+        chunk = data[pos:pos + length]
+        pos += length + 4
+        if ctype == b"IHDR":
+            header = chunk
+        elif ctype == b"PLTE":
+            plte = chunk
+        elif ctype == b"IDAT":
+            idat += chunk
+        elif ctype == b"IEND":
+            break
+    if header is None or len(header) < 13:
+        return {"format": "png", "analysis": "dimensions_only",
+                "note": "ترويسة PNG ناقصة؛ لا يتوفر تحليل بكسلات."}
+    width = int.from_bytes(header[0:4], "big")
+    height = int.from_bytes(header[4:8], "big")
+    bit_depth = header[8]
+    color_type = header[9]
+    interlace = header[12]
+    result = {
+        "format": "png", "width": width, "height": height,
+        "aspect_ratio": round(width / height, 4) if height else None,
+        "analysis": "dimensions_only",
+    }
+    if interlace != 0:
+        result["note"] = "PNG متداخل (Adam7): الأبعاد فقط، التحليل البكسلي ماتّعطل أمانًا."
+        return result
+    if bit_depth != 8 or color_type not in (0, 2, 3, 4, 6):
+        result["note"] = f"عمق بتات {bit_depth} أو نوع لون {color_type} غير مدعوم محليًا بلا مكتبات."
+        return result
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color_type]
+    try:
+        rows = _png_unfilter(zlib.decompress(bytes(idat)), width, height, channels)
+    except (ValueError, zlib.error) as exc:
+        result["note"] = f"تعذر فك بكسلات PNG محليًا ({type(exc).__name__})؛ الأبعاد فقط."
+        return result
+    total_pixels = width * height
+    step = max(1, int(math.sqrt(total_pixels / 200_000)) or 1)
+    luma_sum = 0
+    sampled = 0
+    color_counts: dict[int, int] = {}
+    for y in range(0, height, step):
+        row = rows[y]
+        for x in range(0, width, step):
+            off = x * channels
+            if color_type == 3:
+                idx = row[off]
+                if plte is None or idx * 3 + 2 >= len(plte):
+                    continue
+                r, g, b = plte[idx * 3], plte[idx * 3 + 1], plte[idx * 3 + 2]
+            elif color_type == 0:
+                r = g = b = row[off]
+            elif color_type == 4:
+                r = g = b = row[off]
+            else:
+                r, g, b = row[off], row[off + 1], row[off + 2]
+            luma_sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
+            sampled += 1
+            key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)
+            color_counts[key] = color_counts.get(key, 0) + 1
+    if not sampled:
+        result["note"] = "لم تُعيَّن أي بكسلة صالحة؛ الأبعاد فقط."
+        return result
+    avg_luma = luma_sum / sampled / 255.0
+    brightness_class = "داكنة" if avg_luma < 0.25 else ("متوسطة الإضاءة" if avg_luma < 0.65 else "فاتحة")
+    top = sorted(color_counts.items(), key=lambda kv: -kv[1])[:5]
+    result.update({
+        "analysis": "full",
+        "sampled_pixels": sampled,
+        "avg_luma": round(avg_luma, 4),
+        "brightness_class": brightness_class,
+        "dominant_colors": [
+            {"rgb": [(k >> 8) * 17, ((k >> 4) & 0xF) * 17, (k & 0xF) * 17],
+             "share": round(count / sampled, 4)}
+            for k, count in top
+        ],
+        "note": "تحليل محلي خفيف: أبعاد وسطوع وألوان مسيطرة فقط — لا فهم دلالي للمحتوى.",
+    })
+    return result
+
+
+def _analyze_jpeg(data: bytes) -> dict:
+    pos = 2
+    while pos + 9 <= len(data):
+        if data[pos] != 0xFF:
+            pos += 1
+            continue
+        marker = data[pos + 1]
+        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+            pos += 2
+            continue
+        if marker == 0xD9:
+            break
+        length = int.from_bytes(data[pos + 2:pos + 4], "big")
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            height = int.from_bytes(data[pos + 5:pos + 7], "big")
+            width = int.from_bytes(data[pos + 7:pos + 9], "big")
+            return {"format": "jpeg", "width": width, "height": height,
+                    "aspect_ratio": round(width / height, 4) if height else None,
+                    "analysis": "dimensions_only",
+                    "note": "JPEG: أبعاد فقط محليًا بلا مكتبات — السطوع والألوان تحتاج مزود رؤية."}
+        pos += 2 + length
+    return {"format": "jpeg", "analysis": "unsupported",
+            "note": "لم يُعثر على ترويسة أبعاد صالحة في JPEG."}
+
+
+class LocalVision:
+    """بديل محلي احتياطي بلا مفتاح: نفس توقيع GeminiVision بتحليل خفيف فقط.
+
+    لا فهم دلالي ولا استنتاج عن محتوى الصورة — الوصف يحصر نفسه فيما حُسب فعلًا،
+    ويصرّح بذلك في كل مرة كي لا يُظن أنه رؤية نموذج.
+    """
+
+    def __call__(self, system: str, text: str, jpeg: bytes, json_mode: bool = True) -> str:
+        result = analyze_image_bytes(jpeg)
+        lines = ["🔍 تحليل محلي (بدون مفتاح رؤية ولا شبكة):"]
+        if result.get("width") and result.get("height"):
+            lines.append(f"- الأبعاد: {result['width']}×{result['height']} بكسل")
+        if result.get("analysis") == "full":
+            lines.append(f"- الإضاءة العامة: {result['brightness_class']} "
+                         f"(متوسط السطوع {result['avg_luma']:.2f} من 1)")
+            for color in result.get("dominant_colors", []):
+                r, g, b = color["rgb"]
+                lines.append(f"- لون مسيطر: RGB({r}, {g}, {b}) بنسبة {color['share']:.0%}")
+        lines.append(f"- {result.get('note', 'تحليل محلي محدود.')}")
+        return "\n".join(lines)
+
+
 # --------------------------------------------------------------------------- agent
 class ComputerAgent:
     def __init__(self, driver: Any, vision: Callable[[str, str, bytes], str],
@@ -441,6 +640,7 @@ class ComputerAgent:
             fh.write(serialized + "\n")
 
     def _snapshot(self) -> tuple[bytes, str]:
+        luna_gate.require("computer_screen", "capture screen for agent loop", origin="agent")
         img = self.driver.screenshot().convert("RGB")
         small = img.copy()
         small.thumbnail((1280, 1280))
@@ -507,7 +707,9 @@ class ComputerAgent:
         (app_control) عند نقطة التنفيذ — قبل أي تأثير فعلي على الفأرة/لوحة المفاتيح.
         يُرجع None عند السماح، أو نص رفض جاهز للإرجاع."""
         try:
-            luna_gate.require("app_control", self._describe(act), origin="agent")
+            action_name = str(act.get("action", ""))
+            permission = computer_permission_for(action_name)
+            luna_gate.require(permission, self._describe(act), origin="agent")
         except PermissionDenied as gate_error:
             return f"DENIED by central permissions: {gate_error}"
         return None
@@ -814,3 +1016,10 @@ class ComputerAgent:
         self._log({"finished": message, "steps": steps, "ok": ok})
         tail = f"\n\n({steps} خطوة" + (f" • السجل: {self.log_path.name}" if self.log_path else "") + ")"
         return ("✅ " if ok else "⚠️ ") + message + tail
+
+# المرحلة 6: إدخال الماوس/الكيبورد الفعلي في الوكيل المرئي يخضع للقفل المشترك
+# نفسه الخاص بأدوات UIA — لا يتحكم وكيلان في الماوس في نفس الوقت.
+if _with_control_lock is not None:
+    for _locked_name in ('click', 'drag', 'scroll', 'hotkey', 'type_text'):
+        setattr(PyAutoGuiDriver, _locked_name,
+                _with_control_lock('visual_agent')(getattr(PyAutoGuiDriver, _locked_name)))

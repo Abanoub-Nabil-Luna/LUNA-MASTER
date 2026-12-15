@@ -29,6 +29,90 @@ class LunaSystemDiagnostics:
         self._psutil = psutil_module
         self._socket = socket_module or socket
 
+    # ------------------------------------------------------- سجل المراقبة الموحد
+    # (المرحلة 24): زمن الإقلاع + أزمنة الصفحات + قراءة موارد واحدة، بلا بيانات
+    # محادثة ولا أسرار — أسماء صفحات وأرقام فقط، وحلقات محكومة للذاكرة.
+    _MAX_PAGE_EVENTS = 60
+
+    def record_boot_started(self) -> None:
+        self._boot_started = time.monotonic()
+
+    def record_boot_completed(self) -> float:
+        started = getattr(self, "_boot_started", None)
+        if started is None:
+            return -1.0
+        self.boot_seconds = round(time.monotonic() - started, 2)
+        return self.boot_seconds
+
+    def record_page_loaded(self, page_name: str, seconds: float) -> None:
+        try:
+            elapsed = max(0.0, float(seconds))
+        except (TypeError, ValueError):
+            return
+        name = str(page_name or "").strip()[:40]
+        if not name:
+            return
+        events = getattr(self, "page_events", None)
+        if events is None:
+            events = self.page_events = []
+        events.append({"page": name, "seconds": round(elapsed, 3),
+                       "at": time.strftime("%H:%M:%S")})
+        del events[:-self._MAX_PAGE_EVENTS]
+
+    def resource_snapshot(self) -> dict[str, Any]:
+        """قراءة موارد واحدة من نفس قارئ الصحة الموجود — بلا مسح ولا جمع عمليات."""
+        try:
+            health = self.system_health()
+        except Exception:
+            return {"available": False}
+        return {"available": True, "health": health}
+
+    def observability_snapshot(self) -> dict[str, Any]:
+        """سجل موحد واحد: إقلاع + صفحات + موارد — هذا ما تعرضه لوحة حالة VEIO."""
+        pages = list(getattr(self, "page_events", []) or [])
+        slowest = max(pages, key=lambda e: e["seconds"]) if pages else None
+        return {
+            "boot_seconds": getattr(self, "boot_seconds", None),
+            "page_events": pages[-10:],
+            "page_events_total": len(pages),
+            "slowest_page": slowest,
+            "resources": self.resource_snapshot(),
+            "anomalies": self.detect_anomalies(),
+        }
+
+    def detect_anomalies(self) -> list[dict[str, Any]]:
+        """كشف أعطال زمني إرشادي فوق المقاييس المحلية — قراءة فقط، بلا قرارات.
+
+        القواعد: إقلاع أبطأ من 20 ثانية، أو صفحة تجاوزت 10 ثوان، أو ذاكرة
+        متاحة أقل من 500 ميجابايت، أو استخدام معالج مستمر فوق 90%.
+        كل ملاحظة سببها مقيس وواضح — إرشادية لا يقينية.
+        """
+        anomalies: list[dict[str, Any]] = []
+        boot = getattr(self, "boot_seconds", None)
+        if isinstance(boot, (int, float)) and boot > 20.0:
+            anomalies.append({"kind": "slow_boot", "value": boot, "threshold": 20.0,
+                              "note": "زمن الإقلاع تجاوز 20 ثانية."})
+        for event in list(getattr(self, "page_events", []) or [])[-60:]:
+            if event.get("seconds", 0) > 10.0:
+                anomalies.append({"kind": "slow_page", "page": event.get("page"),
+                                  "value": event["seconds"], "threshold": 10.0,
+                                  "note": f"صفحة {event.get('page')} تجاوزت 10 ثوانٍ."})
+        resources = self.resource_snapshot()
+        if resources.get("available"):
+            health = resources.get("health") or {}
+            memory = health.get("memory") or {}
+            ram_available = memory.get("available_bytes")
+            if isinstance(ram_available, (int, float)) and ram_available < 500 * 1024 * 1024:
+                anomalies.append({"kind": "low_memory", "value": ram_available,
+                                  "threshold": 500 * 1024 * 1024,
+                                  "note": "الذاكرة المتاحة أقل من 500 ميجابايت."})
+            cpu = health.get("cpu_percent")
+            if isinstance(cpu, (int, float)) and cpu > 90.0:
+                anomalies.append({"kind": "high_cpu", "value": cpu, "threshold": 90.0,
+                                  "note": "استخدام المعالج فوق 90%."})
+        return anomalies[:10]
+
+
     def _psutil_module(self):
         if self._psutil is not None:
             return self._psutil

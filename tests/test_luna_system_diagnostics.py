@@ -153,3 +153,71 @@ def test_missing_psutil_reports_setup_without_breaking_application(tmp_path):
     assert diagnostics.network_interfaces() == {
         "available": False, "reason": "psutil_not_installed"
     }
+
+
+def test_observability_unified_record_boot_pages_resources(tmp_path):
+    """المرحلة 24: سجل موحد واحد — إقلاع + أزمنة صفحات + موارد، بلا بيانات محادثة."""
+    diag = LunaSystemDiagnostics(tmp_path, psutil_module=None)
+    diag.record_boot_started()
+    diag.record_page_loaded('chat', 0.12)
+    diag.record_page_loaded('settings', 0.03)
+    diag.record_page_loaded('chat', 0.05)
+    boot = diag.record_boot_completed()
+    assert boot >= 0.0
+    snap = diag.observability_snapshot()
+    assert snap['boot_seconds'] == boot
+    assert snap['page_events_total'] == 3
+    assert snap['slowest_page']['page'] == 'chat'
+    assert [e['page'] for e in snap['page_events']] == ['chat', 'settings', 'chat']
+    assert 'resources' in snap
+
+
+def test_observability_rejects_bad_page_names_and_limits_memory(tmp_path):
+    diag = LunaSystemDiagnostics(tmp_path, psutil_module=None)
+    diag.record_page_loaded('', 1.0)
+    diag.record_page_loaded(None, 1.0)
+    diag.record_page_loaded('x', 'not-a-number')
+    assert getattr(diag, 'page_events', []) == []
+    for i in range(80):
+        diag.record_page_loaded(f'p{i}', 0.01)
+    assert len(diag.page_events) <= 60, 'ring must stay bounded (8GB RAM device)'
+    assert 'نص محادثة سرية' not in str(diag.observability_snapshot())
+
+
+def test_observability_boot_without_start_returns_negative(tmp_path):
+    diag = LunaSystemDiagnostics(tmp_path, psutil_module=None)
+    assert diag.record_boot_completed() == -1.0
+
+
+def test_detect_anomalies_flags_slow_boot_slow_page_low_memory(tmp_path):
+    class LowMemPsutil(FakePsutil):
+        def virtual_memory(self):
+            return SimpleNamespace(total=8_000_000_000, available=100_000_000,
+                                   used=7_900_000_000, percent=98.0)
+
+    diagnostics = LunaSystemDiagnostics(tmp_path, psutil_module=LowMemPsutil())
+    diagnostics.boot_seconds = 31.4
+    diagnostics.record_page_loaded("chat", 14.2)
+    diagnostics.record_page_loaded("settings", 0.4)
+    anomalies = diagnostics.detect_anomalies()
+    kinds = {a["kind"] for a in anomalies}
+    assert "slow_boot" in kinds and "slow_page" in kinds and "low_memory" in kinds
+    assert all("chat" != a.get("page") or a["kind"] == "slow_page" for a in anomalies)
+    snapshot = diagnostics.observability_snapshot()
+    assert snapshot["anomalies"] == anomalies
+
+
+def test_detect_anomalies_stay_silent_on_healthy_values(tmp_path):
+    class HealthyPsutil(FakePsutil):
+        def virtual_memory(self):
+            return SimpleNamespace(total=8_000_000_000, available=4_000_000_000,
+                                   used=4_000_000_000, percent=50.0)
+
+    diagnostics = LunaSystemDiagnostics(tmp_path, psutil_module=HealthyPsutil())
+    diagnostics.boot_seconds = 6.0
+    diagnostics.record_page_loaded("home", 1.2)
+    assert diagnostics.detect_anomalies() == []
+    diagnostics.boot_seconds = None
+    diagnostics.page_events = []
+    diagnostics._psutil = None
+    assert diagnostics.detect_anomalies() == []  # لا psutil = لا ادعاء بأعطال

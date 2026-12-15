@@ -48,11 +48,20 @@ def test_summary_counts_match_audit_distribution():
 
 
 def test_arabic_lookup_and_status_are_available():
-    item = get_system("نظام إدارة الحياة")
-    assert item and item["id"] == "life_os"
-    text = status_text("Life OS")
-    assert "مواصفة مسجلة فقط" in text
-    assert "لم يتم توصيل" in text
+    item = get_system("محاكي القرارات")
+    assert item and item["id"] == "decision_simulator"
+    text = status_text("Decision Simulator")
+    assert "تنفيذ جزئي" in text
+    assert "لم يُختبر تشغيليًا بالكامل" in text
+
+
+def test_merged_systems_report_deprecation_truthfully():
+    text = status_text("Language Intelligence")
+    assert "أُوقفت بقرار موثق مع بديل متوافق" in text
+    audit = {s["id"]: s for s in json.loads(AUDIT.read_text(encoding="utf-8"))["systems"]}
+    assert audit["language_intelligence"]["implementation_state"] == "deprecated"
+    assert "أُدمج" in audit["language_intelligence"]["notes_ar"]
+    assert audit["life_os"]["implementation_state"] == "partial"
 
 
 def test_status_text_reflects_partial_state_truthfully():
