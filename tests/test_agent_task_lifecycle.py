@@ -3,6 +3,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "modules" / "core"
 if str(CORE) not in sys.path:
@@ -175,3 +177,23 @@ def test_computer_outcome_signal_is_wired_into_lifecycle_state():
     assert 'screen_evidence=bool(outcome.get(\'screen_evidence\', False))' in main_source
     assert 'self.last_outcome: dict[str, Any] | None = None' in computer_source
     assert '"screen_evidence": bool(ok and "الدليل من الشاشة:" in normalized)' in computer_source
+
+
+
+def test_agent_task_lifecycle_rejects_symlinked_database_and_sidecar(tmp_path):
+    outside = tmp_path / "outside.sqlite3"
+    outside.write_bytes(b"must not be opened")
+    linked_database = tmp_path / "linked.sqlite3"
+    try:
+        linked_database.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are not available in this test environment.")
+    with pytest.raises(OSError, match="redirected SQLite storage path"):
+        AgentTaskLifecycle(store_path=linked_database)
+
+    normal_database = tmp_path / "safe.sqlite3"
+    linked_wal = Path(f"{normal_database}-wal")
+    linked_wal.symlink_to(outside)
+    with pytest.raises(OSError, match="redirected SQLite storage path"):
+        AgentTaskLifecycle(store_path=normal_database)
+    assert outside.read_bytes() == b"must not be opened"
