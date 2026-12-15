@@ -658,7 +658,7 @@ def open_apps_center(
     try:
         from veio_extensions_center import open_extensions_dialog
         skills_store = open_extensions_dialog(
-            parent,
+            skills_page,
             manager,
             plugin_runtime,
             authorize_plugin_execution,
