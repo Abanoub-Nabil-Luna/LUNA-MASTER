@@ -13,11 +13,26 @@ from luna_design.tokens import COLOR_ROLES, mix_hex, readable_text  # noqa: E402
 
 
 def test_tokens_are_complete():
-    for key in ('dark', 'light'):
+    for key in ('dark', 'light', 'veio_night'):
         theme = D.build_theme(key)
         missing = [role for role in COLOR_ROLES if role not in theme]
         assert not missing, f'{key} theme missing roles: {missing}'
 
+
+
+def test_veio_night_is_the_default_brand_theme():
+    assert D.DEFAULT_THEME == 'veio_night'
+    assert D.THEME_LABELS['veio_night'] == 'ليل VEIO'
+    theme = D.build_theme('veio_night')
+    assert theme['bg'] == '#090f1f'
+    assert theme['accent'] == '#a99dff'
+    assert D.build_theme('veio_night')['success'] != D.build_theme('veio_night')['warn']
+    from luna_design.tokens import contrast_ratio
+    for role in ('text', 'text_secondary', 'muted'):
+        for surface in ('bg', 'bg_elevated', 'surface', 'surface_alt'):
+            assert contrast_ratio(theme[role], theme[surface]) >= 4.5
+    assert 'QFrame#dashboardCanvas' in D.window_qss('veio_night')
+    assert 'QFrame#projectCard' in D.window_qss('veio_night')
 
 def test_light_theme_is_designed_not_inverted():
     dark, light = D.build_theme('dark'), D.build_theme('light')
@@ -113,7 +128,7 @@ def test_wcag_contrast_math():
 def test_body_text_meets_wcag_aa():
     """Primary and secondary text keep >= 4.5:1 contrast in every theme."""
     from luna_design.tokens import contrast_ratio
-    for theme in ('dark', 'light'):
+    for theme in ('dark', 'light', 'veio_night'):
         for accent in D.ACCENT_PRESETS:
             t = D.build_theme(theme, accent)
             for fg, bg in (('text', 'bg'), ('text', 'surface'), ('text', 'surface_alt'),
@@ -125,7 +140,7 @@ def test_body_text_meets_wcag_aa():
 def test_on_accent_meets_wcag_aa():
     """Button labels on accent fills keep >= 4.5:1 in every theme x accent."""
     from luna_design.tokens import contrast_ratio
-    for theme in ('dark', 'light'):
+    for theme in ('dark', 'light', 'veio_night'):
         for accent in D.ACCENT_PRESETS:
             t = D.build_theme(theme, accent)
             ratio = contrast_ratio(t['on_accent'], t['accent'])
