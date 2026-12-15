@@ -6622,6 +6622,27 @@ nav_study_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 nav_voice_button.clicked.connect(lambda: open_settings_section('audio'))
 nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 nav_settings_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
+def _open_personal_systems_workspace():
+    """Open the real personal-system services without creating duplicate stores."""
+    try:
+        from personal_systems_center import open_personal_systems_center
+        open_personal_systems_center(
+            window,
+            life_os=LIFE_OS,
+            personal_coach=PERSONAL_COACH,
+            scenario_lab=SCENARIO_LAB,
+            finance_vault=FINANCE_VAULT,
+            idea_lab=IDEA_LAB,
+            time_ledger=TIME_LEDGER,
+            day_plan=_time_day_plan,
+        )
+    except Exception as error:
+        QMessageBox.critical(
+            window, 'الأنظمة الشخصية',
+            f'تعذر فتح مركز الأنظمة الشخصية: {type(error).__name__}: {error}',
+        )
+
+
 nav_more_menu = QMenu(window)
 nav_more_menu.setLayoutDirection(Qt.RightToLeft)
 nav_more_menu.setStyleSheet(UI.MENU_QSS)

@@ -1,6 +1,7 @@
 """
-The default remains the existing Groq deployment and model. Other providers are
-opt-in through environment variables; secrets are never written to project JSON.
+Gemini is the configured default with local Ollama and Groq fallbacks. Provider
+model IDs and capabilities come from the shared provider registry. Secrets are
+never written to project JSON.
 """
 from __future__ import annotations
 
@@ -137,12 +138,14 @@ class ModelRouter:
         # LOKY_CHAT_MODEL remains the backwards-compatible override for Groq.
         legacy_model = os.getenv("LOKY_CHAT_MODEL") if self.provider == "groq" else None
         configured_model = os.getenv(model_env, "").strip()
-        # Migrate the retired Gemini text-model setting found in older .env files.
-        if self.provider == "gemini" and configured_model == "gemini-2.5-flash":
+        # Migrate known legacy Gemini Flash IDs from older local .env files.
+        # Never rewrite an unrelated custom model name.
+        legacy_gemini_models = {"gemini-2.0-flash", "gemini-2.5-flash"}
+        if self.provider == "gemini" and configured_model in legacy_gemini_models:
             configured_model = default_model
             os.environ[model_env] = default_model
         selected_model = str(model or configured_model or legacy_model or default_model).strip()
-        if self.provider == "gemini" and selected_model == "gemini-2.5-flash":
+        if self.provider == "gemini" and selected_model in legacy_gemini_models:
             selected_model = default_model
         self.model = selected_model
         self.endpoint = str(endpoint or os.getenv(endpoint_env) or default_endpoint).rstrip("/")
