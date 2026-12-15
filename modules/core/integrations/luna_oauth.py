@@ -650,7 +650,7 @@ class OAuthMCPClient:
 
     def call_tool(self, name: str, arguments: dict | None = None) -> str:
         tool_name = str(name or "").strip()
-        if not tool_name or len(tool_name) > 256 or any(ord(ch) < 32 for ch in tool_name):
+        if not tool_name or len(tool_name) > 255 or any(ord(ch) < 32 for ch in tool_name):
             raise OAuthMCPError("اسم أداة MCP غير صالح.")
         if arguments is not None and not isinstance(arguments, dict):
             error = OAuthMCPError("معاملات أداة OAuth MCP يجب أن تكون كائن JSON.")
