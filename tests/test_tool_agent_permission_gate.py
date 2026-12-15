@@ -498,3 +498,83 @@ def test_tool_agent_dispatch_keeps_effect_time_mutation_guard_with_registry():
     assert ok is False
     assert output.startswith("ERROR: PermissionDenied")
     assert attempted == []
+
+
+def test_tool_agent_exposes_scoped_native_schemas_and_maps_aliases_back():
+    captured = {}
+    called = []
+
+    def llm(messages, **kwargs):
+        captured.update(kwargs)
+        if "tools" in kwargs:
+            return '{"tools":[{"tool":"lookup_data","args":{"query":"VEIO"}}]}'
+        return '{"final":"تم العثور على النتيجة."}'
+
+    agent = ToolAgent(
+        llm=llm,
+        tools=[Tool(
+            "lookup.data",
+            "Look up VEIO information.",
+            {"query": "query text"},
+            lambda args: called.append(args) or "result",
+        )],
+        confirm=lambda _prompt: False,
+        level="read",
+    )
+    result = agent.run("lookup VEIO")
+
+    assert called == [{"query": "VEIO"}]
+    assert captured["tools"][0]["function"]["name"] == "lookup_data"
+    assert captured["tools"][0]["function"]["parameters"]["additionalProperties"] is False
+    assert result.tools_used == ["lookup.data"]
+    assert result.text == "تم العثور على النتيجة."
+
+
+def test_tool_agent_executes_native_tool_batches_through_existing_gates():
+    calls = []
+    requests = []
+
+    def llm(messages, **kwargs):
+        requests.append(kwargs)
+        if len(requests) == 1:
+            return '{"tools":['
+                '{"tool":"read_one","args":{"value":"A"}},'
+                '{"tool":"read_two","args":{"value":"B"}}]}'
+        return '{"final":"batch complete"}'
+
+    agent = ToolAgent(
+        llm=llm,
+        tools=[
+            Tool("read_one", "Read A.", {"value": "value"}, lambda args: calls.append(args["value"]) or "one"),
+            Tool("read_two", "Read B.", {"value": "value"}, lambda args: calls.append(args["value"]) or "two"),
+        ],
+        confirm=lambda _prompt: False,
+        level="read",
+        max_steps=4,
+    )
+    result = agent.run("read both values")
+
+    assert calls == ["A", "B"]
+    assert result.tools_used == ["read_one", "read_two"]
+    assert len(result.steps) == 2
+    assert result.text == "batch complete"
+    assert requests[0]["tool_choice"] == "auto"
+
+
+def test_tool_agent_does_not_send_native_schemas_on_final_fallback():
+    calls = []
+
+    def llm(messages, **kwargs):
+        calls.append("tools" in kwargs)
+        if "tools" in kwargs:
+            return '{"tool":"missing","args":{}}'
+        return '{"final":"safe fallback"}'
+
+    agent = ToolAgent(
+        llm=llm, tools=[], confirm=lambda _prompt: False, level="read",
+        max_steps=1, verify="never",
+    )
+    result = agent.run("do something")
+    assert calls == [False]
+    assert result.text == "safe fallback"
+

@@ -222,18 +222,21 @@ class ModelRouter:
 
     def complete(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
                  max_tokens: int = 2048, purpose: str = "chat",
-                 allow_cloud: bool = True) -> str:
+                 allow_cloud: bool = True, tools: list[dict[str, Any]] | None = None,
+                 tool_choice: str | dict[str, Any] | None = None) -> str:
         """Run a chat completion and return only the generated text.
 
         For callers that need visible provider information, use complete_with_info().
         """
-        return self.complete_with_info(messages, temperature=temperature,
-                                       max_tokens=max_tokens, purpose=purpose,
-                                       allow_cloud=allow_cloud)["text"]
+        return self.complete_with_info(
+            messages, temperature=temperature, max_tokens=max_tokens, purpose=purpose,
+            allow_cloud=allow_cloud, tools=tools, tool_choice=tool_choice,
+        )["text"]
 
     def complete_with_info(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
                            max_tokens: int = 2048, purpose: str = "chat",
-                           allow_cloud: bool = True) -> dict[str, Any]:
+                           allow_cloud: bool = True, tools: list[dict[str, Any]] | None = None,
+                           tool_choice: str | dict[str, Any] | None = None) -> dict[str, Any]:
         """Complete a request and report the provider actually used.
 
         A fallback is attempted only if it is explicitly configured (Gemini is the
@@ -276,6 +279,10 @@ class ModelRouter:
             plan = [
                 candidate for candidate in plan
                 if self.supports_capability(candidate[0], "image_input")
+                and not (
+                    candidate[0] == "deepseek"
+                    and candidate[1] != "deepseek-flash"
+                )
             ]
             if not plan:
                 image_providers = self.providers_for_capability("image_input")
@@ -316,14 +323,20 @@ class ModelRouter:
             t0 = time.monotonic()
             try:
                 try:
-                    result = self._request(provider, model, endpoint, key, messages,
-                                           temperature, max_tokens)
+                    result = self._request_with_options(
+                        provider, model, endpoint, key, messages, temperature, max_tokens,
+                        tools=tools, tool_choice=tool_choice,
+                        enable_native_tools=(purpose == "agent"),
+                    )
                 except Exception as first_exc:
                     # ازدحام لحظي (503): إعادة محاولة واحدة قصيرة على نفس الموديل (429 ننتقل للبديل فورًا)
                     if self._is_transient_overload(str(first_exc)) and self.OVERLOAD_RETRY_DELAY > 0:
                         time.sleep(self.OVERLOAD_RETRY_DELAY)
-                        result = self._request(provider, model, endpoint, key, messages,
-                                               temperature, max_tokens)
+                        result = self._request_with_options(
+                            provider, model, endpoint, key, messages, temperature, max_tokens,
+                            tools=tools, tool_choice=tool_choice,
+                            enable_native_tools=(purpose == "agent"),
+                        )
                     else:
                         raise
                 if not str(result or "").strip():
@@ -622,14 +635,141 @@ class ModelRouter:
             return json.dumps({"final": obj["final"]}, ensure_ascii=False)
         return None
 
+    def _request_with_options(
+        self, provider: str, model: str, endpoint: str, key: str,
+        messages: list[dict[str, Any]], temperature: float, max_tokens: int,
+        *, tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | dict[str, Any] | None = None,
+        enable_native_tools: bool = False,
+    ) -> str:
+        """Pass provider-specific request options without changing adapter signatures."""
+        previous_tools = getattr(self._tls, "deepseek_tools", None)
+        previous_choice = getattr(self._tls, "deepseek_tool_choice", None)
+        active = provider == "deepseek" and enable_native_tools and bool(tools)
+        if active:
+            self._tls.deepseek_tools = tools
+            self._tls.deepseek_tool_choice = tool_choice or "auto"
+        else:
+            self._tls.deepseek_tools = None
+            self._tls.deepseek_tool_choice = None
+        try:
+            return self._request(
+                provider, model, endpoint, key, messages, temperature, max_tokens
+            )
+        finally:
+            self._tls.deepseek_tools = previous_tools
+            self._tls.deepseek_tool_choice = previous_choice
+
+    @staticmethod
+    def _deepseek_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Translate VEIO's internal image attachments into DeepSeek's OpenAI format."""
+        converted: list[dict[str, Any]] = []
+        total_inline_chars = 0
+        allowed_mimes = {"image/jpeg", "image/png", "image/gif", "image/webp"}
+        for raw in messages:
+            if not isinstance(raw, dict):
+                converted.append(raw)
+                continue
+            message = dict(raw)
+            images = message.pop("images", None) or []
+            if not images:
+                converted.append(message)
+                continue
+            if message.get("role") != "user":
+                raise ModelRouterError(
+                    "DeepSeek يقبل مرفقات الصور في رسالة المستخدم فقط."
+                )
+            original = message.get("content", "")
+            if isinstance(original, list):
+                parts = list(original)
+            else:
+                parts = [{"type": "text", "text": str(original or "")}]
+            for image in images:
+                if not isinstance(image, dict):
+                    raise ModelRouterError("صيغة مرفق صورة DeepSeek غير صالحة.")
+                url = str(image.get("url", "") or "").strip()
+                data = str(image.get("data", "") or "").strip()
+                mime = str(image.get("mime", "") or "image/jpeg").strip().lower()
+                if data.startswith("data:"):
+                    header, separator, encoded = data.partition(",")
+                    if not separator or ";base64" not in header.lower():
+                        raise ModelRouterError("مرفق الصورة يجب أن يكون Base64 صالحًا.")
+                    header_mime = header[5:].split(";", 1)[0].strip().lower()
+                    mime = header_mime or mime
+                    data = encoded
+                if url:
+                    if not (url.startswith("https://") or url.startswith("http://")) or len(url) > 8192:
+                        raise ModelRouterError("رابط صورة DeepSeek غير صالح.")
+                    image_url = url
+                elif data:
+                    if mime == "image/jpg":
+                        mime = "image/jpeg"
+                    if mime not in allowed_mimes:
+                        raise ModelRouterError("صيغة الصورة غير مدعومة في DeepSeek.")
+                    if len(data) > 44 * 1024 * 1024:
+                        raise ModelRouterError("حجم الصورة يتجاوز حد DeepSeek للصور المضمنة.")
+                    if len(data) % 4 or not all(
+                        char.isalnum() or char in "+/=" for char in data
+                    ):
+                        raise ModelRouterError("بيانات الصورة Base64 غير صالحة.")
+                    total_inline_chars += len(data)
+                    if total_inline_chars > 44 * 1024 * 1024:
+                        raise ModelRouterError("إجمالي الصور يتجاوز حد DeepSeek للطلب الواحد.")
+                    image_url = f"data:{mime};base64,{data}"
+                else:
+                    raise ModelRouterError("مرفق صورة DeepSeek لا يحتوي بيانات أو رابطًا.")
+                parts.append({"type": "image_url", "image_url": {"url": image_url}})
+            message["content"] = parts
+            converted.append(message)
+        return converted
+
+    @staticmethod
+    def _deepseek_tool_call_text(message: dict[str, Any]) -> str:
+        """Convert validated protocol shape to ToolAgent's existing JSON envelope."""
+        raw_calls = message.get("tool_calls")
+        if not isinstance(raw_calls, list) or not raw_calls:
+            raise ModelRouterError("DeepSeek أعاد قائمة استدعاءات أدوات غير صالحة.")
+        calls = []
+        for raw in raw_calls:
+            if not isinstance(raw, dict):
+                raise ModelRouterError("DeepSeek أعاد استدعاء أداة غير صالح.")
+            function = raw.get("function")
+            if not isinstance(function, dict):
+                raise ModelRouterError("DeepSeek أعاد تعريف أداة غير صالح.")
+            name = str(function.get("name", "") or "").strip()
+            try:
+                arguments = json.loads(str(function.get("arguments", "{}") or "{}"))
+            except (TypeError, ValueError):
+                raise ModelRouterError("DeepSeek أعاد مدخلات أداة ليست JSON صالحًا.") from None
+            if not name or not isinstance(arguments, dict):
+                raise ModelRouterError("DeepSeek أعاد اسم أداة أو مدخلات غير صالحة.")
+            calls.append({"tool": name, "args": arguments})
+            if len(calls) > 20:
+                raise ModelRouterError("DeepSeek أعاد عددًا أكبر من الحد المسموح لاستدعاءات الأدوات.")
+        return json.dumps({"tools": calls}, ensure_ascii=False, separators=(",", ":"))
+
     def _request(self, provider: str, model: str, endpoint: str, key: str,
                  messages: list[dict[str, Any]], temperature: float, max_tokens: int) -> str:
         if provider in ("groq", "openai", "nvidia", "deepseek", "mistral", "qwen"):
+            request_messages = (
+                self._deepseek_messages(messages)
+                if provider == "deepseek" else messages
+            )
             payload: dict[str, Any] = {
                 "model": model,
-                "messages": messages,
+                "messages": request_messages,
                 "temperature": temperature,
             }
+            if provider == "deepseek":
+                native_tools = getattr(self._tls, "deepseek_tools", None)
+                if native_tools:
+                    payload["tools"] = native_tools
+                    payload["tool_choice"] = (
+                        getattr(self._tls, "deepseek_tool_choice", None) or "auto"
+                    )
+                    # VEIO validates and executes every returned function call itself.
+                    # Non-thinking mode keeps the Chat Completions tool-choice contract clear.
+                    payload["thinking"] = {"type": "disabled"}
             if provider == "groq" and model.startswith("openai/gpt-oss"):
                 # GPT-OSS on Groq uses max_completion_tokens. Its API may otherwise
                 # spend the whole generation budget on reasoning and return empty
@@ -696,6 +836,8 @@ class ModelRouter:
                 raise ModelRouterError(f"{provider} لم يُرجع أي اختيار صالح. تحقق من استجابة API وسجل الاستخدام.")
             choice = choices[0]
             message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
+            if provider == "deepseek" and message.get("tool_calls"):
+                return self._deepseek_tool_call_text(message)
             content = message.get("content")
             if isinstance(content, list):
                 # Accept text-part arrays returned by compatible providers.

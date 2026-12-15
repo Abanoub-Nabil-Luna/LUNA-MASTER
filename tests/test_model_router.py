@@ -613,7 +613,7 @@ def test_provider_registry_is_the_single_safe_runtime_catalog():
     }
     assert by_id["gemini"]["capabilities"]["image_input"] is True
     assert ModelRouter.supports_capability("gemini", "image_input") is True
-    assert ModelRouter.providers_for_capability("image_input") == ["gemini"]
+    assert ModelRouter.providers_for_capability("image_input") == ["gemini", "deepseek"]
     assert ModelRouter.supports_capability("deepseek", "image_input") is False
     assert ModelRouter.providers_for_capability("streaming") == []
     assert all(not entry["capabilities"]["streaming"] for entry in catalog)
@@ -664,3 +664,115 @@ def test_all_new_provider_keys_are_redacted_from_errors(monkeypatch):
     for secret in secrets.values():
         assert secret not in safe
     assert safe.count("[REDACTED]") == len(secrets)
+
+
+def test_deepseek_native_tool_calls_are_sent_and_normalized(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-native-secret")
+    router = ModelRouter("deepseek")
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(url=url, payload=payload, headers=headers)
+        return {
+            "choices": [{
+                "finish_reason": "tool_calls",
+                "message": {
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "call-1",
+                            "type": "function",
+                            "function": {"name": "lookup", "arguments": '{"query":"VEIO"}'},
+                        },
+                        {
+                            "id": "call-2",
+                            "type": "function",
+                            "function": {"name": "calculate", "arguments": '{"expression":"2+2"}'},
+                        },
+                    ],
+                },
+            }]
+        }
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    tools = [
+        {"type": "function", "function": {
+            "name": "lookup", "description": "Lookup a thing.",
+            "parameters": {"type": "object", "properties": {"query": {"type": "string"}},
+                           "required": ["query"], "additionalProperties": False},
+        }},
+    ]
+    result = router.complete(
+        [{"role": "user", "content": "look up and calculate"}],
+        purpose="agent", tools=tools, tool_choice="auto",
+    )
+    parsed = json.loads(result)
+    assert parsed == {"tools": [
+        {"tool": "lookup", "args": {"query": "VEIO"}},
+        {"tool": "calculate", "args": {"expression": "2+2"}},
+    ]}
+    assert captured["url"] == "https://api.deepseek.com/chat/completions"
+    assert captured["payload"]["tools"] == tools
+    assert captured["payload"]["tool_choice"] == "auto"
+    assert captured["payload"]["thinking"] == {"type": "disabled"}
+    assert captured["headers"]["Authorization"] == "Bearer deepseek-native-secret"
+    assert "deepseek-native-secret" not in result
+
+
+def test_deepseek_image_payload_uses_supported_inline_image_url(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-vision-secret")
+    router = ModelRouter("deepseek")
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(payload=payload)
+        return {"choices": [{"message": {"content": "صورة واضحة"}}]}
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    answer = router.complete(
+        [{"role": "user", "content": "حلل الصورة", "images": [
+            {"mime": "image/png", "data": "AQID"},
+        ]}],
+        purpose="vision",
+    )
+    assert answer == "صورة واضحة"
+    content = captured["payload"]["messages"][0]["content"]
+    assert content[0] == {"type": "text", "text": "حلل الصورة"}
+    assert content[1] == {
+        "type": "image_url",
+        "image_url": {"url": "data:image/png;base64,AQID"},
+    }
+    assert "images" not in captured["payload"]["messages"][0]
+
+
+def test_deepseek_vision_rejects_pro_model_override(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-vision-secret")
+    router = ModelRouter("deepseek", model="deepseek-v4-pro")
+    called = []
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: called.append(True))
+    with pytest.raises(ModelRouterError, match="فهم الصور غير متاح"):
+        router.complete(
+            [{"role": "user", "content": "حلل", "images": [{"mime": "image/jpeg", "data": "AQID"}]}],
+            purpose="vision",
+        )
+    assert called == []
+
+
+def test_deepseek_malformed_native_tool_arguments_fail_closed(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-native-secret")
+    router = ModelRouter("deepseek")
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: {
+        "choices": [{"finish_reason": "tool_calls", "message": {
+            "tool_calls": [{"function": {"name": "lookup", "arguments": "{not-json"}}],
+        }}]
+    })
+    with pytest.raises(ModelRouterError, match="ليست JSON صالحًا"):
+        router.complete(
+            [{"role": "user", "content": "lookup"}],
+            purpose="agent",
+            tools=[{"type": "function", "function": {
+                "name": "lookup", "description": "Lookup.",
+                "parameters": {"type": "object", "properties": {}},
+            }}],
+        )
+
