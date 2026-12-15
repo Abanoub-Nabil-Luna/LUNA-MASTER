@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from datetime import datetime, timedelta, timezone
 
 pytest.importorskip("PySide6.QtWidgets")
 
@@ -39,7 +40,7 @@ def test_archive_center_removal_and_retention_never_delete_source_files(tmp_path
 
     assert controller.add_file(source)["status"] == "ok"
     controller.set_retention(1)
-    future = __import__("datetime").datetime.now(__import__("datetime").timezone.utc) + __import__("datetime").timedelta(days=2)
+    future = datetime.now(timezone.utc) + timedelta(days=2)
     preview = controller.preview_expired(future)
     assert preview["status"] == "preview" and preview["count"] == 1
     assert source.read_bytes() == b"original bytes"
