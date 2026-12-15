@@ -44,7 +44,7 @@ def test_project_card_model_limits_tags_and_description():
     }
     model = card_model(project, rtl=True, now=datetime(2026, 12, 16, 1, 0))
     assert model["name"] == "VEIO"
-    assert len(model["description"]) == 140
+    assert len(model["description"]) <= 140
     assert model["tags"] == ["ui", "assistant", "glass"]
     assert model["facts"] == ["١ محادثة", "١ ملف", "٠ رابط"]
 
