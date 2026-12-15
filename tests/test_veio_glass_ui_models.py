@@ -62,3 +62,36 @@ def test_native_widget_blur_is_a_safe_noop_off_windows(monkeypatch):
     monkeypatch.setattr(glass.sys, "platform", "linux")
     assert glass.apply_widget_blur(object()) == ""
     assert glass.clear_widget_blur(object()) is False
+
+
+def test_qt_chat_and_projects_widgets_construct_when_pyside6_is_available(tmp_path):
+    import pytest
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication
+    from modules.core.features.veio_project_workspace import ProjectWorkspaceStore
+    from modules.ui.chat_transcript import ChatTranscript
+    from modules.ui.projects_workspace_page import ProjectsWorkspacePage
+
+    app = QApplication.instance() or QApplication([])
+    store = ProjectWorkspaceStore(tmp_path / "workspaces")
+    project = store.create_project("مشروع اختبار", description="واجهة VEIO")
+    page = ProjectsWorkspacePage(store, authorize=lambda _description: True)
+    page.refresh()
+    page.open_project(project["id"])
+    assert page.detail_title.text() == "مشروع اختبار"
+    assert page.f_name.text() == "مشروع اختبار"
+    page.show_list()
+
+    transcript = ChatTranscript()
+    bubble = transcript.append_message(
+        "<p>رد تجريبي من LUNA</p>", sender="LOKY", index=0,
+        can_regen=True, timestamp="2026-12-16T14:07:00",
+    )
+    assert transcript.count_messages() == 1
+    assert bubble.actions.isHidden()
+    assert len(bubble._buttons) == 3
+    transcript.clear()
+    assert transcript.count_messages() == 0
+    page.close()
+    transcript.close()
+    app.processEvents()
