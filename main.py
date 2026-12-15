@@ -1764,6 +1764,18 @@ for _qcard in range(quick_cards_row.count()):
     _w = quick_cards_row.itemAt(_qcard).widget()
     if _w is not None:
         _w.setMinimumHeight(104); _w.setMaximumHeight(132)
+
+# Web-like tactile feedback: quick cards lift subtly on hover; reduced motion
+# is respected centrally by luna_design.motion.
+try:
+    from luna_design.motion import attach_depth as _attach_card_depth
+    for _index in range(quick_cards_row.count()):
+        _quick_card = quick_cards_row.itemAt(_index).widget()
+        if _quick_card is not None:
+            _attach_card_depth(_quick_card, lift=6)
+except Exception:
+    pass
+
 dashboard_content_layout.addSpacing(2)
 dashboard_content_layout.addLayout(quick_cards_row)
 
