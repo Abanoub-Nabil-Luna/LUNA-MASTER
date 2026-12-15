@@ -1,7 +1,8 @@
 """Catalog feature: LOKY-047 (الأرشيف الذكي).
 
 A local archive ledger with optional SQLite persistence, SHA-256 deduplication,
-tags, allow-listed roots, an append-only audit trail, and metadata-only retention.
+tags, allow-listed roots, an append-only audit trail, metadata-only retention, and
+optional extracted-text search protected before persistent storage on Windows.
 
 The module never moves or deletes source files. Expiry and purge operate on index
 records only; deleting a user's original file is deliberately outside this API.
@@ -90,8 +91,10 @@ class ArchiveIndex:
     database_path: SQLite file path. None preserves legacy in-memory behavior.
     allowed_roots: Optional roots; resolved files must remain inside one of them.
     retention_days: Optional default retention period for index records.
+    content_protector: Optional protect(bytes)/unprotect(bytes) provider for durable
+        extracted text. On Windows, persistent databases default to current-user DPAPI.
 
-    A purge removes only metadata rows. Original files are never unlinked.
+    A purge removes only index rows. Original files are never unlinked.
     """
 
     def __init__(self, database_path=None, *, allowed_roots=(), retention_days=_UNSET, content_protector=None):
