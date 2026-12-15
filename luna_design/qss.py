@@ -1257,7 +1257,7 @@ QLabel#studyNextReason {{
     border: 1px solid {t['border']}; border-radius: 12px;
     padding: 9px 12px; font-weight: 650;
 }}
-QLabel#personalSystemsCenterDialog QLabel#statusWarning {{
+QDialog#personalSystemsCenterDialog QLabel#statusWarning {{
     color: {t['warn']}; background: {t['warn_dim']};
     border: 1px solid {t['warn']}; border-radius: 11px;
     padding: 9px 12px;
@@ -1315,9 +1315,6 @@ QLabel#archiveMigrationErrorNotice {{
 }}
 QWidget#veioSmartArchivePanel {{
     background: transparent; border: none;
-}}
-QLabel#integrationTestButton {{
-    color: {t['accent']};
 }}
 QPushButton#integrationTestButton:disabled {{
     color: {t['muted']}; background: {t['surface']};
