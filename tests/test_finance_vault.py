@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from datetime import date
 from pathlib import Path
+import pytest
 
 BASE = Path(__file__).resolve().parents[1]
 for candidate in (str(BASE), str(BASE / "modules")):
@@ -14,12 +15,24 @@ for candidate in (str(BASE), str(BASE / "modules")):
 from features.loky_finance_vault import FEATURE_ID, FinanceError, FinancePrivacyError, FinanceVault  # noqa: E402
 
 
+class TestProtector:
+    """Explicit test-only envelope; production never uses this protector."""
+    def protect(self, plaintext: bytes) -> bytes:
+        return b"TEST-ENVELOPE:" + plaintext[::-1]
+
+    def unprotect(self, ciphertext: bytes) -> bytes:
+        prefix = b"TEST-ENVELOPE:"
+        if not ciphertext.startswith(prefix):
+            raise ValueError("invalid test envelope")
+        return ciphertext[len(prefix):][::-1]
+
+
 def _clock():
     return date(2026, 12, 15)
 
 
 def _make(tmp_path, *, consent=True):
-    vault = FinanceVault(tmp_path, clock=_clock)
+    vault = FinanceVault(tmp_path, clock=_clock, protector=TestProtector())
     if consent:
         vault.grant_consent()
     return vault
@@ -41,15 +54,18 @@ def test_no_consent_blocks_everything_and_writes_nothing(tmp_path):
         raise AssertionError("يجب رفض القراءة قبل الموافقة")
     except FinancePrivacyError:
         pass
-    assert not (tmp_path / "finance_private" / "finance_vault.json").exists()
+    assert not (tmp_path / "finance_private" / "finance_vault.dpapi").exists()
 
 
 def test_data_lives_in_isolated_private_folder(tmp_path):
     vault = _make(tmp_path)
     vault.add_transaction(50, kind="expense", category="طعام")
-    private = tmp_path / "finance_private" / "finance_vault.json"
+    private = tmp_path / "finance_private" / "finance_vault.dpapi"
     assert private.exists()
     assert not (tmp_path / "finance_vault.json").exists()
+    raw = private.read_bytes()
+    assert raw.startswith(b"TEST-ENVELOPE:")
+    assert b'"transactions"' not in raw
 
 
 def test_add_transaction_validations(tmp_path):
@@ -130,3 +146,58 @@ def test_persistence_and_consent_revoke(tmp_path):
         raise AssertionError("يجب رفض الكتابة بعد سحب الموافقة")
     except FinancePrivacyError:
         pass
+
+
+def test_constructor_does_not_read_financial_data_before_consent(tmp_path):
+    class CountingProtector(TestProtector):
+        calls = 0
+        def unprotect(self, ciphertext):
+            self.calls += 1
+            return super().unprotect(ciphertext)
+
+    protector = CountingProtector()
+    _make(tmp_path).add_transaction(10, kind="expense", category="hidden")
+    unopened = FinanceVault(tmp_path, clock=_clock, protector=protector)
+    assert protector.calls == 0
+    with pytest.raises(FinancePrivacyError):
+        unopened.list_transactions()
+    assert protector.calls == 0
+    unopened.grant_consent()
+    assert protector.calls == 1
+
+
+def test_finance_vault_refuses_plaintext_and_corrupt_ciphertext(tmp_path):
+    private = tmp_path / "finance_private"
+    private.mkdir()
+    (private / "finance_vault.dpapi").write_text(
+        '{"transactions":[{"amount":10}],"budgets":{}}', encoding="utf-8"
+    )
+    vault = FinanceVault(tmp_path, clock=_clock, protector=TestProtector())
+    with pytest.raises(FinancePrivacyError):
+        vault.grant_consent()
+    assert (private / "finance_vault.dpapi").read_text(encoding="utf-8").startswith("{")
+    
+
+def test_finance_amount_and_month_validation_reject_non_finite_values(tmp_path):
+    vault = _make(tmp_path)
+    for amount in (float("nan"), float("inf"), float("-inf"), True, 1e30):
+        with pytest.raises(FinanceError):
+            vault.add_transaction(amount, kind="expense", category="طعام")
+    for amount in (float("nan"), float("inf"), True):
+        with pytest.raises(FinanceError):
+            vault.set_budget("طعام", amount)
+    for month in ("2026-13", "2026-00", "2026-2", "2026-12-01", None):
+        with pytest.raises(FinanceError):
+            vault.monthly_report(month)
+
+
+def test_revoking_consent_clears_in_memory_financial_values(tmp_path):
+    vault = _make(tmp_path)
+    vault.add_transaction(25, kind="expense", category="طعام")
+    vault.revoke_consent()
+    assert vault._transactions == []
+    assert vault._budgets == {}
+    with pytest.raises(FinancePrivacyError):
+        vault.list_transactions()
+    vault.grant_consent()
+    assert vault.list_transactions()[0]["amount"] == 25
