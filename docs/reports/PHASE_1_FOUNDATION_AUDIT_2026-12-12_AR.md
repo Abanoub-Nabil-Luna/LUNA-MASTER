@@ -7,7 +7,7 @@
 
 - المستودع: VEIO (تطبيق سطح مكتب PySide6 بشخصية LUNA). 253 ملف اختبار، 156 وحدة في `modules/core`، 11 مسار وحدات (core/foundation/study/learning/ui/vision/voice/integration/company/avatar3d).
 - `main.py` لا يزال 11,729 سطرًا. حارس البنية (`tests/test_architecture_guards.py`، PR #92) يمنع تراكم أجيال جديدة، لكن تقسيم الملف نفسه يبقى دينًا تقنيًا مؤجلًا (انظر §9).
-4. **تكامل CAP-background_voice غير مكتمل:** `modules/voice/luna_background_voice.py` محرك معالجة يعتمد على `stream_factory` ودرجات/نصوص محقونة؛ لا ينشئ Vosk Recognizer أو stream بنفسه، ولا يستدعيه `main.py`. التطبيق يستخدم مستمعًا منفصلًا `WakeWordWorker` قائمًا على faster-whisper افتراضيًا أو openWakeWord بنموذج محلي. يلزم محول حقيقي وربط واختبار جهاز قبل إعلان هذا المسار جاهزًا.
+- الاعتماديات: `requirements.txt` هو الأساس؛ `requirements-optional.txt` يثبت `vosk>=0.3.45`. فهرس PyPI يعرض 0.3.45 كأحدث إصدار منشور بتاريخ 14 ديسمبر 2022؛ ملاحظة `vosk>=1.9` في هذا التقرير الأصلي غير صحيحة، والتحديث التفصيلي أدناه.
 - الكتالوجات: هرم مصدر واحد موثق في `data/catalogs/README.md` ويفرضه `tests/test_catalogs_single_source.py` (يمر).
 
 ## 2. تعارضات الدمج من مشاريع سابقة (DeepSeek وغيرها) — مُصلحة
