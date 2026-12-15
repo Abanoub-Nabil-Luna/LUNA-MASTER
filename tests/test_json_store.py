@@ -1,12 +1,65 @@
 from __future__ import annotations
 
 import json
+import multiprocessing
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
+from modules.foundation.path_safety import path_lock
 from modules.services.json_store import load_json, save_json
+
+
+
+def _append_json_store_entry_under_shared_lock(path_text, worker, barrier):
+    target = Path(path_text)
+    barrier.wait(timeout=15)
+    for index in range(6):
+        # The public store helpers take this same lock internally. The outer
+        # transaction lock keeps the complete read/modify/write atomic across
+        # independent VEIO processes, not just each individual file syscall.
+        with path_lock(target):
+            rows = load_json(target, [])
+            time.sleep(0.01)
+            rows.append(f"{worker}:{index}")
+            save_json(target, rows)
+
+
+def test_json_store_helpers_work_inside_cross_process_transactions(tmp_path):
+    target = tmp_path / "shared.json"
+    target.write_text("[]", encoding="utf-8")
+
+    context = multiprocessing.get_context("spawn")
+    workers = 4
+    barrier = context.Barrier(workers)
+    processes = [
+        context.Process(
+            target=_append_json_store_entry_under_shared_lock,
+            args=(str(target), worker, barrier),
+        )
+        for worker in range(workers)
+    ]
+
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join(timeout=35)
+
+    alive = [process for process in processes if process.is_alive()]
+    for process in alive:
+        process.terminate()
+        process.join(timeout=5)
+
+    assert not alive, "JSON store worker hung waiting for the shared path lock"
+    assert [process.exitcode for process in processes] == [0] * workers
+
+    rows = json.loads(target.read_text(encoding="utf-8"))
+    expected = {f"{worker}:{index}" for worker in range(workers) for index in range(6)}
+    assert len(rows) == workers * 6
+    assert set(rows) == expected
+
 
 
 def test_load_json_does_not_follow_symlinked_file(tmp_path):
