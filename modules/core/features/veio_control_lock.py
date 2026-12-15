@@ -52,6 +52,11 @@ class ControlLock:
         self._cv = threading.Condition(threading.RLock())
         self._holder: dict[str, Any] | None = None
         self._history: list[dict[str, Any]] = []
+        # Re-entry is scoped to the acquiring thread, not merely an owner label.
+        # This lets a facade hold the lease while calling a decorated native driver.
+        self._owner_thread_id: int | None = None
+        self._owner_stack: list[str] = []
+        self._expires_at = 0.0
 
     # ---------------------------------------------------------------- الحيازة
     def holder(self) -> dict[str, Any] | None:
@@ -69,49 +74,85 @@ class ControlLock:
             }
 
     def acquire(self, owner: str, *, timeout: float | None = None,
-                priority: int = 0) -> dict[str, Any]:
-        """امسك القفل حتى التحرير — فشل الانتظار يرفع ControlLockBusy بحامل معلن.
-
-        القفل اليتيم (وكيل تعطل ولم يحرر) يُستولى عليه بعد max_hold_seconds،
-        ويُسجل الاستيلاء في التاريخ — الواجهة لا تظل عالقة بلا نهاية.
-        """
+                priority: int = 0, ttl: float | None = None) -> dict[str, Any]:
+        """Acquire an exclusive lease; nested calls on the owning thread are re-entrant."""
         owner_text = str(owner or "").strip()[:64] or "unknown"
-        deadline = time.monotonic() + (self.default_timeout if timeout is None else max(0.0, float(timeout)))
+        requested_ttl = self.max_hold_seconds if ttl is None else max(1.0, float(ttl))
+        deadline = time.monotonic() + (
+            self.default_timeout if timeout is None else max(0.0, float(timeout))
+        )
+        thread_id = threading.get_ident()
+
         with self._cv:
             while True:
-                if self._holder is None:
-                    self._holder = {"owner": owner_text, "priority": int(priority),
-                                    "acquired_at": time.time()}
+                now = time.monotonic()
+
+                # A facade/agent may hold the outer lease while a decorated driver
+                # enters the same lock under its own label on this same thread.
+                if self._holder is not None and self._owner_thread_id == thread_id:
+                    self._owner_stack.append(owner_text)
+                    self._expires_at = max(self._expires_at, now + requested_ttl)
                     return dict(self._holder)
-                held_for = time.time() - float(self._holder.get("acquired_at", 0.0))
-                if held_for >= self.max_hold_seconds:
+
+                if self._holder is not None and now >= self._expires_at:
                     stale = dict(self._holder)
+                    held_for = max(0.0, time.time() - float(stale.get("acquired_at", time.time())))
                     self._release_locked(note=f"stale_takeover_by:{owner_text}")
                     self._history.append({
-                        "owner": stale["owner"], "released_at": time.time(),
+                        "owner": stale["owner"],
+                        "released_at": time.time(),
                         "note": f"stale_after_{int(held_for)}s",
                     })
                     self._history[:] = self._history[-_HOLDER_HISTORY * 2:]
-                    self._holder = {"owner": owner_text, "priority": int(priority),
-                                    "acquired_at": time.time()}
+
+                if self._holder is None:
+                    self._holder = {
+                        "owner": owner_text,
+                        "priority": int(priority),
+                        "acquired_at": time.time(),
+                    }
+                    self._owner_thread_id = thread_id
+                    self._owner_stack = [owner_text]
+                    self._expires_at = now + requested_ttl
                     return dict(self._holder)
-                remaining = deadline - time.monotonic()
+
+                remaining = deadline - now
                 if remaining <= 0:
                     raise ControlLockBusy(self._holder)
                 self._cv.wait(timeout=min(remaining, 0.25))
 
     def release(self, owner: str) -> bool:
-        """حرر القفل — فقط الحامل نفسه يستطيع التحرير."""
+        """Release only from the acquiring thread and in reverse nested order."""
+        owner_text = str(owner or "").strip()[:64] or "unknown"
         with self._cv:
-            if self._holder is None or str(self._holder.get("owner")) != str(owner):
+            if self._holder is None or self._owner_thread_id != threading.get_ident():
                 return False
+            if not self._owner_stack or self._owner_stack[-1] != owner_text:
+                return False
+            self._owner_stack.pop()
+            if self._owner_stack:
+                return True
             self._release_locked(note="released")
             return True
 
     @contextmanager
-    def hold(self, owner: str, *, timeout: float | None = None, priority: int = 0):
+    def session(self, owner: str, *, priority: int = 0, timeout: float = 30.0,
+                ttl: float | None = None):
+        """Compatibility lease used by the desktop agent and legacy facade."""
+        try:
+            self.acquire(owner, priority=priority, timeout=timeout, ttl=ttl)
+        except ControlLockBusy as exc:
+            raise TimeoutError(str(exc)) from exc
+        try:
+            yield self
+        finally:
+            self.release(owner)
+
+    @contextmanager
+    def hold(self, owner: str, *, timeout: float | None = None, priority: int = 0,
+             ttl: float | None = None):
         """سياق حيازة: قفل ← تنفيذ ← تحرير مضمون حتى عند الاستثناء."""
-        self.acquire(owner, timeout=timeout, priority=priority)
+        self.acquire(owner, timeout=timeout, priority=priority, ttl=ttl)
         try:
             yield self.holder()
         finally:
@@ -126,6 +167,9 @@ class ControlLock:
             })
             self._history[:] = self._history[-_HOLDER_HISTORY * 2:]
         self._holder = None
+        self._owner_thread_id = None
+        self._owner_stack.clear()
+        self._expires_at = 0.0
         self._cv.notify_all()
 
 

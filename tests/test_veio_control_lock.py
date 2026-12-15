@@ -235,3 +235,33 @@ def test_agent_tools_expose_unified_control_status():
     assert caps['uia']['registered'] is True
     assert facade.lock is CONTROL_LOCK
     assert 'browser' in caps and 'visual' in caps
+
+
+
+def test_nested_sessions_reenter_shared_lock_for_same_thread():
+    lock = ControlLock(default_timeout=0.05)
+    with lock.session("computer_agent", timeout=0.05, ttl=600):
+        assert lock.stats()["holder"]["owner"] == "computer_agent"
+        with lock.hold("visual_agent", timeout=0.05):
+            assert lock.stats()["holder"]["owner"] == "computer_agent"
+            with lock.session("uia_agent", timeout=0.05):
+                assert lock.stats()["locked"] is True
+        assert lock.stats()["locked"] is True
+    assert lock.stats()["locked"] is False
+
+
+def test_nested_session_keeps_outer_ttl_and_other_threads_stay_blocked():
+    lock = ControlLock(default_timeout=0.05, max_hold_seconds=1.0)
+    with lock.session("long_agent", timeout=0.05, ttl=5.0):
+        failures = []
+        def competing_agent():
+            try:
+                lock.acquire("other_agent", timeout=0.05)
+            except ControlLockBusy:
+                failures.append("blocked")
+        thread = threading.Thread(target=competing_agent)
+        thread.start()
+        thread.join(timeout=2)
+        assert not thread.is_alive()
+        assert failures == ["blocked"]
+    assert lock.stats()["locked"] is False
