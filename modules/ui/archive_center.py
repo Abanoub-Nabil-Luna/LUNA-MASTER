@@ -83,10 +83,16 @@ class ArchiveCenterDialog(QDialog):
             "لا يحفظ محتوى الملفات ولا يحذفها أو ينقلها أو يرفعها."
         ))
 
+        search_row = QHBoxLayout()
         self.search = QLineEdit(self)
         self.search.setPlaceholderText("ابحث باسم الملف أو مساره...")
         self.search.setClearButtonEnabled(True)
-        layout.addWidget(self.search)
+        self.tag_filter = QLineEdit(self)
+        self.tag_filter.setPlaceholderText("تصفية بالوسم")
+        self.tag_filter.setClearButtonEnabled(True)
+        search_row.addWidget(self.search, 2)
+        search_row.addWidget(self.tag_filter, 1)
+        layout.addLayout(search_row)
 
         self.items = QListWidget(self)
         self.items.setAlternatingRowColors(True)
@@ -133,6 +139,7 @@ class ArchiveCenterDialog(QDialog):
         layout.addLayout(retention)
 
         self.search.textChanged.connect(self.refresh)
+        self.tag_filter.textChanged.connect(self.refresh)
         self.add_button.clicked.connect(self.add_files)
         self.open_button.clicked.connect(self.open_location)
         self.tag_button.clicked.connect(self.add_tag)
@@ -150,7 +157,10 @@ class ArchiveCenterDialog(QDialog):
     def refresh(self, *_args) -> None:
         self.items.clear()
         try:
-            rows = self.controller.list_items(self.search.text().strip())
+            rows = self.controller.list_items(
+                self.search.text().strip(),
+                self.tag_filter.text().strip() or None,
+            )
             for record in rows:
                 path = str(record.get("path") or "")
                 status = " · الملف غير موجود" if path and not Path(path).is_file() else ""
