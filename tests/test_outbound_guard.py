@@ -81,3 +81,17 @@ def test_outbound_guard_still_ignores_placeholder_assignments():
 def test_outbound_guard_detects_credential_tokens_in_mapping_keys():
     secret = "ghp_" + "Z" * 24
     assert "github_token" in find_outbound_secrets({secret: "ordinary value"})
+
+
+def test_outbound_guard_fails_closed_on_unsupported_object_values():
+    class HiddenPayload:
+        def __init__(self):
+            self.api_key = "not serialized"
+
+    assert "scan_limit_exceeded" in find_outbound_secrets({"body": HiddenPayload()})
+
+
+def test_outbound_guard_scans_credential_at_end_of_long_mapping_key():
+    secret = "ghp_" + "Y" * 24
+    key = ("ordinary_" * 20) + secret
+    assert "github_token" in find_outbound_secrets({key: "value"})
