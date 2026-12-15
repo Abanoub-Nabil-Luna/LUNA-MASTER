@@ -201,3 +201,20 @@ def test_revoking_consent_clears_in_memory_financial_values(tmp_path):
         vault.list_transactions()
     vault.grant_consent()
     assert vault.list_transactions()[0]["amount"] == 25
+
+
+def test_failed_encrypted_save_rolls_back_transactions_and_budgets(tmp_path):
+    vault = _make(tmp_path)
+
+    def fail_save():
+        raise OSError("simulated disk failure")
+
+    vault._save = fail_save
+    with pytest.raises(OSError):
+        vault.add_transaction(25, kind="expense", category="طعام")
+    with pytest.raises(OSError):
+        vault.set_budget("طعام", 100)
+
+    assert vault._transactions == []
+    assert vault._budgets == {}
+    assert not (tmp_path / "finance_private" / "finance_vault.dpapi").exists()
