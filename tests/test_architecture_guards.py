@@ -64,7 +64,6 @@ GATE_EXEMPT_MODULES = [
 # modules/foundation/secrets.py في دفعات المرحلة الثانية. القائمة تتقلص فقط:
 # يُحذف الاسم عند هجرة الوحدة، ولا يُضاف إليه اسم جديد أبدًا.
 SECRET_PATTERN_EXEMPT_MODULES = [
-    'main.py',  # fallback دفاعي لمعالج الانهيار المبكر (قبل توفر الاستيرادات)
     'core/providers/lok_web.py',
     'core/features/loky_finetuning.py',
     'core/features/loky_group6.py',
