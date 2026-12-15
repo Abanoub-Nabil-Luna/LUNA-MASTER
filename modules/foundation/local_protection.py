@@ -120,8 +120,12 @@ class WindowsDpapiProtector:
             if not ok:
                 error_code = ctypes.get_last_error()
                 raise OSError(error_code, "CryptUnprotectData failed.")
-            return ctypes.string_at(output_blob.pbData, output_blob.cbData)
+            plaintext = ctypes.string_at(output_blob.pbData, output_blob.cbData)
+            return plaintext
         finally:
+            # The DPAPI-allocated output contains cleartext after unprotect.
+            if output_blob.pbData and output_blob.cbData:
+                ctypes.memset(output_blob.pbData, 0, output_blob.cbData)
             self._free_local(output_blob.pbData)
             del input_buffer
 
