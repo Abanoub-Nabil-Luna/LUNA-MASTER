@@ -39,7 +39,7 @@ from modules.foundation.secrets import scrub_text
 # مفردات الحالة مشتقة من العقد المركزي — لا تعريف مواز.
 from modules.foundation.tasks import (ORCH_CANCELLED, ORCH_COMPLETED,
                                       ORCH_FAILED, ORCH_PENDING,
-                                      ORCH_RUNNING,
+                                      ORCH_RUNNING, ORCHESTRATOR_STATES,
                                       legal_orchestrator_transition)
 
 FINAL_ERROR_TYPES = (ValueError, KeyError, TypeError)
@@ -52,8 +52,11 @@ MAX_JSON_NODES = 20_000
 MAX_JSON_DEPTH = 32
 
 # معرّف المهمة والخطوة: لا فواصل مسارات ولا أجزاء نقطية متكررة.
-TASK_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$')
-STEP_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$')
+TASK_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+STEP_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+_TASK_STATES = set(ORCHESTRATOR_STATES)
+_STEP_STATES = set(ORCHESTRATOR_STATES)
+
 
 class DurableRunnerError(ValueError):
     pass
@@ -398,65 +401,97 @@ class DurableRunner:
     def resume_task(self, task_id: str) -> DurableTask:
         """يستأنف سجلًا محفوظًا مع التحقق من هويته وحدوده — ولا يعيد تنفيذ أي خطوة."""
         tid = _valid_task_id(task_id)
-        task = self._read_task_from_disk(tid)
-        with self._lock:
-            if tid in self._running_tasks:
-                raise DurableRunnerError("task is currently running")
-            if tid in self._tasks:
-                raise DurableRunnerError("task is already loaded in this runner")
-            self._tasks[tid] = task
-            task.log.append("resumed from disk (completed steps preserved)")
-            self._persist(task)
+        path = self._task_path(tid)
+        with path_lock(path):
+            task = self._read_task_from_disk(tid)
+            with self._lock:
+                if tid in self._running_tasks:
+                    raise DurableRunnerError("task is currently running")
+                if tid in self._tasks:
+                    raise DurableRunnerError("task is already loaded in this runner")
+                self._tasks[tid] = task
+                task.log.append("resumed from disk (completed steps preserved)")
+                self._persist(task)
         self._emit(task)
         return task
 
     # --- التنفيذ -----------------------------------------------------------------
     def run_task(self, task_id: str, executor: Callable[[DurableStep], str],
                  *, allow_rerun_running: bool = False) -> DurableTask:
-        """Run one task at a time; an interrupted running step needs explicit idempotent reconciliation."""
+        """Run one task at a time across threads and VEIO processes."""
         tid = _valid_task_id(task_id)
         if not callable(executor):
             raise DurableRunnerError("executor must be callable")
+        path = self._task_path(tid)
         with self._lock:
-            task = self._tasks.get(tid)
-            if task is None:
+            if tid not in self._tasks:
                 raise DurableRunnerError(f"unknown task: {tid!r}")
-            if task.state == ORCH_COMPLETED:
-                return task
-            if task.dead_letter:
-                task.log.append("refusing to run: task is in dead-letter queue")
-                return task
             if tid in self._running_tasks:
                 raise DurableRunnerError("task is already executing in this runner")
-            if task.reconciliation_required and not allow_rerun_running:
-                raise DurableRunnerError(
-                    f"task {task.id!r} has steps that were running at crash and "
-                    f"need reconciliation: {', '.join(task.reconciliation_required)} — "
-                    "pass allow_rerun_running=True only if the executor guarantees idempotency")
-            self._running_tasks.add(tid)
         try:
-            return self._run_task_claimed(task, executor, allow_rerun_running=allow_rerun_running)
-        except BaseException:
-            # A process-level interruption can leave an external side effect
-            # uncertain. Persist reconciliation before releasing the local claim.
-            with self._lock:
-                stale = [step.id for step in task.steps if step.status == ORCH_RUNNING]
-                if task.state == ORCH_RUNNING:
-                    task.state = ORCH_PENDING
-                if stale:
-                    task.reconciliation_required = sorted(
-                        set(task.reconciliation_required) | set(stale)
-                    )[:MAX_STEPS_CAP]
-                task.log.append("runner interrupted; active steps require reconciliation")
+            # Keep the OS-backed lock for the whole external execution window.
+            # A second VEIO process therefore reloads the durable state after
+            # the first process releases the lock, rather than replaying stale
+            # in-memory state and repeating the same external side effect.
+            with path_lock(path):
+                with self._lock:
+                    task = self._tasks.get(tid)
+                    if task is None:
+                        raise DurableRunnerError(f"unknown task: {tid!r}")
+                    if tid in self._running_tasks:
+                        raise DurableRunnerError("task is already executing in this runner")
+                    latest = self._read_task_from_disk(tid)
+                    task.goal = latest.goal
+                    task.state = latest.state
+                    task.steps = latest.steps
+                    task.current_step = latest.current_step
+                    task.created_at = latest.created_at
+                    task.updated_at = latest.updated_at
+                    task.dead_letter = latest.dead_letter
+                    task.cancel_requested = latest.cancel_requested
+                    task.pause_requested = latest.pause_requested
+                    task.reconciliation_required = latest.reconciliation_required
+                    task.log = latest.log
+                    if task.state == ORCH_COMPLETED:
+                        return task
+                    if task.dead_letter:
+                        task.log.append("refusing to run: task is in dead-letter queue")
+                        self._persist(task)
+                        return task
+                    if task.reconciliation_required and not allow_rerun_running:
+                        raise DurableRunnerError(
+                            f"task {task.id!r} has steps that were running at crash and "
+                            f"need reconciliation: {', '.join(task.reconciliation_required)} — "
+                            "pass allow_rerun_running=True only if the executor guarantees idempotency")
+                    self._running_tasks.add(tid)
                 try:
-                    self._persist(task)
-                except Exception:
-                    # The earlier running checkpoint is still conservative on disk.
-                    pass
-            raise
-        finally:
-            with self._lock:
-                self._running_tasks.discard(tid)
+                    return self._run_task_claimed(
+                        task, executor, allow_rerun_running=allow_rerun_running)
+                except BaseException:
+                    # An interrupted executor may have completed an external
+                    # effect without its completion checkpoint being written.
+                    with self._lock:
+                        stale = [step.id for step in task.steps if step.status == ORCH_RUNNING]
+                        if task.state == ORCH_RUNNING:
+                            task.state = ORCH_PENDING
+                        if stale:
+                            task.reconciliation_required = sorted(
+                                set(task.reconciliation_required) | set(stale)
+                            )[:MAX_STEPS_CAP]
+                        task.log.append("runner interrupted; active steps require reconciliation")
+                        try:
+                            self._persist(task)
+                        except Exception:
+                            # The earlier running checkpoint remains conservative on disk.
+                            pass
+                    raise
+                finally:
+                    with self._lock:
+                        self._running_tasks.discard(tid)
+        except TimeoutError:
+            raise DurableRunnerError(
+                "task is locked by another VEIO process; execution was not started"
+            ) from None
 
     def _run_task_claimed(self, task: DurableTask,
                           executor: Callable[[DurableStep], str],
@@ -623,7 +658,10 @@ class DurableRunner:
             if task is None or task.state not in (ORCH_PENDING, ORCH_RUNNING):
                 return False
             task.pause_requested = True
-            self._persist(task)
+            # The active run writes this flag at its next checkpoint; do not
+            # block the UI thread waiting for the run's cross-process lock.
+            if str(task_id) not in self._running_tasks:
+                self._persist(task)
             return True
 
     def cancel(self, task_id: str, reason: str = '') -> bool:
@@ -632,10 +670,14 @@ class DurableRunner:
             if task is None or task.state in (ORCH_COMPLETED, ORCH_CANCELLED):
                 return False
             task.cancel_requested = True
-            task.log.append(f'cancel requested: {str(reason)[:120]}')
+            task.log.append(
+                f'cancel requested: {scrub_text(str(reason)[:120], max_chars=120)}')
             if task.state == ORCH_PENDING:
                 task.state = ORCH_CANCELLED
-            self._persist(task)
+            # The active run persists cancellation on its own thread at its
+            # next checkpoint; avoid blocking a UI thread behind the run lock.
+            if str(task_id) not in self._running_tasks:
+                self._persist(task)
             self._emit(task)
             return True
 

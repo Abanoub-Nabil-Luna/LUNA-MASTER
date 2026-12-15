@@ -402,7 +402,6 @@ def test_run_task_rejects_concurrent_duplicate_execution(tmp_path):
     finally:
         release.set()
         worker.join(3)
-        runner._running_tasks.clear() if worker.is_alive() else None
     assert not worker.is_alive()
     assert calls == ["external-effect-1"]
     assert task.state == "completed"
@@ -536,8 +535,6 @@ def test_cancel_during_retry_persists_cancelled_step(tmp_path):
 
 
 def test_background_host_counts_reparse_task_files_as_unreadable(tmp_path, monkeypatch):
-    import modules.host.veio_background_host as host_module
-
     host = BackgroundHost(store_dir=tmp_path / "guarded-host")
     task = host.durable.create_task("مهمة محفوظة", [{"name": "أ"}])
     task_path = host.durable._task_path(task.id)
@@ -581,3 +578,52 @@ def test_same_instance_crash_requires_reconciliation_before_retry(tmp_path):
     )
     assert task.state == "completed"
     assert calls == ["same-process-crash-1", "same-process-crash-1"]
+
+
+def test_two_runner_instances_cannot_execute_the_same_task_twice(tmp_path):
+    first = _runner(tmp_path)
+    task = first.create_task("منع تنفيذ بين عمليتين", [
+        {"name": "أثر خارجي", "idempotency_key": "cross-process-effect-1"}
+    ])
+    second = _runner(tmp_path)
+    second_task = second.resume_task(task.id)
+    assert second_task.state == "pending"
+
+    entered = threading.Event()
+    attempted = threading.Event()
+    release = threading.Event()
+    calls = []
+
+    def first_executor(step):
+        calls.append(("first", step.idempotency_key))
+        entered.set()
+        release.wait(4)
+        return "first completed"
+
+    def second_call():
+        attempted.set()
+        second.run_task(
+            task.id,
+            lambda step: calls.append(("second", step.idempotency_key)) or "second completed",
+        )
+
+    worker_a = threading.Thread(target=first.run_task, args=(task.id, first_executor))
+    worker_b = threading.Thread(target=second_call)
+    worker_a.start()
+    try:
+        assert entered.wait(2)
+        worker_b.start()
+        assert attempted.wait(2)
+        time.sleep(0.15)
+        assert calls == [("first", "cross-process-effect-1")]
+    finally:
+        release.set()
+        worker_a.join(4)
+        if worker_b.ident is not None:
+            worker_b.join(4)
+
+    assert not worker_a.is_alive()
+    assert not worker_b.is_alive()
+    assert calls == [("first", "cross-process-effect-1")]
+    assert task.state == "completed"
+    assert second_task.state == "completed"
