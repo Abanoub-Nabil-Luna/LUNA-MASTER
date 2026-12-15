@@ -127,10 +127,13 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
     action_row = QHBoxLayout()
     update_tags_button = QPushButton("حفظ الوسوم")
     remove_button = QPushButton("إزالة سجل الفهرس")
+    view_content_button = QPushButton("عرض النص المستخرج")
     update_tags_button.setEnabled(False)
     remove_button.setEnabled(False)
+    view_content_button.setEnabled(False)
     action_row.addWidget(selected_tags, 1)
     action_row.addWidget(update_tags_button)
+    action_row.addWidget(view_content_button)
     action_row.addWidget(remove_button)
     layout.addLayout(action_row)
 
@@ -183,6 +186,9 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
         details.setPlainText(json.dumps(record, ensure_ascii=False, indent=2))
         update_tags_button.setEnabled(bool(selected_path["value"]))
         remove_button.setEnabled(bool(selected_path["value"]))
+        view_content_button.setEnabled(
+            bool(selected_path["value"]) and bool(record.get("content_indexed"))
+        )
 
     def refresh_items(select_path: str | None = None) -> None:
         archive_list.clear()
@@ -222,6 +228,7 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
             selected_tags.clear()
             update_tags_button.setEnabled(False)
             remove_button.setEnabled(False)
+            view_content_button.setEnabled(False)
         elif not select_path:
             archive_list.setCurrentRow(0)
 
@@ -286,6 +293,22 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
             show_message("الأرشيف الذكي", content_message)
         except Exception as exc:
             show_message("تعذر فهرسة الملف", f"{type(exc).__name__}: {exc}", error=True)
+
+    def view_indexed_content() -> None:
+        path = selected_path["value"]
+        if not path:
+            return
+        try:
+            extracted = service.get_archive_content(path)
+            if extracted is None:
+                show_message("النص المستخرج", "لا يوجد نص محفوظ لهذا الملف.", error=True)
+                return
+            details.setPlainText(extracted[:6000] + (
+                "\n\n[تم اقتطاع المعاينة؛ النص الكامل يظل محفوظًا محليًا.]"
+                if len(extracted) > 6000 else ""
+            ))
+        except Exception as exc:
+            show_message("النص المستخرج", f"{type(exc).__name__}: {exc}", error=True)
 
     def update_selected_tags() -> None:
         path = selected_path["value"]
@@ -400,6 +423,7 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
         )
     )
     update_tags_button.clicked.connect(update_selected_tags)
+    view_content_button.clicked.connect(view_indexed_content)
     remove_button.clicked.connect(remove_selected_record)
     save_retention_button.clicked.connect(save_retention_policy)
     preview_expired_button.clicked.connect(preview_expired)
