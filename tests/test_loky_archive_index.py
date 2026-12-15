@@ -459,6 +459,57 @@ def test_old_archive_schema_gets_additive_protection_version_migration(tmp_path)
     migrated.close()
 
 
+
+def test_protected_content_search_uses_ephemeral_fts_and_never_persists_plaintext(tmp_path):
+    database = tmp_path / "protected-search.sqlite3"
+    source = _write(tmp_path, "private-search.txt", b"original source bytes")
+    secret = "A unique document phrase: supercalifragilistic archive indexing."
+    index = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    index.index_file(source)
+    assert index.index_content(source, secret)["status"] == "ok"
+
+    # Trigram search preserves substring matching inside a token, not only
+    # whole-word matching. The same query also works through the literal fallback.
+    assert [row["name"] for row in index.list_items(query="califragilistic ar")] == [
+        "private-search.txt"
+    ]
+    if index._memory_search_connection is not None:
+        assert index._memory_search_connection.execute(
+            "SELECT COUNT(*) FROM archive_content_fts WHERE content_search MATCH ?",
+            ('"califragilistic ar"',),
+        ).fetchone()[0] == 1
+        memory_index = index._memory_search_connection
+        index._memory_search_connection = None
+        assert [row["name"] for row in index.list_items(query="califragilistic ar")] == [
+            "private-search.txt"
+        ]
+        memory_index.close()
+        index._initialize_memory_content_search()
+
+    persistent_tables = {
+        row[0] for row in index._connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+    }
+    assert "archive_content_fts" not in persistent_tables
+    index.close()
+
+    raw_database = database.read_bytes()
+    assert secret.encode("utf-8") not in raw_database
+    assert secret.casefold().encode("utf-8") not in raw_database
+
+    reopened = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    assert [row["name"] for row in reopened.list_items(query="califragilistic")] == [
+        "private-search.txt"
+    ]
+    assert reopened.get_indexed_content(source) == secret
+    reopened.remove(source)
+    assert reopened.list_items(query="califragilistic") == []
+    assert source.read_bytes() == b"original source bytes"
+    reopened.close()
+
+
+
 def test_source_refresh_invalidates_stale_extracted_content(tmp_path):
     source = _write(tmp_path, "changed.txt", b"version one")
     index = lai.ArchiveIndex()
