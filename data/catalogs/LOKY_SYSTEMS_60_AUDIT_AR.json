@@ -34,7 +34,7 @@
         ]
       },
       "next_step_ar": "اختبار Windows Sandbox الفعلي على Windows Pro/Enterprise/Education، وبناء/تشغيل المشروع داخل البيئة ومراجعة المخرجات يدويًا قبل قبول الرقعة؛ لا تفعيل shell أو تنفيذ غير محدود.",
-      "notes_ar": "دور coder ومنفذ أدوات مشروع وطبقة unified-diff محمية بموافقة fs_write ونسخ احتياطي، مع إعداد مساحة Windows Sandbox منقاة للقراءة فقط دون تشغيل تلقائي. لا يوجد بعد مشغّل اختبارات معزول آليًا داخل Sandbox.",
+      "notes_ar": "دور coder ومنفذ أدوات مشروع وطبقة unified-diff محمية بموافقة fs_write ونسخ احتياطي، مع إعداد مساحة Windows Sandbox منقاة للقراءة فقط دون تشغيل تلقائي. لا يوجد بعد مشغّل اختبارات معزول آليًا داخل Sandbox. استوعب نطاق الأنظمة المدموجة فيه: software_lifecycle، autonomous_lab (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "مشغّل اختبارات معزول آليًا داخل Windows Sandbox (تشغيل حقيقي على Windows فقط).",
         "ربط دورة patch→build→test كاملة داخل بيئة واحدة موثقة."
@@ -68,7 +68,7 @@
         ]
       },
       "next_step_ar": "ربط ThinkingEngine بمسار المحادثة الافتراضي (لا للأوامر الصريحة فقط) وتوثيق تحقق الإجابات في سجل التدقيق.",
-      "notes_ar": "محرك تفكير فعلي: تصنيف نية، تعدد عينات، أغلبية، كشف grounding، مخاطر. المواصفة الكاملة (تخطيط متعدد الخطوات موسع) غير مستوفاة.",
+      "notes_ar": "محرك تفكير فعلي: تصنيف نية، تعدد عينات، أغلبية، كشف grounding، مخاطر. المواصفة الكاملة (تخطيط متعدد الخطوات موسع) غير مستوفاة. استوعب نطاق الأنظمة المدموجة فيه: social_intelligence، creative_intelligence (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "ربط ThinkingEngine بمسار المحادثة الافتراضي (حاليًا للأوامر الصريحة فقط).",
         "توثيق تحقق الإجابات (grounding) في ردود المحادثة."
@@ -106,7 +106,7 @@
         ]
       },
       "next_step_ar": "إضافة طوابير أولويات وإلغاء تعاوني للطلبات المدعومة واستمرار حالة المهام بعد التعطل؛ التشغيل الحالي صريح ومؤكد ولا ينفذ بالخلفية.",
-      "notes_ar": "منسق متخصص وحلقة أدوات ومجلس مراجعة، مع سجل مهام فرعية محفوظ وحالات interrupted وإعادة تشغيل يدوية عبر نفس المنسق. التعاون متعدد الوكلاء المتوازي والاستقلالية الكاملة ما زالا جزئيين.",
+      "notes_ar": "منسق متخصص وحلقة أدوات ومجلس مراجعة، مع سجل مهام فرعية محفوظ وحالات interrupted وإعادة تشغيل يدوية عبر نفس المنسق. التعاون متعدد الوكلاء المتوازي والاستقلالية الكاملة ما زالا جزئيين. استوعب نطاق الأنظمة المدموجة فيه: collaboration_engine (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "طوابير أولويات وإلغاء تعاوني للطلبات المدعومة.",
         "استمرار حالة المهام بعد التعطل (استرجاع من سجل الأحداث)."
@@ -229,7 +229,7 @@
         ]
       },
       "next_step_ar": "تشغيل Android CI ثم الاختبار على Emulator/هاتف؛ إضافة request signing وnonce/sequence، ثم تقسيم صلاحيات الكمبيوتر إلى ملفات وإدخال وطاقة وشاشة، واستكمال DPAPI.",
-      "notes_ar": "توجد موافقات مركزية وتدقيق وحجب أسرار وحارس اتصال. قناة الهاتف محمية loopback افتراضياً وTLS عند فتحها للشبكة. أضيفت Device Scopes مستقلة للشات والسجل وقراءة/كتابة الذاكرة والتحكم؛ لا يمنح pairing صلاحية PC، ومفتاح التحكم العام لا يتجاوز صلاحيات الجهاز. لا تزال حماية replay، تقسيم صلاحيات PC، تطبيق Android/iOS، تخزين Windows DPAPI، وسياسة توقيع الحزم ناقصة. أضيف عميل Android أولي يفرض HTTPS ويخزن bearer token في Android Keystore؛ مصدر التطبيق غير متحقق حتى نجاح Gradle/Emulator. لا توجد بعد حماية replay على مستوى بروتوكول الهاتف أو pinning/CA owner-managed.",
+      "notes_ar": "توجد موافقات مركزية وتدقيق وحجب أسرار وحارس اتصال. قناة الهاتف محمية loopback افتراضياً وTLS عند فتحها للشبكة. أضيفت Device Scopes مستقلة للشات والسجل وقراءة/كتابة الذاكرة والتحكم؛ لا يمنح pairing صلاحية PC، ومفتاح التحكم العام لا يتجاوز صلاحيات الجهاز. لا تزال حماية replay، تقسيم صلاحيات PC، تطبيق Android/iOS، تخزين Windows DPAPI، وسياسة توقيع الحزم ناقصة. أضيف عميل Android أولي يفرض HTTPS ويخزن bearer token في Android Keystore؛ مصدر التطبيق غير متحقق حتى نجاح Gradle/Emulator. لا توجد بعد حماية replay على مستوى بروتوكول الهاتف أو pinning/CA owner-managed. استوعب نطاق الأنظمة المدموجة فيه: digital_security_center، digital_identity (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "Request signing + nonce/sequence/timestamp لمنع replay وتدوير مفاتيح الأجهزة.",
         "تقسيم صلاحيات التحكم إلى ملفات/إدخال/طاقة/شاشة وتوصيلها بعميل الهاتف.",
@@ -272,7 +272,7 @@
         ]
       },
       "next_step_ar": "تشغيل اختبارات البحث العميق على CI ذي سجلات قابلة للقراءة، واختبار شبكة حقيقي، ثم إضافة استخراج تاريخ النشر وفهرسة الأدلة والتحقق من كل إحالة.",
-      "notes_ar": "محرك بحث متعدد المصادر وقراءة صفحات بميزانية وSSRF guard؛ أضيف محرك Deep Research موصول إلى WebIntelligence يخطط حتى 6 استعلامات، ويبحث بالتوازي بحدود، ويزيل التكرار ويفضل تنوع النطاقات، ويراجع فجوات الأدلة ويحاول استكمالها مرة واحدة. تاريخ النشر واختبار المعلومات من مصدر أولي وفهرسة المراجع لا تزال ناقصة. لم تُشغّل الاختبارات في CI لأن وظائف GitHub الحالية تفشل دون خطوات أو سجلات ظاهرة.",
+      "notes_ar": "محرك بحث متعدد المصادر وقراءة صفحات بميزانية وSSRF guard؛ أضيف محرك Deep Research موصول إلى WebIntelligence يخطط حتى 6 استعلامات، ويبحث بالتوازي بحدود، ويزيل التكرار ويفضل تنوع النطاقات، ويراجع فجوات الأدلة ويحاول استكمالها مرة واحدة. تاريخ النشر واختبار المعلومات من مصدر أولي وفهرسة المراجع لا تزال ناقصة. لم تُشغّل الاختبارات في CI لأن وظائف GitHub الحالية تفشل دون خطوات أو سجلات ظاهرة. استوعب نطاق الأنظمة المدموجة فيه: scientific_research، scientific_discovery، world_monitor (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "اختبار شبكة حقيقي على الجهاز وCI يمكن قراءة سجلاته.",
         "استخراج تاريخ النشر وتخزينه وفصله صراحة عن تاريخ الحدث.",
@@ -335,7 +335,7 @@
         ]
       },
       "next_step_ar": "البند المتبقي الوحيد: اختبار جهاز فعلي على Windows — فتح مركز الدراسة من الواجهة الحقيقية وتجربة كل تبويب وزر عليه.",
-      "notes_ar": "مركز دراسة بصري كامل فوق StudySuite: تبويبات اليوم/المقررات/البطاقات والامتحانات/دفتر الأخطاء/خريطة الإتقان مع شريط «الخطوة التالية» (أولوية: بطاقات مستحقة → درس علاجي → مهام اليوم). طبقة بيانات بلا Qt، وواجهة مرتبطة بـbind fail-closed في main.py وتُفتح من قائمة أدوات الدراسة، وكل زر يوجّه أمرًا حقيقيًا عبر موجّه الأوامر. مراجعة FSRS موحدة بالحزمة الحقيقية، إدخال موحد PDF/Word/PowerPoint/Excel/صور (مقسوم إلى loky_study_ingest.py)، معلّم ذكي بتحقق حسابي وحماية تلميحات، خطط تكيفية، ووضع عدم اتصال مختبر. تقرير مستقل: docs/reports/STUDY_SYSTEM_TEST_REPORT_AR.md (205 ناجحًا/0 فشل على لينكس بلا شاشة؛ الواجهة اختُبرت بكود حقيقي مع Qt مزيف). تصحيح الاختبارات والتعلم الموجّه يغذّيان ملف التعلّم مباشرة (المستقلة تُحتسب إتقانًا والخطأ يصبح بطاقة FSRS مستحقة)، وأمر «حل المسألة» يوصل للمعلّم الذكي عبر العامل الخلفي. جاهزية الامتحان تُحسب من بيانات فعلية فقط (نتائج اختبارات/إتقان مستقل/بطاقات/خطة) وتظهر في تبويب الامتحانات وتقرير التقدم. ملفات تعريف مناهج الثانوية العامة (LOKY-170): مسارات علمي علوم/علمي رياضة/أدبي بوحدات المواد، أمر إعداد المنهج يخزن شعبة الطالب، المعلّم يلتزم بها في الشرح، والخطط تتملأ من وحدات المادة. المرحلتان D وهـ (13 ديسمبر): جلسة معلّم تفاعلية محفوظة — أمر «درّسني:» يفتح جلسة خطوة-بخطوة بسُلّم تلميحات لا يكشف الإجابة، وإجابة الطالب تُسجل بحالتها (مستقلة/بتلميح/بعد كشف) والإتقان من المستقلة فقط، والخطأ يتحول لبطاقة FSRS مرتبطة بالمادة، والجلسة تُستكمل بعد إعادة تشغيل التطبيق. البحث عبر فهرس FTS5 دائم بتطبيع عربي ودمج احتياطي مع المسار القديم. مركز الدراسة صار 9 تبويبات: اليوم/المقررات/البطاقات والامتحانات/الخطط التكيفية/دفتر الأخطاء/خريطة الإتقان/ملف المتعلم/التقارير/المعلّم الذكي (صفحة تفاعلية بمسألة وإجابة وتلميح وكشف)، وقائمة أدوات الدراسة أضافت مجموعة المعلّم الذكي وأمر تحديث الخطة. الباقة المستقلة: 238 ناجحًا/0 فشل على لينكس بلا شاشة.",
+      "notes_ar": "مركز دراسة بصري كامل فوق StudySuite: تبويبات اليوم/المقررات/البطاقات والامتحانات/دفتر الأخطاء/خريطة الإتقان مع شريط «الخطوة التالية» (أولوية: بطاقات مستحقة → درس علاجي → مهام اليوم). طبقة بيانات بلا Qt، وواجهة مرتبطة بـbind fail-closed في main.py وتُفتح من قائمة أدوات الدراسة، وكل زر يوجّه أمرًا حقيقيًا عبر موجّه الأوامر. مراجعة FSRS موحدة بالحزمة الحقيقية، إدخال موحد PDF/Word/PowerPoint/Excel/صور (مقسوم إلى loky_study_ingest.py)، معلّم ذكي بتحقق حسابي وحماية تلميحات، خطط تكيفية، ووضع عدم اتصال مختبر. تقرير مستقل: docs/reports/STUDY_SYSTEM_TEST_REPORT_AR.md (205 ناجحًا/0 فشل على لينكس بلا شاشة؛ الواجهة اختُبرت بكود حقيقي مع Qt مزيف). تصحيح الاختبارات والتعلم الموجّه يغذّيان ملف التعلّم مباشرة (المستقلة تُحتسب إتقانًا والخطأ يصبح بطاقة FSRS مستحقة)، وأمر «حل المسألة» يوصل للمعلّم الذكي عبر العامل الخلفي. جاهزية الامتحان تُحسب من بيانات فعلية فقط (نتائج اختبارات/إتقان مستقل/بطاقات/خطة) وتظهر في تبويب الامتحانات وتقرير التقدم. ملفات تعريف مناهج الثانوية العامة (LOKY-170): مسارات علمي علوم/علمي رياضة/أدبي بوحدات المواد، أمر إعداد المنهج يخزن شعبة الطالب، المعلّم يلتزم بها في الشرح، والخطط تتملأ من وحدات المادة. المرحلتان D وهـ (13 ديسمبر): جلسة معلّم تفاعلية محفوظة — أمر «درّسني:» يفتح جلسة خطوة-بخطوة بسُلّم تلميحات لا يكشف الإجابة، وإجابة الطالب تُسجل بحالتها (مستقلة/بتلميح/بعد كشف) والإتقان من المستقلة فقط، والخطأ يتحول لبطاقة FSRS مرتبطة بالمادة، والجلسة تُستكمل بعد إعادة تشغيل التطبيق. البحث عبر فهرس FTS5 دائم بتطبيع عربي ودمج احتياطي مع المسار القديم. مركز الدراسة صار 9 تبويبات: اليوم/المقررات/البطاقات والامتحانات/الخطط التكيفية/دفتر الأخطاء/خريطة الإتقان/ملف المتعلم/التقارير/المعلّم الذكي (صفحة تفاعلية بمسألة وإجابة وتلميح وكشف)، وقائمة أدوات الدراسة أضافت مجموعة المعلّم الذكي وأمر تحديث الخطة. الباقة المستقلة: 238 ناجحًا/0 فشل على لينكس بلا شاشة. استوعب نطاق الأنظمة المدموجة فيه: language_intelligence، knowledge_teaching (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "اختبار جهاز فعلي على Windows لمركز الدراسة (الشاشة والخطوط والنافذة الحقيقية)."
       ],
@@ -408,7 +408,7 @@
         ]
       },
       "next_step_ar": "تعلم من تصحيحات المستخدم بحراسة (لا تخزين أسرار) وربط الملف الشخصي بالذاكرة المشروعة بالمشروع.",
-      "notes_ar": "تحسين ذاتي بوابة معتمدة وشخصية قابلة للتقييم؛ التكيف اليومي الآلي غير منفذ.",
+      "notes_ar": "تحسين ذاتي بوابة معتمدة وشخصية قابلة للتقييم؛ التكيف اليومي الآلي غير منفذ. استوعب نطاق الأنظمة المدموجة فيه: personal_coach، personalization_core، innovation_engine (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "تعلم من تصحيحات المستخدم بحراسة كاملة (بلا تخزين أسرار).",
         "ربط الملف الشخصي بالذاكرة المشروعة بالمستخدم فقط."
@@ -515,28 +515,46 @@
     {
       "id": "software_lifecycle",
       "number": 14,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_agents.py",
+          "modules/core/loky_agent_loop.py",
+          "modules/core/loky_patch.py",
+          "modules/core/luna_windows_sandbox.py"
+        ],
+        "test_files": [
+          "tests/test_agent_loop.py",
+          "tests/test_loky_patch.py",
+          "tests/test_loky_agents_specialists.py",
+          "tests/test_luna_windows_sandbox.py"
+        ]
       },
-      "next_step_ar": "مرتبط بالمرحلة 10 (EXE/تحديث آمن/استعادة إصدار) — يُنفذ ضمن خطة الإصدار بقرار المالك.",
-      "notes_ar": "حزم windows موجودة في packaging/ لكنها لا تغطي وصف النظام (تثبيت/تحديث/إزالة للتطبيقات)."
+      "next_step_ar": "النطاق مدمج في هندسة البرمجيات (#1) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): التثبيت/التحديث/الإزالة/التوافق يُدار داخل دورة patch→build→test موجودة في هندسة البرمجيات — لا دورة حياة مستقلة ثانية.",
+      "missing_components_ar": []
     },
     {
       "id": "3d_creation",
       "number": 15,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/avatar3d/index.html",
+          "modules/core/ui_support/luna_avatar_companion.py"
+        ],
+        "test_files": [
+          "tests/test_luna_avatar_behavior.py",
+          "tests/test_avatar3d_vroid_tools.py"
+        ]
       },
-      "next_step_ar": "قرار تكامل خارجي (مزود 3D) قبل أي تنفيذ — لا مكتبات محلية متاحة حاليًا.",
-      "notes_ar": "لا تنفيذ ولا تقنيات متاحة."
+      "next_step_ar": "النطاق مدمج في الوحدات الموجودة المشار إليها — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): نطاق 3D في VEIO هو نظام الأفاتار الموجود (modules/avatar3d + أدوات VRoid) — لا محرك أصول 3D ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "data_science",
@@ -557,7 +575,7 @@
         ]
       },
       "next_step_ar": "إضافة رسوم/توزيعات ارتباطات ومقارنات مجموعات وربط استيراد ملفات المستخدم بواجهة مرئية؛ لا تُرسل بيانات المصدر للسحابة دون موافقة منفصلة.",
-      "notes_ar": "ملف CSV يمكن تحليله محليًا بإحصاءات الأعمدة والقيم المفقودة والتكرارات والوسيط والمتوسط والحدود، مع سقف 8MB/10,000 صف وموافقة privacy_read. توقع السلاسل الزمنية موجود عبر StatsForecast اختياري؛ لا يوجد بعد مختبر بيانات شامل أو رسوم بيانية.",
+      "notes_ar": "ملف CSV يمكن تحليله محليًا بإحصاءات الأعمدة والقيم المفقودة والتكرارات والوسيط والمتوسط والحدود، مع سقف 8MB/10,000 صف وموافقة privacy_read. توقع السلاسل الزمنية موجود عبر StatsForecast اختياري؛ لا يوجد بعد مختبر بيانات شامل أو رسوم بيانية. استوعب نطاق الأنظمة المدموجة فيه: finance_management، business_intelligence، future_prediction (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "رسوم/توزيعات ارتباطات ومقارنات مجموعات، وربط استيراد ملفات المستخدم بواجهة مرئية."
       ],
@@ -577,15 +595,24 @@
     {
       "id": "scientific_research",
       "number": 17,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/lok_web.py",
+          "modules/core/loky_deep_research.py",
+          "modules/core/providers/lok_web.py"
+        ],
+        "test_files": [
+          "tests/test_web_intelligence.py",
+          "tests/test_web_budget.py",
+          "tests/test_luna_deep_research.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق: يعتمد على نظام البحث (7) وتحليل مستندات (5) — يُربط بهما بعد استكمالهما.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في الإنترنت والبحث (#7) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): تحليل الأوراق والفرضيات والأدلة يمر عبر دورة البحث العميق متعددة الجولات الموجودة (تخطيط/أدلة/تعارضات/حداثة/استشهادات).",
+      "missing_components_ar": []
     },
     {
       "id": "workflow_builder",
@@ -622,28 +649,42 @@
     {
       "id": "project_management",
       "number": 19,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/features/veio_project_workspace.py"
+        ],
+        "test_files": [
+          "tests/test_veio_project_activation.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق: مهام ومشاريع داخل Life OS (31) أم نظام مستقل.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في الوحدات الموجودة المشار إليها — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): المهام والمراحل والاعتماديات ومتابعة التقدم موجودة في مساحة المشاريع ولوحة المهام — لا نظام إدارة مشاريع ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "finance_management",
       "number": 20,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/luna_data_analysis.py",
+          "modules/core/luna_forecasting.py",
+          "modules/core/luna_capability_runtime.py"
+        ],
+        "test_files": [
+          "tests/test_luna_data_analysis.py",
+          "tests/test_prediction_accuracy.py",
+          "tests/test_capability_runtime.py"
+        ]
       },
-      "next_step_ar": "قرار مالك قبل أي تنفيذ — بيانات مالية حساسة تتطلب خصوصية معزولة محليًا.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في علوم البيانات (#16) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): التحليل المالي = تحليل بيانات (جداول XLSX/CSV موجودة في قارئ المستندات ومحرك البيانات) — لا نظام مالي مستقل.",
+      "missing_components_ar": []
     },
     {
       "id": "communication_manager",
@@ -663,7 +704,7 @@
         ]
       },
       "next_step_ar": "التحقق من APK على محاكي وهاتف، ثم إضافة إشعارات اختيارية ومزامنة خلفية محترمة للبطارية والخصوصية وإضافة دعم المرفقات والصوت.",
-      "notes_ar": "إشعارات فعالة باختبارات؛ الرسائل والقنوات الخارجية غير منفذة. أضيف عميل Android أصلي أولي للشات وسجل الرسائل واقتران الأجهزة وإظهار الصلاحيات؛ لا يوجد FCM/Push أو مزامنة خلفية بعد، ولم يتم بناء APK بعد.",
+      "notes_ar": "إشعارات فعالة باختبارات؛ الرسائل والقنوات الخارجية غير منفذة. أضيف عميل Android أصلي أولي للشات وسجل الرسائل واقتران الأجهزة وإظهار الصلاحيات؛ لا يوجد FCM/Push أو مزامنة خلفية بعد، ولم يتم بناء APK بعد. استوعب نطاق الأنظمة المدموجة فيه: digital_communication_hub (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "إشعارات Push اختيارية مع إذن المستخدم وإعدادات الهدوء والخصوصية.",
         "مزامنة خلفية محدودة بالبطارية ودورة حياة Android.",
@@ -686,27 +727,25 @@
     {
       "id": "digital_second_brain",
       "number": 22,
-      "implementation_state": "partial",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/loky_memory_plus.py",
-          "modules/core/loky_dialog_memory.py",
-          "modules/core/loky_daily_memory.py",
-          "modules/core/loky_embeddings.py"
+          "modules/core/memory/loky_memory_plus.py",
+          "modules/core/memory/loky_dialog_memory.py",
+          "modules/core/memory/loky_archive_index.py",
+          "modules/core/features/veio_conversation_intelligence.py"
         ],
         "test_files": [
-          "tests/test_daily_memory.py",
-          "tests/test_dialog_memory.py",
-          "tests/test_phase2_mind.py"
+          "tests/test_memory_backends.py",
+          "tests/test_loky_archive_index.py",
+          "tests/test_veio_conversation_intelligence.py"
         ]
       },
-      "next_step_ar": "استرجاع هجين (BM25 + متجهات) موحد ومخطط معرفة لا يخترع علاقات غير مثبتة بالبيانات.",
-      "notes_ar": "ذاكرة حوارية ويومية وتضمينات باختبارات؛ المعالجة الذكية للتعارضات ودمج التكرارات جزئية.",
-      "missing_components_ar": [
-        "استرجاع هجين موحد (BM25 + متجهات) ومخطط معرفة لا يخترع علاقات غير مثبتة."
-      ],
+      "next_step_ar": "النطاق مدمج في الذاكرة العامة الموحدة، ذكاء المحادثات — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): الذاكرة العامة المترابطة + ذكاء المحادثات (فهرس عام/علاقات/استرجاع هجين بمصادر/إلغاء بالتحديث الأحدث) مبنية بالفعل — لا دماغ ثانٍ.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "الذاكرة الدلالية",
@@ -731,7 +770,8 @@
         "test_files": []
       },
       "next_step_ar": "قرار نطاق: محاكاة نصية للسيناريوهات عبر النموذج أم محاكاة عددية حقيقية.",
-      "notes_ar": "لا تنفيذ."
+      "notes_ar": "قرار دمج نطاق: نفس نطاق decision_simulator (محاكاة سيناريوهات ومقارنة نتائج) — يُنفذان كنظام واحد عند التنفيذ، لا محاكاتان.",
+      "missing_components_ar": []
     },
     {
       "id": "observability",
@@ -754,7 +794,7 @@
         ]
       },
       "next_step_ar": "جمع زمن الإقلاع والصفحات واستعمال الموارد ضمن سجل موحد ثم عرضه في لوحة حالة VEIO؛ لا تسجل بيانات محادثة أو أسرارًا.",
-      "notes_ar": "سجل أخطاء وقياسات محاولات مزود النموذج وقراءات محلية للمعالج والذاكرة والقرص والشبكة. المقاييس الزمنية الشاملة ولوحة الأداء واكتشاف الأعطال لم تكتمل.",
+      "notes_ar": "سجل أخطاء وقياسات محاولات مزود النموذج وقراءات محلية للمعالج والذاكرة والقرص والشبكة. المقاييس الزمنية الشاملة ولوحة الأداء واكتشاف الأعطال لم تكتمل. استوعب نطاق الأنظمة المدموجة فيه: crisis_manager، self_awareness_dashboard (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "جمع زمن الإقلاع والصفحات واستعمال الموارد في سجل موحد وعرضه في لوحة VEIO."
       ],
@@ -855,7 +895,7 @@
         ]
       },
       "next_step_ar": "تحليل صور محلي احتياطي عند غياب المفتاح، وقراءة كاميرا بطلب صريح فقط.",
-      "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا."
+      "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا. استوعب نطاق الأنظمة المدموجة فيه: reality_engine (قرار موثق في تدقيق الأنظمة الستين)."
     },
     {
       "id": "local_ai_infrastructure",
@@ -962,37 +1002,42 @@
     {
       "id": "life_os",
       "number": 31,
-      "implementation_state": "specification_only",
-      "runtime_connected": false,
-      "verified": false,
-      "evidence": {
-        "code_files": [],
-        "test_files": []
-      },
-      "next_step_ar": "أهداف وروتين يومي فوق الذاكرة اليومية (22) — يُنفذ بعد تثبيت واجهتها.",
-      "notes_ar": "مواصفة فقط."
-    },
-    {
-      "id": "social_intelligence",
-      "number": 32,
-      "implementation_state": "partial",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/loky_social_engine.py",
-          "modules/core/loky_emotional_intelligence.py"
+          "modules/core/features/veio_project_workspace.py",
+          "modules/core/veio_task_board.py",
+          "modules/core/features/veio_task_board.py"
         ],
         "test_files": [
-          "tests/test_social_engine.py",
-          "tests/test_social_notify_avatars.py"
+          "tests/test_veio_project_activation.py",
+          "tests/test_veio_task_board.py"
         ]
       },
-      "next_step_ar": "ربط تحليل المواقف بالسياق الفعلي للمحادثة بدل النص وحده.",
-      "notes_ar": "محرك اجتماعي وذكاء عاطفي باختبارات؛ الفهم السكاني والسياقي الواسع غير منفذ.",
-      "missing_components_ar": [
-        "ربط تحليل المواقف بالسياق الفعلي للمحادثة بدل النص وحده."
-      ],
+      "next_step_ar": "النطاق مدمج في الوحدات الموجودة المشار إليها — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): تنظيم الأهداف والروتين والمهام الشخصية عبر مساحة المشاريع ولوحة المهام الموجودتين — لا نظام حياة ثانٍ.",
+      "missing_components_ar": []
+    },
+    {
+      "id": "social_intelligence",
+      "number": 32,
+      "implementation_state": "deprecated",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_cognition.py"
+        ],
+        "test_files": [
+          "tests/test_phase2_mind.py",
+          "tests/test_unified_architecture.py"
+        ]
+      },
+      "next_step_ar": "النطاق مدمج في العقل المركزي (#2) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): تحليل المواقف يُنفذ داخل محرك التفكير المربوط بسياق المحادثة — لا محلل مواقف منفصل.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "سياق الحوار",
@@ -1009,41 +1054,81 @@
     {
       "id": "creative_intelligence",
       "number": 33,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_cognition.py"
+        ],
+        "test_files": [
+          "tests/test_phase2_mind.py",
+          "tests/test_unified_architecture.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق: توليد أفكار نصي عبر النموذج مع تنويع استراتيجيات — تنفيذ صغير قابل للاختبار.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "النطاق مدمج في العقل المركزي (#2) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): توليد الأفكار والمحتوى هو التوليد اللغوي الأساسي لنفس عقل LUNA — لا محرك إبداع منفصل.",
+      "missing_components_ar": []
     },
     {
       "id": "business_intelligence",
       "number": 34,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/luna_data_analysis.py",
+          "modules/core/luna_forecasting.py",
+          "modules/core/luna_capability_runtime.py"
+        ],
+        "test_files": [
+          "tests/test_luna_data_analysis.py",
+          "tests/test_prediction_accuracy.py",
+          "tests/test_capability_runtime.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق وربط بعلم البيانات (16) — لا تنفيذ قبل ذلك.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في علوم البيانات (#16) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): تحليل السوق/المشاريع/المؤشرات = تحليل بيانات + مساحة المشاريع الموجودتان.",
+      "missing_components_ar": []
     },
     {
       "id": "digital_security_center",
       "number": 35,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_safety_net.py",
+          "modules/core/loky_chat_audit.py",
+          "modules/core/luna_capability_runtime.py",
+          "modules/core/loky_agent_loop.py",
+          "modules/core/loky_skills.py",
+          "modules/foundation/outbound_guard.py",
+          ".github/workflows/windows-build.yml",
+          "modules/core/integrations/veio_link_transport.py",
+          "modules/core/integrations/loky_link.py",
+          "apps/android/app/src/main/java/com/veio/companion/data/EndpointValidator.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/TokenVault.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
+          "apps/android/app/src/main/AndroidManifest.xml"
+        ],
+        "test_files": [
+          "tests/test_safety_and_pdf_layout.py",
+          "tests/test_chat_audit.py",
+          "tests/test_hardening_2026_11_04.py",
+          "tests/test_outbound_guard.py",
+          "tests/test_tool_agent_permission_gate.py",
+          "tests/test_agent_skills.py",
+          "tests/test_veio_link_transport.py",
+          "tests/test_pc_remote.py",
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
+        ]
       },
-      "next_step_ar": "توحيد مع security_governance (6) عبر المصفوفة الموحدة قبل أي تنفيذ — لا تكرار وظائف.",
-      "notes_ar": "تداخل مباشر مع النظام 6؛ أي تنفيذ مستقل سيكرر الوظائف."
+      "next_step_ar": "النطاق مدمج في الأمان (#6) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): الحماية والصلاحيات والموافقات وسجلات التدقيق نظام واحد مركزي — لا مركز أمن ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "smart_home",
@@ -1056,33 +1141,48 @@
         "test_files": []
       },
       "next_step_ar": "قرار تكامل خارجي (بروتوكول منزلي ذكي) — لا عتاد ولا بروتوكول مدعوم في بيئة التطوير.",
-      "notes_ar": "لا تنفيذ؛ التنفيذ الوهمي ممنوع بدون أجهزة فعلية."
+      "notes_ar": "قرار دمج نطاق: خارج نطاق جهاز Windows المكتبي الحالي (لا عتاد منزلي مدعوم) — لا يُنفذ إلا عند توفر عتاد مدعوم وإذن صريح.",
+      "missing_components_ar": []
     },
     {
       "id": "knowledge_universe",
       "number": 37,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/memory/loky_memory_plus.py",
+          "modules/core/memory/loky_dialog_memory.py",
+          "modules/core/memory/loky_archive_index.py"
+        ],
+        "test_files": [
+          "tests/test_memory_backends.py",
+          "tests/test_loky_archive_index.py"
+        ]
       },
-      "next_step_ar": "التوحيد مع digital_second_brain (22) والبحث الدلالي — لا نظام معرفة منفصل.",
-      "notes_ar": "تداخل مع الذاكرة وRAG الموجودين جزئيًا."
+      "next_step_ar": "النطاق مدمج في الذاكرة العامة الموحدة — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): بناء معرفة مترابطة قابلة للاسترجاع هو ذاكرة LUNA العامة + فهرس الأرشيف الموجودان — لا كون معرفة ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "time_intelligence",
       "number": 38,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/host/veio_background_host.py",
+          "modules/core/veio_durable_runner.py"
+        ],
+        "test_files": [
+          "tests/test_veio_background_recovery.py"
+        ]
       },
-      "next_step_ar": "بناء على مكونات زمنية موجودة (جلسات تركيز وسلسلة دراسية) دون نظام مستقل مكرر.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "النطاق مدمج في الوحدات الموجودة المشار إليها — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): تحليل الوقت والأولويات والجدولة موجودة في المضيف الخلفي ولوحة المهام (أولويات/استرجاع/تعليق) — لا ذكاء وقت منفصل.",
+      "missing_components_ar": []
     },
     {
       "id": "decision_simulator",
@@ -1095,98 +1195,204 @@
         "test_files": []
       },
       "next_step_ar": "تقييم المخاطر موجود في cognition (2)؛ المحاكاة المقارنة للسيناريوهات تحتاج تنفيذًا جديدًا فوقه.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "notes_ar": "قرار دمج نطاق: بقي مواصفة مستقلة، ودمجا digital_simulation وdigital_world فيه عند التنفيذ.",
+      "missing_components_ar": []
     },
     {
       "id": "digital_communication_hub",
       "number": 40,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_notify.py",
+          "apps/android/app/src/main/java/com/veio/companion/MainActivity.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt"
+        ],
+        "test_files": [
+          "tests/test_social_notify_avatars.py",
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
+        ]
       },
-      "next_step_ar": "التوحيد مع communication_manager (21) — الإشعارات فقط موجودة هناك.",
-      "notes_ar": "تداخل مع النظام 21."
+      "next_step_ar": "النطاق مدمج في الاتصالات (#21) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): تجميع قنوات التواصل بضوابط الخصوصية هو نظام الاتصالات الموجود — لا مركز تواصل ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "language_intelligence",
       "number": 41,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/study/loky_study_suite.py",
+          "modules/study/loky_study_local.py",
+          "modules/study/loky_streak.py",
+          "modules/study/loky_media_study_tools.py",
+          "modules/study/loky_adaptive_scheduler.py",
+          "modules/workers/background.py",
+          "modules/study/loky_tutor_engine.py",
+          "main.py",
+          "modules/ui/study_center.py",
+          "modules/study/study_center.py",
+          "modules/study/loky_study_ingest.py",
+          "modules/study/loky_curriculum.py",
+          "modules/study/loky_study_prompt.py"
+        ],
+        "test_files": [
+          "tests/test_adaptive_plan_path.py",
+          "tests/test_adaptive_plans.py",
+          "tests/test_answer_states_wiring.py",
+          "tests/test_curriculum.py",
+          "tests/test_data_linking.py",
+          "tests/test_exam_readiness.py",
+          "tests/test_fsrs_unified_review.py",
+          "tests/test_loky_adaptive_scheduler.py",
+          "tests/test_phase7_study.py",
+          "tests/test_search_index.py",
+          "tests/test_study_center_data.py",
+          "tests/test_study_center_plus.py",
+          "tests/test_study_center_ui.py",
+          "tests/test_study_ingest_pipeline.py",
+          "tests/test_study_offline_mode.py",
+          "tests/test_study_options_end_to_end.py",
+          "tests/test_tutor_engine.py",
+          "tests/test_tutor_session.py"
+        ]
       },
-      "next_step_ar": "الترجمة الحالية مقتصرة على SRT في الوسائط (9)؛ نظام لغوي مستقل يتطلب قرار نطاق.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "النطاق مدمج في مركز الدراسة (#8) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): الترجمة عبر عقل LUNA والتدريب اللغوي عبر مركز الدراسة الموجود — لا محرك لغات منفصل.",
+      "missing_components_ar": []
     },
     {
       "id": "scientific_discovery",
       "number": 42,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/lok_web.py",
+          "modules/core/loky_deep_research.py",
+          "modules/core/providers/lok_web.py"
+        ],
+        "test_files": [
+          "tests/test_web_intelligence.py",
+          "tests/test_web_budget.py",
+          "tests/test_luna_deep_research.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق بعد البحث العلمي (17).",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في الإنترنت والبحث (#7) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): استكشاف المعرفة وصياغة أسئلة البحث تمر عبر دورة البحث العميق نفسها (أسئلة فرعية/فجوات/جولات سد نقص).",
+      "missing_components_ar": []
     },
     {
       "id": "world_monitor",
       "number": 43,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/lok_web.py",
+          "modules/core/loky_deep_research.py",
+          "modules/core/providers/lok_web.py"
+        ],
+        "test_files": [
+          "tests/test_web_intelligence.py",
+          "tests/test_web_budget.py",
+          "tests/test_luna_deep_research.py"
+        ]
       },
-      "next_step_ar": "يعتمد على بحث إنترنت موثوق (7) ومصادر مؤرخة — يُنفذ بعد استكمال التحقق هناك.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في الإنترنت والبحث (#7) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): متابعة الأحداث من مصادر موثوقة = البحث/المتصفح/مصادر الأدلة الموجودة — لا مراقب عالم منفصل.",
+      "missing_components_ar": []
     },
     {
       "id": "personal_coach",
       "number": 44,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/learning/self_improvement.py",
+          "modules/learning/autonomous_learning.py",
+          "modules/learning/proactive_engine.py",
+          "modules/core/loky_persona.py"
+        ],
+        "test_files": [
+          "tests/test_self_improvement_guards.py",
+          "tests/test_persona_eval.py"
+        ]
       },
-      "next_step_ar": "loky_friend رفيق محادثة وليس مدرّبًا؛ التدريب على مهارات يحتاج تنفيذًا فوق Life OS (31).",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "النطاق مدمج في التطور والتخصيص (#10) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): متابعة الأهداف والتدريب جزء من التخصيص والتعلم من التصحيحات الموجود — لا مدرب ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "digital_identity",
       "number": 45,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_safety_net.py",
+          "modules/core/loky_chat_audit.py",
+          "modules/core/luna_capability_runtime.py",
+          "modules/core/loky_agent_loop.py",
+          "modules/core/loky_skills.py",
+          "modules/foundation/outbound_guard.py",
+          ".github/workflows/windows-build.yml",
+          "modules/core/integrations/veio_link_transport.py",
+          "modules/core/integrations/loky_link.py",
+          "apps/android/app/src/main/java/com/veio/companion/data/EndpointValidator.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/TokenVault.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
+          "apps/android/app/src/main/AndroidManifest.xml"
+        ],
+        "test_files": [
+          "tests/test_safety_and_pdf_layout.py",
+          "tests/test_chat_audit.py",
+          "tests/test_hardening_2026_11_04.py",
+          "tests/test_outbound_guard.py",
+          "tests/test_tool_agent_permission_gate.py",
+          "tests/test_agent_skills.py",
+          "tests/test_veio_link_transport.py",
+          "tests/test_pc_remote.py",
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
+        ]
       },
-      "next_step_ar": "قرار مالك — بيانات هوية حساسة جدًا وتتطلب خصوصية معزولة.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في الأمان (#6) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): بيانات الهوية بلا كلمات مرور تخزينًا تخضع لنفس سياسة الأسرار المركزية — لا مدير هوية ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "accessibility_assistant",
       "number": 46,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/voice/luna_voice_gateway.py",
+          "modules/voice/luna_background_voice.py",
+          "modules/avatar3d/index.html",
+          "modules/core/ui_support/luna_avatar_companion.py"
+        ],
+        "test_files": [
+          "tests/test_egyptian_voice_backends.py",
+          "tests/test_luna_background_voice.py",
+          "tests/test_luna_avatar_behavior.py",
+          "tests/test_avatar3d_vroid_tools.py"
+        ]
       },
-      "next_step_ar": "أقل بنود إمكانية الوصول في الواجهة (29) تكبير خط وتباين، ثم أدوات مساعدة صوتية.",
-      "notes_ar": "لا تنفيذ مستقل."
+      "next_step_ar": "النطاق مدمج في الوحدات الموجودة المشار إليها — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): وسائل الإدخال/الإخراج البديلة هي الصوت والأفاتار الموجودان — لا مساعد وصول منفصل.",
+      "missing_components_ar": []
     },
     {
       "id": "smart_environment",
@@ -1199,20 +1405,55 @@
         "test_files": []
       },
       "next_step_ar": "قرار تكامل خارجي — نفس مانع smart_home (36).",
-      "notes_ar": "لا تنفيذ."
+      "notes_ar": "قرار دمج نطاق: خارج نطاق جهاز Windows المكتبي الحالي (لا حساسات بيئية مدعومة) — لا يُنفذ إلا عند توفر عتاد مدعوم.",
+      "missing_components_ar": []
     },
     {
       "id": "knowledge_teaching",
       "number": 48,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/study/loky_study_suite.py",
+          "modules/study/loky_study_local.py",
+          "modules/study/loky_streak.py",
+          "modules/study/loky_media_study_tools.py",
+          "modules/study/loky_adaptive_scheduler.py",
+          "modules/workers/background.py",
+          "modules/study/loky_tutor_engine.py",
+          "main.py",
+          "modules/ui/study_center.py",
+          "modules/study/study_center.py",
+          "modules/study/loky_study_ingest.py",
+          "modules/study/loky_curriculum.py",
+          "modules/study/loky_study_prompt.py"
+        ],
+        "test_files": [
+          "tests/test_adaptive_plan_path.py",
+          "tests/test_adaptive_plans.py",
+          "tests/test_answer_states_wiring.py",
+          "tests/test_curriculum.py",
+          "tests/test_data_linking.py",
+          "tests/test_exam_readiness.py",
+          "tests/test_fsrs_unified_review.py",
+          "tests/test_loky_adaptive_scheduler.py",
+          "tests/test_phase7_study.py",
+          "tests/test_search_index.py",
+          "tests/test_study_center_data.py",
+          "tests/test_study_center_plus.py",
+          "tests/test_study_center_ui.py",
+          "tests/test_study_ingest_pipeline.py",
+          "tests/test_study_offline_mode.py",
+          "tests/test_study_options_end_to_end.py",
+          "tests/test_tutor_engine.py",
+          "tests/test_tutor_session.py"
+        ]
       },
-      "next_step_ar": "توحيد مع study_center (8) — دوال تعليمية موجودة هناك؛ لا تكرار.",
-      "notes_ar": "تداخل مع النظام 8."
+      "next_step_ar": "النطاق مدمج في مركز الدراسة (#8) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): الشرح وفق مستوى المتعلم والتقدم هو مركز الدراسة الموجود — لا محرك تعليم ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "digital_archive",
@@ -1252,28 +1493,42 @@
     {
       "id": "future_prediction",
       "number": 50,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/luna_data_analysis.py",
+          "modules/core/luna_forecasting.py",
+          "modules/core/luna_capability_runtime.py"
+        ],
+        "test_files": [
+          "tests/test_luna_data_analysis.py",
+          "tests/test_prediction_accuracy.py",
+          "tests/test_capability_runtime.py"
+        ]
       },
-      "next_step_ar": "قرار نطاق — لا تنفيذ توقعات دون بيانات حقيقية.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في علوم البيانات (#16) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): تحليل الاتجاهات والتوقعات موضحة الحدود = محرك البيانات + دورة البحث (تمييز حقيقة/استنتاج) — لا محرك توقعات منفصل.",
+      "missing_components_ar": []
     },
     {
       "id": "reality_engine",
       "number": 51,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "main.py"
+        ],
+        "test_files": [
+          "tests/test_gemini_vision_auth.py"
+        ]
       },
-      "next_step_ar": "مواصفة معمارية فقط — قرار نطاق قبل أي تنفيذ.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في الرؤية الحاسوبية (#27) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): دمج المدخلات المرئية لفهم السياق يُنفذ عبر محرك الرؤية عند توفر الإعداد — لا محرك واقع ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "command_center",
@@ -1310,15 +1565,26 @@
     {
       "id": "autonomous_lab",
       "number": 53,
-      "implementation_state": "specification_only",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
-        "code_files": [],
-        "test_files": []
+        "code_files": [
+          "modules/core/loky_agents.py",
+          "modules/core/loky_agent_loop.py",
+          "modules/core/loky_patch.py",
+          "modules/core/luna_windows_sandbox.py"
+        ],
+        "test_files": [
+          "tests/test_agent_loop.py",
+          "tests/test_loky_patch.py",
+          "tests/test_loky_agents_specialists.py",
+          "tests/test_luna_windows_sandbox.py"
+        ]
       },
-      "next_step_ar": "بيئة تجارب معزولة مطلوبة أولًا (ضمن التحكم بالكمبيوتر 4) — لا تنفيذ قبلها.",
-      "notes_ar": "لا تنفيذ."
+      "next_step_ar": "النطاق مدمج في هندسة البرمجيات (#1) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): اختبار الوظائف في بيئة معزولة هو مسار Windows Sandbox داخل هندسة البرمجيات — لا مختبر ثانٍ.",
+      "missing_components_ar": []
     },
     {
       "id": "digital_world",
@@ -1331,94 +1597,143 @@
         "test_files": []
       },
       "next_step_ar": "مواصفة معمارية فقط — قرار نطاق قبل أي تنفيذ.",
-      "notes_ar": "لا تنفيذ."
+      "notes_ar": "قرار دمج نطاق: نفس نطاق decision_simulator (مساحات محاكاة للمشاريع) — يُنفذ معه كنظام واحد، لا عالم رقمي منفصل.",
+      "missing_components_ar": []
     },
     {
       "id": "knowledge_fusion",
       "number": 55,
-      "implementation_state": "specification_only",
-      "runtime_connected": false,
-      "verified": false,
-      "evidence": {
-        "code_files": [],
-        "test_files": []
-      },
-      "next_step_ar": "التوحيد مع digital_second_brain (22) — دمج التكرارات جزئي هناك.",
-      "notes_ar": "تداخل مع النظام 22."
-    },
-    {
-      "id": "personalization_core",
-      "number": 56,
-      "implementation_state": "specification_only",
-      "runtime_connected": false,
-      "verified": false,
-      "evidence": {
-        "code_files": [],
-        "test_files": []
-      },
-      "next_step_ar": "التوحيد مع evolution_personalization (10) — لا تكرار وظائف التخصيص.",
-      "notes_ar": "تداخل مع النظام 10."
-    },
-    {
-      "id": "crisis_manager",
-      "number": 57,
-      "implementation_state": "specification_only",
-      "runtime_connected": false,
-      "verified": false,
-      "evidence": {
-        "code_files": [],
-        "test_files": []
-      },
-      "next_step_ar": "قرار نطاق — إيقاف طوارئ موجود في الأمان (6)؛ إدارة أزمات كاملة تحتاج تنفيذًا جديدًا.",
-      "notes_ar": "لا تنفيذ مستقل."
-    },
-    {
-      "id": "collaboration_engine",
-      "number": 58,
-      "implementation_state": "specification_only",
-      "runtime_connected": false,
-      "verified": false,
-      "evidence": {
-        "code_files": [],
-        "test_files": []
-      },
-      "next_step_ar": "التعاون متعدد الوكلاء داخل agent_orchestrator (3) — لا نظام تعاون مستقل.",
-      "notes_ar": "تداخل مع النظام 3."
-    },
-    {
-      "id": "innovation_engine",
-      "number": 59,
-      "implementation_state": "specification_only",
-      "runtime_connected": false,
-      "verified": false,
-      "evidence": {
-        "code_files": [],
-        "test_files": []
-      },
-      "next_step_ar": "قرار نطاق مع creative_intelligence (33).",
-      "notes_ar": "لا تنفيذ."
-    },
-    {
-      "id": "self_awareness_dashboard",
-      "number": 60,
-      "implementation_state": "partial",
+      "implementation_state": "deprecated",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/lok_capabilities.py",
-          "modules/core/loky_v5_capabilities.py"
+          "modules/core/features/veio_conversation_intelligence.py",
+          "modules/core/loky_deep_research.py"
         ],
         "test_files": [
-          "tests/test_capabilities.py",
-          "tests/test_loky_v5_capabilities.py"
+          "tests/test_veio_conversation_intelligence.py",
+          "tests/test_luna_deep_research.py"
         ]
       },
-      "next_step_ar": "ربط لوحة القدرات بحالة التشغيل الحية (وقت تشغيل، آخر أخطاء من observability 24).",
-      "notes_ar": "سجل قدرات ولوحة حالة باختبارات؛ الانعكاس الحي للأداء غير منفذ.",
-      "missing_components_ar": [
-        "ربط لوحة القدرات بحالة التشغيل الحية (وقت التشغيل، آخر أخطاء المراقبة)."
-      ],
+      "next_step_ar": "النطاق مدمج في ذكاء المحادثات، البحث العميق — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): دمج المعلومات بتتبع المصدر وكشف التعارضات مبنية في ذكاء المحادثات (supersedes/corrects) ودورة البحث (detect_conflicts) — لا محرك دمج ثانٍ.",
+      "missing_components_ar": []
+    },
+    {
+      "id": "personalization_core",
+      "number": 56,
+      "implementation_state": "deprecated",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": [
+          "modules/learning/self_improvement.py",
+          "modules/learning/autonomous_learning.py",
+          "modules/learning/proactive_engine.py",
+          "modules/core/loky_persona.py"
+        ],
+        "test_files": [
+          "tests/test_self_improvement_guards.py",
+          "tests/test_persona_eval.py"
+        ]
+      },
+      "next_step_ar": "النطاق مدمج في التطور والتخصيص (#10) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): التخصيص بتفضيلات صريحة هو نظام التطور والتخصيص الموجود — لا نواة تخصيص ثانية.",
+      "missing_components_ar": []
+    },
+    {
+      "id": "crisis_manager",
+      "number": 57,
+      "implementation_state": "deprecated",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_error_log.py",
+          "modules/core/loky_eval.py",
+          "modules/core/lok_model_router.py",
+          "modules/core/luna_system_diagnostics.py"
+        ],
+        "test_files": [
+          "tests/test_error_log.py",
+          "tests/test_latency.py",
+          "tests/test_luna_system_diagnostics.py",
+          "tests/test_model_router.py"
+        ]
+      },
+      "next_step_ar": "النطاق مدمج في المراقبة (#24) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): الاستجابة للأعطال تستند إلى المراقبة الموحدة + سجل الأحداث + استعادة المهام الموجودة — لا مدير أزمات مستقل.",
+      "missing_components_ar": []
+    },
+    {
+      "id": "collaboration_engine",
+      "number": 58,
+      "implementation_state": "deprecated",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_agents.py",
+          "modules/core/loky_agent_loop.py",
+          "modules/core/luna_subagents.py"
+        ],
+        "test_files": [
+          "tests/test_agent_loop.py",
+          "tests/test_phase3_agents.py",
+          "tests/test_loky_agents_specialists.py",
+          "tests/test_luna_subagents.py"
+        ]
+      },
+      "next_step_ar": "النطاق مدمج في منسق الوكلاء (#3) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): التعاون بين الوكلاء والأدوار والاعتماديات مبنية في فرق الوكلاء ولوحتهم وطوابير أولوياتهم — لا محرك تعاون ثانٍ.",
+      "missing_components_ar": []
+    },
+    {
+      "id": "innovation_engine",
+      "number": 59,
+      "implementation_state": "deprecated",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": [
+          "modules/learning/self_improvement.py",
+          "modules/learning/autonomous_learning.py",
+          "modules/learning/proactive_engine.py",
+          "modules/core/loky_persona.py"
+        ],
+        "test_files": [
+          "tests/test_self_improvement_guards.py",
+          "tests/test_persona_eval.py"
+        ]
+      },
+      "next_step_ar": "النطاق مدمج في التطور والتخصيص (#10) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): اقتراح التطويرات والتجارب يُدار عبر التطور والتعلم من الاستخدام الموجود — لا محرك ابتكار منفصل.",
+      "missing_components_ar": []
+    },
+    {
+      "id": "self_awareness_dashboard",
+      "number": 60,
+      "implementation_state": "deprecated",
+      "runtime_connected": false,
+      "verified": false,
+      "evidence": {
+        "code_files": [
+          "modules/core/loky_error_log.py",
+          "modules/core/loky_eval.py",
+          "modules/core/lok_model_router.py",
+          "modules/core/luna_system_diagnostics.py"
+        ],
+        "test_files": [
+          "tests/test_error_log.py",
+          "tests/test_latency.py",
+          "tests/test_luna_system_diagnostics.py",
+          "tests/test_model_router.py"
+        ]
+      },
+      "next_step_ar": "النطاق مدمج في المراقبة (#24) — لا تطوير مستقل لهذا النظام؛ أي عمل جديد يتم داخل النظام المستوعب نفسه.",
+      "notes_ar": "أُدمج (merge): لوحة القدرات وحالة التشغيل الحية لوحة واحدة ضمن المراقبة الموحدة — لا لوحة وعي منفصلة.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "سجل الأنظمة",

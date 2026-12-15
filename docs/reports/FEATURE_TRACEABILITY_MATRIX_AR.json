@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-15T00:47:10.178031+00:00",
+  "generated_at_utc": "2026-12-15T00:54:41.969671+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7714,9 +7714,11 @@
           "tests/test_core_domains.py",
           "tests/test_partial_features.py",
           "tests/test_veio_background_jobs.py",
-          "tests/test_veio_background_jobs_persistence.py"
+          "tests/test_veio_background_jobs_persistence.py",
+          "tests/test_veio_job_priority.py"
         ],
         "test_matched_needle": [
+          "background_jobs",
           "background_jobs",
           "background_jobs",
           "background_jobs",
