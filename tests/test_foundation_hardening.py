@@ -455,3 +455,16 @@ def test_registry_redacts_factory_and_stop_errors_before_exposing_them():
     registry.get("secret.stop")
     registry.stop_all()
     assert secret not in repr(registry.last_stop_errors)
+
+
+def test_task_runner_task_property_returns_defensive_snapshot():
+    runner = _ready_runner()
+    runner.start()
+    snapshot = runner.task
+    snapshot.state = COMPLETED
+    snapshot.errors.append("injected by caller")
+    snapshot.plan.append("injected step")
+
+    assert runner.task.state == "RUNNING"
+    assert runner.task.errors == []
+    assert "injected step" not in runner.task.plan
