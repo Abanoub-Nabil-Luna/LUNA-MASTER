@@ -68,11 +68,19 @@ def test_public_skill_metadata_is_available_for_builtin_and_user_skills(tmp_path
     user_root = tmp_path / "user"
     _write_skill(
         builtin_root, "built-in-health",
-        extra_frontmatter='metadata:\\n  category: wellness\\n  source: VEIO-native\\n',
+        extra_frontmatter=(
+            "metadata:\n"
+            "  category: wellness\n"
+            "  source: VEIO-native\n"
+        ),
     )
     _write_skill(
         user_root, "user-finance",
-        extra_frontmatter='metadata:\\n  category: finance\\n  source: imported\\n',
+        extra_frontmatter=(
+            "metadata:\n"
+            "  category: finance\n"
+            "  source: imported\n"
+        ),
     )
     registry = SkillRegistry(builtin_roots=[builtin_root], user_roots=[user_root])
 
