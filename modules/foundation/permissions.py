@@ -159,9 +159,13 @@ class ApprovalManager:
         with self._lock:
             candidates = [a for a in self._approvals.values()
                           if a.permission == permission and a.is_valid()]
-            if description is not None:
-                bound = [a for a in candidates if a.bind_description]
-                if bound:
+            bound = [a for a in candidates if a.bind_description]
+            if bound:
+                if description is None:
+                    # A bound grant must never authorize an operation whose
+                    # identity was omitted by the caller.
+                    candidates = [a for a in candidates if not a.bind_description]
+                else:
                     for approval in bound:
                         if approval.description == description:
                             if approval.uses_remaining is not None:
@@ -222,7 +226,7 @@ class PermissionManager:
 
     def authorize(self, permission: str, description: str = '') -> None:
         """يرفع PermissionDenied إن كان الفعل غير مسموح — تُستدعى قبل التنفيذ الفعلي."""
-        if not self.is_allowed(permission):
+        if not self.is_allowed(permission, description or None):
             raise PermissionDenied(
                 f'{permission} requires explicit approval'
                 + (f': {description}' if description else ''))

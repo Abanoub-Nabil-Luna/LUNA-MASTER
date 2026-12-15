@@ -60,6 +60,34 @@ def test_bound_once_approval_only_matches_its_exact_operation():
     assert pm.is_allowed(NETWORK, expected) is False
 
 
+def test_authorize_enforces_bound_once_approval_description():
+    pm = PermissionManager()
+    expected = "write file: notes.txt [action:abc123]"
+    pm.approvals.grant(FS_WRITE, expected, scope="once", bind_description=True)
+
+    with pytest.raises(PermissionDenied):
+        pm.authorize(FS_WRITE, "write file: other.txt [action:def456]")
+
+    # A mismatched attempt must not consume the one-time approval.
+    pm.authorize(FS_WRITE, expected)
+    with pytest.raises(PermissionDenied):
+        pm.authorize(FS_WRITE, expected)
+
+
+def test_authorize_without_description_cannot_consume_bound_approval():
+    pm = PermissionManager()
+    expected = "write file: notes.txt [action:abc123]"
+    pm.approvals.grant(FS_WRITE, expected, scope="once", bind_description=True)
+
+    with pytest.raises(PermissionDenied):
+        pm.authorize(FS_WRITE)
+
+    # Supplying the exact action is still accepted exactly once.
+    pm.authorize(FS_WRITE, expected)
+    with pytest.raises(PermissionDenied):
+        pm.authorize(FS_WRITE, expected)
+
+
 def test_ttl_expiry_blocks_approval():
     # ملاحظة تحصين: TTL سالب لم يعد مقبولًا إطلاقًا (ValueError) — الانتهاء يُختبر
     # بمهلة موجبة صغيرة ثم انتظار حقيقي بدل الحيلة السابقة.
