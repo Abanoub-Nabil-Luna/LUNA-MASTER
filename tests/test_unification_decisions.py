@@ -53,11 +53,12 @@ def test_each_unification_decision_is_frozen_in_the_registry():
         }, absorbing_id
 
 
-def test_personal_coach_waits_for_the_life_os_build_chain():
+def test_personal_coach_never_works_without_life_os():
+    working = {"partial", "implemented_needs_device_test", "needs_setup", "verified_complete"}
     coach = _BY_ID["personal_coach"]
     life_os = _BY_ID["life_os"]
-    assert coach["implementation_state"] == "specification_only"
-    assert life_os["implementation_state"] == "specification_only"
+    if coach["implementation_state"] in working:
+        assert life_os["implementation_state"] in working, "المدرّب لا يعمل بدون حياة OS"
 
 
 def test_smart_home_systems_are_never_marked_working():
