@@ -73,6 +73,10 @@ jobs:
             tests/test_group_thirteen.py \
             tests/test_archive_center.py \
             tests/test_proactive_wiring.py \
+            tests/test_veio_proactive_core.py \
+            tests/test_veio_poll_sources.py \
+            tests/test_veio_task_board.py \
+            tests/test_proactive_e2e.py \
             tests/test_builtin_skill_catalog.py \
             tests/test_smart_archive_page_contract.py \
             tests/test_document_reader_page_markers.py \

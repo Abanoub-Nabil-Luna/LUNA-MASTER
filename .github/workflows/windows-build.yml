@@ -129,6 +129,11 @@ jobs:
           modules/core/core_foundation/veio_background_jobs.py
           modules/core/features/veio_durable_runner.py
           modules/host/veio_background_host.py
+          modules/core/features/veio_proactive_v2.py
+          modules/core/features/veio_task_board.py
+          modules/integration/veio_event_intake.py
+          modules/integration/veio_poll_sources.py
+          modules/ui/taskboard_bridge.py
           modules/foundation/contracts.py
           modules/foundation/db_migrations.py
           modules/foundation/secrets.py
