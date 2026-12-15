@@ -188,6 +188,7 @@ def test_app_configuration_can_be_removed_without_deleting_shared_provider_crede
     assert 'manager.remove_mcp_server(item["mcp_name"])' in APPS
     assert 'str(item.get("id", "")).startswith("custom:")' in APPS
     assert "Google Client ID/Secret" in APPS
+    assert 'item["oauth_scope"] = scope_input.text().strip()' in APPS
 
 
 def test_restricted_providers_are_not_misrepresented_as_signin_ready():
