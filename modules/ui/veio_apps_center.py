@@ -583,7 +583,12 @@ def open_apps_center(
         if url:
             QDesktopServices.openUrl(QUrl(url))
 
-    def run_worker(name: str, operation: Callable[[], Any], on_success: Callable[[Any], None]) -> None:
+    def run_worker(
+        name: str,
+        operation: Callable[[], Any],
+        on_success: Callable[[Any], None],
+        on_failure: Callable[[str], None] | None = None,
+    ) -> None:
         worker = _OperationWorker(name, operation, page)
         workers.add(worker)
         _ACTIVE_APP_WORKERS.add(worker)
@@ -594,6 +599,8 @@ def open_apps_center(
             if ok:
                 on_success(result)
             else:
+                if callable(on_failure):
+                    on_failure(str(result))
                 QMessageBox.warning(
                     page,
                     "تعذر إكمال الاتصال",
@@ -691,6 +698,11 @@ def open_apps_center(
                     "سيظل كل استخدام للأداة خاضعًا لبوابة موافقات VEIO."
                 ) if note else None,
                 button.setText("تم الربط") if button else None,
+            ),
+            lambda _error: (
+                note.setText("لم يكتمل تسجيل الدخول. راجع رسالة الخطأ ثم أعد المحاولة.") if note else None,
+                button.setEnabled(True) if button else None,
+                button.setText("إعادة المحاولة") if button else None,
             ),
         )
 
@@ -870,21 +882,37 @@ def open_apps_center(
         secret.setEchoMode(QLineEdit.Password)
         secret.setPlaceholderText("API Key — لا يُكتب في integrations.json")
         secret_label = QLabel("مفتاح API")
+        client_id = QLineEdit()
+        client_id.setPlaceholderText("OAuth Client ID (اختياري إذا كان الخادم يدعم DCR)")
+        client_secret = QLineEdit()
+        client_secret.setEchoMode(QLineEdit.Password)
+        client_secret.setPlaceholderText("OAuth Client Secret")
+        scope = QLineEdit()
+        scope.setPlaceholderText("OAuth scopes (اختياري)")
         form.addRow("الاسم:", name)
         form.addRow("اسم العرض:", label)
         form.addRow("HTTPS endpoint:", endpoint)
         form.addRow("المصادقة:", auth)
         form.addRow(secret_label, secret)
+        form.addRow("OAuth Client ID:", client_id)
+        form.addRow("OAuth Client Secret:", client_secret)
+        form.addRow("OAuth Scopes:", scope)
         layout.addLayout(form)
 
         def update_custom_auth_fields() -> None:
             is_key = auth.currentData() == "key"
             secret.setVisible(is_key)
             secret_label.setVisible(is_key)
+            client_id.setVisible(not is_key)
+            client_secret.setVisible(not is_key)
+            scope.setVisible(not is_key)
         auth.currentIndexChanged.connect(update_custom_auth_fields)
         update_custom_auth_fields()
 
-        note = QLabel("إضافة الخادم تحفظ الإعداد فقط ولا تتصل به. استخدم HTTPS وتحقق من الناشر قبل الاتصال.")
+        note = QLabel(
+            "إضافة الخادم تحفظ الإعداد فقط ولا تتصل به. استخدم HTTPS وتحقق من الناشر. "
+            "تُحفظ المفاتيح وOAuth client secrets في DPAPI؛ integrations.json يحتوي أسماء متغيرات البيئة فقط."
+        )
         note.setObjectName("appsHint")
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -892,32 +920,51 @@ def open_apps_center(
         add.setObjectName("oauthContinue")
 
         def add_custom() -> None:
+            server_name = name.text().strip()
+            use_oauth = auth.currentData() == "oauth"
+            normalized = "".join(ch if ch.isalnum() else "_" for ch in server_name.upper())
+            key_env = f"VEIO_MCP_{normalized}_TOKEN" if not use_oauth else ""
+            client_id_env = f"VEIO_MCP_{normalized}_CLIENT_ID" if use_oauth and client_id.text().strip() else ""
+            client_secret_env = f"VEIO_MCP_{normalized}_CLIENT_SECRET" if use_oauth and client_secret.text().strip() else ""
+            if not use_oauth and not secret.text().strip():
+                QMessageBox.information(dialog, "مفتاح مطلوب", "أدخل API Key أو اختر OAuth 2.1.")
+                return
+            if use_oauth and bool(client_secret_env) != bool(client_id_env):
+                QMessageBox.information(dialog, "بيانات OAuth غير مكتملة", "Client ID وClient Secret يجب إدخالهما معًا، أو اتركهما فارغين إذا كان الخادم يدعم DCR.")
+                return
+            if credential_store is None and (not use_oauth or client_id_env):
+                QMessageBox.warning(dialog, "مخزن المفاتيح غير متاح", "مخزن Windows DPAPI غير متاح؛ لم يتم حفظ أي بيانات اعتماد.")
+                return
             try:
-                server_name = name.text().strip()
-                use_oauth = auth.currentData() == "oauth"
-                key_env = ""
-                if not use_oauth:
-                    normalized = "".join(ch if ch.isalnum() else "_" for ch in server_name.upper())
-                    key_env = f"VEIO_MCP_{normalized}_TOKEN"
-                    if not secret.text().strip():
-                        QMessageBox.information(dialog, "مفتاح مطلوب", "أدخل API Key أو اختر OAuth 2.1.")
-                        return
-                    if credential_store is None:
-                        raise RuntimeError("مخزن Windows DPAPI غير متاح.")
-                    credential_store.set_secret(key_env, secret.text())
-                manager.add_mcp_server(
+                record = manager.add_mcp_server(
                     name=server_name,
                     label=label.text().strip(),
                     url=endpoint.text().strip(),
                     key_env=key_env,
                     oauth_enabled=use_oauth,
-                    oauth_client_id_env="",
-                    oauth_client_secret_env="",
-                    oauth_scope="",
-                    oauth_auth_method="none",
+                    oauth_client_id_env=client_id_env,
+                    oauth_client_secret_env=client_secret_env,
+                    oauth_scope=scope.text().strip() if use_oauth else "",
+                    oauth_auth_method="client_secret_post" if client_secret_env else "none",
                 )
-                QMessageBox.information(dialog, "تمت الإضافة", "تم حفظ إعداد الخادم. ارجع إلى صفحة التطبيقات لتسجيل الدخول أو اختبار الاتصال.")
+                try:
+                    if key_env:
+                        credential_store.set_secret(key_env, secret.text())
+                    if client_id_env:
+                        credential_store.set_secret(client_id_env, client_id.text())
+                    if client_secret_env:
+                        credential_store.set_secret(client_secret_env, client_secret.text())
+                except Exception:
+                    manager.remove_mcp_server(server_name)
+                    raise
+                register_custom_app(record)
+                QMessageBox.information(
+                    dialog,
+                    "تمت الإضافة",
+                    "تم حفظ إعداد الخادم وظهر الآن في قائمة التطبيقات. لم يبدأ أي اتصال بعد.",
+                )
                 refresh_status()
+                filter_apps()
                 dialog.accept()
             except Exception as exc:
                 QMessageBox.warning(dialog, "تعذر إضافة الخادم", str(exc))
@@ -979,10 +1026,36 @@ def open_apps_center(
         QMessageBox.information(dialog, "تم إعداد النموذج", f"تم حفظ المفتاح مشفرًا واختيار {item['model']}. لم يتم تنفيذ طلب API تلقائي.")
 
     def app_action(item: dict[str, Any]) -> None:
-        if item["kind"] == "restricted":
-            open_app_details(item)
-            return
         open_app_details(item)
+
+    def register_custom_app(record: dict[str, Any]) -> None:
+        name = str(record.get("name", "") or "").strip()
+        if not name:
+            return
+        item_id = "custom:" + name
+        if any(existing_id == item_id for existing_id in status_chips):
+            return
+        oauth_enabled = bool(record.get("oauth_enabled"))
+        item = {
+            "id": item_id,
+            "name": str(record.get("label", name) or name),
+            "letter": str(record.get("label", name) or name)[:2].upper(),
+            "category": "automation",
+            "description": "خادم MCP مخصص أضفته إلى VEIO. الأدوات المتاحة تُكتشف بعد الموافقة والاتصال.",
+            "kind": "oauth" if oauth_enabled else "api_key",
+            "mcp_name": name,
+            "endpoint": str(record.get("url", "") or ""),
+            "client_id_env": str(record.get("oauth_client_id_env", "") or ""),
+            "client_secret_env": str(record.get("oauth_client_secret_env", "") or ""),
+            "key_env": str(record.get("key_env", "") or ""),
+            "access": "تعتمد على صلاحيات خادم MCP. كل اكتشاف أدوات أو استدعاء يمر عبر موافقة VEIO المركزية.",
+            "requirements": "راجع المصدر وترخيص الخادم والأدوات قبل الاستخدام.",
+            "source": "",
+        }
+        chip = QLabel("")
+        status_chips[item_id] = chip
+        card = make_card(item, chip, lambda item=item: app_action(item))
+        app_cards.append((card, item))
 
     for item in APP_CATALOG:
         chip = QLabel("")
