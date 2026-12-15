@@ -552,3 +552,32 @@ def test_background_host_counts_reparse_task_files_as_unreadable(tmp_path, monke
     summary = host.recover_interrupted_tasks()
     assert summary["unreadable"] == 1
     assert summary["resumed"] == []
+
+
+def test_same_instance_crash_requires_reconciliation_before_retry(tmp_path):
+    runner = _runner(tmp_path)
+    task = runner.create_task("انقطاع داخل العملية", [
+        {"name": "أثر خارجي", "idempotency_key": "same-process-crash-1"}
+    ])
+    calls = []
+
+    def crash_after_effect(step):
+        calls.append(step.idempotency_key)
+        raise SystemExit("simulated worker interruption")
+
+    with pytest.raises(SystemExit):
+        runner.run_task(task.id, crash_after_effect)
+
+    assert task.state == "pending"
+    assert task.reconciliation_required == [task.steps[0].id]
+    with pytest.raises(DurableRunnerError, match="idempotency"):
+        runner.run_task(task.id, lambda step: calls.append("unsafe"))
+    assert calls == ["same-process-crash-1"]
+
+    runner.run_task(
+        task.id,
+        lambda step: calls.append(step.idempotency_key) or "reconciled",
+        allow_rerun_running=True,
+    )
+    assert task.state == "completed"
+    assert calls == ["same-process-crash-1", "same-process-crash-1"]

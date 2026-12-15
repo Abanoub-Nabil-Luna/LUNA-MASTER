@@ -435,6 +435,24 @@ class DurableRunner:
             self._running_tasks.add(tid)
         try:
             return self._run_task_claimed(task, executor, allow_rerun_running=allow_rerun_running)
+        except BaseException:
+            # A process-level interruption can leave an external side effect
+            # uncertain. Persist reconciliation before releasing the local claim.
+            with self._lock:
+                stale = [step.id for step in task.steps if step.status == ORCH_RUNNING]
+                if task.state == ORCH_RUNNING:
+                    task.state = ORCH_PENDING
+                if stale:
+                    task.reconciliation_required = sorted(
+                        set(task.reconciliation_required) | set(stale)
+                    )[:MAX_STEPS_CAP]
+                task.log.append("runner interrupted; active steps require reconciliation")
+                try:
+                    self._persist(task)
+                except Exception:
+                    # The earlier running checkpoint is still conservative on disk.
+                    pass
+            raise
         finally:
             with self._lock:
                 self._running_tasks.discard(tid)
