@@ -279,3 +279,20 @@ def test_finance_vault_rejects_reparse_parent_before_creating_private_store(tmp_
     with pytest.raises(FinancePrivacyError, match="رابطًا رمزيًا"):
         vault.grant_consent()
     assert not (outside / "finance_private").exists()
+
+
+
+def test_two_finance_vault_instances_preserve_each_others_encrypted_writes(tmp_path):
+    first = _make(tmp_path)
+    second = _make(tmp_path)
+
+    first.add_transaction(15, kind="expense", category="طعام")
+    second.add_transaction(25, kind="expense", category="مواصلات")
+    first.set_budget("طعام", 100)
+    second.set_budget("مواصلات", 80)
+
+    rows = first.list_transactions()
+    assert {item["category"] for item in rows} == {"طعام", "مواصلات"}
+    report = second.monthly_report("2026-12")
+    assert report["transactions"] == 2
+    assert {item["category"] for item in report["budgets"]} == {"طعام", "مواصلات"}
