@@ -6318,6 +6318,7 @@ def shutdown_workers():
 
 app.aboutToQuit.connect(shutdown_learning)
 app.aboutToQuit.connect(shutdown_workers)
+app.aboutToQuit.connect(GROUP_THIRTEEN.close)  # تحرير اتصال SQLite الخاص بالأرشيف
 app.aboutToQuit.connect(cleanup_audio_files)
 app.aboutToQuit.connect(persist_chats)
 app.aboutToQuit.connect(lambda: LOK.audit('application_shutdown', {'status': 'clean'}))
