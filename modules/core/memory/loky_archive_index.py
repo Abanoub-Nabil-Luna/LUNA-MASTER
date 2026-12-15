@@ -506,67 +506,69 @@ class ArchiveIndex:
     def _cache_memory_content(self, path: str, text_value: str, search_value: str) -> None:
         """Update only the in-memory content index after a durable write succeeds."""
         key = str(path)
-        self._memory_content_paths.add(key)
-        self._memory_content_chars[key] = len(text_value)
-        previous_search_length = self._memory_search_lengths.get(key, 0)
-        new_search_length = len(search_value)
-        self._memory_search_chars = max(
-            0, self._memory_search_chars - previous_search_length
-        ) + new_search_length
-        self._memory_search_lengths[key] = new_search_length
-        if self._memory_search_chars > MAX_MEMORY_SEARCH_CHARS:
-            self._memory_search_disabled_due_to_size = True
-            if self._memory_search_connection is not None:
-                self._memory_search_connection.close()
-                self._memory_search_connection = None
-        if self._memory_search_connection is not None and not self._memory_search_disabled_due_to_size:
-            try:
-                with self._memory_search_connection:
-                    self._memory_search_connection.execute(
-                        "DELETE FROM archive_content_fts WHERE path = ?", (key,)
-                    )
-                    self._memory_search_connection.execute(
-                        "INSERT INTO archive_content_fts(path, content_search) VALUES (?, ?)",
-                        (key, search_value),
-                    )
-            except sqlite3.Error:
-                self._memory_search_connection.close()
-                self._memory_search_connection = None
+        with self._lock:
+            self._memory_content_paths.add(key)
+            self._memory_content_chars[key] = len(text_value)
+            previous_search_length = self._memory_search_lengths.get(key, 0)
+            new_search_length = len(search_value)
+            self._memory_search_chars = max(
+                0, self._memory_search_chars - previous_search_length
+            ) + new_search_length
+            self._memory_search_lengths[key] = new_search_length
+            if self._memory_search_chars > MAX_MEMORY_SEARCH_CHARS:
+                self._memory_search_disabled_due_to_size = True
+                if self._memory_search_connection is not None:
+                    self._memory_search_connection.close()
+                    self._memory_search_connection = None
+            if self._memory_search_connection is not None and not self._memory_search_disabled_due_to_size:
+                try:
+                    with self._memory_search_connection:
+                        self._memory_search_connection.execute(
+                            "DELETE FROM archive_content_fts WHERE path = ?", (key,)
+                        )
+                        self._memory_search_connection.execute(
+                            "INSERT INTO archive_content_fts(path, content_search) VALUES (?, ?)",
+                            (key, search_value),
+                        )
+                except sqlite3.Error:
+                    self._memory_search_connection.close()
+                    self._memory_search_connection = None
 
     def _drop_memory_content(self, path: str) -> None:
         key = str(path)
-        self._memory_content_paths.discard(key)
-        self._memory_content_chars.pop(key, None)
-        self._memory_search_chars = max(
-            0, self._memory_search_chars - self._memory_search_lengths.pop(key, 0)
-        )
-        if self._memory_search_connection is not None:
-            try:
-                with self._memory_search_connection:
-                    self._memory_search_connection.execute(
-                        "DELETE FROM archive_content_fts WHERE path = ?", (key,)
-                    )
-            except sqlite3.Error:
-                self._memory_search_connection.close()
-                self._memory_search_connection = None
+        with self._lock:
+            self._memory_content_paths.discard(key)
+            self._memory_content_chars.pop(key, None)
+            self._memory_search_chars = max(
+                0, self._memory_search_chars - self._memory_search_lengths.pop(key, 0)
+            )
+            if self._memory_search_connection is not None:
+                try:
+                    with self._memory_search_connection:
+                        self._memory_search_connection.execute(
+                            "DELETE FROM archive_content_fts WHERE path = ?", (key,)
+                        )
+                except sqlite3.Error:
+                    self._memory_search_connection.close()
+                    self._memory_search_connection = None
 
     def _search_memory_content(self, needle: str) -> set[str]:
         if not needle:
             return set()
-        if self._memory_search_connection is not None and len(needle) >= 3:
-            try:
-                phrase = '"' + needle.replace('"', '""') + '"'
-                rows = self._memory_search_connection.execute(
-                    "SELECT path FROM archive_content_fts WHERE content_search MATCH ?",
-                    (phrase,),
-                ).fetchall()
-                return {str(row[0]) for row in rows}
-            except sqlite3.OperationalError:
-                # Fall back to literal substring search for unusual FTS syntax.
-                pass
-
-        matches: set[str] = set()
         with self._lock:
+            if self._memory_search_connection is not None and len(needle) >= 3:
+                try:
+                    phrase = '"' + needle.replace('"', '""') + '"'
+                    rows = self._memory_search_connection.execute(
+                        "SELECT path FROM archive_content_fts WHERE content_search MATCH ?",
+                        (phrase,),
+                    ).fetchall()
+                    return {str(row[0]) for row in rows}
+                except sqlite3.OperationalError:
+                    # Fall back to literal substring search for unusual FTS syntax.
+                    pass
+
+            matches: set[str] = set()
             rows = self._connection.execute(
                 """
                 SELECT path, content_search, content_protection_version
@@ -579,7 +581,7 @@ class ArchiveIndex:
                 )
                 if search_value is not None and needle in search_value:
                     matches.add(str(row["path"]))
-        return matches
+            return matches
 
     def _path_for_index(self, path):
         try:
