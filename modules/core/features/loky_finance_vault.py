@@ -14,6 +14,8 @@ import threading
 import uuid
 from datetime import date, datetime
 from pathlib import Path
+
+from modules.foundation.path_safety import has_reparse_component
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-020"
@@ -91,9 +93,11 @@ class FinanceVault:
             previous_protector = self._protector
             self._protector = protector
             try:
+                if has_reparse_component(self._path):
+                    raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
                 self._dir.mkdir(parents=True, exist_ok=True)
-                if self._dir.is_symlink() or self._path.is_symlink():
-                    raise FinancePrivacyError("مسار الخزنة المالية لا يقبل الروابط الرمزية.")
+                if has_reparse_component(self._path):
+                    raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
                 self._load()
             except Exception:
                 self._protector = previous_protector
@@ -115,8 +119,8 @@ class FinanceVault:
             )
 
     def _load(self) -> None:
-        if self._path.is_symlink():
-            raise FinancePrivacyError("ملف الخزنة لا يجوز أن يكون رابطًا رمزيًا.")
+        if has_reparse_component(self._path):
+            raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         if not self._path.exists():
             self._transactions = []
             self._budgets = {}
@@ -193,15 +197,19 @@ class FinanceVault:
         ciphertext = self._protector.protect(plaintext)
         if not isinstance(ciphertext, bytes) or not ciphertext or len(ciphertext) > MAX_STORE_BYTES:
             raise FinancePrivacyError("موفر التشفير أعاد بيانات غير صالحة.")
+        if has_reparse_component(self._path):
+            raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self._dir.mkdir(parents=True, exist_ok=True)
-        if self._dir.is_symlink() or self._path.is_symlink():
-            raise FinancePrivacyError("مسار الخزنة المالية لا يقبل الروابط الرمزية.")
+        if has_reparse_component(self._path):
+            raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         tmp = self._dir / f".finance-vault-{uuid.uuid4().hex}.tmp"
         try:
             with tmp.open("xb") as stream:
                 stream.write(ciphertext)
                 stream.flush()
                 os.fsync(stream.fileno())
+            if has_reparse_component(self._path):
+                raise FinancePrivacyError("مسار الخزنة يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
             os.replace(tmp, self._path)
         finally:
             try:
