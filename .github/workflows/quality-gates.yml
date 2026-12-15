@@ -70,6 +70,7 @@ jobs:
             tests/test_finance_vault.py \
             tests/test_creative_intelligence.py \
             tests/test_time_intelligence.py \
+            tests/test_personal_systems_ui_helpers.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=0
 
