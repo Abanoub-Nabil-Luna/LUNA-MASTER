@@ -212,8 +212,10 @@ class TimeLedger:
         session = {"when": moment.isoformat(timespec="seconds"), "minutes": minutes, "label": clean_label}
         with self._lock:
             sessions = self._load()
+            if len(sessions) >= _MAX_SESSIONS:
+                raise ValueError("تم بلوغ الحد الأقصى لجلسات التركيز؛ لا تُحذف جلسات قديمة تلقائيًا.")
             sessions.append(session)
-            sessions = sorted(sessions, key=lambda item: item["when"])[-_MAX_SESSIONS:]
+            sessions = sorted(sessions, key=lambda item: item["when"])
             self._save(sessions)
         return session
 
