@@ -71,18 +71,19 @@ class WindowsDpapiProtector:
             ctypes.POINTER(DATA_BLOB),
         ]
         crypt32.CryptProtectData.restype = wintypes.BOOL
-        ok = crypt32.CryptProtectData(
-            ctypes.byref(input_blob),
-            self._DESCRIPTION,
-            None,
-            None,
-            None,
-            self._CRYPTPROTECT_UI_FORBIDDEN,
-            ctypes.byref(output_blob),
-        )
-        if not ok:
-            raise OSError(ctypes.get_last_error(), "CryptProtectData failed.")
         try:
+            ok = crypt32.CryptProtectData(
+                ctypes.byref(input_blob),
+                self._DESCRIPTION,
+                None,
+                None,
+                None,
+                self._CRYPTPROTECT_UI_FORBIDDEN,
+                ctypes.byref(output_blob),
+            )
+            if not ok:
+                error_code = ctypes.get_last_error()
+                raise OSError(error_code, "CryptProtectData failed.")
             return ctypes.string_at(output_blob.pbData, output_blob.cbData)
         finally:
             if input_blob.cbData:
@@ -106,18 +107,19 @@ class WindowsDpapiProtector:
             ctypes.POINTER(DATA_BLOB),
         ]
         crypt32.CryptUnprotectData.restype = wintypes.BOOL
-        ok = crypt32.CryptUnprotectData(
-            ctypes.byref(input_blob),
-            None,
-            None,
-            None,
-            None,
-            self._CRYPTPROTECT_UI_FORBIDDEN,
-            ctypes.byref(output_blob),
-        )
-        if not ok:
-            raise OSError(ctypes.get_last_error(), "CryptUnprotectData failed.")
         try:
+            ok = crypt32.CryptUnprotectData(
+                ctypes.byref(input_blob),
+                None,
+                None,
+                None,
+                None,
+                self._CRYPTPROTECT_UI_FORBIDDEN,
+                ctypes.byref(output_blob),
+            )
+            if not ok:
+                error_code = ctypes.get_last_error()
+                raise OSError(error_code, "CryptUnprotectData failed.")
             return ctypes.string_at(output_blob.pbData, output_blob.cbData)
         finally:
             self._free_local(output_blob.pbData)
