@@ -18,11 +18,20 @@ MOTION_MAX_MS = 300
 MOTION_MIN_MS = 60
 
 
-def _motion_allowed() -> bool:
-    """Return False when the user explicitly requests reduced motion."""
-    return os.environ.get(
-        'VEIO_REDUCE_MOTION', os.environ.get('LUNA_REDUCE_MOTION', '0')
-    ) != '1'
+def motion_allowed() -> bool:
+    """Return False when VEIO or its legacy LUNA preference requests reduced motion.
+
+    Accept common truthy environment values and keep VEIO as the authoritative
+    override when it is explicitly set.
+    """
+    raw = os.environ.get('VEIO_REDUCE_MOTION')
+    if raw is None or not raw.strip():
+        raw = os.environ.get('LUNA_REDUCE_MOTION', '0')
+    return str(raw).strip().casefold() in {'1', 'true', 'yes', 'on', 'enabled'}
+
+
+# Backward-compatible private name for existing internal call sites.
+_motion_allowed = motion_allowed
 
 
 def _clamp_ms(ms=None) -> int:
