@@ -27,6 +27,7 @@
 | Google Chat | OAuth Client ثابت | نطاقات قراءة فقط عبر `/mcp/v1self` |
 | Google People | OAuth Client ثابت | قراءة جهات الاتصال/الدليل عبر `/mcp/v1` |
 | Slack | Slack App مسجّل + OAuth | يحتاج Client ID/Secret الخاصين بالتطبيق |
+| Asana V2 | MCP App مسجّل + OAuth | يحتاج Client ID/Secret وتحديد مساحات العمل؛ DCR غير مدعوم |
 | GitHub | Fine-grained PAT | العميل الحالي للقراءة فقط |
 | Figma | موافقة مزود | لا يظهر تسجيل دخول وهمي قبل اعتماد VEIO |
 | Vercel | موافقة مزود | لا يظهر تسجيل دخول وهمي قبل اعتماد VEIO |
@@ -65,6 +66,7 @@
 
 1. **Google:** أنشئ OAuth Client لتطبيق AI agent، فعّل APIs المطلوبة، وأضف عنوان الرجوع المحلي الظاهر في نافذة الربط. أدخل Client ID/Secret مرة واحدة؛ ستستخدمها بقية بطاقات Google.
 2. **Slack:** أنشئ Slack App، فعّل MCP/OAuth المطلوبين، وسجّل عنوان الرجوع المحلي.
+3. **Asana:** أنشئ MCP app من Developer Console، أضف عنوان الرجوع، وحدد التوزيع على مساحات العمل. يحتاج Client ID/Secret؛ VEIO يقرأ Protected Resource Metadata لإضافة `resource` في OAuth.
 3. **GitHub:** أنشئ Fine-grained token بصلاحيات القراءة التي يحتاجها العميل الحالي، ثم الصقه في بطاقة GitHub.
 4. **Linear / Atlassian / Notion:** سجّل الدخول ووافق على شاشة المزود؛ قد تختلف الشاشات حسب نوع الحساب وسياسات المؤسسة.
 5. **MCP مخصص:** أضف HTTPS endpoint موثوقًا، ثم استخدم API Key أو OAuth. إضافة الإعداد لا تبدأ الاتصال؛ اختبار الاتصال يحتاج موافقة منفصلة.
