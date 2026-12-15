@@ -14,7 +14,7 @@ from modules.foundation.permissions import PermissionDenied
 
 IMAGE_ANALYSIS_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp', '.tif', '.tiff'}
 
-DEFAULT_STATE = {'wake_word_enabled': True}
+DEFAULT_STATE = {'wake_word_enabled': True, 'background_host_enabled': False}
 
 
 def is_image_attachment(path: str | Path) -> bool:

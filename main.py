@@ -7209,6 +7209,32 @@ settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعي�
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
 
+settings_proactive_card, settings_proactive_layout = _workspace_card(
+    settings_page_layout,
+    'المتابعة الاستباقية والمهام الخلفية',
+    'تشغيل اختياري — لا يبدأ افتراضيًا. مصادر البريد والتقويم والتخزين تظل غير متصلة حتى تهيئتها وموافقة صلاحياتها.'
+)
+settings_proactive_toggle = QCheckBox('تشغيل مضيف المهام والمتابعة الاستباقية')
+_background_host_env_forced = os.environ.get('VEIO_BACKGROUND_HOST', '') == '1'
+settings_proactive_toggle.setChecked(
+    _background_host_env_forced
+    or bool(PARTIAL_FEATURES.state.get('background_host_enabled', False))
+)
+settings_proactive_toggle.setEnabled(not _background_host_env_forced)
+settings_proactive_layout.addWidget(settings_proactive_toggle)
+settings_proactive_note = QLabel(
+    'عند التفعيل تظهر لوحة المهام وتستعيد المهام الدائمة. المصادر الخمسة الحالية تحتاج ربط الحسابات '
+    'قبل الاستقصاء؛ لا يتم إنشاء OAuth أو استخدام الشبكة تلقائيًا بمجرد ظهور اللوحة.'
+    + ('\nالتشغيل مفروض بمتغير البيئة VEIO_BACKGROUND_HOST=1؛ غيّر المتغير لإيقافه.' if _background_host_env_forced else '')
+)
+settings_proactive_note.setObjectName('workspaceCardHint')
+settings_proactive_note.setWordWrap(True)
+settings_proactive_layout.addWidget(settings_proactive_note)
+settings_proactive_status = QLabel('')
+settings_proactive_status.setObjectName('workspaceCardHint')
+settings_proactive_layout.addWidget(settings_proactive_status)
+
+
 # All secondary management areas are grouped inside Settings.
 # Move the existing settings cards without rebuilding their underlying controls or state.
 settings_general_tab = QWidget()
@@ -7999,95 +8025,235 @@ _bind_worker_services(
     warm_up_asr=warm_up_asr,
     whisper_transcribe=whisper_transcribe,
 )
-# Proactive Core background host — opt-in and disabled by default.
-# The host shares the app's central EventBus/PermissionManager when APP_FOUNDATION
-# is available; the five poll sources register in needs_setup until the owner binds
-# accounts (no network before setup and explicit approval). TaskBoard mirrors the
-# same bus into a Qt-safe bridge panel.
+# Proactive Core background host — explicit owner opt-in, persisted locally.
 _background_host = None
 _task_board = None
 _source_registry = None
 _taskboard_bridge = None
 _taskboard_panel = None
-if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
+
+
+def _on_taskboard_snapshot(snapshot):
+    if _taskboard_panel is None:
+        return
+    try:
+        from modules.ui.taskboard_bridge import update_taskboard_panel
+        update_taskboard_panel(_taskboard_panel, snapshot)
+    except Exception as error:
+        LOK.audit("taskboard_snapshot_render_error", {"error_type": type(error).__name__})
+
+
+def _start_background_host_runtime() -> bool:
+    """Start the host once, using the app-owned EventBus and PermissionManager."""
+    global _background_host, _task_board, _source_registry
+    global _taskboard_bridge, _taskboard_panel
+    if _background_host is not None:
+        return True
+    if APP_FOUNDATION is None:
+        LOK.audit("background_host_start_failed", {"error": "central_foundation_unavailable"})
+        return False
+
     try:
         from modules.host.veio_background_host import BackgroundHost
         from modules.integration.veio_poll_sources import default_sources, register_into_host
         from modules.core.veio_task_board import TaskBoard
-        _central_bus = APP_FOUNDATION.bus if APP_FOUNDATION is not None else None
-        _central_permissions = APP_FOUNDATION.permissions if APP_FOUNDATION is not None else None
+        from modules.ui.taskboard_bridge import TaskBoardBridge, build_taskboard_panel
+
         _background_host = BackgroundHost(
-            store_dir=Path('lok_data') / 'background_host',
-            bus=_central_bus,
-            permissions=_central_permissions,
-            logger=lambda name, data: LOK.audit(f'bg_host_{name}', data))
+            store_dir=Path("lok_data") / "background_host",
+            bus=APP_FOUNDATION.bus,
+            permissions=APP_FOUNDATION.permissions,
+            logger=lambda name, data: LOK.audit(f"bg_host_{name}", data),
+        )
         _source_registry = default_sources()
         register_into_host(_source_registry, _background_host)
         _task_board = TaskBoard(
             _background_host.bus,
-            store_path=Path('lok_data') / 'background_host' / 'task_board.json')
-        from modules.ui.taskboard_bridge import (TaskBoardBridge, build_taskboard_panel,
-                                                 update_taskboard_panel)
+            store_path=Path("lok_data") / "background_host" / "task_board.json",
+        )
         _taskboard_bridge = TaskBoardBridge(
-            task_board=_task_board, source_registry=_source_registry,
-            background_host=_background_host, LOK=LOK)
-        _taskboard_bridge.start()
-        _taskboard_panel = build_taskboard_panel()
-        chat_layout.addWidget(_taskboard_panel)
-
-        def _shutdown_background_host():
-            stopped = True
-            if _background_host is not None:
-                stopped = _background_host.stop(timeout=3.0)
-            if not stopped:
-                LOK.audit('background_host_stop_timeout', {'timeout_seconds': 3.0})
-                # لا نغلق لوحة الأحداث بينما خيط المضيف قد يظل ناشرًا.
-                return
-            if _taskboard_bridge is not None:
-                _taskboard_bridge.stop()
-            if _task_board is not None:
-                _task_board.close()
-
-        def _on_taskboard_snapshot(snapshot):
-            update_taskboard_panel(_taskboard_panel, snapshot)
-
+            task_board=_task_board,
+            source_registry=_source_registry,
+            background_host=_background_host,
+            LOK=LOK,
+        )
         _taskboard_bridge.snapshotReady.connect(_on_taskboard_snapshot)
+        if _taskboard_panel is None:
+            _taskboard_panel = build_taskboard_panel()
+            chat_layout.addWidget(_taskboard_panel)
+        _taskboard_bridge.start()
         _background_host.start()
         _taskboard_panel.show()
-        app.aboutToQuit.connect(_shutdown_background_host)
-        LOK.audit('background_host_started', {
-            'poll_sources': _background_host.poll_sources(),
-            'shared_bus': _central_bus is not None,
-            'central_permissions': _central_permissions is not None,
-            'task_board': True})
-    except Exception as _bg_exc:
-        LOK.audit('background_host_start_failed', {'error': repr(_bg_exc)[:200]})
-        # Roll back partially created resources if initialization fails after
-        # the host, bridge timer, or TaskBoard has already been constructed.
+        LOK.audit("background_host_started", {
+            "poll_sources": _background_host.poll_sources(),
+            "shared_bus": True,
+            "central_permissions": True,
+            "task_board": True,
+        })
+        return True
+    except Exception as error:
+        LOK.audit("background_host_start_failed", {"error": repr(error)[:200]})
+        stopped = True
         if _background_host is not None:
             try:
-                _background_host.stop(timeout=3.0)
-            except Exception as _cleanup_exc:
-                LOK.audit('background_host_cleanup_error', {'stage': 'host', 'error': type(_cleanup_exc).__name__})
-        if _taskboard_bridge is not None:
-            try:
-                _taskboard_bridge.stop()
-            except Exception as _cleanup_exc:
-                LOK.audit('background_host_cleanup_error', {'stage': 'bridge', 'error': type(_cleanup_exc).__name__})
-        if _task_board is not None:
-            try:
-                _task_board.close()
-            except Exception as _cleanup_exc:
-                LOK.audit('background_host_cleanup_error', {'stage': 'task_board', 'error': type(_cleanup_exc).__name__})
-        if _taskboard_panel is not None:
-            try:
+                stopped = _background_host.stop(timeout=3.0)
+            except Exception as cleanup_error:
+                stopped = False
+                LOK.audit("background_host_cleanup_error", {
+                    "stage": "host",
+                    "error": type(cleanup_error).__name__,
+                })
+        if stopped:
+            if _taskboard_bridge is not None:
+                try:
+                    _taskboard_bridge.stop()
+                except Exception as cleanup_error:
+                    LOK.audit("background_host_cleanup_error", {
+                        "stage": "bridge",
+                        "error": type(cleanup_error).__name__,
+                    })
+            if _task_board is not None:
+                try:
+                    _task_board.close()
+                except Exception as cleanup_error:
+                    LOK.audit("background_host_cleanup_error", {
+                        "stage": "task_board",
+                        "error": type(cleanup_error).__name__,
+                    })
+            _background_host = None
+            _task_board = None
+            _source_registry = None
+            _taskboard_bridge = None
+            if _taskboard_panel is not None:
                 _taskboard_panel.hide()
-            except Exception:
-                pass
-        _background_host = None
-        _task_board = None
-        _source_registry = None
-        _taskboard_bridge = None
-        _taskboard_panel = None
+        return False
+
+
+def _shutdown_background_host() -> bool:
+    """Stop polling before the Qt bridge and persistent board store are closed."""
+    global _background_host, _task_board, _source_registry, _taskboard_bridge
+    if _background_host is not None:
+        try:
+            stopped = _background_host.stop(timeout=3.0)
+        except Exception as error:
+            stopped = False
+            LOK.audit("background_host_stop_error", {"error_type": type(error).__name__})
+        if not stopped:
+            LOK.audit("background_host_stop_timeout", {"timeout_seconds": 3.0})
+            return False
+    if _taskboard_bridge is not None:
+        try:
+            _taskboard_bridge.stop()
+        except Exception as error:
+            LOK.audit("taskboard_bridge_stop_error", {"error_type": type(error).__name__})
+    if _task_board is not None:
+        try:
+            _task_board.close()
+        except Exception as error:
+            LOK.audit("taskboard_store_close_error", {"error_type": type(error).__name__})
+    _background_host = None
+    _task_board = None
+    _source_registry = None
+    _taskboard_bridge = None
+    if _taskboard_panel is not None:
+        _taskboard_panel.hide()
+    return True
+
+
+def _set_background_host_enabled(enabled: bool) -> None:
+    """Persist the owner choice only after confirmation and a one-use network grant."""
+    enabled = bool(enabled)
+    if _background_host_env_forced:
+        settings_proactive_status.setText(
+            "المضيف مفعل بمتغير البيئة VEIO_BACKGROUND_HOST=1؛ غيّر المتغير للتحكم به."
+        )
+        settings_proactive_toggle.blockSignals(True)
+        settings_proactive_toggle.setChecked(True)
+        settings_proactive_toggle.blockSignals(False)
+        return
+
+    currently_running = _background_host is not None
+    if enabled == currently_running:
+        return
+
+    if enabled:
+        description = (
+            "تفعيل المضيف الخلفي ولوحة المهام. سيعمل محليًا؛ مصادر الحسابات الخارجية "
+            "تظل بلا اتصال حتى إعداد OAuth/المصدر وموافقة الشبكة لكل صلاحية."
+        )
+        if QMessageBox.question(
+            window,
+            "تفعيل المتابعة الاستباقية",
+            description,
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        ) != QMessageBox.Yes:
+            settings_proactive_toggle.blockSignals(True)
+            settings_proactive_toggle.setChecked(False)
+            settings_proactive_toggle.blockSignals(False)
+            return
+        if not _grant_agent_permission("network", description):
+            settings_proactive_status.setText(
+                "لم يتم التفعيل: تعذر الحصول على موافقة الشبكة المركزية أو أن وضع الخصوصية يمنعها."
+            )
+            settings_proactive_toggle.blockSignals(True)
+            settings_proactive_toggle.setChecked(False)
+            settings_proactive_toggle.blockSignals(False)
+            return
+        try:
+            _luna_gate.require("network", description, origin="user")
+        except Exception as error:
+            settings_proactive_status.setText(
+                "تم رفض التفعيل من بوابة الصلاحيات: " + type(error).__name__
+            )
+            settings_proactive_toggle.blockSignals(True)
+            settings_proactive_toggle.setChecked(False)
+            settings_proactive_toggle.blockSignals(False)
+            return
+        if not _start_background_host_runtime():
+            settings_proactive_status.setText(
+                "تعذر تشغيل المضيف؛ راجع سجل الأخطاء. لم يُحفظ التفعيل."
+            )
+            settings_proactive_toggle.blockSignals(True)
+            settings_proactive_toggle.setChecked(False)
+            settings_proactive_toggle.blockSignals(False)
+            return
+        PARTIAL_FEATURES.state["background_host_enabled"] = True
+        PARTIAL_FEATURES._save()
+        settings_proactive_status.setText(
+            "المضيف يعمل. المصادر الخارجية الخمسة ما زالت تحتاج إعداد الحسابات والصلاحيات."
+        )
+        return
+
+    if not _shutdown_background_host():
+        settings_proactive_status.setText(
+            "لم يتوقف المضيف بأمان بعد؛ تُرك التفعيل كما هو حتى لا تُغلق لوحة أثناء النشر."
+        )
+        settings_proactive_toggle.blockSignals(True)
+        settings_proactive_toggle.setChecked(True)
+        settings_proactive_toggle.blockSignals(False)
+        return
+    PARTIAL_FEATURES.state["background_host_enabled"] = False
+    PARTIAL_FEATURES._save()
+    settings_proactive_status.setText("تم إيقاف المضيف الخلفي. لم تُحذف المهام أو بيانات اللوحة.")
+
+
+_background_host_should_start = (
+    _background_host_env_forced
+    or bool(PARTIAL_FEATURES.state.get("background_host_enabled", False))
+)
+if _background_host_should_start:
+    if _start_background_host_runtime():
+        settings_proactive_status.setText("المضيف يعمل وفق اختيارك المحفوظ.")
+    elif not _background_host_env_forced:
+        PARTIAL_FEATURES.state["background_host_enabled"] = False
+        PARTIAL_FEATURES._save()
+        settings_proactive_toggle.setChecked(False)
+        settings_proactive_status.setText("تعذر استعادة المضيف؛ تم إيقاف التفعيل المحفوظ لتجنب حلقة فشل الإقلاع.")
+else:
+    settings_proactive_status.setText("متوقف افتراضيًا. التفعيل يتطلب اختيارك وموافقة الشبكة المركزية.")
+
+app.aboutToQuit.connect(_shutdown_background_host)
+settings_proactive_toggle.toggled.connect(_set_background_host_enabled)
 
 sys.exit(app.exec())
