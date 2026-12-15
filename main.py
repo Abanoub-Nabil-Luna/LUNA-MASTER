@@ -14,7 +14,7 @@ def _luna_early_excepthook(exc_type, exc_value, exc_tb):
         pass
     try:
         sys.stderr.write(
-            "VEIO startup failure captured. See the sanitized startup diagnostics log.\\n"
+            "VEIO startup failure captured. See the sanitized startup diagnostics log.\n"
         )
     except Exception:
         pass
