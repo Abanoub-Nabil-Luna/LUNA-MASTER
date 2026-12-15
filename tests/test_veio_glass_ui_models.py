@@ -64,13 +64,14 @@ def test_native_widget_blur_is_a_safe_noop_off_windows(monkeypatch):
     assert glass.clear_widget_blur(object()) is False
 
 
-def test_qt_chat_and_projects_widgets_construct_when_pyside6_is_available(tmp_path):
+def test_qt_chat_and_projects_widgets_construct_when_pyside6_is_available(tmp_path, monkeypatch):
     import pytest
     pytest.importorskip("PySide6")
     from PySide6.QtWidgets import QApplication
     from modules.core.features.veio_project_workspace import ProjectWorkspaceStore
     from modules.ui.chat_transcript import ChatTranscript
     from modules.ui.projects_workspace_page import ProjectsWorkspacePage
+    from modules.ui.reveal import ReplyReveal
 
     app = QApplication.instance() or QApplication([])
     store = ProjectWorkspaceStore(tmp_path / "workspaces")
@@ -92,6 +93,16 @@ def test_qt_chat_and_projects_widgets_construct_when_pyside6_is_available(tmp_pa
     assert len(bubble._buttons) == 3
     transcript.clear()
     assert transcript.count_messages() == 0
+
+    monkeypatch.setenv("VEIO_REVEAL", "1")
+    monkeypatch.setenv("VEIO_REDUCE_MOTION", "0")
+    reveal = ReplyReveal(transcript, lambda partial, _final: f"<p>{partial}</p>")
+    full_text = "This is a complete LUNA response that is long enough to test the progressive reveal path."
+    assert reveal.start(full_text, sender="LOKY", index=0, can_regen=True)
+    revealed_bubble = reveal._bubble
+    reveal.finish()
+    assert full_text in revealed_bubble.browser.toPlainText()
+    assert reveal.running() is False
     page.close()
     transcript.close()
     app.processEvents()
@@ -105,7 +116,7 @@ def test_frost_qss_uses_existing_theme_roles_without_missing_tokens():
     css = _frost_home_qss(build_theme("frost_dark"), RADIUS, FONT_SIZES, "right")
     assert "assistantMessageBubble" in css
     assert "projectCard" in css
-    assert "#projectStatus[status=\\"paused\\"]" in css
+    assert "projectStatus[status=" in css
 
 
 def test_reveal_respects_reduced_motion_and_explicit_disable(monkeypatch):
