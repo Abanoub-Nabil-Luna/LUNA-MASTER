@@ -8,6 +8,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / 'modules' / 'core'))
 
 from loky_group13 import FEATURES, GroupThirteenServices  # noqa: E402
+from loky_archive_index import ArchiveIndex  # noqa: E402
 
 
 _CREATED_SERVICES = []
@@ -174,6 +175,56 @@ def test_archive_retention_preview_and_purge_never_delete_source_file(tmp_path):
     assert service.list_archived() == []
     assert source.read_text(encoding='utf-8') == 'original bytes must remain'
     service.close()
+
+
+def test_group_thirteen_migrates_legacy_archive_store_once_including_opted_in_content(tmp_path):
+    legacy_path = tmp_path / 'lok_data' / 'archive' / 'archive.sqlite3'
+    legacy_path.parent.mkdir(parents=True, exist_ok=True)
+    source = tmp_path / 'documents' / 'legacy-content.txt'
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_bytes(b'legacy archive source')
+    legacy = ArchiveIndex(legacy_path, retention_days=12)
+    legacy.index_file(source, tags=['from-files-page', 'keep'])
+    legacy.index_content(source, 'legacy extracted content kept by user opt-in')
+    legacy.close()
+
+    service = make_service(tmp_path)
+    assert service.archive_migration_error == ''
+    assert service.archive_database_path == tmp_path / 'lok_data' / 'group13' / 'archive_index.sqlite3'
+    assert len(service.list_archived(tag='from-files-page')) == 1
+    assert service.archive_retention_days() == 12
+    assert service.get_archive_content(source) == 'legacy extracted content kept by user opt-in'
+    assert service.archive_stats()['content_indexed_files'] == 1
+    assert legacy_path.is_file()
+
+    event_count = len(service._archive.events(limit=1000))
+    reopened = make_service(tmp_path)
+    assert len(reopened.list_archived(tag='from-files-page')) == 1
+    assert reopened.get_archive_content(source) == 'legacy extracted content kept by user opt-in'
+    assert len(reopened._archive.events(limit=1000)) == event_count
+
+
+def test_group_thirteen_surfaces_unrecognized_legacy_archive_schema_and_preserves_it(tmp_path):
+    import sqlite3
+
+    legacy_path = tmp_path / 'lok_data' / 'archive' / 'archive.sqlite3'
+    legacy_path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(legacy_path)
+    connection.execute('CREATE TABLE unrelated_data(value TEXT)')
+    connection.execute("INSERT INTO unrelated_data(value) VALUES ('preserve me')")
+    connection.commit()
+    connection.close()
+
+    service = make_service(tmp_path)
+    assert service.archive_migration_error == 'source_schema_unrecognized'
+    assert legacy_path.is_file()
+    check = sqlite3.connect(legacy_path)
+    try:
+        assert check.execute('SELECT value FROM unrelated_data').fetchone()[0] == 'preserve me'
+    finally:
+        check.close()
+    assert service.archive_stats()['files'] == 0
+
 
 def test_source_rights_register_check_and_audit(tmp_path):
     service = make_service(tmp_path)
