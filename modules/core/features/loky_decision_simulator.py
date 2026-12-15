@@ -248,7 +248,10 @@ class ScenarioLab:
             weighted = sum(
                 scenario["scores"][c] * w for c, w in decision["criteria"].items()
             )
-            risk_result = self._risk_fn(scenario["name"] + " " + scenario["notes"])
+            try:
+                risk_result = self._risk_fn(scenario["name"] + " " + scenario["notes"])
+            except Exception:
+                risk_result = None
             risk_available = isinstance(risk_result, (list, tuple))
             risks = [
                 str(item)[:240] for item in risk_result
