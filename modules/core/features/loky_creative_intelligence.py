@@ -194,7 +194,7 @@ class IdeaLab:
                     if isinstance(raw, (list, tuple)):
                         ideas = [
                             value.strip()[:MAX_IDEA_CHARS]
-                            for value in raw
+                            for value in list(raw)[:per]
                             if isinstance(value, str) and value.strip()
                         ]
                         if not ideas:
