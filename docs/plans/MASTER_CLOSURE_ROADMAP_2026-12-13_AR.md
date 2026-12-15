@@ -139,7 +139,7 @@
 | #352 و#353 و#355 و#356 | مدموجة | تقوية الإقلاع والتخزين والعقود والأحداث والصلاحيات |
 | #350 | مفتوح | مركز التطبيقات وOAuth/MCP؛ 26 commit ahead و0 behind وقت التدقيق |
 | #354 | مفتوح، dirty ومتأخر 78 commit | فرع قديم لا يُستخدم كأساس |
-| #357 | مفتوح Draft، 17 commit ahead و0 behind | فرع التحصين المعاد بناؤه فوق أحدث main |
+| #357 | مفتوح Draft، 19 commit ahead و0 behind (21 ملفًا متغيرًا) | فرع التحصين المعاد بناؤه فوق أحدث main |
 
 ### جرد الشجرة والكتالوجات
 
@@ -152,7 +152,7 @@
 
 **T0 — الجودة والقبول:** غير مغلقة. آخر وظائف #357 انتهت بفشل مع `steps=[]` وسجلات غير قابلة للتنزيل (`BlobNotFound`)؛ لا يمكن استنتاج أن الاختبارات نفسها فشلت أو نجحت. بناء Windows تخطّى. يلزم Runner فعلي ثم تشغيل Ruff والاختبارات والحزمة على commit واحد، ثم قبول Windows 10.
 
-**T1 — التشغيل والمعمارية:** أساس Foundation وEventBus وPermissionManager وExecutionGate موجود ومستخدم جزئيًا. `main.py` ما زال كبيرًا (أكثر من 8,900 سطر)، ويحتاج فصل AppState ومسار الإرسال على دفعات صغيرة بعد نجاح الاختبارات. `modules/integration/bootstrap.py` موجود لكنه ينشئ EventBus وPermissionManager خاصين؛ لا يُربط قبل توحيد مصدر الحقيقة لتجنب حالتين متنافستين. `db_migrations.py` أساس مستقبلي وليس ترحيل SQLite نشطًا في التطبيق.
+**T1 — التشغيل والمعمارية:** أساس Foundation وEventBus وPermissionManager وExecutionGate موجود ومستخدم جزئيًا. `main.py` ما زال كبيرًا (8,451 سطرًا)، ويحتاج فصل AppState ومسار الإرسال على دفعات صغيرة بعد نجاح الاختبارات. `modules/integration/bootstrap.py` موجود لكنه ينشئ EventBus وPermissionManager خاصين؛ لا يُربط قبل توحيد مصدر الحقيقة لتجنب حالتين متنافستين. `db_migrations.py` أساس مستقبلي وليس ترحيل SQLite نشطًا في التطبيق.
 
 **T2 — الوكلاء والمهام:** Tool Registry وAgent Loop وDurableRunner وTaskBoard وBackgroundHost موجودة. لكن BackgroundHost/TaskBoard ما زالا وراء `VEIO_BACKGROUND_HOST=1` في main، ومصادر polling تُحقن ولا تُسجل افتراضيًا. المتبقي: fork/compaction كاملان، جدولة بواجهة وسياسات للمواعيد الفائتة، اختبارات فشل المزود والإلغاء والاستعادة على Windows، Plugin profiles وdependency resolver وrollback ذري، وSandbox حقيقي.
 
