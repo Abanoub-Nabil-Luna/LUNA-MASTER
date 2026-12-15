@@ -288,3 +288,77 @@ def test_manual_remove_only_removes_the_index_record(tmp_path):
     assert source.read_bytes() == b"source"
     assert index.events()[0]["event_type"] == "index_record_removed"
     index.close()
+
+
+def test_merge_from_database_imports_metadata_events_retention_and_content_once(tmp_path):
+    source_file = _write(tmp_path, "docs/legacy.txt", b"legacy source bytes")
+    legacy_db = tmp_path / "lok_data" / "archive" / "archive.sqlite3"
+    canonical_db = tmp_path / "lok_data" / "group13" / "archive_index.sqlite3"
+    legacy_db.parent.mkdir(parents=True)
+    canonical_db.parent.mkdir(parents=True)
+
+    legacy = lai.ArchiveIndex(legacy_db, retention_days=21)
+    assert legacy.index_file(source_file, tags=["legacy", "shared"])["status"] == "ok"
+    assert legacy.index_content(source_file, "محتوى مستند قديم قابل للبحث")["status"] == "ok"
+    legacy.close()
+
+    destination = lai.ArchiveIndex(canonical_db)
+    # Existing canonical rows retain their own tags while importing legacy tags.
+    destination.index_file(source_file, tags=["canonical"])
+    result = destination.merge_from_database(legacy_db)
+    assert result["status"] == "merged"
+    assert result["items_imported"] == 1
+    assert result["content_imported"] == 1
+    record = destination.get_item(source_file)
+    assert set(record["tags"]) == {"canonical", "legacy", "shared"}
+    assert destination.retention_days == 21
+    assert destination.get_indexed_content(source_file) == "محتوى مستند قديم قابل للبحث"
+    assert destination.list_items(query="مستند قديم")[0]["content_indexed"] is True
+    assert any(e["event_type"] == "legacy_import:item_indexed" for e in destination.events(1000))
+    assert legacy_db.is_file()
+    assert source_file.read_bytes() == b"legacy source bytes"
+
+    event_count = len(destination.events(1000))
+    repeated = destination.merge_from_database(legacy_db)
+    assert repeated["status"] == "already_imported"
+    assert len(destination.events(1000)) == event_count
+    destination.close()
+
+
+def test_merge_from_database_never_imports_content_for_a_newer_target_revision(tmp_path):
+    source_file = _write(tmp_path, "docs/revision.txt", b"legacy revision")
+    legacy_db = tmp_path / "legacy.sqlite3"
+    legacy = lai.ArchiveIndex(legacy_db)
+    legacy.index_file(source_file)
+    legacy.index_content(source_file, "legacy content that must not be used")
+    legacy.close()
+
+    destination = lai.ArchiveIndex()
+    destination.index_file(source_file)
+    source_file.write_bytes(b"newer source bytes")
+    destination.index_file(source_file)
+    result = destination.merge_from_database(legacy_db)
+    assert result["status"] == "merged"
+    assert result["content_imported"] == 0
+    assert destination.get_indexed_content(source_file) is None
+    destination.close()
+
+
+def test_merge_from_database_preserves_unrecognized_source_schema(tmp_path):
+    source_db = tmp_path / "unrelated.sqlite3"
+    connection = sqlite3.connect(source_db)
+    connection.execute("CREATE TABLE unrelated_data(value TEXT)")
+    connection.execute("INSERT INTO unrelated_data(value) VALUES ('keep me')")
+    connection.commit()
+    connection.close()
+
+    destination = lai.ArchiveIndex()
+    result = destination.merge_from_database(source_db)
+    assert result["status"] == "source_schema_unrecognized"
+    assert source_db.is_file()
+    check = sqlite3.connect(source_db)
+    try:
+        assert check.execute("SELECT value FROM unrelated_data").fetchone()[0] == "keep me"
+    finally:
+        check.close()
+    destination.close()
