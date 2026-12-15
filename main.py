@@ -562,6 +562,62 @@ try:
     del _load_luna_persona_profile, _luna_persona
 except (OSError, ValueError, ImportError):
     pass
+
+# Personal planning and decision tools use only local, gitignored user data.
+# The finance vault is constructed locked; its store is not read before explicit session consent.
+try:
+    from features.loky_life_os import LifeOS
+    from features.loky_personal_coach import SkillCoach
+    from features.loky_decision_simulator import ScenarioLab
+    from features.loky_finance_vault import FinanceVault
+    from features.loky_creative_intelligence import IdeaLab
+    from features.loky_time_intelligence import TimeLedger, day_plan as _time_day_plan, suggest as _time_suggest
+except Exception as _personal_tools_import_error:
+    LifeOS = SkillCoach = ScenarioLab = FinanceVault = IdeaLab = TimeLedger = None
+    _time_day_plan = _time_suggest = None
+    LOK.audit('personal_tools_import_failed', {'error': type(_personal_tools_import_error).__name__})
+
+# Keep personal records outside the source checkout. Windows uses the per-user
+# LocalAppData profile; portable platforms follow the XDG data directory.
+if os.environ.get('VEIO_DATA_HOME'):
+    _PERSONAL_DATA_DIR = Path(os.environ['VEIO_DATA_HOME']).expanduser() / 'personal'
+elif os.name == 'nt':
+    _PERSONAL_DATA_DIR = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local')) / 'VEIO' / 'personal'
+elif os.environ.get('XDG_DATA_HOME'):
+    _PERSONAL_DATA_DIR = Path(os.environ['XDG_DATA_HOME']).expanduser() / 'veio' / 'personal'
+else:
+    _PERSONAL_DATA_DIR = Path.home() / '.local' / 'share' / 'veio' / 'personal'
+try:
+    LIFE_OS = LifeOS(_PERSONAL_DATA_DIR / 'life_os', memory=DAILY_MEMORY) if LifeOS else None
+except Exception as _life_os_init_error:
+    LIFE_OS = None
+    LOK.audit('life_os_init_failed', {'error': type(_life_os_init_error).__name__})
+try:
+    PERSONAL_COACH = SkillCoach(_PERSONAL_DATA_DIR / 'personal_coach', LIFE_OS) if SkillCoach and LIFE_OS else None
+except Exception as _coach_init_error:
+    PERSONAL_COACH = None
+    LOK.audit('personal_coach_init_failed', {'error': type(_coach_init_error).__name__})
+try:
+    SCENARIO_LAB = ScenarioLab(_PERSONAL_DATA_DIR / 'decision_simulator') if ScenarioLab else None
+except Exception as _decision_lab_init_error:
+    SCENARIO_LAB = None
+    LOK.audit('decision_simulator_init_failed', {'error': type(_decision_lab_init_error).__name__})
+try:
+    FINANCE_VAULT = FinanceVault(_PERSONAL_DATA_DIR) if FinanceVault else None
+except Exception as _finance_vault_init_error:
+    FINANCE_VAULT = None
+    LOK.audit('finance_vault_init_failed', {'error': type(_finance_vault_init_error).__name__})
+try:
+    IDEA_LAB = IdeaLab(_PERSONAL_DATA_DIR / 'creative_ideas.json') if IdeaLab else None
+except Exception as _idea_lab_init_error:
+    IDEA_LAB = None
+    LOK.audit('idea_lab_init_failed', {'error': type(_idea_lab_init_error).__name__})
+try:
+    TIME_LEDGER = TimeLedger(_PERSONAL_DATA_DIR / 'time_ledger.json') if TimeLedger else None
+except Exception as _time_ledger_init_error:
+    TIME_LEDGER = None
+    LOK.audit('time_ledger_init_failed', {'error': type(_time_ledger_init_error).__name__})
+
 load_dotenv(BASE_DIR / '.env')
 from luna_integrations import IntegrationHub, IntegrationError  # GitHub + خوادم MCP (Context7, Graphify, ...)
 INTEGRATIONS = IntegrationHub(custom_path=BASE_DIR / 'integrations.json')  # لا اتصال شبكي قبل الاستخدام
@@ -8002,7 +8058,11 @@ _bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
                            central_permission_description=central_permission_description,
                            ev_avatar=ev_avatar,
                            math_tool_spec=math_tool_spec,
-                           proactive=proactive, save_memory=save_memory)
+                           proactive=proactive, save_memory=save_memory,
+                           LIFE_OS=LIFE_OS, PERSONAL_COACH=PERSONAL_COACH,
+                           SCENARIO_LAB=SCENARIO_LAB, FINANCE_VAULT=FINANCE_VAULT,
+                           IDEA_LAB=IDEA_LAB, TIME_LEDGER=TIME_LEDGER,
+                           TIME_DAY_PLAN=_time_day_plan, TIME_SUGGEST=_time_suggest)
 _bind_cmd_services(BASE_DIR=BASE_DIR, DAILY_MEMORY=DAILY_MEMORY,
                    DailyMemoryError=DailyMemoryError, LOK=LOK,
                    MEDIA_STUDY=MEDIA_STUDY, MODEL_ROUTER=MODEL_ROUTER,
