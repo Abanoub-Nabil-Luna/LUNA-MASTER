@@ -600,6 +600,16 @@ class ArchiveIndex:
                     """,
                     (json.dumps(source_policy),),
                 )
+                # Apply the imported policy to records already in the canonical
+                # database as well, not only to rows copied below.
+                existing_items = self._connection.execute(
+                    "SELECT path, indexed_at FROM archive_items"
+                ).fetchall()
+                for item in existing_items:
+                    self._connection.execute(
+                        "UPDATE archive_items SET expires_at = ? WHERE path = ?",
+                        (_expires_at(item["indexed_at"], source_policy), item["path"]),
+                    )
 
             for source_row in source_items:
                 path = str(source_row["path"])
