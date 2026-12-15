@@ -159,6 +159,13 @@ class ArchiveIndex:
                 self._content_protection_ready = True
                 self._migrate_legacy_content()
 
+        # FTS indexes decrypted text only in this process's private memory.
+        # The persistent SQLite database continues to store DPAPI ciphertext.
+        self._memory_search_connection = None
+        self._memory_content_paths: set[str] = set()
+        self._memory_content_chars: dict[str, int] = {}
+        self._initialize_memory_content_search()
+
     def _probe_content_protector(self) -> bool:
         """Confirm both encryption and decryption work before exposing content search."""
         probe = secrets.token_bytes(32)
@@ -433,6 +440,118 @@ class ArchiveIndex:
                 "content_protection_version INTEGER NOT NULL DEFAULT 0"
             )
             self._connection.commit()
+
+    def _initialize_memory_content_search(self) -> None:
+        """Build an ephemeral trigram FTS5 index from decryptable content.
+
+        No plaintext FTS table or search column is written to the persistent
+        archive database. The fallback path decrypts rows only while searching.
+        """
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT path, content_text, content_search, content_protection_version
+                FROM archive_content
+                """
+            ).fetchall()
+            for row in rows:
+                path = str(row["path"])
+                self._memory_content_paths.add(path)
+                text_value = self._decode_content(
+                    row["content_text"], row["content_protection_version"]
+                )
+                search_value = self._decode_content(
+                    row["content_search"], row["content_protection_version"]
+                )
+                if text_value is not None and search_value is not None:
+                    self._memory_content_chars[path] = len(text_value)
+
+            if not self._memory_content_chars:
+                return
+            try:
+                memory = sqlite3.connect(":memory:", check_same_thread=False)
+                memory.execute(
+                    """
+                    CREATE VIRTUAL TABLE archive_content_fts
+                    USING fts5(path UNINDEXED, content_search, tokenize='trigram')
+                    """
+                )
+                for row in rows:
+                    path = str(row["path"])
+                    if path not in self._memory_content_chars:
+                        continue
+                    search_value = self._decode_content(
+                        row["content_search"], row["content_protection_version"]
+                    )
+                    if search_value is not None:
+                        memory.execute(
+                            "INSERT INTO archive_content_fts(path, content_search) VALUES (?, ?)",
+                            (path, search_value),
+                        )
+                memory.commit()
+                self._memory_search_connection = memory
+            except sqlite3.OperationalError:
+                try:
+                    memory.close()
+                except (UnboundLocalError, sqlite3.Error):
+                    pass
+                self._memory_search_connection = None
+
+    def _cache_memory_content(self, path: str, text_value: str, search_value: str) -> None:
+        """Update only the in-memory content index after a durable write succeeds."""
+        key = str(path)
+        self._memory_content_paths.add(key)
+        self._memory_content_chars[key] = len(text_value)
+        if self._memory_search_connection is not None:
+            with self._memory_search_connection:
+                self._memory_search_connection.execute(
+                    "DELETE FROM archive_content_fts WHERE path = ?", (key,)
+                )
+                self._memory_search_connection.execute(
+                    "INSERT INTO archive_content_fts(path, content_search) VALUES (?, ?)",
+                    (key, search_value),
+                )
+
+    def _drop_memory_content(self, path: str) -> None:
+        key = str(path)
+        self._memory_content_paths.discard(key)
+        self._memory_content_chars.pop(key, None)
+        if self._memory_search_connection is not None:
+            with self._memory_search_connection:
+                self._memory_search_connection.execute(
+                    "DELETE FROM archive_content_fts WHERE path = ?", (key,)
+                )
+
+    def _search_memory_content(self, needle: str) -> set[str]:
+        if not needle:
+            return set()
+        if self._memory_search_connection is not None and len(needle) >= 3:
+            try:
+                phrase = '"' + needle.replace('"', '""') + '"'
+                rows = self._memory_search_connection.execute(
+                    "SELECT path FROM archive_content_fts WHERE content_search MATCH ?",
+                    (phrase,),
+                ).fetchall()
+                return {str(row[0]) for row in rows}
+            except sqlite3.OperationalError:
+                # Fall back to literal substring search for unusual FTS syntax.
+                pass
+
+        matches: set[str] = set()
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT path, content_search, content_protection_version
+                FROM archive_content
+                """
+            ).fetchall()
+            for row in rows:
+                search_value = self._decode_content(
+                    row["content_search"], row["content_protection_version"]
+                )
+                if search_value is not None and needle in search_value:
+                    matches.add(str(row["path"]))
+        return matches
 
     def _path_for_index(self, path):
         try:
