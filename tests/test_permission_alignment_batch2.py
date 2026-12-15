@@ -242,3 +242,54 @@ def test_approval_manager_audit_log_is_bounded_and_returns_a_copy():
     assert len(exposed) == _MAX_AUDIT_RECORDS
     assert isinstance(exposed, tuple)
     assert exposed == manager.audit_log()
+
+
+
+def test_approval_manager_prunes_expired_and_consumed_records_before_capacity_check():
+    from modules.foundation.permissions import Approval, ApprovalManager, _MAX_APPROVAL_RECORDS
+
+    manager = ApprovalManager()
+    with manager._lock:
+        for index in range(_MAX_APPROVAL_RECORDS):
+            manager._approvals[f"expired-{index}"] = Approval(
+                id=f"expired-{index}",
+                permission="network",
+                description="expired",
+                scope="once",
+                expires_at="2000-01-01T00:00:00+00:00",
+                uses_remaining=1,
+            )
+    fresh = manager.grant("network", "fresh")
+    assert fresh.id in manager._approvals
+    assert len(manager._approvals) == 1
+
+
+def test_approval_manager_bounds_approval_descriptions_and_audit_reason_types():
+    from modules.foundation.permissions import ApprovalManager, _MAX_APPROVAL_DESCRIPTION_CHARS
+
+    manager = ApprovalManager()
+    with pytest.raises(ValueError, match="size limit"):
+        manager.grant("network", "x" * (_MAX_APPROVAL_DESCRIPTION_CHARS + 1))
+    approval = manager.grant("network", "brief")
+    with pytest.raises(ValueError, match="reason must be a string"):
+        manager.revoke(approval.id, reason=object())
+
+
+def test_permission_manager_rejects_malformed_permission_inputs_safely():
+    from modules.foundation.permissions import PermissionManager
+
+    manager = PermissionManager()
+    assert manager.risk_of([]) == "unknown"
+    with pytest.raises(ValueError, match="unknown permission"):
+        manager.is_allowed([], "description")
+    with pytest.raises(ValueError, match="description must be a string"):
+        manager.is_allowed("network", [])
+    with pytest.raises(TypeError, match="ApprovalManager"):
+        PermissionManager(approvals=object())
+
+
+def test_computer_permission_mapping_fails_closed_for_non_string_actions():
+    from modules.foundation.permissions import APP_CONTROL, computer_permission_for
+
+    assert computer_permission_for(None) == APP_CONTROL
+    assert computer_permission_for([]) == APP_CONTROL
