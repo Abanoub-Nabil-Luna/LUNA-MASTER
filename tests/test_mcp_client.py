@@ -99,3 +99,26 @@ def test_command_validation():
         StdioMcpTransport([])
     with pytest.raises(ValueError):
         StdioMcpTransport(['ok', 5])
+
+
+
+def test_mcp_usage_log_redacts_credentials_and_rejects_symlink_target(tmp_path):
+    from modules.integration.mcp_client import McpUsageLog
+
+    path = tmp_path / "mcp.jsonl"
+    log = McpUsageLog(path)
+    secret = "AIza" + "A" * 32
+    log.record("local", "search", "network", "error", f"provider failed {secret}")
+    written = path.read_text(encoding="utf-8")
+    assert secret not in written
+    assert "[REDACTED]" in written
+
+    outside = tmp_path / "outside.jsonl"
+    outside.write_text("do not touch", encoding="utf-8")
+    link = tmp_path / "linked.jsonl"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        return
+    McpUsageLog(link).record("local", "search", "network", "error", "failure")
+    assert outside.read_text(encoding="utf-8") == "do not touch"
