@@ -860,10 +860,14 @@
       "verified": false,
       "evidence": {
         "code_files": [
-          "main.py"
+          "main.py",
+          "modules/workers/background.py",
+          "modules/core/agents/loky_computer_agent.py"
         ],
         "test_files": [
-          "tests/test_gemini_vision_auth.py"
+          "tests/test_gemini_vision_auth.py",
+          "tests/test_vision_attachment_worker.py",
+          "tests/test_gemini_vision_agent.py"
         ]
       },
       "next_step_ar": "تحليل صور محلي احتياطي عند غياب المفتاح، وقراءة كاميرا بطلب صريح فقط.",
