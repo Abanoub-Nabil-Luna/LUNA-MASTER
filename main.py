@@ -8063,6 +8063,21 @@ _bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
                            SCENARIO_LAB=SCENARIO_LAB, FINANCE_VAULT=FINANCE_VAULT,
                            IDEA_LAB=IDEA_LAB, TIME_LEDGER=TIME_LEDGER,
                            TIME_DAY_PLAN=_time_day_plan, TIME_SUGGEST=_time_suggest)
+
+# Runtime status is registered only after the services and their ToolAgent
+# bindings exist. "verified" remains false until real Windows acceptance.
+for _system_id, _service in (
+    ('finance_management', FINANCE_VAULT),
+    ('life_os', LIFE_OS),
+    ('personal_coach', PERSONAL_COACH),
+    ('decision_simulator', SCENARIO_LAB),
+    ('creative_intelligence', IDEA_LAB),
+    ('time_intelligence', TIME_LEDGER),
+):
+    if _service is not None:
+        register_loky_runtime(
+            _system_id, connected=True, since=APP_STARTED_AT.isoformat()
+        )
 _bind_cmd_services(BASE_DIR=BASE_DIR, DAILY_MEMORY=DAILY_MEMORY,
                    DailyMemoryError=DailyMemoryError, LOK=LOK,
                    MEDIA_STUDY=MEDIA_STUDY, MODEL_ROUTER=MODEL_ROUTER,
