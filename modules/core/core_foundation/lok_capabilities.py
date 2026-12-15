@@ -215,6 +215,10 @@ class DocumentReader:
                     if not ocr_enabled:
                         raise
                     text = cls._ocr_pdf(path)
+                except Exception as exc:
+                    raise ValueError(
+                        f"تعذر قراءة PDF: الملف قد يكون تالفًا أو محميًا بكلمة مرور ({type(exc).__name__})."
+                    ) from exc
             else:
                 raise ValueError("محرك قراءة PDF غير معروف. استخدم pypdf أو docling.")
             if not text.strip() and ocr_enabled:
@@ -314,7 +318,13 @@ class DocumentReader:
     def _read_pdf(path: Path) -> str:
         from pypdf import PdfReader
         reader = PdfReader(str(path), strict=False)
-        return "\n\n".join(page.extract_text() or "" for page in reader.pages)
+        # بيانات الصفحات محفوظة: كل معلومة تعرف مصدرها داخل الملف (المرحلة 12).
+        pages = []
+        for index, page in enumerate(reader.pages, 1):
+            page_text = str(page.extract_text() or "").strip()
+            if page_text:
+                pages.append(f"[صفحة {index}]\n{page_text}")
+        return "\n\n".join(pages)
 
     @staticmethod
     def _configure_tesseract(pytesseract) -> None:

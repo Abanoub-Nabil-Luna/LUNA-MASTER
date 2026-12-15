@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-15T00:04:17.690168+00:00",
+  "generated_at_utc": "2026-12-15T00:05:19.814514+00:00",
   "method_ar": "حالة كل سجل مشتقة من أدلة: ملفات كود تحتوي المعرّف/المفتاح، واختبارات تحتويه، وحالة السجل في كتالوجات المصدر. لا تُعد الميزة مكتملة لمجرد وجود اسمها أو ملفها.",
   "allowed_states_ar": {
     "verified_complete": "تنفيذ واختبار موثقان",
@@ -7306,6 +7306,7 @@
           "tests/test_adoption_integration_wiring.py",
           "tests/test_capabilities.py",
           "tests/test_capability_runtime.py",
+          "tests/test_document_reader_phase12.py",
           "tests/test_handwriting_workspace.py",
           "tests/test_loky_evidence_capability_runtime.py",
           "tests/test_loky_evidence_groups_6_8.py",
@@ -7318,6 +7319,7 @@
           "tests/test_unified_architecture.py"
         ],
         "test_matched_needle": [
+          "ocr",
           "ocr",
           "ocr",
           "ocr",
