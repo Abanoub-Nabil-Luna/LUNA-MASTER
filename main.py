@@ -1173,8 +1173,11 @@ window.resize(1480, 920)
 window.setMinimumSize(1040, 700)
 
 # الثيم والمظهر — نظام تصميم مركزي (luna_design) مع حفظ اختيار المستخدم.
-UI.set_theme(PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME),
-             PARTIAL_FEATURES.state.get('accent', getattr(UI, 'DEFAULT_ACCENT', None)),
+_INITIAL_THEME = PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
+_INITIAL_ACCENT = PARTIAL_FEATURES.state.get(
+    'accent', UI.THEME_DEFAULT_ACCENT.get(_INITIAL_THEME, UI.DEFAULT_ACCENT)
+)
+UI.set_theme(_INITIAL_THEME, _INITIAL_ACCENT,
              PARTIAL_FEATURES.state.get('font_scale', 1.0))
 app.setStyleSheet(UI.WINDOW_QSS)
 
@@ -1341,7 +1344,10 @@ def _active_theme_mode():
     return PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
 
 def _active_accent_name():
-    return PARTIAL_FEATURES.state.get('accent', getattr(UI, 'DEFAULT_ACCENT', None))
+    mode = _active_theme_mode()
+    return PARTIAL_FEATURES.state.get(
+        'accent', UI.THEME_DEFAULT_ACCENT.get(mode, UI.DEFAULT_ACCENT)
+    )
 
 
 def _active_font_scale():
@@ -1401,7 +1407,7 @@ def apply_luna_theme(mode=None, accent=None):
     changed = False
     # AYO Frost themes default to the ice-cyan accent of the reference design
     # unless the user already picked a different accent on purpose.
-    if mode in ('frost', 'frost_dark') and accent is None and _active_accent_name() in (None, 'jade'):
+    if mode in ('frost', 'frost_dark') and accent is None and 'accent' not in PARTIAL_FEATURES.state:
         accent = 'ice'
     if mode and mode != _active_theme_mode():
         PARTIAL_FEATURES.state['theme'] = mode; changed = True
@@ -1764,6 +1770,18 @@ for _qcard in range(quick_cards_row.count()):
     _w = quick_cards_row.itemAt(_qcard).widget()
     if _w is not None:
         _w.setMinimumHeight(104); _w.setMaximumHeight(132)
+
+# Web-like tactile feedback: quick cards lift subtly on hover; reduced motion
+# is respected centrally by luna_design.motion.
+try:
+    from luna_design.motion import attach_depth as _attach_card_depth
+    for _index in range(quick_cards_row.count()):
+        _quick_card = quick_cards_row.itemAt(_index).widget()
+        if _quick_card is not None:
+            _attach_card_depth(_quick_card, lift=6)
+except Exception:
+    pass
+
 dashboard_content_layout.addSpacing(2)
 dashboard_content_layout.addLayout(quick_cards_row)
 

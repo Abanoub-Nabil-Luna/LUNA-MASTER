@@ -22,13 +22,14 @@ ACCENT_PRESETS = {
     'ice': {'base': '#48d8f2', 'strong': '#0b8aa6', 'dim_bg': '#0e3d49'},
     'azure': {'base': '#3d8bff', 'strong': '#2f74dd', 'dim_bg': '#12233c'},
     'violet': {'base': '#8b7cf6', 'strong': '#6f5fd6', 'dim_bg': '#211a3d'},
+    'periwinkle': {'base': '#a99dff', 'strong': '#8d80f0', 'dim_bg': '#29264f'},
     'rose': {'base': '#e85577', 'strong': '#c23d5d', 'dim_bg': '#331521'},
     'amber': {'base': '#d99a2b', 'strong': '#b37c1c', 'dim_bg': '#33260f'},
     'ink': {'base': '#141414', 'strong': '#000000', 'dim_bg': '#ececec'},
     'paper': {'base': '#fafafa', 'strong': '#ffffff', 'dim_bg': '#1a1a1a'},
 }
 
-DEFAULT_ACCENT = 'jade'
+DEFAULT_ACCENT = 'periwinkle'
 
 # ---- theme presets ------------------------------------------------------
 DARK = {
@@ -108,6 +109,28 @@ FROST_DARK = {
     'code_head': '#142a2e',
 }
 
+# ---- VEIO Night: luminous navy, periwinkle, mint and warm gold ----------------
+# A softer, more expressive default for the VEIO desktop workspace. The palette
+# keeps deep contrast while using warm semantic accents to feel less clinical.
+VEIO_NIGHT = {
+    'bg': '#090f1f',
+    'bg_elevated': '#0f1930',
+    'surface': '#14213d',
+    'surface_alt': '#1a2a4a',
+    'border': '#2a3d62',
+    'border_strong': '#3c537d',
+    'text': '#f2f5ff',
+    'text_secondary': '#c0cce5',
+    'muted': '#91a0be',
+    'hover': '#203357',
+    'selected': '#2a2b59',
+    'success': '#68e1c5', 'success_dim': '#12382f',
+    'warn': '#f4c978', 'warn_dim': '#3e321c',
+    'danger': '#ff899b', 'danger_dim': '#411f2b',
+    'code_bg': '#0c1730',
+    'code_head': '#192947',
+}
+
 # ---- Mono Ink identity: paper-and-ink (light) and ink-and-paper (dark) ----
 # Pure monochrome: white ground with black lines, black ground with white
 # lines. No hue signal; status roles become ink weights.
@@ -149,24 +172,25 @@ MONO_DARK = {
     'code_head': '#1d1d1d',
 }
 
-THEME_NAMES = ('mono_dark', 'mono_light', 'dark', 'light', 'system', 'frost', 'frost_dark')
-THEME_LABELS = {'mono_dark': 'أسود نقي', 'mono_light': 'أبيض نقي', 'dark': 'داكن',
+THEME_NAMES = ('veio_night', 'mono_dark', 'mono_light', 'dark', 'light', 'system', 'frost', 'frost_dark')
+THEME_LABELS = {'veio_night': 'ليل VEIO', 'mono_dark': 'أسود نقي', 'mono_light': 'أبيض نقي', 'dark': 'داكن',
                 'light': 'فاتح', 'system': 'حسب النظام',
                 'frost': 'ثلجي فاتح', 'frost_dark': 'ثلجي داكن'}
 ACCENT_LABELS = {'ink': 'حبر', 'paper': 'ورق', 'jade': 'ياقوتي', 'ice': 'ثلجي',
-                 'azure': 'أزرق ليلي', 'violet': 'بنفسجي', 'rose': 'وردي', 'amber': 'عنبري'}
+                 'azure': 'أزرق ليلي', 'violet': 'بنفسجي', 'periwinkle': 'ليلكي', 'rose': 'وردي', 'amber': 'عنبري'}
 
 # Each frost theme defaults to the ice-cyan accent of the reference design.
-THEME_DEFAULT_ACCENT = {'frost': 'ice', 'frost_dark': 'ice',
+THEME_DEFAULT_ACCENT = {'veio_night': 'periwinkle', 'dark': 'jade', 'light': 'jade',
+                        'system': 'jade', 'frost': 'ice', 'frost_dark': 'ice',
                         'mono_light': 'ink', 'mono_dark': 'paper'}
 
-DEFAULT_THEME = 'mono_dark'
+DEFAULT_THEME = 'veio_night'
 ALL_THEME_KEYS = THEME_NAMES
 
 
 def build_theme(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
     """Materialise a full role palette for `name` (system resolves elsewhere) and `accent`."""
-    base = {'dark': DARK, 'light': LIGHT, 'frost': FROST, 'frost_dark': FROST_DARK,
+    base = {'veio_night': VEIO_NIGHT, 'dark': DARK, 'light': LIGHT, 'frost': FROST, 'frost_dark': FROST_DARK,
             'mono_light': MONO_LIGHT, 'mono_dark': MONO_DARK}.get(name, DARK)
     if accent is None or accent not in ACCENT_PRESETS:
         accent = THEME_DEFAULT_ACCENT.get(name, DEFAULT_ACCENT)

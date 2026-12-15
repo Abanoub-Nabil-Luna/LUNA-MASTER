@@ -9,12 +9,20 @@ repo's snappy-motion rule, enforced by tests/test_design_system.py).
 """
 from __future__ import annotations
 
+import os
 from typing import Optional, Sequence
 
 from .tokens import EASINGS, MOTION
 
 MOTION_MAX_MS = 300
 MOTION_MIN_MS = 60
+
+
+def _motion_allowed() -> bool:
+    """Return False when the user explicitly requests reduced motion."""
+    return os.environ.get(
+        'VEIO_REDUCE_MOTION', os.environ.get('LUNA_REDUCE_MOTION', '0')
+    ) != '1'
 
 
 def _clamp_ms(ms=None) -> int:
@@ -51,7 +59,7 @@ def _shadow_color():
 
 def fade_in(widget, ms=None, delay: int = 0, start: float = 0.0):
     """Crossfade the widget from start opacity to full. No-op without Qt."""
-    if widget is None:
+    if widget is None or not _motion_allowed():
         return None
     try:
         from PySide6.QtCore import QPropertyAnimation, QTimer
@@ -88,7 +96,7 @@ def slide_fade_in(widget, dy: int = 10, ms=None, delay: int = 0):
     """Fade in with a small upward settle. Movement is best-effort: layouts
     may snap the widget back into place, in which case this degrades to a
     plain fade - never an error."""
-    if widget is None:
+    if widget is None or not _motion_allowed():
         return None
     anim = fade_in(widget, ms=ms, delay=delay)
     if anim is None:
@@ -170,7 +178,7 @@ def _depth_filter_cls():
 
 def attach_depth(widget, lift: int = 8, ms=None) -> bool:
     """Install hover-lift + press-sink depth on the widget. Returns success."""
-    if widget is None:
+    if widget is None or not _motion_allowed():
         return False
     try:
         from PySide6.QtWidgets import QGraphicsDropShadowEffect
