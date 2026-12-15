@@ -196,7 +196,11 @@ class ScenarioLab:
             if len(self._decisions) >= _MAX_DECISIONS:
                 raise SimulatorError("تم بلوغ الحد الأقصى للقرارات.")
             self._decisions.append(decision)
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                self._decisions.pop()
+                raise
         return dict(decision)
 
     def add_scenario(
@@ -235,7 +239,11 @@ class ScenarioLab:
             if len(decision["scenarios"]) >= _MAX_SCENARIOS_PER_DECISION:
                 raise SimulatorError("تم بلوغ الحد الأقصى لسيناريوهات القرار.")
             decision["scenarios"].append(scenario)
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                decision["scenarios"].pop()
+                raise
         return dict(scenario)
 
     # ——— تقييم صادق
