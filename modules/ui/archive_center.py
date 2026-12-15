@@ -178,13 +178,27 @@ class ArchiveCenterDialog(QDialog):
         paths, _ = QFileDialog.getOpenFileNames(self, "إضافة ملفات إلى الأرشيف")
         if not paths:
             return
+        answer = QMessageBox.question(
+            self,
+            "إضافة ملفات إلى الأرشيف",
+            f"سيُحفظ لكل ملف الاسم والمسار والحجم وبصمة SHA-256 والوسوم فقط. "
+            f"لن يُنسخ المحتوى أو يُنقل أو يُرفع إلى الإنترنت. متابعة فهرسة {len(paths)} ملفًا؟",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+
         added, errors = 0, []
         for path in paths:
-            result = self.controller.add_file(path)
-            if result.get("status") == "ok":
-                added += 1
-            else:
-                errors.append(f'{Path(path).name}: {result.get("status")}')
+            try:
+                result = self.controller.add_file(path)
+                if result.get("status") == "ok":
+                    added += 1
+                else:
+                    errors.append(f'{Path(path).name}: {result.get("status")}')
+            except Exception as error:
+                errors.append(f'{Path(path).name}: {type(error).__name__}')
         self.status_label.setText(
             f'تمت فهرسة {added} ملفًا. '
             + (" · " + "؛ ".join(errors[:5]) if errors else "")
