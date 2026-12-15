@@ -25,6 +25,7 @@ class MessageBubble(QFrame):
         self._index = index
         self.setObjectName("userMessageBubble" if self._user else "assistantMessageBubble")
         self.setProperty("sender", str(sender))
+        self.setFocusPolicy(Qt.StrongFocus)
         self.setAttribute(Qt.WA_Hover, True)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
 
@@ -60,10 +61,10 @@ class MessageBubble(QFrame):
         action_row.setSpacing(3)
         self._buttons = []
         if sender == "LOKY" and index is not None:
-            self._add_action(action_row, "نسخ", "⧉", "copy")
-            self._add_action(action_row, "استماع", "◖))", "speak")
+            self._add_action(action_row, "نسخ", "copy", "copy")
+            self._add_action(action_row, "استماع", "speaker", "speak")
             if can_regen:
-                self._add_action(action_row, "إعادة التوليد", "↻", "regen")
+                self._add_action(action_row, "إعادة التوليد", "refresh", "regen")
         self.actions.hide()
         footer.addWidget(self.actions)
         root.addLayout(footer)
@@ -74,13 +75,19 @@ class MessageBubble(QFrame):
         self.browser.document().documentLayout().documentSizeChanged.connect(self._fit_body)
         QTimer.singleShot(0, self._fit_body)
 
-    def _add_action(self, layout, label, glyph, command):
+    def _add_action(self, layout, label, icon_name, command):
+        from modules.ui.line_icons import apply_icon
         button = QToolButton(self.actions)
         button.setObjectName("messageActionButton")
-        button.setText(glyph)
         button.setToolTip(label)
         button.setAccessibleName(label)
         button.setCursor(Qt.PointingHandCursor)
+        button.setFixedSize(30, 28)
+        try:
+            color = button.palette().color(button.foregroundRole()).name()
+            apply_icon(button, icon_name, color, 16)
+        except Exception:
+            button.setText({"copy": "⧉", "speaker": "◖))", "refresh": "↻"}.get(icon_name, "•"))
         button.clicked.connect(lambda _checked=False, action=command: self._emit_action(action))
         layout.addWidget(button)
         self._buttons.append(button)
@@ -105,12 +112,13 @@ class MessageBubble(QFrame):
         QTimer.singleShot(0, self._fit_body)
 
     def eventFilter(self, watched, event):
-        if event.type() in (QEvent.Enter, QEvent.HoverEnter):
+        if event.type() in (QEvent.Enter, QEvent.HoverEnter, QEvent.FocusIn):
             if self._buttons:
                 self.actions.show()
-        elif event.type() in (QEvent.Leave, QEvent.HoverLeave):
+        elif event.type() in (QEvent.Leave, QEvent.HoverLeave, QEvent.FocusOut):
             cursor = self.mapFromGlobal(QCursor.pos())
-            if not self.rect().contains(cursor):
+            focused = self.hasFocus() or any(button.hasFocus() for button in self._buttons)
+            if not self.rect().contains(cursor) and not focused:
                 self.actions.hide()
         return super().eventFilter(watched, event)
 
