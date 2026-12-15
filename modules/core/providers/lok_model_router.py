@@ -528,6 +528,26 @@ class ModelRouter:
                              "total": round(total, 2), "attempts": attempts})
         del self.timings[:-30]
 
+    def last_call_summary(self) -> dict[str, Any]:
+        """ملخص آخر نداء جاهز للواجهة: المزود والنموذج الفعليين وزمن كل محاولة.
+
+        بلا أسرار — أسماء المزودات والنماذج والأزمنة فقط، ورسائل الخطأ
+        مقصوصة كما في التوقيتات المحفوظة.
+        """
+        last = self.timings[-1] if self.timings else None
+        return {
+            "provider": self.last_used_provider,
+            "model": self.last_used_model,
+            "fallback_used": self.last_fallback_used,
+            "ok": bool(last and last.get("ok")),
+            "total_seconds": float(last.get("total", 0.0)) if last else None,
+            "attempts": [
+                {"provider": a.get("provider"), "model": a.get("model"),
+                 "seconds": a.get("seconds"), "error": a.get("error") or ""}
+                for a in (last.get("attempts") or [])
+            ] if last else [],
+        }
+
     def timing_report(self) -> str:
         """تقرير مفهوم بسرعة آخر الردود (أمر: «سرعة الرد»)."""
         rows = [t for t in self.timings if t["purpose"] == "chat"] or self.timings

@@ -83,3 +83,48 @@ def test_default_priority_unchanged_for_existing_callers():
         assert registry._jobs[job_id].priority == 0
     finally:
         registry.close()
+
+
+def test_owner_listing_via_list_and_kill_owner_cooperative():
+    registry = AgentJobRegistry(max_workers=4, max_jobs=50, max_concurrent_per_owner=10)
+    ran = []
+    try:
+        a = registry.start('probe', 'a', 'owner-a', lambda handle, stop: None)
+        b = registry.start('probe', 'b', 'owner-b', lambda handle, stop: None)
+        assert [j['id'] for j in registry.list('owner-a')] == [a]
+        assert [j['id'] for j in registry.list('owner-b')] == [b]
+        other = registry.start('probe', 'other', 'someone-else',
+                               lambda handle, stop: ran.append('x'))
+        registry.wait('someone-else', other, timeout_ms=10_000)
+        assert registry.list('someone-else')[0]['status'] == 'completed'
+        # kill_owner على مالك بلا أعمال = صفر طلبات
+        assert registry.kill_owner('owner-a')['requested'] == 0
+    finally:
+        registry.close()
+
+
+def test_kill_owner_cancels_all_active_jobs_cooperatively():
+    import time as _time
+    registry = AgentJobRegistry(max_workers=1, max_jobs=50, max_concurrent_per_owner=10)
+    ran = []
+    release = {'go': False}
+    try:
+        blocker = registry.start('probe', 'blocker', 'worker',
+                                 lambda handle, stop: _time.sleep(0.05) or stop.wait(10))
+        queued = registry.start('probe', 'queued', 'worker',
+                                lambda handle, stop: ran.append('ran'))
+        other = registry.start('probe', 'other owner', 'someone-else',
+                               lambda handle, stop: None)
+        summary = registry.kill_owner('worker', 'إيقاف جماعي')
+        assert summary['requested'] == 2
+        outcomes = {r['outcome'] for r in summary['results']}
+        assert {'cancelled-before-start', 'cancellation-requested'} <= outcomes
+        release['go'] = True
+        registry.wait('worker', blocker, timeout_ms=10_000)
+        registry.wait('someone-else', other, timeout_ms=10_000)
+        assert ran == [], 'queued job cancelled by kill_owner must never run'
+        assert registry.list('someone-else')[0]['status'] == 'completed'
+        # إعادة الإلغاء الجماعي على مالك بلا أعمال نشطة = صفر طلبات
+        assert registry.kill_owner('worker')['requested'] == 0
+    finally:
+        registry.close()

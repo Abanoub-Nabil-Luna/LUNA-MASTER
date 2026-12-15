@@ -727,3 +727,40 @@ def test_http_error_classification_is_precise():
     assert ModelRouter._is_overload("HTTP 503: unavailable") is True
     assert ModelRouter._is_overload("HTTP 500: server error") is False
     assert ModelRouter._is_overload("HTTP 401: bad key") is False
+
+
+def test_last_call_summary_reports_provider_model_and_attempts(monkeypatch):
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter.from_env()
+    router.provider = "groq"
+    router.model = "llama-test"
+    router.fallbacks = ["gemini"]
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    calls = {"n": 0}
+
+    def fake_request(provider, model, endpoint, key, messages, temperature, max_tokens):
+        calls["n"] += 1
+        if provider == "groq":
+            raise ModelRouterError("HTTP 401 unauthorized")
+        return "رد البديل"
+
+    with patch.object(router, "_request", side_effect=fake_request):
+        info = router.complete_with_info(
+            [{"role": "user", "content": "سلام"}], purpose="reasoning")
+        assert info["provider"] == "gemini" and info["fallback_used"] is True
+
+    summary = router.last_call_summary()
+    assert summary["provider"] == "gemini" and summary["ok"] is True
+    assert summary["fallback_used"] is True
+    assert [a["provider"] for a in summary["attempts"]] == ["groq", "gemini"]
+    assert any(a["error"] for a in summary["attempts"])  # فشل groq موثق
+    assert all("test-key" not in json.dumps(a) for a in summary["attempts"])
+
+
+def test_last_call_summary_before_any_call_is_honest(monkeypatch):
+    router = ModelRouter.from_env()
+    summary = router.last_call_summary()
+    assert summary["ok"] is False
+    assert summary["attempts"] == [] and summary["total_seconds"] is None

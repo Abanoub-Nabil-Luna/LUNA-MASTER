@@ -956,6 +956,36 @@ class AgentJobRegistry:
                 "dropped_bytes": dropped,
             }
 
+    def kill_owner(self, owner: str, reason: str = "User requested cancellation.") -> dict[str, Any]:
+        """Cooperative batch cancellation: request every active job of one owner to stop.
+
+        Same contract as kill(): running work settles only after it actually
+        stops; queued work is removed before start. Each job's outcome is
+        reported individually — partial failure of one kill never blocks the rest.
+        """
+        owner = self._validate_owner(owner)
+        reason = " ".join(str(reason or "").split())[:160] or "User requested cancellation."
+        with self._condition:
+            targets = [
+                item.job_id for item in self._jobs.values()
+                if item.owner == owner and item.status in ACTIVE_STATES
+            ]
+        results = [
+            {"job_id": job_id, **self.kill(owner, job_id, reason)}
+            for job_id in targets
+        ]
+        return {
+            "owner": owner,
+            "requested": len(results),
+            "cancelled_before_start": sum(
+                1 for r in results if r.get("outcome") == "cancelled-before-start"),
+            "cancellation_requested": sum(
+                1 for r in results if r.get("outcome") == "cancellation-requested"),
+            "already_finished": sum(
+                1 for r in results if r.get("outcome") == "already-finished"),
+            "results": results,
+        }
+
     def kill(self, owner: str, job_id: str, reason: str = "User requested cancellation.") -> dict[str, Any]:
         """Request cooperative cancellation; running work settles only after it actually stops."""
         owner = self._validate_owner(owner)
