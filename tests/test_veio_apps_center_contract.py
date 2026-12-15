@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
+APPS = (ROOT / "modules" / "ui" / "veio_apps_center.py").read_text(encoding="utf-8")
+CREDENTIALS = (ROOT / "modules" / "core" / "integrations" / "app_credentials.py").read_text(encoding="utf-8")
+OAUTH = (ROOT / "modules" / "core" / "integrations" / "luna_oauth.py").read_text(encoding="utf-8")
+
+
+def _block(source: str, start: str, end: str) -> str:
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    return source[left:right]
+
+
+def test_new_apps_sources_parse_as_python():
+    for source in (MAIN, APPS, CREDENTIALS, OAUTH):
+        ast.parse(source)
+
+
+def test_unified_apps_page_is_wired_before_chat_can_use_saved_model_credentials():
+    store_init = MAIN.index("APP_CREDENTIAL_STORE = AppCredentialStore()")
+    store_load = MAIN.index("APP_CREDENTIAL_STORE.load_into(os.environ)")
+    integration_init = MAIN.index("INTEGRATIONS = IntegrationHub(")
+    model_router_init = MAIN.index("MODEL_ROUTER = ModelRouter.from_env()")
+    apps_page = MAIN.index("settings_manage_apps_page = open_apps_center(")
+    assert store_init < store_load < integration_init < model_router_init < apps_page
+    assert "authorize_network=_grant_agent_permission" in MAIN
+    assert "settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')" in MAIN
+
+
+def test_apps_page_has_plus_cards_for_apps_models_and_existing_skills_store():
+    assert 'plus = QPushButton("+")' in APPS
+    assert "tabs.addTab(apps_page, \"التطبيقات\")" in APPS
+    assert "tabs.addTab(models_page, \"نماذج الذكاء\")" in APPS
+    assert "tabs.addTab(skills_page, \"Skills وPlugins\")" in APPS
+    assert "skills_store = open_extensions_dialog(" in APPS
+    assert "manager.list_mcp_servers()" in APPS
+
+
+def test_oauth_connection_requires_ui_consent_and_one_use_central_network_grant():
+    body = _block(APPS, "def start_oauth_connection(", "def disconnect_app(")
+    assert "QMessageBox.question(" in body
+    assert 'authorize_network("network", permission_description)' in body
+    assert body.index("QMessageBox.question(") < body.index("authorize_network(")
+    assert body.index("authorize_network(") < body.index("_add_oauth_server(")
+    assert body.index("_add_oauth_server(") < body.index("manager.connect_mcp_oauth(")
+    assert "MCP server {item['mcp_name']}: tools/list" in body
+
+
+def test_saved_oauth_settings_are_checked_before_reusing_existing_server_name():
+    body = _block(APPS, "def _add_oauth_server(", "def _card_status(")
+    assert 'str(row.get("url", "")) != str(item["endpoint"])' in body
+    assert 'row.get("oauth_enabled") is not True' in body
+    assert "لم نغيّر أي إعداد موجود" in body
+
+
+def test_google_workspace_uses_static_oauth_client_and_non_elicitation_readonly_endpoints():
+    for service, endpoint, scope in (
+        ("google_gmail", "https://gmailmcp.googleapis.com/mcp/v1self", "gmail.readonly"),
+        ("google_drive", "https://drivemcp.googleapis.com/mcp/v1self", "drive.readonly"),
+        ("google_calendar", "https://calendarmcp.googleapis.com/mcp/v1self", "calendar.readonly"),
+        ("google_docs", "https://docsmcp.googleapis.com/mcp/v1self", "documents.readonly"),
+        ("google_sheets", "https://sheetsmcp.googleapis.com/mcp/v1self", "spreadsheets.readonly"),
+        ("google_tasks", "https://tasksmcp.googleapis.com/mcp/v1self", "tasks.readonly"),
+        ("google_slides", "https://slidesmcp.googleapis.com/mcp/v1self", "presentations.readonly"),
+        ("google_chat", "https://chatmcp.googleapis.com/mcp/v1self", "chat.messages.readonly"),
+        ("google_people", "https://people.googleapis.com/mcp/v1", "contacts.readonly"),
+    ):
+        item = _block(APPS, f'"id": "{service}"', '"id": "slack"' if service == "google_people" else '"id": "google_' )
+        assert endpoint in item
+        assert scope in item
+        assert '"kind": "oauth_static"' in item
+        assert "GOOGLE_CLIENT_ID_ENV" in item
+        assert "GOOGLE_CLIENT_SECRET_ENV" in item
+
+
+def test_slack_is_not_falsely_treated_as_dynamic_client_registration():
+    item = _block(APPS, '"id": "slack"', '"id": "github"')
+    assert '"kind": "oauth_registered"' in item
+    assert "لا يقبل Dynamic Client Registration" in item
+
+
+def test_model_keys_are_saved_via_credential_store_not_integrations_json():
+    assert "credential_store.set_secret(item[\"key_env\"], value)" in APPS
+    assert "credential_store.set_secret(item[\"key_env\"], key_input.text())" in APPS
+    assert 'self.path = self.root / "apps.bin"' in CREDENTIALS
+    assert "_MAGIC = b\"VEIO-APP-CREDENTIALS-1:\"" in CREDENTIALS
+    assert "CryptProtectData" in OAUTH
+    assert "لا يتم حفظ أي سر كنص صريح" in CREDENTIALS
+
+
+def test_custom_mcp_keys_and_oauth_client_secrets_go_to_dpapi():
+    body = _block(APPS, "def _build_custom_mcp_form(", "def open_model_dialog(")
+    assert "credential_store.set_secret(key_env, secret.text())" in body
+    assert "credential_store.set_secret(client_secret_env, client_secret.text())" in body
+    assert "manager.add_mcp_server(" in body
+    assert "manager.remove_mcp_server(server_name)" in body
+
+
+def test_gpt_63_astra_is_an_explicit_model_card_not_a_fake_responses_harness():
+    assert '"name": "GPT-6.3 Astra"' in APPS
+    assert '"model": "gpt-6.3-astra"' in APPS
+    assert "Responses المتقدمة" in APPS
+    assert "authorize_network=_grant_agent_permission" in MAIN
