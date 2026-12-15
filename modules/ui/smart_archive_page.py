@@ -77,6 +77,21 @@ def build_smart_archive_panel(parent: QWidget, service: Any, document_reader=Non
         legacy_notice.setWordWrap(True)
         layout.addWidget(legacy_notice)
 
+    unprotected_legacy_content = bool(
+        callable(getattr(service, "archive_has_unprotected_legacy_content", None))
+        and service.archive_has_unprotected_legacy_content()
+    )
+    if unprotected_legacy_content:
+        unprotected_notice = QLabel(
+            "تحذير خصوصية: قاعدة الأرشيف الحالية تحتوي محتوى مفهرسًا قديمًا غير مشفّر "
+            "أو أن ضغط الترحيل لم يكتمل. لم يتم عرض هذا النص أو فهرسة نص جديد. "
+            "افتح الأرشيف على Windows بحساب المستخدم الأصلي ودع حماية DPAPI تكتمل؛ "
+            "لا تنسخ قاعدة البيانات أو تشاركها قبل ذلك."
+        )
+        unprotected_notice.setObjectName("archiveUnprotectedLegacyContentNotice")
+        unprotected_notice.setWordWrap(True)
+        layout.addWidget(unprotected_notice)
+
     migration_error = str(getattr(service, "archive_migration_error", "") or "")
     if migration_error:
         migration_notice = QLabel(
