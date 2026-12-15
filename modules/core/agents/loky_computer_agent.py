@@ -668,7 +668,7 @@ class ComputerAgent:
         """
         if self.control_lock is None:
             return self._run_sequence(task)
-        ttl = max(30.0, min(float(self.max_seconds) + 60.0, 3600.0))
+        ttl = max(120.0, float(self.max_seconds) + 60.0)
         try:
             with self.control_lock.session(
                 self.control_owner,
