@@ -130,3 +130,44 @@ def status_text(query: str | None = None) -> str:
             f"{group_text}\n\n"
             f"المواصفات المسجلة: {s['specification_only']} | المتصلة تشغيليًا: {s['runtime_connected']} | المتحققة: {s['verified']}\n"
             "تنبيه: تسجيل النظام في الكتالوج لا يعني أن وظائفه نُفذت أو اختُبرت.")
+
+
+# ---------------------------------------------------------------------------
+# الحالة الحية (النظام 60 — لوحة الوعي الذاتي): تسجيل صريح بلا افتراضات.
+# الكتالوج أعلاه ثابت بالأدلة؛ الحالة الحية تُسجَّل فقط عبر register_runtime
+# من كود التطبيق، ولا يُحسب "متصلًا" أي نظام لم يُسجَّل صراحة.
+# ---------------------------------------------------------------------------
+RUNTIME_STATE: dict[str, dict[str, Any]] = {}
+
+
+def register_runtime(system_id: str, *, connected: bool, since: Any = None) -> None:
+    """سجّل حالة تشغيل حية لنظام معروف فقط؛ الكتالوج الثابت لا يتغير."""
+    if system_id not in _BY_ID:
+        raise KeyError(system_id)
+    RUNTIME_STATE[system_id] = {
+        "runtime_connected": bool(connected),
+        "since": since if connected else None,
+    }
+
+
+def clear_runtime(system_id: str | None = None) -> None:
+    """امسح حالة نظام واحد أو كل الحالات الحية (اختبارات/إعادة إقلاع)."""
+    if system_id is None:
+        RUNTIME_STATE.clear()
+    else:
+        RUNTIME_STATE.pop(system_id, None)
+
+
+def live_runtime_count() -> int:
+    return sum(1 for row in RUNTIME_STATE.values() if row["runtime_connected"])
+
+
+def live_runtime_rows() -> list[dict[str, Any]]:
+    """صفوف الأنظمة مع الحالة الحية المسجلة (من لم يُسجَّل فغير متصل)."""
+    rows = []
+    for item in SYSTEMS:
+        state = RUNTIME_STATE.get(item["id"], {})
+        rows.append({**item,
+                     "live_connected": bool(state.get("runtime_connected")),
+                     "live_since": state.get("since")})
+    return rows

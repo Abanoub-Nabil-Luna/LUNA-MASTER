@@ -1443,17 +1443,20 @@
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_v5_capabilities.py"
+          "modules/core/loky_v5_capabilities.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/core_foundation/loky_system_registry.py"
         ],
         "test_files": [
           "tests/test_capabilities.py",
-          "tests/test_loky_v5_capabilities.py"
+          "tests/test_loky_v5_capabilities.py",
+          "tests/test_self_awareness_dashboard.py"
         ]
       },
-      "next_step_ar": "ربط لوحة القدرات بحالة التشغيل الحية (وقت تشغيل، آخر أخطاء من observability 24).",
-      "notes_ar": "سجل قدرات ولوحة حالة باختبارات؛ الانعكاس الحي للأداء غير منفذ.",
+      "next_step_ar": "قبول تشغيلي حي على Windows: لوحة موصولة بجلسة تشغيل فعلية (وقت تشغيل وأخطاء حية) قبل رفع الحالة.",
+      "notes_ar": "سجل قدرات ولوحة حالة باختبارات؛ الربط الحي (register_runtime + وقت التشغيل + آخر أخطاء السجل الموحد) منفذ ومختبر في code ويتبقى القبول على جهاز حقيقي.",
       "missing_components_ar": [
-        "ربط لوحة القدرات بحالة التشغيل الحية (وقت التشغيل، آخر أخطاء المراقبة)."
+        "قبول تشغيلي حي على Windows: لوحة موصولة بجلسة تشغيل فعلية."
       ],
       "veio_service_links": [
         {
