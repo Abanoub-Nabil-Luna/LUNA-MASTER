@@ -211,9 +211,15 @@ class DurableRunner:
         """حفظ ذري ومحدود مع قفل بين العمليات؛ لا تبدأ خطوة قبل ثبات checkpoint."""
         task.updated_at = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
         path = self._task_path(task.id)
+        snapshot = task.to_dict()
+        findings = find_outbound_secrets(snapshot)
+        if findings:
+            raise DurableRunnerError(
+                "task checkpoint contains credential-like data; store credentials in the VEIO vault and use a reference"
+            )
         try:
             encoded = json.dumps(
-                task.to_dict(), ensure_ascii=False, allow_nan=False, separators=(",", ":")
+                snapshot, ensure_ascii=False, allow_nan=False, separators=(",", ":")
             ).encode("utf-8")
         except (TypeError, ValueError, RecursionError, OverflowError):
             raise DurableRunnerError("task checkpoint contains invalid JSON data") from None
