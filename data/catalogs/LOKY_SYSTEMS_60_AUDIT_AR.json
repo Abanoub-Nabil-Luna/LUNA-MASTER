@@ -173,11 +173,12 @@
      "tests/test_format_converter.py",
      "tests/test_backup_manager.py",
      "tests/test_local_knowledge_properties.py",
-     "tests/test_luna_docling.py"
+     "tests/test_luna_docling.py",
+     "tests/test_batch8_coverage.py"
     ]
    },
    "next_step_ar": "اختبار حدود المسارات على Windows فعليًا (مسارات UNC ومحركات متعددة).",
-   "notes_ar": "قراءة مستندات وOffice آمنة، فهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار، وDocling اختياري PDF يعمل فقط بأوزان محلية وعلامات offline. حدود مسارات التصدير أصبحت مفروضة (رفض مجلدات النظام وجذر القرص وداخل المخزن) باختبارات. تبقى إدارة دورة حياة الأرشيف عند files_data مرتبطة بنطاق digital_archive.",
+   "notes_ar": "قراءة مستندات وOffice آمنة، فهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار، وDocling اختياري PDF يعمل فقط بأوزان محلية وعلامات offline. حدود مسارات التصدير أصبحت مفروضة (رفض مجلدات النظام وجذر القرص وداخل المخزن) باختبارات. تبقى إدارة دورة حياة الأرشيف عند files_data مرتبطة بنطاق digital_archive. أضيفت في دفعة 8: اختبارات رفض المسارات غير الآمنة في محلل البيانات (مجلد بدل ملف، wildcard، مسار خارج الجذور المسموحة، غير موجود) وحدود قراءة ملفات الدراسة (ناقص/صيغة غير مدعومة/فوق 35 ميجابايت). tests/test_batch8_coverage.py.",
    "missing_components_ar": [
     "إدارة دورة حياة الأرشيف والاحتفاظ فوق الفهرسة الحالية.",
     "فحص حدود المسارات عند الاستيراد من مصادر خارجية."
@@ -904,11 +905,12 @@
     ],
     "test_files": [
      "tests/test_gemini_vision_auth.py",
-     "tests/test_batch4_systems.py"
+     "tests/test_batch4_systems.py",
+     "tests/test_batch8_coverage.py"
     ]
    },
    "next_step_ar": "قراءة كاميرا بطلب صريح فقط على Windows، واختبار التحليل المحلي على لقطات فعلية.",
-   "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا. استوعب نطاق الأنظمة المدموجة فيه: reality_engine (قرار موثق في تدقيق الأنظمة الستين). أضيف الاحتياطي المحلي: analyze_image_bytes (PNG كامل بفك فلاتر عبر zlib فقط، JPEG أبعاد) يعطي أبعادًا وسطوعًا وألوانًا مسيطرة بلا مفتاح ولا شبكة ولا مكتبات، وLocalVision بنفس توقيع GeminiVision يُستخدم في مسار شرح الشاشة عند غياب المفتاح — بلا رفع سحابي، والوصف يصرّح في كل مرة بغياب الفهم الدلالي."
+   "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا. استوعب نطاق الأنظمة المدموجة فيه: reality_engine (قرار موثق في تدقيق الأنظمة الستين). أضيف الاحتياطي المحلي: analyze_image_bytes (PNG كامل بفك فلاتر عبر zlib فقط، JPEG أبعاد) يعطي أبعادًا وسطوعًا وألوانًا مسيطرة بلا مفتاح ولا شبكة ولا مكتبات، وLocalVision بنفس توقيع GeminiVision يُستخدم في مسار شرح الشاشة عند غياب المفتاح — بلا رفع سحابي، والوصف يصرّح في كل مرة بغياب الفهم الدلالي. أضيفت في دفعة 8: 11 اختبار تغطية للفروع غير المختبرة — مرشحات PNG الأربع وأنواع الألوان (رمادي/لوحة ألوان)، تدهور التحليل الأمان للتداخل والعمق غير المدعوم وIDAT التالف وغياب IHDR، رفض JPEG بلا SOF، هندسة إحداثيات fail-safe، بوابة الموافقات للحساس (shell/مفاتيح خطرة/نص سرّي/كلمات حساسة)، وبصمة الإجراء. tests/test_batch8_coverage.py."
   },
   {
    "id": "local_ai_infrastructure",
@@ -1491,11 +1493,12 @@
      "tests/test_backup_manager.py",
      "tests/test_local_knowledge_properties.py",
      "tests/test_document_tools_exports.py",
-     "tests/test_batch7_systems.py"
+     "tests/test_batch7_systems.py",
+     "tests/test_batch8_coverage.py"
     ]
    },
    "next_step_ar": "واجهة استرجاع ومراجعة المرشحين للاحتفاظ في الـUI على Windows.",
-   "notes_ar": "طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي. أضيفت فوق ArchiveIndex: دفتر دائم (حفظ/تحميل بذكاء تجاه الملف التالف)، إدارة وسوم (إعادة تسمية/حذف/إحصاء)، سجل إصدارات الملف عند تغير المحتوى، وسياسة احتفاظ إبلاغية ترشح دون أي حذف. تبقى واجهة استرجاع بصرية. أضيفت في دفعة 7: تدفق قرارات الاحتفاظ على ArchiveIndex — record_retention_decision (keep/archive/delete_approved/dismiss، delete_approved تسجيل موافقة فقط بلا تنفيذ حذف)، pending_retention_candidates، retention_history، مع اختبارات tests/test_batch7_systems.py.",
+   "notes_ar": "طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي. أضيفت فوق ArchiveIndex: دفتر دائم (حفظ/تحميل بذكاء تجاه الملف التالف)، إدارة وسوم (إعادة تسمية/حذف/إحصاء)، سجل إصدارات الملف عند تغير المحتوى، وسياسة احتفاظ إبلاغية ترشح دون أي حذف. تبقى واجهة استرجاع بصرية. أضيفت في دفعة 7: تدفق قرارات الاحتفاظ على ArchiveIndex — record_retention_decision (keep/archive/delete_approved/dismiss، delete_approved تسجيل موافقة فقط بلا تنفيذ حذف)، pending_retention_candidates، retention_history، مع اختبارات tests/test_batch7_systems.py. أضيفت في دفعة 8: اختبارات قرارات الاحتفاظ الموسعة — dismiss يستبعد من المعلقين، delete_approved لا يحذف ولا يعدّل الملف، سجل التاريخ بترتيب قراراته، سقف الملاحظة 300 حرف مع بقاءها بعد إعادة التحميل. tests/test_batch8_coverage.py.",
    "missing_components_ar": [
     "سجل عناصر أرشيف + وسوم وتصنيف + واجهة استرجاع + سياسة احتفاظ/حذف قابلة للتدقيق."
    ],

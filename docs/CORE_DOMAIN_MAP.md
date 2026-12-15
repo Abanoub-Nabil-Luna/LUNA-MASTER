@@ -7,7 +7,7 @@
 
 ## memory (16 وحدة) — منقول بالكامل (16/16)
 
-- `loky_archive_index` — مستورد من خارج core: 4
+- `loky_archive_index` — مستورد من خارج core: 5
 - `loky_context` — مستورد من خارج core: 3
 - `loky_correction_learning` — مستورد من خارج core: 3
 - `loky_daily_memory` — مستورد من خارج core: 3
@@ -34,9 +34,9 @@
 - `loky_browser_agent` — مستورد من خارج core: 5
 - `loky_browser_extract` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `loky_browser_use` — مستورد من خارج core: 2
-- `loky_cognition` — مستورد من خارج core: 8
+- `loky_cognition` — مستورد من خارج core: 9
 - `loky_compound_commands` — مستورد من خارج core: 1
-- `loky_computer_agent` — مستورد من خارج core: 13
+- `loky_computer_agent` — مستورد من خارج core: 14
 - `loky_confidence_meter` — مستورد من خارج core: 2
 - `loky_control_sessions` — مستورد من خارج core: 7
 - `loky_emotional_intelligence` — مستورد من خارج core: 3
@@ -80,7 +80,7 @@
 - `loky_safety_net` — مستورد من خارج core: 9
 - `loky_source_rights` — مستورد من خارج core: 2
 - `loky_thermal_guard` — مستورد من خارج core: 1
-- `luna_gate` — مستورد من خارج core: 33
+- `luna_gate` — مستورد من خارج core: 34
 - `veio_approval_inbox` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 - `veio_command_risk` — مستورد من خارج core: 0 ⚠ لا يوجد مستورد خارجي معروف
 
