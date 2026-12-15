@@ -364,6 +364,11 @@ class ProjectsWorkspacePage(QWidget):
             card = _ProjectCard(model, self.grid_host)
             card.setProperty("projectId", model["id"])
             card.opened.connect(self.open_project)
+            try:
+                from luna_design.motion import attach_depth
+                attach_depth(card, lift=6)
+            except Exception:
+                pass
             self.grid.addWidget(card, index // self._columns, index % self._columns)
         total = len(self._projects())
         self.subtitle.setText(f"{total} مشروع".translate(str.maketrans("0123456789","٠١٢٣٤٥٦٧٨٩")))
