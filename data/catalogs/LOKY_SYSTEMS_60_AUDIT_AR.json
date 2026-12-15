@@ -168,7 +168,8 @@
           "modules/core/luna_docling.py",
           "modules/core/memory/loky_archive_index.py",
           "modules/ui/smart_archive_page.py",
-          "modules/core/features/loky_group13.py"
+          "modules/core/features/loky_group13.py",
+          "modules/core/core_foundation/lok_capabilities.py"
         ],
         "test_files": [
           "tests/test_document_tools_exports.py",
@@ -178,15 +179,16 @@
           "tests/test_luna_docling.py",
           "tests/test_loky_archive_index.py",
           "tests/test_smart_archive_page_contract.py",
-          "tests/test_group_thirteen.py"
+          "tests/test_group_thirteen.py",
+          "tests/test_document_reader_page_markers.py"
         ]
       },
-      "next_step_ar": "ربط DocumentReader بفهرس الأرشيف بحيث يستطيع المستخدم أرشفة مستند بمحتواه وعلامات الصفحات/الشرائح، وتطبيق حدود المسارات على عمليات الاستيراد/التصدير، ثم قبول Windows.",
-      "notes_ar": "ArchiveIndex الدائم موصول بمسار المجموعة الثالثة عشرة وبواجهة أرشيف محلية للتصفح والبحث بالاسم/المسار والوسوم وإدارة الاحتفاظ بسجلات الفهرس. DocumentReader ما زال مسار قراءة مستقلًا؛ لا يتم فهرسة النص المستخرج تلقائيًا داخل الأرشيف، ولا تزال حدود المسارات تحتاج تعميمًا على كل عمليات الاستيراد والتصدير.",
+      "next_step_ar": "قبول Windows فعلي لكل صيغ المستندات ومحركات القراءة وإعدادات OCR/Docling، والتحقق من الأداء والخصوصية والبحث.",
+      "notes_ar": "DocumentReader المحلي موصول الآن بخيار فهرسة نص المستندات داخل ArchiveIndex، بموافقة صريحة وبحد أقصى 120 ألف حرف وبصمة تثبت ارتباط النص بنسخة الملف. البحث FTS5 عند توفره مع fallback حرفي، وعلامات صفحات PDF/شرائح PPTX/أوراق XLSX تُحفظ حيث يوفرها القارئ. النص غير مشفر ومحفوظ محليًا فقط.",
       "missing_components_ar": [
-        "ربط DocumentReader بمسار الأرشفة وفهرسة المحتوى النصي مع علامات الصفحات والشرائح.",
-        "تطبيق فحص حدود المسارات على جميع عمليات استيراد وتصدير الملفات الخارجية داخل التطبيق.",
-        "اختبار Windows فعلي لمسارات الملفات والمحتوى وقواعد SQLite."
+        "اختبار Windows فعلي لكل صيغ PDF/DOCX/PPTX/XLSX والصور مع/دون OCR.",
+        "التأكد من علامات الصفحات والشرائح مع جميع خلفيات القراءة الاختيارية.",
+        "تشفير اختياري لمحتوى النص المفهرس أو تحذير أمني إضافي للمستندات الحساسة."
       ],
       "veio_service_links": [
         {
@@ -1235,7 +1237,8 @@
           "modules/core/features/loky_group13.py",
           "modules/ui/smart_archive_page.py",
           "tests/test_smart_archive_page_contract.py",
-          "main.py"
+          "main.py",
+          "modules/core/core_foundation/lok_capabilities.py"
         ],
         "test_files": [
           "tests/test_backup_manager.py",
@@ -1243,15 +1246,16 @@
           "tests/test_document_tools_exports.py",
           "tests/test_loky_archive_index.py",
           "tests/test_group_thirteen.py",
-          "tests/test_smart_archive_page_contract.py"
+          "tests/test_smart_archive_page_contract.py",
+          "tests/test_document_reader_page_markers.py"
         ]
       },
-      "next_step_ar": "ربط محتوى DocumentReader/FTS5 بالأرشيف مع علامات الصفحات والشرائح ومصدر المستند، ثم اختبار الواجهة والملفات وSQLite على Windows وإثبات سلامة حزمة الإصدار.",
-      "notes_ar": "ArchiveIndex يعمل الآن على SQLite دائم داخل lok_data/group13/archive_index.sqlite3، ومربوط فعليًا بمسار GroupThirteenServices وشاشة أرشيف تفاعلية في VEIO. اللوحة تسمح باختيار ملف محلي وفهرسته، والبحث بالاسم/المسار/الوسم، وتعديل الوسوم، وعرض التفاصيل، وإزالة سجل الفهرس فقط، وضبط الاحتفاظ ومعاينة السجلات المنتهية وتنظيفها بعد تأكيد واضح. لا يُحذف الملف الأصلي. لم يُربط محتوى DocumentReader بالأرشيف بعد ولم يجرِ اختبار Windows.",
+      "next_step_ar": "قبول Windows فعلي لواجهة الملفات وترحيل قاعدة قديمة وFTS5/OCR والروابط الرمزية وإعادة التشغيل، والتحقق من البحث مع ملفات PDF/DOCX/PPTX/XLSX؛ ثم تقرير الأداء والأمان.",
+      "notes_ar": "ArchiveIndex يستخدم قاعدة SQLite دائمة واحدة، ويُدمج عند بدء التطبيق أرشيف ملفات Files القديم مرة واحدة مع الحفاظ على قاعدة المصدر. مركز الأرشيف وصفحة المجموعة الثالثة عشرة تستخدمان GroupThirteenServices والبوابة نفسها. فهرسة محتوى المستندات أصبحت اختيارية بموافقة صريحة، وتستخدم DocumentReader المحلي مع حد 120,000 حرف وبصمة المستند، وتحفظ النص محليًا غير مشفر؛ البحث يستخدم FTS5 عند توفره مع fallback حرفي، ومعاينة النص عبر بوابة الخدمة. PDF يحفظ علامات أرقام الصفحات في القراءة الخفيفة، وPPTX/XLSX تحافظ على علامات البنية المتاحة. لم يُختبر هذا على Windows بعد.",
       "missing_components_ar": [
-        "فهرسة محتوى المستندات المستوردة عبر DocumentReader مع مراجع الصفحات/الشرائح والبحث داخل المحتوى؛ البحث الحالي باسم الملف/مساره والوسوم فقط.",
-        "اختبار Windows فعلي للواجهة واختيار الملفات والروابط الرمزية وSQLite وإعادة التشغيل وسياسة الاحتفاظ.",
-        "إضافة تصنيف هرمي/مجلدات ومرفقات/استرجاع لمحتوى الملفات إذا احتاج المستخدم ذلك؛ المتاح الآن سجل metadata وليس مخزن محتوى."
+        "اختبار Windows فعلي لإعادة التشغيل وترحيل قاعدة قديمة والبحث FTS5 والفشل الاحتياطي وفتح/تنظيف السجلات.",
+        "التحقق من مراجع الصفحات/الشرائح لكل خلفيات DocumentReader الاختيارية، خصوصًا Docling وDOCX؛ لا يوجد ضمان ترقيم موحد لكل backend.",
+        "اختبارات الأداء على أرشيف كبير، وسياسة حماية/تشفير اختيارية لمحتوى النص لأن SQLite غير مشفرة."
       ],
       "veio_service_links": [
         {
