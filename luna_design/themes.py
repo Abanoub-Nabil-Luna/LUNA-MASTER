@@ -29,7 +29,7 @@ ACCENT_PRESETS = {
     'paper': {'base': '#fafafa', 'strong': '#ffffff', 'dim_bg': '#1a1a1a'},
 }
 
-DEFAULT_ACCENT = 'periwinkle'
+DEFAULT_ACCENT = 'jade'
 
 # ---- theme presets ------------------------------------------------------
 DARK = {
