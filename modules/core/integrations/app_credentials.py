@@ -12,7 +12,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Any, MutableMapping
+from typing import MutableMapping
 
 from modules.foundation.path_safety import has_reparse_component, path_lock
 
