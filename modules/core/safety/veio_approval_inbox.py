@@ -122,11 +122,9 @@ class ApprovalInbox:
                     # A request may be approved but left unused. Its central
                     # one-shot grant must not outlive the request's visible TTL.
                     if req.approval_id:
-                        try:
-                            self._permissions.approvals.revoke(
-                                req.approval_id, reason='approval request expired')
-                        except Exception:
-                            pass  # authorize() still rejects the expired request.
+                        # Do not hide revocation failures: fail closed before execution.
+                        self._permissions.approvals.revoke(
+                            req.approval_id, reason='approval request expired')
                     req.status = 'expired'
                     req.resolved_at = now.isoformat()
                     req.decision_reason = 'expired without execution'
@@ -159,8 +157,18 @@ class ApprovalInbox:
             now = _now_utc().isoformat()
             if approved:
                 # منح داخل مصدر الحقيقة الوحيد: مرة-واحدة، مربوط بوصف الفعل حرفيًا.
+                expiry = datetime.fromisoformat(req.expires_at)
+                if expiry.tzinfo is None:
+                    expiry = expiry.replace(tzinfo=timezone.utc)
+                remaining_seconds = (expiry - _now_utc()).total_seconds()
+                if remaining_seconds <= 0:
+                    req.status = 'expired'
+                    req.resolved_at = now
+                    req.decision_reason = 'expired before approval'
+                    raise ApprovalInboxError(f'approval request {req.id} expired')
                 approval = self._permissions.approvals.grant(
-                    req.permission, req.action, scope='once', bind_description=True)
+                    req.permission, req.action, scope='once', bind_description=True,
+                    ttl_seconds=remaining_seconds)
                 req.approval_id = approval.id
                 req.status = 'approved'
             else:
