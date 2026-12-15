@@ -60,7 +60,9 @@ class GroupThirteenServices:
         legacy_archive_path = self.root / 'lok_data' / 'archive' / 'archive.sqlite3'
         if legacy_archive_path.is_file():
             try:
-                self._archive.merge_from_database(legacy_archive_path)
+                migration = self._archive.merge_from_database(legacy_archive_path)
+                if migration.get('status') not in ('merged', 'already_imported'):
+                    self.archive_migration_error = str(migration.get('status', 'unknown'))
             except Exception as error:
                 # Keep both databases intact and expose the migration problem to
                 # the owner instead of silently discarding the old archive.
