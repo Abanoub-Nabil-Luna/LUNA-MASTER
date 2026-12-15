@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any, get_type_hints
 
 import pytest
 
@@ -88,3 +89,7 @@ def test_memory_namespace_is_metadata_only_not_isolation(tmp_path):
     # الاسترجاع يبقى عبر الذاكرة العامة: لا يوجد أي استدعاء عزل هنا
     assert not hasattr(controller, "memory")
     assert second["id"] != created["id"]
+
+
+def test_controller_store_annotation_resolves_at_runtime():
+    assert get_type_hints(ProjectsPageController.__init__)["store"] is Any

@@ -164,3 +164,12 @@ def test_missing_verifier_is_reported_not_claimed():
 
 def test_default_engines_returns_registry_dict():
     assert isinstance(default_engines(), dict)
+
+
+def test_default_native_engine_advertises_only_implemented_kinds():
+    native = default_engines().get("native")
+    if native is None:
+        pytest.skip("Windows native engine is unavailable on this platform")
+    assert set(native["capabilities"]) == {
+        "send_keys", "invoke", "set_text", "focus", "window", "read"
+    }
