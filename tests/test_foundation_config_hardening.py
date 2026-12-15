@@ -111,3 +111,23 @@ def test_load_validated_config_missing_file_uses_defaults(tmp_path):
     )
     assert clean == {"enabled": True}
     assert errors == []
+
+
+
+def test_validate_config_rejects_huge_schema_bounds_without_overflow():
+    huge = 10 ** 1000
+    clean, errors = validate_config(
+        {"count": {"type": "int", "min": huge}},
+        {"count": 1},
+    )
+    assert clean == {}
+    assert any("min bound" in item for item in errors)
+
+
+def test_optional_none_default_is_preserved():
+    clean, errors = validate_config(
+        {"optional": {"type": "str", "default": None}},
+        {},
+    )
+    assert clean == {"optional": None}
+    assert errors == []
