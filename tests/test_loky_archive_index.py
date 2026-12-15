@@ -297,10 +297,11 @@ def test_persistent_archive_text_is_encrypted_in_both_storage_columns(tmp_path):
 
     connection = sqlite3.connect(database)
     try:
-        text_value, search_value = connection.execute(
-            "SELECT content_text, content_search FROM archive_content"
+        text_value, search_value, protection_version = connection.execute(
+            "SELECT content_text, content_search, content_protection_version FROM archive_content"
         ).fetchone()
         assert text_value.startswith("veio-protected-v1:")
+        assert protection_version == 1
         assert search_value.startswith("veio-protected-v1:")
         assert secret not in text_value and secret.casefold() not in search_value
     finally:
@@ -370,6 +371,86 @@ def test_opening_legacy_plaintext_content_encrypts_and_compacts_the_database(tmp
     for candidate in (database, Path(str(database) + "-wal")):
         if candidate.is_file():
             assert secret.encode("utf-8") not in candidate.read_bytes()
+
+
+def test_legacy_plaintext_that_begins_with_protection_prefix_is_still_migrated(tmp_path):
+    database = tmp_path / "prefix-collision.sqlite3"
+    source = _write(tmp_path, "prefix-collision.txt", b"source")
+    legacy_text = "veio-protected-v1:this is genuine legacy plaintext, not ciphertext"
+    initial = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    initial.index_file(source)
+    with initial._connection:
+        initial._connection.execute(
+            """
+            INSERT INTO archive_content
+                (path, content_text, content_search, content_sha256, extracted_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(source.resolve()), legacy_text, legacy_text.casefold(),
+                hashlib.sha256(legacy_text.encode("utf-8")).hexdigest(),
+                "2026-12-15T00:00:00+00:00",
+            ),
+        )
+    initial.close()
+
+    migrated = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    assert migrated.get_indexed_content(source) == legacy_text
+    row = migrated._connection.execute(
+        "SELECT content_protection_version, content_text FROM archive_content"
+    ).fetchone()
+    assert row["content_protection_version"] == 1
+    assert row["content_text"] != legacy_text
+    migrated.close()
+
+
+def test_old_archive_schema_gets_additive_protection_version_migration(tmp_path):
+    database = tmp_path / "old-schema.sqlite3"
+    source = _write(tmp_path, "old-schema.txt", b"source")
+    legacy_text = "OLD_SCHEMA_PLAINTEXT_MUST_BE_MIGRATED"
+    connection = sqlite3.connect(database)
+    connection.executescript(
+        """
+        CREATE TABLE archive_items (
+            path TEXT PRIMARY KEY, name TEXT NOT NULL, size INTEGER NOT NULL,
+            sha256 TEXT NOT NULL, tags_json TEXT NOT NULL, indexed_at TEXT NOT NULL,
+            modified_at TEXT NOT NULL, expires_at TEXT
+        );
+        CREATE TABLE archive_content (
+            path TEXT PRIMARY KEY, content_text TEXT NOT NULL,
+            content_search TEXT NOT NULL, content_sha256 TEXT NOT NULL,
+            extracted_at TEXT NOT NULL,
+            FOREIGN KEY(path) REFERENCES archive_items(path) ON DELETE CASCADE
+        );
+        """
+    )
+    digest = lai.hash_file(source)
+    now = "2026-12-15T00:00:00+00:00"
+    connection.execute(
+        "INSERT INTO archive_items VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (str(source.resolve()), source.name, source.stat().st_size, digest, "[]", now, now, None),
+    )
+    connection.execute(
+        "INSERT INTO archive_content VALUES (?, ?, ?, ?, ?)",
+        (
+            str(source.resolve()), legacy_text, legacy_text.casefold(),
+            hashlib.sha256(legacy_text.encode("utf-8")).hexdigest(), now,
+        ),
+    )
+    connection.commit()
+    connection.close()
+
+    migrated = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    assert migrated.get_indexed_content(source) == legacy_text
+    columns = {
+        row[1] for row in migrated._connection.execute(
+            "PRAGMA table_info(archive_content)"
+        ).fetchall()
+    }
+    assert "content_protection_version" in columns
+    assert migrated.has_unprotected_persistent_content is False
+    migrated.close()
+
 
 def test_source_refresh_invalidates_stale_extracted_content(tmp_path):
     source = _write(tmp_path, "changed.txt", b"version one")
