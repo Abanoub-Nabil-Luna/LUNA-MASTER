@@ -605,18 +605,22 @@ class PcRemote:
                 extra = f" هيحصل بعد {POWER_DELAY} ثانية، ولو غيرت رأيك قول «الغي الإطفاء»." if action != "sleep" else ""
                 return {"ok": True, "message": f"تمام، {DANGEROUS_LABELS[action]}.{extra}"}
             if action == "lock":
+                self._central('app_control', 'lock_workstation')
                 self.api.lock()
                 return {"ok": True, "message": "قفلت شاشة الكمبيوتر."}
             if action in ("volume_up", "volume_down"):
+                self._central('app_control', action)
                 times = 5
                 if arg.isdigit():
                     times = max(1, min(int(arg) // 2 or 1, 25))
                 self.api.key(action, times)
                 return {"ok": True, "message": "رفعت صوت الكمبيوتر." if action == "volume_up" else "وطّيت صوت الكمبيوتر."}
             if action == "mute":
+                self._central('app_control', 'mute')
                 self.api.key("mute")
                 return {"ok": True, "message": "بدّلت كتم صوت الكمبيوتر."}
             if action in ("play_pause", "next", "prev"):
+                self._central('app_control', action)
                 self.api.key(action)
                 return {"ok": True, "message": {"play_pause": "شغّلت/وقّفت الميديا على الكمبيوتر.", "next": "الميديا اللي بعدها.", "prev": "الميديا اللي قبلها."}[action]}
             if action == "open_app":
