@@ -336,3 +336,66 @@ def test_computer_power_is_critical_and_never_default_allowed():
     assert not pm.is_allowed('computer_input', 'unapproved click')
     with pytest.raises(ValueError):
         pm.is_allowed('computer_unknown', 'x')
+
+
+
+@pytest.mark.parametrize(
+    "migration",
+    [
+        Migration(True, "boolean version", lambda conn: None),
+        Migration(0, "zero version", lambda conn: None),
+        Migration(-1, "negative version", lambda conn: None),
+        Migration(1, "", lambda conn: None),
+        Migration(1, "non callable", None),
+    ],
+)
+def test_migration_engine_rejects_malformed_migration_contracts(migration):
+    conn = sqlite3.connect(":memory:")
+    with pytest.raises(MigrationError):
+        apply_migrations(conn, [migration])
+    assert conn.execute(
+        "SELECT name FROM sqlite_master WHERE name='schema_version'"
+    ).fetchone() is None
+
+
+def test_migration_engine_rejects_non_migration_items_and_unbounded_lists():
+    with pytest.raises(MigrationError, match="Migration instance"):
+        apply_migrations(sqlite3.connect(":memory:"), [object()])
+    with pytest.raises(MigrationError, match="limit"):
+        apply_migrations(
+            sqlite3.connect(":memory:"),
+            [Migration(index + 1, "noop", lambda conn: None) for index in range(1001)],
+        )
+
+
+def test_migration_engine_rejects_existing_caller_transaction_without_touching_it():
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE caller_work (id INTEGER)")
+    assert conn.in_transaction
+    previous_isolation = conn.isolation_level
+    with pytest.raises(MigrationError, match="active transaction"):
+        apply_migrations(conn, [])
+    assert conn.in_transaction
+    assert conn.isolation_level == previous_isolation
+    conn.rollback()
+
+
+def test_migration_engine_restores_original_connection_isolation_level():
+    conn = sqlite3.connect(":memory:")
+    conn.isolation_level = "IMMEDIATE"
+    migration = Migration(1, "create sample", lambda db: db.execute("CREATE TABLE sample (id INTEGER)"))
+    assert apply_migrations(conn, [migration]) == 1
+    assert conn.isolation_level == "IMMEDIATE"
+    assert conn.in_transaction is False
+
+
+def test_migration_engine_rejects_corrupt_non_contiguous_schema_history():
+    conn = sqlite3.connect(":memory:")
+    conn.execute(
+        "CREATE TABLE schema_version (version INTEGER NOT NULL, applied_at TEXT NOT NULL DEFAULT (datetime('now')))"
+    )
+    conn.execute("INSERT INTO schema_version (version) VALUES (0)")
+    conn.execute("INSERT INTO schema_version (version) VALUES (2)")
+    conn.commit()
+    with pytest.raises(MigrationError, match="contiguous"):
+        current_version(conn)
