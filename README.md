@@ -14,10 +14,12 @@
 | المؤشر | القيمة |
 |---|---|
 | الإصدار | 0.2.0 (انظر `VERSION_INFO_AR.txt` و[CHANGELOG.md](CHANGELOG.md)) |
-| الاختبارات | آخر تشغيل موثق على Linux (2026-12-12، بعد إصلاحات vosk/LOKY-046/المصفوفة): 2,962 ناجحًا · 53 متخطى · 0 فاشل — اختبارات طبقة Windows الأصلية والأصول المولّدة (LUNA.glb) تُخطى تلقائيًا خارج بيئتها، و3 ملفات اختبار GUI تحتاج مكتبات Qt النظام في البيئات المصغرة، وRuff نظيف، وعقود JS للأفاتار 296/296 — راجع [تقرير المرحلة الأولى](docs/reports/PHASE_1_FOUNDATION_AUDIT_2026-12-12_AR.md). CI على `main` محجوب برسالة فوترة GitHub (Billing & spending limit)؛ لا تُعتمد إصدارًا قبل تشغيل CI فعلي كامل |
-| حزمة Windows | Workflow البناء والتغليف مُعدّ لكل PR؛ حاليًا لا تصل Jobs إلى أول خطوة بسبب تعطل تخصيص Runner، لذلك لا يوجد artifact حديث مؤكد |
+| رأس `main` | `e200afd46e54285291a94d31a734dfed194bbab2` — بعد دمج #341؛ 5,085 ملفًا متتبعًا، منها 2,939 ملف Python و389 اختبارًا، و`main.py` يبلغ 8,408 أسطر. |
+| المهارات | 34 مهارة مدمجة، بينها مهارات تكنيك التمرين وبرمجة القوة ومراجعة تقدم الجيم؛ اختبار `test_builtin_skill_catalog.py` يراجع اكتشاف كل مجلد مهارة. |
+| الاختبارات | آخر baseline ناجح موثق على Linux (2026-12-12): 2,962 ناجحًا · 53 متخطى · 0 فاشل؛ هذا سابق لدمج #339–#341 وليس نتيجة HEAD الحالي. تشغيلات 15 ديسمبر على HEAD `e200afd` لـQuality وWindows وSecurity انتهت بحالة failure، لكن الوظائف لم تسجل Steps ولم تتوفر سجلاتها عبر API؛ لذلك لا يمكن نسبة السبب إلى الكود أو Runner/الفوترة. لا توجد نتيجة CI خضراء حديثة تثبت HEAD الحالي. |
+| حزمة Windows | آخر Windows validation على HEAD `e200afd` فشل، وخطوة التغليف كانت skipped؛ لا يوجد artifact حديث مؤكد. يلزم قبول فعلي على Windows 10 قبل اعتبار الحزمة جاهزة. |
 | المصفوفة | [docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json](docs/reports/FEATURE_TRACEABILITY_MATRIX_AR.json) — 238 سجلًا بأدلة (236 تحتاج اختبار جهاز، و2 تحتاج إعدادًا) |
-| تدقيق الأنظمة الستين | [data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json](data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json) — 60 نظامًا: 28 لها أدلة كود واختبارات، 23 partial، و3 تحتاج اختبار جهاز، و32 مواصفة فقط، و2 تحتاج إعدادًا؛ 3 موصولة تشغيليًا و0 verified بالكامل |
+| تدقيق الأنظمة الستين | [data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json](data/catalogs/LOKY_SYSTEMS_60_AUDIT_AR.json) — 60 نظامًا: 29 partial، و3 تنفيذها يحتاج اختبار جهاز، و2 تحتاج إعدادًا، و19 specification-only، و7 deprecated؛ 5 runtime-connected و0 verified_complete. |
 | مراجعة المشروع الشاملة | [تقرير 15 ديسمبر 2026](docs/reports/VEIO_WHOLE_REPOSITORY_AUDIT_2026-12-15_AR.md) — جرد الملفات، وحالة التشغيل، والفجوات والاعتمادات الخارجية واختبارات القبول المطلوبة |
 
 ## البدء السريع (Windows)
