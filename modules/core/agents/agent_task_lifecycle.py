@@ -17,6 +17,8 @@ import json
 import re
 import sqlite3
 
+from modules.foundation.path_safety import ensure_safe_sqlite_path, path_lock
+
 
 _ACTIVE = {"planning", "awaiting_approval", "running", "verifying"}
 _TERMINAL = {"completed", "failed", "cancelled", "blocked", "interrupted"}
@@ -79,34 +81,47 @@ class AgentTaskLifecycle:
         return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
     def _open_store(self, path: Path) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(str(path), timeout=10, check_same_thread=False)
-        db.execute("PRAGMA journal_mode=WAL")
-        db.execute("PRAGMA synchronous=FULL")
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("PRAGMA busy_timeout=10000")
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS agent_task_events (
-                seq INTEGER PRIMARY KEY AUTOINCREMENT,
-                task_id INTEGER NOT NULL,
-                event_type TEXT NOT NULL,
-                occurred_at TEXT NOT NULL,
-                payload_json TEXT NOT NULL,
-                previous_hash TEXT NOT NULL,
-                event_hash TEXT NOT NULL
-            )
-        """)
-        db.execute("CREATE INDEX IF NOT EXISTS idx_agent_task_events_task ON agent_task_events(task_id, seq)")
-        db.executescript("""
-            CREATE TRIGGER IF NOT EXISTS agent_task_events_no_update
-            BEFORE UPDATE ON agent_task_events
-            BEGIN SELECT RAISE(ABORT, 'agent task journal is append-only'); END;
-            CREATE TRIGGER IF NOT EXISTS agent_task_events_no_delete
-            BEFORE DELETE ON agent_task_events
-            BEGIN SELECT RAISE(ABORT, 'agent task journal is append-only'); END;
-        """)
-        db.commit()
-        self._db = db
+        path = Path(path).expanduser()
+        # Serialize initialization with other VEIO processes and reject links
+        # for the database plus SQLite's WAL/SHM/rollback-journal sidecars.
+        with path_lock(path):
+            ensure_safe_sqlite_path(path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            ensure_safe_sqlite_path(path)
+            db = sqlite3.connect(str(path), timeout=10, check_same_thread=False)
+            try:
+                ensure_safe_sqlite_path(path)
+                db.execute("PRAGMA journal_mode=WAL")
+                ensure_safe_sqlite_path(path)
+                db.execute("PRAGMA synchronous=FULL")
+                db.execute("PRAGMA foreign_keys=ON")
+                db.execute("PRAGMA busy_timeout=10000")
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_task_events (
+                        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                        task_id INTEGER NOT NULL,
+                        event_type TEXT NOT NULL,
+                        occurred_at TEXT NOT NULL,
+                        payload_json TEXT NOT NULL,
+                        previous_hash TEXT NOT NULL,
+                        event_hash TEXT NOT NULL
+                    )
+                """)
+                db.execute("CREATE INDEX IF NOT EXISTS idx_agent_task_events_task ON agent_task_events(task_id, seq)")
+                db.executescript("""
+                    CREATE TRIGGER IF NOT EXISTS agent_task_events_no_update
+                    BEFORE UPDATE ON agent_task_events
+                    BEGIN SELECT RAISE(ABORT, 'agent task journal is append-only'); END;
+                    CREATE TRIGGER IF NOT EXISTS agent_task_events_no_delete
+                    BEFORE DELETE ON agent_task_events
+                    BEGIN SELECT RAISE(ABORT, 'agent task journal is append-only'); END;
+                """)
+                ensure_safe_sqlite_path(path)
+                db.commit()
+            except Exception:
+                db.close()
+                raise
+            self._db = db
 
     @staticmethod
     def _canonical(payload: dict[str, Any]) -> str:

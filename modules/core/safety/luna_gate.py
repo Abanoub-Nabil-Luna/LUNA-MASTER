@@ -47,20 +47,20 @@ def _warn_user_pass_once(permission: str) -> None:
 def require(permission: str, description: str = '', origin: str = 'agent') -> None:
     """يرفع PermissionDenied إن رُفض الفعل — تُستدعى قبل التنفيذ الحقيقي مباشرة."""
     if _gate is None:
-        # fail-closed: بلا بوابة مركزية، أفعال أصل-الوكيل تُرفض؛ أصل-المستخدم يمرر
-        # (سلوك البوابات القائم في الواجهة لم يتغير في هذه المرحلة — موثّق).
-        if origin == 'agent':
-            raise PermissionDenied(
-                f'{permission} denied: central gate not configured (agent origin)')
-        _warn_user_pass_once(permission)
-        return
+        # Only an explicit, direct user action retains the documented legacy
+        # transition. Remote, background, agent, and unknown origins fail closed.
+        if type(origin) is str and origin == 'user':
+            _warn_user_pass_once(permission)
+            return
+        raise PermissionDenied(
+            f'{permission} denied: central gate not configured (non-user origin)')
     _gate.require(permission, description, origin=origin)
 
 
 def allow(permission: str, description: str = '', origin: str = 'agent') -> bool:
     """فحص بلا رفع — True فقط عند السماح."""
     if _gate is None:
-        return origin != 'agent'
+        return type(origin) is str and origin == 'user'
     return _gate.check(permission, description, origin)
 
 
@@ -74,7 +74,7 @@ def require_configured(permission: str, description: str = '', origin: str = 'ag
       تجاوزه** (رمز مُبطل/منتهٍ = مرفوض حتى مع رمز محلي صالح).
     """
     if _gate is None:
-        if origin == 'user':
+        if type(origin) is str and origin == 'user':
             _warn_user_pass_once(permission)
             return  # أصل-مستخدم مباشر: قرار الواجهة المحلي كافٍ — سلوك قائم موثق
         raise PermissionDenied(

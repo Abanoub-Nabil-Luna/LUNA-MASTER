@@ -84,6 +84,41 @@ def test_call_action_denied_by_gate():
     assert 'fake.list_items' in calls[0][1]
 
 
+def test_call_action_blocks_outbound_credentials_before_gate_or_provider():
+    authorizations = []
+    provider_calls = []
+    provider = _FakeProvider()
+    provider.call_action = lambda action, args, connection: provider_calls.append(action)
+    hub = VeioIntegrationHub(
+        authorize=lambda permission, description: authorizations.append((permission, description))
+    )
+    hub.register_provider(provider)
+    secret = "ghp_" + "Q" * 28
+
+    with pytest.raises(ConnectorError, match="credential guard") as caught:
+        hub.call_action("fake", "send_message", {"message": {"access_token": secret}})
+
+    assert secret not in str(caught.value)
+    assert authorizations == []
+    assert provider_calls == []
+
+
+def test_call_action_approval_binds_canonical_payload_without_disclosing_it():
+    descriptions = []
+    hub = _hub(authorize=lambda permission, description: descriptions.append(description))
+
+    hub.call_action("fake", "list_items", {"query": "private phrase", "page": 1})
+    hub.call_action("fake", "list_items", {"page": 1, "query": "private phrase"})
+    hub.call_action("fake", "list_items", {"query": "different phrase", "page": 1})
+
+    assert len(descriptions) == 3
+    assert descriptions[0] == descriptions[1]
+    assert descriptions[0] != descriptions[2]
+    assert "arguments_sha256=" in descriptions[0]
+    assert "private phrase" not in descriptions[0]
+    assert "different phrase" not in descriptions[2]
+
+
 def test_call_action_success_and_unregistered_refusal():
     hub = _hub(authorize=lambda p, d: None)
     assert hub.call_action('fake', 'list_items') == 'ok:list_items'
@@ -175,6 +210,22 @@ def test_connection_lifecycle_and_no_secret_in_dict():
 def _inbox():
     bus = EventBus()
     return bus, ApprovalInbox(bus, PermissionManager())
+
+
+def test_unknown_approval_request_ids_are_redacted_from_errors():
+    _, inbox = _inbox()
+    secret = "ghp_" + "S" * 28
+
+    with pytest.raises(ApprovalInboxError) as resolved:
+        inbox.resolve(secret, approved=True)
+    with pytest.raises(ApprovalInboxError) as cancelled:
+        inbox.cancel(secret)
+    with pytest.raises(PermissionDenied) as authorized:
+        inbox.authorize(secret)
+
+    for error in (resolved.value, cancelled.value, authorized.value):
+        assert secret not in str(error)
+        assert "[redacted token]" in str(error).lower()
 
 
 def test_approval_request_lifecycle():
@@ -280,7 +331,7 @@ def test_authorize_returns_a_copy_of_internal_request():
     exposed.action = 'changed after authorization'
     exposed.status = 'pending'
     assert inbox.get(req.id)['action'] == 'إرسال رسالة'
-    assert inbox.get(req.id)['status'] == 'approved'
+    assert inbox.get(req.id)['status'] == 'consumed'
 
 
 def test_approval_inbox_central_grant_expires_with_request():
@@ -308,3 +359,56 @@ def test_approval_inbox_rejects_unknown_permission_before_creating_request():
     with pytest.raises(ApprovalInboxError, match='unknown permission'):
         inbox.submit(action='عملية', permission='root_override')
     assert inbox.list() == []
+
+
+def test_resolve_rejects_truthy_non_boolean_decisions():
+    _, inbox = _inbox()
+    request = inbox.submit(action="عملية", permission="network")
+    with pytest.raises(ApprovalInboxError, match="boolean"):
+        inbox.resolve(request.id, approved="false")
+    assert inbox.get(request.id)["status"] == "pending"
+    assert inbox._permissions.approvals.has_valid_approval("network") is False
+
+
+def test_approval_inbox_capacity_never_evicts_an_approved_unused_grant():
+    bus = EventBus()
+    inbox = ApprovalInbox(bus, PermissionManager(), max_requests=10)
+    approved = inbox.submit(action="approved operation", permission="network")
+    inbox.resolve(approved.id, approved=True)
+    for index in range(9):
+        inbox.submit(action=f"pending {index}", permission="fs_read")
+
+    with pytest.raises(ApprovalInboxError, match="inbox is full"):
+        inbox.submit(action="must not silently evict approved grant", permission="fs_read")
+
+    assert inbox.get(approved.id)["status"] == "approved"
+    inbox.authorize(approved.id)
+    assert inbox.get(approved.id)["status"] == "consumed"
+    replacement = inbox.submit(action="new operation", permission="fs_read")
+    assert inbox.get(replacement.id)["status"] == "pending"
+
+
+@pytest.mark.parametrize("bad", [True, False, 0, -1, 1001, "10"])
+def test_approval_inbox_rejects_invalid_capacity_values(bad):
+    with pytest.raises(ApprovalInboxError, match="max_requests"):
+        ApprovalInbox(EventBus(), PermissionManager(), max_requests=bad)
+
+
+def test_approval_inbox_sanitizes_action_target_summary_source_and_reason():
+    _, inbox = _inbox()
+    google_key = "AIza" + "A" * 32
+    github_token = "ghp_" + "B" * 24
+    request = inbox.submit(
+        action=f"send api_key={google_key}",
+        permission="network",
+        target=f"account token={github_token}",
+        data_summary=f"payload secret={google_key}",
+        source=f"event {github_token}",
+    )
+    exposed = inbox.get(request.id)
+    assert google_key not in repr(exposed)
+    assert github_token not in repr(exposed)
+    assert "[redacted]" in repr(exposed).lower()
+
+    resolved = inbox.resolve(request.id, approved=False, reason=f"denied token={google_key}")
+    assert google_key not in repr(resolved)

@@ -30,6 +30,8 @@ import re
 import sqlite3
 import uuid
 
+from modules.foundation.path_safety import ensure_safe_sqlite_path, path_lock
+
 
 ACTIVE_STATES = {"queued", "running", "stopping"}
 TERMINAL_STATES = {"completed", "killed", "failed"}
@@ -119,45 +121,57 @@ class JobStore:
 
     def __init__(self, path: str | Path):
         self.path = Path(path).expanduser()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
         self._db: sqlite3.Connection | None = None
+        db = None
         try:
-            db = sqlite3.connect(str(self.path), timeout=10, check_same_thread=False)
-            db.execute("PRAGMA journal_mode=WAL")
-            db.execute("PRAGMA synchronous=FULL")
-            db.execute("PRAGMA busy_timeout=10000")
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS agent_jobs (
-                    job_id TEXT PRIMARY KEY,
-                    kind TEXT NOT NULL,
-                    label TEXT NOT NULL,
-                    owner TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    progress TEXT DEFAULT '',
-                    detail TEXT DEFAULT '',
-                    error_type TEXT DEFAULT '',
-                    result TEXT DEFAULT '',
-                    resumable INTEGER DEFAULT 0,
-                    idempotency_key TEXT DEFAULT '',
-                    wake_on_complete INTEGER DEFAULT 0,
-                    checkpoint_json TEXT DEFAULT '',
-                    params_json TEXT DEFAULT '',
-                    resume_count INTEGER DEFAULT 0,
-                    created_at TEXT,
-                    started_at TEXT,
-                    finished_at TEXT,
-                    updated_at TEXT
-                )
-            """)
-            db.execute("CREATE INDEX IF NOT EXISTS idx_agent_jobs_owner ON agent_jobs(owner, updated_at)")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_agent_jobs_status ON agent_jobs(status)")
-            db.commit()
-            self._db = db
-        except sqlite3.Error:
-            if self._db is not None:
+            # The database and SQLite sidecars must remain under a normal path.
+            with path_lock(self.path):
+                ensure_safe_sqlite_path(self.path)
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                ensure_safe_sqlite_path(self.path)
+                db = sqlite3.connect(str(self.path), timeout=10, check_same_thread=False)
                 try:
-                    self._db.close()
+                    ensure_safe_sqlite_path(self.path)
+                    db.execute("PRAGMA journal_mode=WAL")
+                    ensure_safe_sqlite_path(self.path)
+                    db.execute("PRAGMA synchronous=FULL")
+                    db.execute("PRAGMA busy_timeout=10000")
+                    db.execute("""
+                        CREATE TABLE IF NOT EXISTS agent_jobs (
+                            job_id TEXT PRIMARY KEY,
+                            kind TEXT NOT NULL,
+                            label TEXT NOT NULL,
+                            owner TEXT NOT NULL,
+                            status TEXT NOT NULL,
+                            progress TEXT DEFAULT '',
+                            detail TEXT DEFAULT '',
+                            error_type TEXT DEFAULT '',
+                            result TEXT DEFAULT '',
+                            resumable INTEGER DEFAULT 0,
+                            idempotency_key TEXT DEFAULT '',
+                            wake_on_complete INTEGER DEFAULT 0,
+                            checkpoint_json TEXT DEFAULT '',
+                            params_json TEXT DEFAULT '',
+                            resume_count INTEGER DEFAULT 0,
+                            created_at TEXT,
+                            started_at TEXT,
+                            finished_at TEXT,
+                            updated_at TEXT
+                        )
+                    """)
+                    db.execute("CREATE INDEX IF NOT EXISTS idx_agent_jobs_owner ON agent_jobs(owner, updated_at)")
+                    db.execute("CREATE INDEX IF NOT EXISTS idx_agent_jobs_status ON agent_jobs(status)")
+                    ensure_safe_sqlite_path(self.path)
+                    db.commit()
+                except Exception:
+                    db.close()
+                    raise
+                self._db = db
+        except (sqlite3.Error, OSError):
+            if db is not None:
+                try:
+                    db.close()
                 except sqlite3.Error:
                     pass
             self._db = None
