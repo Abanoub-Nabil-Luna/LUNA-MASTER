@@ -537,7 +537,6 @@ def test_tool_agent_exposes_scoped_native_schemas_and_maps_aliases_back():
 
 
 def test_tool_agent_native_function_names_stay_within_provider_limit():
-    agent = _make_agent(confirm=lambda _prompt: False, level="read")
     long_name = "custom." + ("very_long_function_name_" * 8)
     agent = ToolAgent(
         llm=lambda _messages, **_kwargs: '{"final":"ok"}',
