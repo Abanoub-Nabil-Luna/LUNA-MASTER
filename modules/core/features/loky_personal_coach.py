@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-044"
+_MAX_SKILLS = 500
+_MAX_SESSIONS = 10_000
+_MAX_STORE_BYTES = 2 * 1024 * 1024
 
 
 class CoachError(ValueError):
@@ -25,7 +29,9 @@ def _safe_text(value: str, limit: int = 120) -> str:
     text = " ".join(str(value or "").split())
     if not text:
         raise CoachError("النص مطلوب ولا يمكن أن يكون فارغًا")
-    return text[:limit]
+    if len(text) > limit:
+        raise CoachError(f"النص لا يتجاوز {limit} حرفًا")
+    return text
 
 
 class SkillCoach:
@@ -45,41 +51,121 @@ class SkillCoach:
         self._dir = Path(project_dir)
         self._dir.mkdir(parents=True, exist_ok=True)
         self._path = self._dir / "skill_coach.json"
+        self._lock = threading.RLock()
         self._skills: list[dict[str, Any]] = []
         self._sessions: list[dict[str, Any]] = []
         self._load()
 
     def _load(self) -> None:
+        if self._path.is_symlink():
+            raise CoachError("ملف المدرّب لا يجوز أن يكون رابطًا رمزيًا.")
         if not self._path.exists():
             return
+        if self._path.stat().st_size > _MAX_STORE_BYTES:
+            raise CoachError("ملف المدرّب تجاوز الحد الآمن.")
         try:
             loaded = json.loads(self._path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise CoachError("ملف المدرّب تالف؛ لم يتم استبداله تلقائيًا.") from exc
         if not isinstance(loaded, dict):
-            return
-        self._skills = [s for s in loaded.get("skills", []) if isinstance(s, dict)]
-        self._sessions = [s for s in loaded.get("sessions", []) if isinstance(s, dict)]
+            raise CoachError("بنية ملف المدرّب غير صالحة.")
+        skills = loaded.get("skills", [])
+        sessions = loaded.get("sessions", [])
+        if (
+            not isinstance(skills, list) or len(skills) > _MAX_SKILLS
+            or not isinstance(sessions, list) or len(sessions) > _MAX_SESSIONS
+        ):
+            raise CoachError("حجم أو بنية بيانات المدرّب غير صالحة.")
+        clean_skills = []
+        skill_ids = set()
+        for item in skills:
+            if not isinstance(item, dict):
+                raise CoachError("يحتوي سجل المهارات على عنصر غير صالح.")
+            try:
+                item_id = str(item["id"])
+                name = _safe_text(item["name"])
+                weekly_target = item["weekly_target"]
+                created_on = date.fromisoformat(str(item["created_on"])).isoformat()
+                routine_id = item.get("routine_id")
+                if (
+                    not item_id or item_id in skill_ids
+                    or not isinstance(weekly_target, int) or isinstance(weekly_target, bool)
+                    or not 1 <= weekly_target <= 7
+                    or (routine_id is not None and not isinstance(routine_id, str))
+                ):
+                    raise ValueError("invalid skill")
+                skill_ids.add(item_id)
+                clean_skills.append({
+                    "id": item_id, "name": name, "weekly_target": weekly_target,
+                    "routine_id": routine_id, "created_on": created_on,
+                })
+            except Exception as exc:
+                raise CoachError("يحتوي ملف المدرّب على مهارة غير صالحة.") from exc
+        clean_sessions = []
+        session_ids = set()
+        for item in sessions:
+            if not isinstance(item, dict):
+                raise CoachError("يحتوي سجل الجلسات على عنصر غير صالح.")
+            try:
+                item_id = str(item["id"])
+                skill_id = str(item["skill_id"])
+                minutes = item["minutes"]
+                day = date.fromisoformat(str(item["day"])).isoformat()
+                note = str(item.get("note", "") or "")
+                if (
+                    not item_id or item_id in session_ids or skill_id not in skill_ids
+                    or not isinstance(minutes, int) or isinstance(minutes, bool)
+                    or not 1 <= minutes <= 600 or len(note) > 200
+                ):
+                    raise ValueError("invalid session")
+                session_ids.add(item_id)
+                clean_sessions.append({
+                    "id": item_id, "skill_id": skill_id, "minutes": minutes,
+                    "note": note, "day": day,
+                })
+            except Exception as exc:
+                raise CoachError("يحتوي ملف المدرّب على جلسة غير صالحة.") from exc
+        self._skills, self._sessions = clean_skills, clean_sessions
 
     def _save(self) -> None:
+        if len(self._skills) > _MAX_SKILLS or len(self._sessions) > _MAX_SESSIONS:
+            raise CoachError("تم بلوغ حد بيانات المدرّب.")
         payload = {"skills": self._skills, "sessions": self._sessions}
-        tmp = self._path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        os.replace(tmp, self._path)
+        self._dir.mkdir(parents=True, exist_ok=True)
+        if self._dir.is_symlink() or self._path.is_symlink():
+            raise CoachError("مسار المدرّب لا يقبل الروابط الرمزية.")
+        encoded = json.dumps(payload, ensure_ascii=False, indent=2)
+        if len(encoded.encode("utf-8")) > _MAX_STORE_BYTES:
+            raise CoachError("ملف المدرّب تجاوز حد الحجم.")
+        tmp = self._dir / f".skill-coach-{uuid.uuid4().hex}.tmp"
+        try:
+            with tmp.open("x", encoding="utf-8") as stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp, self._path)
+        finally:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def add_skill(self, name: str, *, weekly_target: int = 3) -> dict[str, Any]:
         clean = _safe_text(name)
         if not isinstance(weekly_target, int) or isinstance(weekly_target, bool) or not 1 <= weekly_target <= 7:
             raise CoachError("الهدف الأسبوعي يجب أن يكون عدد جلسات بين 1 و 7")
         skill = {
-            "id": "S-" + uuid.uuid4().hex[:6],
+            "id": "S-" + uuid.uuid4().hex[:12],
             "name": clean,
             "weekly_target": weekly_target,
             "routine_id": None,
             "created_on": self._clock().isoformat(),
         }
-        self._skills.append(skill)
-        self._save()
+        with self._lock:
+            if len(self._skills) >= _MAX_SKILLS:
+                raise CoachError("تم بلوغ الحد الأقصى للمهارات.")
+            self._skills.append(skill)
+            self._save()
         return dict(skill)
 
     def list_skills(self) -> list[dict[str, Any]]:
@@ -96,21 +182,27 @@ class SkillCoach:
         if not isinstance(minutes, int) or isinstance(minutes, bool) or not 1 <= minutes <= 600:
             raise CoachError("مدة الجلسة يجب أن تكون بين 1 و 600 دقيقة")
         session = {
-            "id": "P-" + uuid.uuid4().hex[:6],
+            "id": "P-" + uuid.uuid4().hex[:12],
             "skill_id": skill_id,
             "minutes": minutes,
             "note": _safe_text(note, 200) if note else "",
             "day": self._clock().isoformat(),
         }
-        self._sessions.append(session)
-        self._save()
+        with self._lock:
+            if len(self._sessions) >= _MAX_SESSIONS:
+                raise CoachError("تم بلوغ الحد الأقصى لجلسات التدريب.")
+            self._sessions.append(session)
+            self._save()
         return dict(session)
 
     def attach_routine(self, skill_id: str) -> dict[str, Any]:
         """يربط المهارة بروتين يومي في حياة OS — بدون ازدواج."""
         skill = self._find(skill_id)
         if skill.get("routine_id"):
-            return {"skill": dict(skill), "routine_id": skill["routine_id"], "created": False}
+            existing = {item["id"] for item in self._life.list_routines()}
+            if skill["routine_id"] in existing:
+                return {"skill": dict(skill), "routine_id": skill["routine_id"], "created": False}
+            skill["routine_id"] = None
         routine = self._life.add_routine(f"تدريب: {skill['name']}")
         skill["routine_id"] = routine["id"]
         self._save()
