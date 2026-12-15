@@ -182,7 +182,9 @@
           "tests/test_loky_archive_index.py",
           "tests/test_smart_archive_page_contract.py",
           "tests/test_group_thirteen.py",
-          "tests/test_document_reader_page_markers.py"
+          "tests/test_document_reader_page_markers.py",
+          "tests/test_document_export_boundaries.py",
+          "tests/test_archive_reporting_surface.py"
         ]
       },
       "next_step_ar": "قبول Windows لكل خلفيات DocumentReader وصيغ PDF/DOCX/PPTX/XLSX والصور، واختبار OCR وDPAPI وذاكرة البحث، وتعميم مراجعة حدود المسارات على جميع عمليات الاستيراد والتصدير.",
@@ -1255,7 +1257,9 @@
           "tests/test_loky_archive_index.py",
           "tests/test_group_thirteen.py",
           "tests/test_smart_archive_page_contract.py",
-          "tests/test_document_reader_page_markers.py"
+          "tests/test_document_reader_page_markers.py",
+          "tests/test_document_export_boundaries.py",
+          "tests/test_archive_reporting_surface.py"
         ]
       },
       "next_step_ar": "PR #312 مدمج في main. شغّل اختبارات DPAPI وترحيل plaintext/WAL على Windows بالحساب الأصلي وحساب مختلف، وتحقق من قاعدة الرجوع القديمة التي قد تحتوي نصًا تاريخيًا غير مشفر، ثم قِس حد ذاكرة FTS fallback واختبر PDF/DOCX/PPTX/XLSX وOCR وإحالات الصفحات/الشرائح وواجهة Qt على الجهاز.",
