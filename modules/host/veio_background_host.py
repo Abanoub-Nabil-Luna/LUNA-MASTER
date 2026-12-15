@@ -25,6 +25,7 @@ from modules.foundation.permissions import PermissionManager
 
 from modules.core.veio_approval_inbox import ApprovalInbox
 from modules.core.veio_durable_runner import DurableRunner
+from modules.foundation.secrets import scrub_text
 from modules.core.veio_proactive_v2 import ProactiveJudge, build_daily_brief
 from modules.integration.veio_event_intake import EventIntake
 
@@ -117,25 +118,22 @@ class BackgroundHost:
                          'failed_to_resume': []}
         if not durable_dir.is_dir():
             return summary
-        for path in sorted(durable_dir.glob('*.json')):
+        for path in sorted(durable_dir.glob("*.json")):
+            task_id = path.stem
             try:
-                raw = json.loads(path.read_text(encoding='utf-8'))
-                task_id = str(raw.get('id', ''))
-                state = str(raw.get('state', ''))
-            except (OSError, ValueError, TypeError, AttributeError):
-                summary['unreadable'] += 1
+                saved = self.durable._read_task_from_disk(task_id)
+                state = saved.state
+            except Exception:
+                summary["unreadable"] += 1
                 continue
-            if state in {'completed', 'cancelled'}:
-                summary['skipped'] += 1
-                continue
-            if not task_id:
-                summary['unreadable'] += 1
+            if state in {"completed", "cancelled"}:
+                summary["skipped"] += 1
                 continue
             try:
                 task = self.durable.resume_task(task_id)
             except Exception as exc:
-                summary['failed_to_resume'].append(
-                    {'task_id': task_id[:80], 'error': repr(exc)[:200]})
+                summary["failed_to_resume"].append(
+                    {"task_id": task_id[:80], "error": scrub_text(repr(exc), max_chars=200)})
                 continue
             summary['resumed'].append({
                 'task_id': task.id,

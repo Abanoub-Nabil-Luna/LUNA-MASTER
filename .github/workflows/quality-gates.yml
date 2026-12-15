@@ -67,6 +67,7 @@ jobs:
             tests/test_loky_foundation.py \
             tests/test_veio_project_workspace.py \
             tests/test_veio_artifact_workspace.py \
+            tests/test_veio_durable_host.py \
             tests/test_workspace_agent_tools.py \
             tests/test_loky_archive_index.py \
             tests/test_group_thirteen.py \
