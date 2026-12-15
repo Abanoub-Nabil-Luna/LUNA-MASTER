@@ -16,7 +16,7 @@ import uuid
 from datetime import date
 from pathlib import Path
 
-from modules.foundation.path_safety import has_reparse_component
+from modules.foundation.path_safety import has_reparse_component, path_lock
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-039"
@@ -60,7 +60,7 @@ class ScenarioLab:
             raise SimulatorError("مسار محاكي القرار يحتوي رابطًا رمزيًا أو نقطة إعادة توجيه.")
         self._risk_fn = risk_fn or _default_risk_fn
         self._decisions: list[dict[str, Any]] = []
-        self._lock = threading.RLock()
+        self._lock = path_lock(self._path)
         self._load()
 
     def _load(self) -> None:
@@ -201,6 +201,7 @@ class ScenarioLab:
             "created_on": date.today().isoformat(),
         }
         with self._lock:
+            self._load()
             if len(self._decisions) >= _MAX_DECISIONS:
                 raise SimulatorError("تم بلوغ الحد الأقصى للقرارات.")
             self._decisions.append(decision)
@@ -219,31 +220,32 @@ class ScenarioLab:
         scores: dict[str, float],
         notes: str = "",
     ) -> dict[str, Any]:
-        decision = self._find(decision_id)
         clean = _safe_text(name)
         if not isinstance(scores, dict):
             raise SimulatorError("درجات السيناريو يجب أن تكون قاموس معيار → درجة")
-        graded: dict[str, float] = {}
-        for criterion, score in scores.items():
-            if criterion not in decision["criteria"]:
-                raise SimulatorError(f"معيار غير معروف في هذا القرار: {criterion}")
-            if (
-                not isinstance(score, (int, float)) or isinstance(score, bool)
-                or not math.isfinite(float(score)) or not 0 <= score <= 10
-            ):
-                raise SimulatorError(f"درجة المعيار {criterion} يجب أن تكون بين 0 و 10")
-            graded[criterion] = float(score)
-        missing = set(decision["criteria"]) - set(graded)
-        if missing:
-            raise SimulatorError("معايير ناقصة في السيناريو: " + "، ".join(sorted(missing)))
-        scenario = {
-            "id": "S-" + uuid.uuid4().hex[:12],
-            "name": clean,
-            "scores": graded,
-            "notes": _safe_text(notes, 300) if notes else "",
-        }
+        clean_notes = _safe_text(notes, 300) if notes else ""
         with self._lock:
+            self._load()
             decision = self._find(decision_id)
+            graded: dict[str, float] = {}
+            for criterion, score in scores.items():
+                if criterion not in decision["criteria"]:
+                    raise SimulatorError(f"معيار غير معروف في هذا القرار: {criterion}")
+                if (
+                    not isinstance(score, (int, float)) or isinstance(score, bool)
+                    or not math.isfinite(float(score)) or not 0 <= score <= 10
+                ):
+                    raise SimulatorError(f"درجة المعيار {criterion} يجب أن تكون بين 0 و 10")
+                graded[criterion] = float(score)
+            missing = set(decision["criteria"]) - set(graded)
+            if missing:
+                raise SimulatorError("معايير ناقصة في السيناريو: " + "، ".join(sorted(missing)))
+            scenario = {
+                "id": "S-" + uuid.uuid4().hex[:12],
+                "name": clean,
+                "scores": graded,
+                "notes": clean_notes,
+            }
             if len(decision["scenarios"]) >= _MAX_SCENARIOS_PER_DECISION:
                 raise SimulatorError("تم بلوغ الحد الأقصى لسيناريوهات القرار.")
             decision["scenarios"].append(scenario)
@@ -252,11 +254,12 @@ class ScenarioLab:
             except Exception:
                 decision["scenarios"].pop()
                 raise
-        return dict(scenario)
+            return dict(scenario)
 
     # ——— تقييم صادق
     def evaluate(self, decision_id: str) -> dict[str, Any]:
         with self._lock:
+            self._load()
             decision = self._find(decision_id)
             if not decision["scenarios"]:
                 raise SimulatorError("لا سيناريوهات بعد — أضف سيناريو أولًا")
@@ -320,13 +323,16 @@ class ScenarioLab:
 
     def list_decisions(self) -> list[dict[str, Any]]:
         with self._lock:
+            self._load()
             return [
                 {"id": d["id"], "title": d["title"], "scenarios": len(d["scenarios"])}
                 for d in self._decisions
             ]
 
     def _find(self, decision_id: str) -> dict[str, Any]:
-        for decision in self._decisions:
+        with self._lock:
+            self._load()
+            for decision in self._decisions:
             if decision["id"] == decision_id:
-                return decision
-        raise SimulatorError(f"لا يوجد قرار بالمعرّف {decision_id}")
+                    return decision
+            raise SimulatorError(f"لا يوجد قرار بالمعرّف {decision_id}")
