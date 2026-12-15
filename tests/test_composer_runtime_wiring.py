@@ -44,7 +44,9 @@ def test_disabling_memory_chip_gates_both_context_retrievers():
 
 def test_memory_panel_receives_actual_retrieved_context_not_an_empty_placeholder():
     source = _send_message_source()
-    assert "build_memory_payload(_memory_rows, enabled=bool(_chip_memory_on))" in source
+    assert "_memory_rows = ([{'text': memory_context" in source
+    assert "COMPOSER_CHIP_STATE.build_memory_payload(" in source
+    assert "update_memory_panel(" in source
     assert "build_memory_payload([], enabled=bool(checked))" not in MAIN_SOURCE
 
 
