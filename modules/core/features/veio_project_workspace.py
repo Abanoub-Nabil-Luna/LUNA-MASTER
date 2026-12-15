@@ -314,6 +314,20 @@ class ProjectWorkspaceStore:
                 self._atomic_write(project_id, data)
             return dict(data)
 
+    def remove_conversation(self, project_id: str, conversation_id: str) -> dict:
+        """Remove one chat link when the user detaches the chat from this project."""
+        cid = _bounded_text(conversation_id, 120, "conversation_id", required=True)
+        if any(ord(ch) < 32 for ch in cid):
+            raise ProjectWorkspaceError("invalid conversation id")
+        with self._lock:
+            data = self._read(project_id)
+            ids = list(data.get("conversation_ids", []))
+            if cid in ids:
+                data["conversation_ids"] = [value for value in ids if value != cid]
+                data["updated_at"] = _now_iso()
+                self._atomic_write(project_id, data)
+            return dict(data)
+
     def add_link(self, project_id: str, url: str, *, label: str = "") -> dict:
         safe_url = _safe_link(url)
         safe_label = _bounded_text(label, 160, "link label")
