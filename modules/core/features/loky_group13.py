@@ -162,6 +162,10 @@ class GroupThirteenServices:
         """Whether persisted extracted text can be protected on this device."""
         return bool(self._archive.content_protection_available)
 
+    def archive_content_indexing_error(self) -> str:
+        """Return a non-sensitive local protection diagnostic for the archive UI."""
+        return str(self._archive.content_protection_error or "")
+
     def index_archive_content(self, path: str | Path, content: str) -> dict[str, Any]:
         """Store extracted document text only after the user opts into content indexing."""
         self._require('smart_archive')
