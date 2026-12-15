@@ -103,19 +103,23 @@ def test_uptime_tolerates_mixed_timezone_awareness(root):
 
 # ---------------- موارد الجهاز: قراءة فقط ----------------
 
-def test_resource_text_reports_live_metrics(root):
-    dashboard = _dashboard(
-        root,
-        resource_provider=lambda: {
+def test_resource_text_reports_live_metrics_and_runtime_link(root):
+    def provider():
+        systems_registry.register_runtime(
+            "observability", connected=True, since=NOW.isoformat()
+        )
+        return {
             "cpu_percent": 27.5,
             "memory_percent": 63.2,
             "process_rss_bytes": 5 * 1024 * 1024,
-        },
-    )
+        }
+
+    dashboard = _dashboard(root, resource_provider=provider)
     report = dashboard.report(now=NOW)
     assert "المعالج 27.5%" in report
     assert "الذاكرة 63.2%" in report
     assert "استهلاك VEIO 5.0 MiB" in report
+    assert "المتصلة حيًا الآن: 1 من 60" in report
 
 
 def test_resource_text_without_provider_is_explicit(root):
