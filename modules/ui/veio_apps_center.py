@@ -254,6 +254,25 @@ APP_CATALOG: tuple[dict[str, Any], ...] = (
         "status": "needs_registration",
     },
 
+
+    {
+        "id": "asana",
+        "name": "Asana",
+        "letter": "A",
+        "category": "work",
+        "description": "اربط المشروعات والمهام والفرق في Asana عبر خادم MCP V2 الرسمي.",
+        "kind": "oauth_static",
+        "mcp_name": "asana",
+        "endpoint": "https://mcp.asana.com/v2/mcp",
+        "oauth_scope": "",
+        "client_id_env": "VEIO_ASANA_MCP_CLIENT_ID",
+        "client_secret_env": "VEIO_ASANA_MCP_CLIENT_SECRET",
+        "oauth_method": "client_secret_post",
+        "access": "وصول مستخدم إلى الأدوات المتاحة حسب صلاحياته ومساحات العمل التي اختارها. يمكن لبعض الأدوات إنشاء أو تحديث مهام؛ كل استدعاء يظل تحت موافقة VEIO.",
+        "requirements": "أنشئ MCP app في Asana Developer Console، وأضف عنوان الرجوع المحلي الظاهر هنا، واضبط توزيع التطبيق على مساحة العمل. Asana V2 لا يدعم Dynamic Client Registration ولا scopes مطلوبة؛ VEIO يكتشف resource من Protected Resource Metadata.",
+        "source": "https://developers.asana.com/docs/integrating-with-asanas-mcp-server",
+        "status": "needs_registration",
+    },
     {
         "id": "notion",
         "name": "Notion",
