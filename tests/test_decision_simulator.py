@@ -114,3 +114,59 @@ def test_persistence_across_instances(tmp_path):
     reopened = _make(tmp_path)
     assert reopened.list_decisions()[0]["title"] == "قرار محفوظ"
     assert reopened.evaluate(decision["id"])["ranking"][0]["weighted_score"] == 5.0
+
+
+def test_non_finite_weights_and_scores_are_rejected(tmp_path):
+    lab = _make(tmp_path)
+    for bad in (float("nan"), float("inf"), float("-inf"), True):
+        try:
+            lab.create_decision("قرار", {"وزن": bad})
+            raise AssertionError("يجب رفض وزن غير محدود")
+        except SimulatorError:
+            pass
+    decision = lab.create_decision("قرار", {"فائدة": 1})
+    for bad in (float("nan"), float("inf"), float("-inf"), True):
+        try:
+            lab.add_scenario(decision["id"], "سيناريو", scores={"فائدة": bad})
+            raise AssertionError("يجب رفض درجة غير صالحة")
+        except SimulatorError:
+            pass
+
+
+def test_unavailable_risk_assessment_is_not_reported_as_zero_risks(tmp_path):
+    lab = ScenarioLab(tmp_path, risk_fn=lambda text: None)
+    decision = lab.create_decision("قرار", {"فائدة": 1})
+    lab.add_scenario(decision["id"], "سيناريو", scores={"فائدة": 7})
+    result = lab.evaluate(decision["id"])
+    assert result["ranking"][0]["risks"] == []
+    assert result["ranking"][0]["risk_assessment_available"] is False
+
+
+def test_corrupt_decision_store_fails_closed_without_overwrite(tmp_path):
+    path = tmp_path / "decision_simulator.json"
+    original = "corrupt decision data"
+    path.write_text(original, encoding="utf-8")
+    try:
+        ScenarioLab(tmp_path)
+        raise AssertionError("يجب رفض ملف القرارات التالف")
+    except SimulatorError:
+        pass
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_scenario_count_is_bounded_and_long_titles_rejected(tmp_path):
+    from features.loky_decision_simulator import _MAX_SCENARIOS_PER_DECISION
+    lab = _make(tmp_path)
+    decision = lab.create_decision("قرار", {"فائدة": 1})
+    for index in range(_MAX_SCENARIOS_PER_DECISION):
+        lab.add_scenario(decision["id"], f"سيناريو {index}", scores={"فائدة": index % 11})
+    try:
+        lab.add_scenario(decision["id"], "الزيادة", scores={"فائدة": 5})
+        raise AssertionError("يجب رفض سيناريو يتجاوز الحد")
+    except SimulatorError:
+        pass
+    try:
+        lab.create_decision("ع" * 161, {"فائدة": 1})
+        raise AssertionError("يجب رفض عنوان طويل")
+    except SimulatorError:
+        pass
