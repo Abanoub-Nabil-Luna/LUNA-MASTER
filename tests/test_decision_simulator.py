@@ -170,3 +170,26 @@ def test_scenario_count_is_bounded_and_long_titles_rejected(tmp_path):
         raise AssertionError("يجب رفض عنوان طويل")
     except SimulatorError:
         pass
+
+
+def test_failed_persistence_rolls_back_decision_and_scenario_mutations(tmp_path):
+    lab = _make(tmp_path)
+    decision = lab.create_decision("قرار قائم", {"فائدة": 1})
+
+    def fail_save():
+        raise OSError("simulated disk failure")
+
+    lab._save = fail_save
+    try:
+        lab.create_decision("قرار لا يحفظ", {"فائدة": 1})
+        raise AssertionError("يجب أن يفشل الحفظ")
+    except OSError:
+        pass
+    try:
+        lab.add_scenario(decision["id"], "بديل لا يحفظ", scores={"فائدة": 7})
+        raise AssertionError("يجب أن يفشل الحفظ")
+    except OSError:
+        pass
+
+    assert [item["title"] for item in lab.list_decisions()] == ["قرار قائم"]
+    assert lab.evaluate(decision["id"]) if False else lab._find(decision["id"])["scenarios"] == []
