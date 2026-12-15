@@ -18,6 +18,22 @@ for candidate in (str(REPO), str(CORE)):
 import loky_archive_index as lai  # noqa: E402
 
 
+class FakeContentProtector:
+    """Deterministic test-only protector; never used by the application."""
+
+    def protect(self, data: bytes) -> bytes:
+        return b"test-protected:" + bytes(data)[::-1]
+
+    def unprotect(self, data: bytes) -> bytes:
+        prefix = b"test-protected:"
+        if not data.startswith(prefix):
+            raise ValueError("invalid test ciphertext")
+        return data[len(prefix):][::-1]
+
+
+_TEST_PROTECTOR = FakeContentProtector()
+
+
 def _write(tmp_path, name, content: bytes):
     path = tmp_path / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -218,7 +234,7 @@ def test_corrupt_persisted_retention_policy_fails_closed(tmp_path):
 def test_archive_content_search_persists_and_cascades_with_archive_record(tmp_path):
     database = tmp_path / "archive.sqlite3"
     source = _write(tmp_path, "lecture.txt", b"source file bytes")
-    first = lai.ArchiveIndex(database)
+    first = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
     first.index_file(source, tags=["study"])
     indexed = first.index_content(source, "الخلية النباتية تحتوي على جدار خلوي وبلاستيدات خضراء")
     assert indexed["status"] == "ok"
@@ -230,7 +246,7 @@ def test_archive_content_search_persists_and_cascades_with_archive_record(tmp_pa
     assert source.read_bytes() == b"source file bytes"
     first.close()
 
-    reopened = lai.ArchiveIndex(database)
+    reopened = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
     assert len(reopened.list_items(query="جدار خلوي")) == 1
     assert reopened.stats()["content_indexed_files"] == 1
     assert reopened.remove(source) is True
@@ -240,6 +256,71 @@ def test_archive_content_search_persists_and_cascades_with_archive_record(tmp_pa
     reopened.close()
 
 
+
+
+def test_persistent_archive_text_is_encrypted_in_both_storage_columns(tmp_path):
+    database = tmp_path / "protected.sqlite3"
+    source = _write(tmp_path, "private.txt", b"private source")
+    secret = "PRIVATE_ARCHIVE_CONTENT_MUST_NOT_BE_PLAINTEXT"
+    index = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    index.index_file(source)
+    assert index.index_content(source, secret)["status"] == "ok"
+    assert index.get_indexed_content(source) == secret
+    assert len(index.list_items(query="ARCHIVE_CONTENT")) == 1
+    index.close()
+
+    connection = sqlite3.connect(database)
+    try:
+        text_value, search_value = connection.execute(
+            "SELECT content_text, content_search FROM archive_content"
+        ).fetchone()
+        assert text_value.startswith("veio-protected-v1:")
+        assert search_value.startswith("veio-protected-v1:")
+        assert secret not in text_value and secret.casefold() not in search_value
+    finally:
+        connection.close()
+    assert secret.encode("utf-8") not in database.read_bytes()
+
+
+def test_persistent_archive_refuses_plaintext_when_no_protector_is_available(tmp_path):
+    database = tmp_path / "no-protection.sqlite3"
+    source = _write(tmp_path, "private.txt", b"private source")
+    index = lai.ArchiveIndex(database, content_protector=False)
+    index.index_file(source)
+    result = index.index_content(source, "must not be stored in plaintext")
+    assert result["status"] == "error_content_protection_unavailable"
+    assert index.get_indexed_content(source) is None
+    assert index.list_items(query="must not be stored") == []
+    index.close()
+
+
+def test_opening_legacy_plaintext_content_encrypts_and_compacts_the_database(tmp_path):
+    database = tmp_path / "legacy-plain.sqlite3"
+    source = _write(tmp_path, "legacy.txt", b"source")
+    secret = "LEGACY_PLAINTEXT_ARCHIVE_SECRET"
+    initial = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    initial.index_file(source)
+    with initial._connection:
+        initial._connection.execute(
+            """
+            INSERT INTO archive_content
+                (path, content_text, content_search, content_sha256, extracted_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(source.resolve()), secret, secret.casefold(),
+                __import__("hashlib").sha256(secret.encode("utf-8")).hexdigest(),
+                "2026-12-15T00:00:00+00:00",
+            ),
+        )
+    initial.close()
+
+    reopened = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
+    assert reopened.get_indexed_content(source) == secret
+    assert any(event["event_type"] == "legacy_archive_content_encrypted"
+               for event in reopened.events(1000))
+    reopened.close()
+    assert secret.encode("utf-8") not in database.read_bytes()
 
 def test_source_refresh_invalidates_stale_extracted_content(tmp_path):
     source = _write(tmp_path, "changed.txt", b"version one")
@@ -297,12 +378,12 @@ def test_merge_from_database_imports_metadata_events_retention_and_content_once(
     legacy_db.parent.mkdir(parents=True)
     canonical_db.parent.mkdir(parents=True)
 
-    legacy = lai.ArchiveIndex(legacy_db, retention_days=21)
+    legacy = lai.ArchiveIndex(legacy_db, retention_days=21, content_protector=_TEST_PROTECTOR)
     assert legacy.index_file(source_file, tags=["legacy", "shared"])["status"] == "ok"
     assert legacy.index_content(source_file, "محتوى مستند قديم قابل للبحث")["status"] == "ok"
     legacy.close()
 
-    destination = lai.ArchiveIndex(canonical_db)
+    destination = lai.ArchiveIndex(canonical_db, content_protector=_TEST_PROTECTOR)
     # Existing canonical rows retain their own tags while importing legacy tags.
     destination.index_file(source_file, tags=["canonical"])
     result = destination.merge_from_database(legacy_db)
@@ -328,7 +409,7 @@ def test_merge_from_database_imports_metadata_events_retention_and_content_once(
 def test_merge_from_database_never_imports_content_for_a_newer_target_revision(tmp_path):
     source_file = _write(tmp_path, "docs/revision.txt", b"legacy revision")
     legacy_db = tmp_path / "legacy.sqlite3"
-    legacy = lai.ArchiveIndex(legacy_db)
+    legacy = lai.ArchiveIndex(legacy_db, content_protector=_TEST_PROTECTOR)
     legacy.index_file(source_file)
     legacy.index_content(source_file, "legacy content that must not be used")
     legacy.close()
