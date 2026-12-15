@@ -377,6 +377,12 @@ class TestD04AndFailClosed:
             luna_gate.require('network', 'sensitive operation', origin=fake_origin)
         assert luna_gate.allow('network', 'sensitive operation', origin=fake_origin) is False
 
+        configured_gate = ExecutionGate(PermissionManager())
+        luna_gate.configure(configured_gate)
+        assert configured_gate.check('network', 'sensitive operation', fake_origin) is False
+        with pytest.raises(PermissionDenied):
+            luna_gate.require('network', 'sensitive operation', origin=fake_origin)
+
     def test_broken_permission_manager_fails_closed(self):
         """خلل داخل مدير الصلاحيات = رفض، لا تنفيذ حساس بلا حماية."""
         class _Broken:
