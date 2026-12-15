@@ -190,7 +190,11 @@ class AIWorker(QThread):
                     messages, temperature=0.7, max_tokens=1536, purpose='chat')
                 single = completion['text']
                 if completion.get('fallback_used'):
-                    provider_names = {'gemini': 'Gemini', 'openai': 'OpenAI', 'anthropic': 'Anthropic', 'ollama': 'Ollama', 'groq': 'Groq'}
+                    provider_names = {
+                        'gemini': 'Gemini', 'openai': 'OpenAI', 'anthropic': 'Anthropic',
+                        'ollama': 'Ollama', 'groq': 'Groq', 'deepseek': 'DeepSeek',
+                        'mistral': 'Mistral', 'nvidia': 'NVIDIA NIM', 'qwen': 'Qwen',
+                    }
                     provider_label = provider_names.get(completion.get('provider'), completion.get('provider'))
                     single = f'↪️ تعذّر استخدام {provider_names.get(completion.get("primary_provider"), completion.get("primary_provider"))}؛ أكملت الرد تلقائيًا عبر {provider_label}.\n\n' + single
                 if web_sources:

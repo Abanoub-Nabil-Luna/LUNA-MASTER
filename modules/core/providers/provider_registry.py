@@ -80,7 +80,8 @@ _PROVIDER_DEFINITIONS = {
         "deepseek", "🔷 DeepSeek", "openai-compatible-chat",
         "deepseek-flash", "https://api.deepseek.com",
         "DEEPSEEK_API_KEY", "LOKY_DEEPSEEK_MODEL", "LOKY_DEEPSEEK_BASE_URL",
-        note="OpenAI-compatible Chat Completions adapter.",
+        capabilities=RuntimeCapabilities(image_input=True, native_tool_calls=True),
+        note="DeepSeek Flash image input and native function tools are routed through VEIO's validated ToolAgent; streaming is not implemented.",
     ),
     "mistral": ProviderDefinition(
         "mistral", "🟠 Mistral", "openai-compatible-chat",

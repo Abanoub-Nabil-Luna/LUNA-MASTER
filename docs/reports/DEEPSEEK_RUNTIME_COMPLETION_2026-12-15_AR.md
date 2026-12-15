@@ -1,0 +1,28 @@
+# إكمال تكامل DeepSeek داخل VEIO — 15 ديسمبر 2026
+
+## ما تم ربطه
+
+- إعلان دعم إدخال الصور عبر DeepSeek Flash، بعد تحويل حمولة VEIO الداخلية `images` إلى OpenAI-compatible `image_url` blocks.
+- دعم function/tool calls الأصلي في DeepSeek Chat Completions، مع تمرير مخططات الأدوات المتاحة في نطاق ToolAgent الحالي فقط.
+- تحويل استدعاءات DeepSeek الأصلية إلى مغلف داخلي؛ التنفيذ يظل داخل `ToolAgent` و`ToolRegistry`، بما فيه التحقق من JSON Schema، الموافقات، فحص الأسرار، وLuna Gate.
+- دعم دفعات الاستدعاءات المتعددة، مع سقف لكل دورة، ووقف الدفعة فور رفض/فشل أداة؛ لا تنفذ الأداة النموذجية بنفسها أي شيء.
+- استخدام وضع DeepSeek غير التفكيري عند طلب الأدوات حتى تبقى صيغة Chat Completions متوافقة مع tool_choice.
+- رفض الصور عند اختيار نموذج DeepSeek غير Flash، بدل إرسال حمولة لنموذج غير موثق أنه يدعم الرؤية.
+- إضافة اختبارات offline لطلب الأدوات، تحويل الصور، فشل JSON، وحدود التنفيذ في الوكيل.
+
+## ما لم أدّعِ اكتماله
+
+- Streaming/SSE لم يُنفذ في ModelRouter أو واجهة VEIO، لذلك تظل قدرة `streaming=false`.
+- Structured-output/JSON response_format لم يُوصل كواجهة مستقلة، لذلك تظل `structured_output=false`.
+- لم يُجر اختبار اتصال حي باستخدام مفتاح DeepSeek حقيقي.
+- مسار الصور الموثق هنا خاص بـ`deepseek-flash`; لا يُفعّل تلقائيًا لنموذج Pro.
+- لا يمنح native tool calling أي صلاحية جديدة: الأداة لا تُنفذ إلا بعد فحص المخطط والبوابات الحالية.
+
+## الاختبارات المقترحة للتشغيل
+
+```bash
+pytest tests/test_model_router.py tests/test_tool_agent_permission_gate.py tests/test_veio_tool_registry.py
+ruff check modules/core/providers/lok_model_router.py modules/core/providers/provider_registry.py modules/core/agents/loky_agent_loop.py tests/test_model_router.py tests/test_tool_agent_permission_gate.py
+```
+
+يجب بعدها إجراء قبول عملي على Windows بمفتاح DeepSeek: رسالة عادية، صورة، ومهمة تستدعي أداة قراءة ثم أداة تتطلب موافقة. لا يُعتبر هذا التقرير دليلًا على قبول حي أو نجاح CI.
