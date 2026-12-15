@@ -1143,6 +1143,188 @@ QDialog#veioSkillCreatorDialog QTextEdit:focus {{
     border-color: {t['accent']}; background: {t['surface']};
 }}
 
+# VEIO Night — study, memory, archive and personal systems ------------------
+QDialog#studyCenterDialog, QDialog#personalSystemsCenterDialog,
+QDialog#archiveCenterDialog, QDialog#integrationsCenter {{
+    color: {t['text']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['bg_elevated']}, stop:1 {t['bg']});
+}}
+QDialog#studyCenterDialog QLabel,
+QDialog#personalSystemsCenterDialog QLabel,
+QDialog#archiveCenterDialog QLabel,
+QDialog#integrationsCenter QLabel {{
+    color: {t['text_secondary']};
+    background: transparent;
+}}
+QTabWidget#studyCenterTabs::pane,
+QTabWidget#personalSystemsTabs::pane,
+QTabWidget#featuresCenterSections::pane {{
+    background: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: 16px;
+}}
+QWidget#studySectionPage, QWidget#studyTutorPage,
+QWidget#personalSystemsTabPage,
+QWidget#windowsAutomationSettingsPage, QWidget#veioFocusSettingsPage {{
+    background: transparent;
+}}
+QTextEdit#studySectionOutput, QTextEdit#studyTutorStatus,
+QTextBrowser#personalSystemsOutput, QTextBrowser#veioArchiveDetails,
+QTextBrowser#archiveCenterDetails, QTextBrowser#windowsAutomationOutput {{
+    color: {t['text_secondary']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['bg_elevated']});
+    border: 1px solid {t['border']};
+    border-radius: 14px;
+    padding: 11px 13px;
+    selection-background-color: {t['selected']};
+}}
+QLineEdit#studyQuestionInput, QLineEdit#studyAnswerInput,
+QDialog#studyCenterDialog QLineEdit,
+QDialog#personalSystemsCenterDialog QLineEdit,
+QDialog#personalSystemsCenterDialog QComboBox,
+QDialog#personalSystemsCenterDialog QSpinBox,
+QDialog#personalSystemsCenterDialog QDoubleSpinBox,
+QLineEdit#archiveCenterSearch, QSpinBox#archiveCenterRetentionDays,
+QLineEdit#archiveSearchInput, QLineEdit#archiveTagFilter,
+QLineEdit#archiveNewTags, QLineEdit#archiveSelectedTags,
+QLineEdit#archiveRetentionDays, QLineEdit#semanticMemorySearch {{
+    color: {t['text']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 12px;
+    padding: 8px 11px;
+    selection-background-color: {t['selected']};
+}}
+QLineEdit#studyQuestionInput:focus, QLineEdit#studyAnswerInput:focus,
+QDialog#personalSystemsCenterDialog QLineEdit:focus,
+QDialog#personalSystemsCenterDialog QComboBox:focus,
+QDialog#personalSystemsCenterDialog QSpinBox:focus,
+QDialog#personalSystemsCenterDialog QDoubleSpinBox:focus,
+QLineEdit#archiveCenterSearch:focus, QLineEdit#archiveSearchInput:focus,
+QLineEdit#archiveTagFilter:focus, QLineEdit#archiveNewTags:focus,
+QLineEdit#archiveSelectedTags:focus, QLineEdit#archiveRetentionDays:focus,
+QLineEdit#semanticMemorySearch:focus {{
+    border-color: {t['accent']}; background: {t['surface']};
+}}
+QPushButton#studyActionButton, QPushButton#tutorStart,
+QPushButton#tutorAnswer, QPushButton#tutorHint,
+QPushButton#tutorReveal, QPushButton#studyCenterNext,
+QPushButton#personalSystemsAction,
+QPushButton#archivePickButton, QPushButton#archiveIndexButton,
+QPushButton#archiveSearchButton, QPushButton#archiveRefreshButton,
+QPushButton#archiveUpdateTagsButton, QPushButton#archiveViewContentButton,
+QPushButton#archiveSaveRetentionButton, QPushButton#archivePreviewExpiredButton,
+QPushButton#archivePurgeExpiredButton, QPushButton#integrationTestButton,
+QPushButton#windowsAutomationScan, QPushButton#windowsAutomationFeatures,
+QPushButton#personalSystemsClose, QPushButton#studyCloseButton {{
+    color: {t['text_secondary']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 11px;
+    padding: 8px 12px; font-weight: 650;
+}}
+QPushButton#studyActionButton:hover, QPushButton#tutorStart:hover,
+QPushButton#tutorAnswer:hover, QPushButton#tutorHint:hover,
+QPushButton#tutorReveal:hover, QPushButton#studyCenterNext:hover,
+QPushButton#personalSystemsAction:hover,
+QPushButton#archivePickButton:hover, QPushButton#archiveIndexButton:hover,
+QPushButton#archiveSearchButton:hover, QPushButton#archiveRefreshButton:hover,
+QPushButton#archiveUpdateTagsButton:hover, QPushButton#archiveViewContentButton:hover,
+QPushButton#archiveSaveRetentionButton:hover, QPushButton#archivePreviewExpiredButton:hover,
+QPushButton#archivePurgeExpiredButton:hover, QPushButton#integrationTestButton:hover,
+QPushButton#windowsAutomationScan:hover, QPushButton#windowsAutomationFeatures:hover {{
+    color: {t['text']}; background: {t['hover']};
+    border-color: {t['accent']};
+}}
+QPushButton#studyCenterNext, QPushButton#archiveIndexButton,
+QPushButton#tutorStart, QPushButton#tutorAnswer {{
+    color: {t['on_accent']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 {t['accent']}, stop:1 {t['accent_strong']});
+    border-color: {t['accent']}; font-weight: 800;
+}}
+QPushButton#studyCenterNext:hover, QPushButton#archiveIndexButton:hover,
+QPushButton#tutorStart:hover, QPushButton#tutorAnswer:hover {{
+    color: {t['on_accent']}; background: {t['accent_strong']};
+}}
+QPushButton#tutorHint, QPushButton#tutorReveal {{
+    color: {t['warn']}; background: {t['warn_dim']};
+    border-color: {t['warn']};
+}}
+QPushButton#tutorHint:hover, QPushButton#tutorReveal:hover {{
+    color: {t['text']}; background: {t['selected']};
+}}
+QLabel#studyNextReason {{
+    color: {t['warn']}; background: {t['warn_dim']};
+    border: 1px solid {t['border']}; border-radius: 12px;
+    padding: 9px 12px; font-weight: 650;
+}}
+QLabel#personalSystemsCenterDialog QLabel#statusWarning {{
+    color: {t['warn']}; background: {t['warn_dim']};
+    border: 1px solid {t['warn']}; border-radius: 11px;
+    padding: 9px 12px;
+}}
+QListWidget#archiveCenterItems, QListWidget#veioArchiveItems,
+QListWidget#semanticMemoryItems {{
+    color: {t['text_secondary']};
+    background: {t['surface']};
+    border: 1px solid {t['border']};
+    border-radius: 14px; padding: 6px;
+    outline: none;
+}}
+QListWidget#archiveCenterItems::item, QListWidget#veioArchiveItems::item,
+QListWidget#semanticMemoryItems::item {{
+    border: 1px solid transparent; border-radius: 10px;
+    padding: 9px 10px; margin: 2px;
+}}
+QListWidget#archiveCenterItems::item:hover, QListWidget#veioArchiveItems::item:hover,
+QListWidget#semanticMemoryItems::item:hover {{
+    color: {t['text']}; background: {t['hover']};
+    border-color: {t['border']};
+}}
+QListWidget#archiveCenterItems::item:selected, QListWidget#veioArchiveItems::item:selected,
+QListWidget#semanticMemoryItems::item:selected {{
+    color: {t['text']}; background: {t['selected']};
+    border-color: {t['accent']};
+}}
+QLabel#archiveCenterTitle, QLabel#archiveRetentionTitle {{
+    color: {t['text']}; font-size: {fs['title']}px;
+    font-weight: 800; background: transparent;
+}}
+QLabel#archiveCenterStats, QLabel#archiveStatsLabel {{
+    color: {t['success']}; background: {t['success_dim']};
+    border: 1px solid {t['border']}; border-radius: 11px;
+    padding: 8px 11px; font-weight: 700;
+}}
+QLabel#archiveCenterStatus, QLabel#archiveRetentionNote,
+QLabel#archivePickedFile, QLabel#semanticMemoryFeedback,
+QLabel#semanticMemoryNote, QLabel#integrationsResult,
+QLabel#windowsAutomationStatus {{
+    color: {t['text_secondary']}; background: {t['surface_alt']};
+    border: 1px solid {t['border']}; border-radius: 11px;
+    padding: 8px 11px;
+}}
+QLabel#archiveLegacyBackupNotice {{
+    color: {t['warn']}; background: {t['warn_dim']};
+    border: 1px solid {t['warn']}; border-radius: 12px;
+    padding: 10px 12px;
+}}
+QLabel#archiveUnprotectedLegacyContentNotice,
+QLabel#archiveMigrationErrorNotice {{
+    color: {t['danger']}; background: {t['danger_dim']};
+    border: 1px solid {t['danger']}; border-radius: 12px;
+    padding: 10px 12px; font-weight: 700;
+}}
+QWidget#veioSmartArchivePanel {{
+    background: transparent; border: none;
+}}
+QLabel#integrationTestButton {{
+    color: {t['accent']};
+}}
+QPushButton#integrationTestButton:disabled {{
+    color: {t['muted']}; background: {t['surface']};
+    border-color: {t['border']};
+}}
+
+
 
 
 """.strip() + "\n"
