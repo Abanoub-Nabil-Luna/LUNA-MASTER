@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 import mimetypes
 import os
@@ -338,7 +339,7 @@ class VisionAttachmentWorker(QThread):
                 for dimension, quality in ((1800, 82), (1500, 76), (1200, 68), (1000, 60)):
                     candidate = converted.copy()
                     candidate.thumbnail((dimension, dimension), resampling)
-                    buffer = __import__("io").BytesIO()
+                    buffer = io.BytesIO()
                     candidate.save(buffer, format="JPEG", quality=quality, optimize=True)
                     raw = buffer.getvalue()
                     last_size = len(raw)
@@ -380,7 +381,7 @@ class VisionAttachmentWorker(QThread):
         images = []
         with tempfile.TemporaryDirectory(prefix="veio_vision_frames_") as temp_dir:
             frame_dir = Path(temp_dir)
-            for index, fraction in enumerate((0.1, 0.5, 0.9), 1):
+            for index, fraction in enumerate((0.1, 0.5, 0.9)[:cls.MAX_VIDEO_FRAMES], 1):
                 frame = frame_dir / f"frame_{index}.jpg"
                 stamp = max(0.0, min(duration - 0.05, duration * fraction))
                 result = subprocess.run(
