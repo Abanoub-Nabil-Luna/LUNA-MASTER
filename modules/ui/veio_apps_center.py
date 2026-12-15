@@ -937,6 +937,10 @@ def open_apps_center(
             return
         try:
             manager.remove_mcp_server(item["mcp_name"])
+            if str(item.get("id", "")).startswith("custom:"):
+                scope_input = dialog.findChild(QLineEdit, "oauthScopes")
+                if scope_input is not None:
+                    item["oauth_scope"] = scope_input.text().strip()
             if str(item.get("id", "")).startswith("custom:") and credential_store is not None:
                 for key_name in (item.get("key_env", ""), item.get("client_id_env", ""), item.get("client_secret_env", "")):
                     if key_name:
