@@ -293,3 +293,38 @@ def test_computer_permission_mapping_fails_closed_for_non_string_actions():
 
     assert computer_permission_for(None) == APP_CONTROL
     assert computer_permission_for([]) == APP_CONTROL
+
+
+
+def test_execution_gate_requires_boolean_emergency_stop_and_denies_when_set():
+    from modules.foundation.permissions import PermissionDenied
+    from modules.integration.gates import ExecutionGate
+
+    gate = ExecutionGate()
+    with pytest.raises(TypeError, match="boolean"):
+        gate.set_emergency_stop("false")
+    assert gate.check("fs_read", "read a local file")
+    gate.set_emergency_stop(True)
+    assert not gate.check("fs_read", "read a local file")
+    with pytest.raises(PermissionDenied):
+        gate.require("fs_read", "read a local file")
+    gate.set_emergency_stop(False)
+    assert gate.check("fs_read", "read a local file")
+
+
+def test_execution_gate_rejects_malformed_permission_description_and_origin():
+    from modules.integration.gates import ExecutionGate
+
+    gate = ExecutionGate()
+    assert not gate.check([], "read", origin="agent")
+    assert not gate.check("fs_read", [], origin="agent")
+    assert not gate.check("fs_read", "read", origin="system")
+    with pytest.raises(PermissionDenied):
+        gate.require("network", "safe text", origin="unknown")
+
+
+def test_execution_gate_requires_a_real_permission_manager():
+    from modules.integration.gates import ExecutionGate
+
+    with pytest.raises(TypeError, match="PermissionManager"):
+        ExecutionGate(permissions=object())
