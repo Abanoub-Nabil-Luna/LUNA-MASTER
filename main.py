@@ -7632,6 +7632,7 @@ settings_manage_apps_page = open_apps_center(
     on_model_selected=select_chat_provider,
     plugin_runtime=WASM_PLUGIN_RUNTIME,
     authorize_plugin_execution=_confirm_plugin_execution,
+    authorize_network=_grant_agent_permission,
     embedded=True,
 )
 settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')
