@@ -267,7 +267,7 @@ class PermissionManager:
         if not self.is_allowed(permission, description or None):
             raise PermissionDenied(
                 f'{permission} requires explicit approval'
-                + (f': {description}' if description else ''))
+                + (f': {redact(str(description))[:200]}' if description else ''))
 
     def grant_session(self, permission: str, description: str) -> Approval:
         """منح موافقة جلسة (قابلة للإبطال) — تُخزَّن في سجل الحقيقة الوحيد."""
