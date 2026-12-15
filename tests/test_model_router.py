@@ -9,15 +9,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lok_model_router import ModelRouter, ModelRouterError
 
 
-def test_default_is_gemini_with_local_first_fallback(monkeypatch):
+def test_default_is_gemini_registry_model_with_local_first_fallback(monkeypatch):
     """قرار المالك D-06/1: Gemini أساسي + محلي (ollama) أول احتياط ثم groq."""
     monkeypatch.delenv("LOKY_PROVIDER", raising=False)
-    monkeypatch.setenv("LOKY_GEMINI_MODEL", "gemini-2.0-flash")
+    monkeypatch.delenv("LOKY_GEMINI_MODEL", raising=False)
     router = ModelRouter.from_env()
     assert router.provider == "gemini"
-    assert router.model == "gemini-2.0-flash"
+    assert router.model == ModelRouter.DEFAULTS["gemini"][0]
+    assert router.model == "gemini-3.8-flash"
     assert router.endpoint == "https://generativelanguage.googleapis.com/v1beta"
     assert router.fallbacks == ["ollama", "groq"]
+
+
+@pytest.mark.parametrize("retired_model", ["gemini-2.0-flash", "gemini-2.5-flash"])
+def test_retired_gemini_model_in_old_env_is_migrated(monkeypatch, retired_model):
+    monkeypatch.delenv("LOKY_PROVIDER", raising=False)
+    monkeypatch.setenv("LOKY_GEMINI_MODEL", retired_model)
+    router = ModelRouter.from_env()
+    assert router.model == "gemini-3.8-flash"
+    assert __import__("os").environ["LOKY_GEMINI_MODEL"] == "gemini-3.8-flash"
 
 
 def test_explicit_groq_keeps_gemini_fallback(monkeypatch):
