@@ -980,7 +980,7 @@ QCheckBox, QRadioButton {{
 QCheckBox:hover, QRadioButton:hover {{ color: {t['text']}; }}
 
 
-\n""".strip() + "\\n"
+""".strip() + "\n"
 
 def menu_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0,
              direction: str | None = None) -> str:
