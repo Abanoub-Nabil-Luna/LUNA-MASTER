@@ -1155,13 +1155,13 @@ def test_builtin_skill_categories_are_read_from_skill_metadata(tmp_path):
         folder = builtin_root / name
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "SKILL.md").write_text(
-            "---\\n"
-            f"name: {name}\\n"
-            "description: A generic helper used to test skill categories.\\n"
-            "metadata:\\n"
-            f"  category: {category}\\n"
-            "---\\n\\n"
-            "Instructions.\\n",
+            "---\n"
+            f"name: {name}\n"
+            "description: A generic helper used to test skill categories.\n"
+            "metadata:\n"
+            f"  category: {category}\n"
+            "---\n\n"
+            "Instructions.\n",
             encoding="utf-8",
         )
 
