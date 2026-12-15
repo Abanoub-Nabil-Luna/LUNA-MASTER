@@ -114,7 +114,7 @@
 - `loky_system_registry` — مستورد من خارج core: 5
 - `loky_v5_capabilities` — مستورد من خارج core: 3
 - `luna_capability_runtime` — مستورد من خارج core: 7
-- `luna_system_diagnostics` — مستورد من خارج core: 2
+- `luna_system_diagnostics` — مستورد من خارج core: 3
 - `veio_background_jobs` — مستورد من خارج core: 3
 - `veio_session_event_store` — مستورد من خارج core: 4
 - `veio_tool_registry` — مستورد من خارج core: 3

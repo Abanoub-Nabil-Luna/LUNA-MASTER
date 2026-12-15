@@ -10,26 +10,50 @@
   {
    "file": "tests/test_batch4_systems.py",
    "pattern": "openai_like_key",
-   "line": 95,
+   "line": 93,
    "context": "rection('المفتاح هو"
   },
   {
    "file": "tests/test_batch4_systems.py",
    "pattern": "openai_like_key",
-   "line": 95,
+   "line": 93,
    "context": "t', 'المفتاح الجديد"
   },
   {
    "file": "tests/test_error_log.py",
    "pattern": "openai_like_key",
-   "line": 6,
-   "context": "=super-secret-token"
+   "line": 8,
+   "context": "et-token '\n        '"
   },
   {
    "file": "tests/test_error_log.py",
    "pattern": "openai_like_key",
-   "line": 9,
+   "line": 13,
    "context": "in text\n    assert '"
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "github_pat",
+   "line": 30,
+   "context": "op123456 \"\n        \""
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "github_pat",
+   "line": 38,
+   "context": "op123456\",\n        \""
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "github_pat",
+   "line": 49,
+   "context": "legacy_secret = \""
+  },
+  {
+   "file": "tests/test_error_log.py",
+   "pattern": "bearer_literal",
+   "line": 31,
+   "context": "yz123456 \"\n        \""
   },
   {
    "file": "tests/test_foundation_secrets.py",
@@ -42,6 +66,54 @@
    "pattern": "assigned_secret",
    "line": 310,
    "context": "udit=audit)"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 290,
+   "context": "rivate source\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 329,
+   "context": "xt\", b\"source\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 347,
+   "context": "xt\", b\"source\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 466,
+   "context": "source bytes\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 520,
+   "context": "ex_file(source)"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 619,
+   "context": "nt file bytes\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 660,
+   "context": "xt\", b\"source\")"
+  },
+  {
+   "file": "tests/test_loky_archive_index.py",
+   "pattern": "assigned_secret",
+   "line": 704,
+   "context": "b\"old source\")"
   },
   {
    "file": "tests/test_loky_browser_extraction.py",
@@ -498,10 +570,6 @@
    "pattern": "private_key_block",
    "line": 123,
    "context": "auto_detect_taint(\""
-  },
-  {
-   "file": "tests/test_loky_archive_index.py",
-   "pattern": "assigned_secret"
   }
  ],
  "note": "خط أساس معروف — الجديد فقط يفشل في --check"

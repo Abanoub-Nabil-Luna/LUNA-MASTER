@@ -133,8 +133,9 @@ from lok_capabilities import (
     CapabilityRegistry, DocumentReader, BackupManager, PluginRegistry,
     LocalKnowledgeBase, VSCodeTools, MediaController, ScreenReader,
     FormatConverter, ProcessMonitor, FileSafetyInspector, UsageAnalytics,
-    safe_calculate, FEATURES, STATE_LABELS
+    safe_calculate, FEATURES, STATE_LABELS, SelfAwarenessDashboard
 )
+from luna_system_diagnostics import LunaSystemDiagnostics
 from lok_partial_features import PartialFeatureSuite, is_image_attachment
 import lok_ui_kit as UI
 from command_palette import CommandPalette
@@ -228,7 +229,8 @@ from loky_link import LinkManager  # ربط موبايل LOKY على نفس ال
 from loky_daily_memory import DailyAdaptiveMemory, DailyMemoryError
 from loky_chat_audit import run_audit as run_chat_capability_audit
 from loky_v5_capabilities import LOKYV5CapabilityRegistry
-from loky_system_registry import SYSTEMS as LOKY_V5_SYSTEMS, summary as loky_systems_summary, status_text as loky_system_status_text
+from loky_system_registry import (SYSTEMS as LOKY_V5_SYSTEMS, summary as loky_systems_summary,
+                                  status_text as loky_system_status_text, register_runtime as register_loky_runtime)
 from loky_v5_auto_router import should_route_to_agent
 from loky_mode_router import choose_mode
 
@@ -393,6 +395,8 @@ from veio_background_jobs import AgentJobRegistry, AgentJobError, JobResult
 # إعدادات ومسارات
 # ============================================================
 BASE_DIR = Path(__file__).resolve().parent
+APP_STARTED_AT = datetime.now().astimezone()
+SYSTEM_DIAGNOSTICS = LunaSystemDiagnostics(BASE_DIR)
 from loky_safety_net import install_excepthook, daily_backup, read_error_log
 install_excepthook(BASE_DIR / 'logs')  # أي خطأ غير متوقع يتسجل في logs/loky_errors.log
 try:
@@ -400,6 +404,7 @@ try:
 except Exception:
     pass
 LOK = LOKCore(BASE_DIR)
+RUNTIME_ERROR_LOG = ErrorLog(BASE_DIR)
 
 # Local Projects/Artifacts persistence. Both stores share one gitignored root.
 # A workspace initialization failure must degrade these optional tools only,
@@ -448,6 +453,8 @@ except Exception:
         KNOWLEDGE = LocalKnowledgeBase(BASE_DIR / 'lok_data' / 'knowledge_fallback')
     except Exception:
         KNOWLEDGE = _UnavailableKnowledgeIndex()
+if not isinstance(KNOWLEDGE, _UnavailableKnowledgeIndex):
+    register_loky_runtime('files_data', connected=True, since=APP_STARTED_AT.isoformat())
 USAGE = UsageAnalytics(BASE_DIR)
 PARTIAL_FEATURES = PartialFeatureSuite(BASE_DIR)
 SOCIAL = SocialPersonalityEngine(BASE_DIR)
@@ -528,6 +535,8 @@ EXTRA_HUB = ExtraHubServices(BASE_DIR)
 GROUP_ELEVEN = GroupElevenServices(BASE_DIR)
 GROUP_TWELVE = GroupTwelveServices(BASE_DIR)
 GROUP_THIRTEEN = GroupThirteenServices(BASE_DIR)
+if GROUP_THIRTEEN.enabled('smart_archive'):
+    register_loky_runtime('digital_archive', connected=True, since=APP_STARTED_AT.isoformat())
 # خط الأساس 226 عنصرًا محفوظ؛ سجل المتطلبات الموسّع يضم 160 عنصر كتالوج + 78 قدرة ضمن الأنظمة الـ11.
 ARCHITECTURE = UnifiedArchitecture.from_project(BASE_DIR, FEATURES)
 HUB = UnifiedHub(FOUNDATION, ARCHITECTURE, project_dir=BASE_DIR, knowledge=KNOWLEDGE, safety=LOK,
@@ -689,6 +698,7 @@ if APP_FOUNDATION is not None:
     _EXECUTION_GATE = ExecutionGate(APP_FOUNDATION.permissions, audit=_gate_audit)
     _EXECUTION_GATE.set_emergency_stop(bool(LOK.emergency_stopped))
     _luna_gate.configure(_EXECUTION_GATE)  # central gate, fail-closed
+    register_loky_runtime('security_governance', connected=True, since=APP_STARTED_AT.isoformat())
 else:
     _EXECUTION_GATE = None  # no gate: agent-origin protected actions DENY inside luna_gate
 
@@ -3992,8 +4002,30 @@ atexit.register(getattr(_AGENT_JOB_STORE, 'close', lambda: None))
 # Predictive Core: يقرأ دورة حياة المهام وسجل الأخطاء ويقترح تنبيهات — لا ينفذ أي إجراء بنفسه.
 PREDICTIVE_CORE = PredictiveCore(
     task_lifecycle=AGENT_TASK_LIFECYCLE,
-    error_log=ErrorLog(BASE_DIR),
+    error_log=RUNTIME_ERROR_LOG,
     state_path=BASE_DIR / 'lok_data' / 'predictive_core.json',
+)
+def _self_awareness_resource_snapshot():
+    """Reuse the shared read-only diagnostics service; never collect file/chat content."""
+    health = SYSTEM_DIAGNOSTICS.system_health()
+    if not health.get('available'):
+        raise RuntimeError(str(health.get('reason') or 'system_metrics_unavailable'))
+    metrics = {
+        'cpu_percent': health['cpu_percent'],
+        'memory_percent': health['memory']['percent'],
+        'process_rss_bytes': health.get('process_memory_rss_bytes', 0),
+    }
+    # Do not mark observability live until the shared diagnostics read succeeds.
+    register_loky_runtime('observability', connected=True, since=APP_STARTED_AT.isoformat())
+    return metrics
+
+
+SELF_AWARENESS_DASHBOARD = SelfAwarenessDashboard(
+    BASE_DIR,
+    error_log=RUNTIME_ERROR_LOG,
+    started_at=APP_STARTED_AT,
+    capability_registry=CAPABILITIES,
+    resource_provider=_self_awareness_resource_snapshot,
 )
 try:
     # بعد إعادة التشغيل: أي حالة نشطة محفوظة تُعلَّم interrupted — لا إعادة تنفيذ تلقائية،
@@ -5781,6 +5813,19 @@ def send_message():
         return
     if mode_decision.focus_action == 'status':
         add_chat_message('LUNA', FOCUS.describe(PARTIAL_FEATURES.state), '#00d9ff')
+        finish_attached_files()
+        return
+
+    if message.strip().casefold() in {
+        'لوحة الوعي الذاتي', 'اعرض لوحة الوعي الذاتي', 'تقرير الوعي الذاتي',
+        'حالة لونا الحية', 'لوحة حالة لونا',
+    }:
+        try:
+            self_awareness_report = SELF_AWARENESS_DASHBOARD.report()
+        except Exception as error:
+            RUNTIME_ERROR_LOG.record('self_awareness_dashboard', error)
+            self_awareness_report = 'تعذر إنشاء لوحة الوعي الذاتي: ' + type(error).__name__
+        add_chat_message('LOKY', self_awareness_report, '#00d9ff')
         finish_attached_files()
         return
 

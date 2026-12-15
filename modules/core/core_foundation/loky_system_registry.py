@@ -30,7 +30,7 @@ SYSTEMS: tuple[dict[str, Any], ...] = (
     {'id': 'project_management', 'number': 19, 'name': 'Project Management Engine', 'name_ar': 'إدارة المشاريع', 'category': 'توسعة سابقة', 'description': 'المهام والمراحل والاعتماديات ومتابعة التقدم.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
     {'id': 'finance_management', 'number': 20, 'name': 'Finance Management Engine', 'name_ar': 'الإدارة المالية', 'category': 'توسعة سابقة', 'description': 'تنظيم الميزانيات والمصروفات والتقارير المالية.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
     {'id': 'communication_manager', 'number': 21, 'name': 'Communication Manager', 'name_ar': 'إدارة التواصل', 'category': 'توسعة سابقة', 'description': 'تنظيم قنوات التواصل والرسائل والإشعارات.', 'implementation_state': 'partial', 'runtime_connected': True, 'verified': False},
-    {'id': 'digital_second_brain', 'number': 22, 'name': 'Digital Second Brain', 'name_ar': 'العقل الرقمي الثاني', 'category': 'توسعة سابقة', 'description': 'ربط الملاحظات والمعرفة واسترجاعها.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
+    {'id': 'digital_second_brain', 'number': 22, 'name': 'Digital Second Brain', 'name_ar': 'العقل الرقمي الثاني', 'category': 'توسعة سابقة', 'description': 'ربط الملاحظات والمعرفة واسترجاعها.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
     {'id': 'digital_simulation', 'number': 23, 'name': 'Digital Simulation Engine', 'name_ar': 'المحاكاة الرقمية', 'category': 'توسعة سابقة', 'description': 'محاكاة السيناريوهات والنتائج الافتراضية.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
     {'id': 'observability', 'number': 24, 'name': 'System Observability Engine', 'name_ar': 'مراقبة الأنظمة', 'category': 'توسعة سابقة', 'description': 'السجلات والمقاييس والتتبع واكتشاف الأعطال.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
     {'id': 'extension_marketplace', 'number': 25, 'name': 'Extension Marketplace', 'name_ar': 'متجر الإضافات', 'category': 'توسعة سابقة', 'description': 'اكتشاف الإضافات والتحقق من توافقها وإدارتها.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
@@ -40,13 +40,13 @@ SYSTEMS: tuple[dict[str, Any], ...] = (
     {'id': 'ux_intelligence', 'number': 29, 'name': 'User Experience Intelligence', 'name_ar': 'ذكاء تجربة المستخدم', 'category': 'توسعة سابقة', 'description': 'تحسين الواجهة وسهولة الاستخدام وإمكانية الوصول.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
     {'id': 'quality_assurance', 'number': 30, 'name': 'Quality Assurance Engine', 'name_ar': 'ضمان الجودة', 'category': 'توسعة سابقة', 'description': 'اختبارات الانحدار والتوافق والجودة ومراجعة الإصدارات.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
     {'id': 'life_os', 'number': 31, 'name': 'Life OS', 'name_ar': 'نظام إدارة الحياة', 'category': 'أنظمة جديدة', 'description': 'تنظيم الأهداف والروتين والمهام الشخصية.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
-    {'id': 'social_intelligence', 'number': 32, 'name': 'Social Intelligence', 'name_ar': 'الذكاء الاجتماعي', 'category': 'أنظمة جديدة', 'description': 'فهم المواقف الاجتماعية وسياق المحادثات.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
-    {'id': 'creative_intelligence', 'number': 33, 'name': 'Creative Intelligence', 'name_ar': 'الذكاء الإبداعي', 'category': 'أنظمة جديدة', 'description': 'توليد الأفكار وتطوير المفاهيم والمحتوى.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
+    {'id': 'social_intelligence', 'number': 32, 'name': 'Social Intelligence', 'name_ar': 'الذكاء الاجتماعي', 'category': 'أنظمة جديدة', 'description': 'فهم المواقف الاجتماعية وسياق المحادثات.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
+    {'id': 'creative_intelligence', 'number': 33, 'name': 'Creative Intelligence', 'name_ar': 'الذكاء الإبداعي', 'category': 'أنظمة جديدة', 'description': 'توليد الأفكار وتطوير المفاهيم والمحتوى.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
     {'id': 'business_intelligence', 'number': 34, 'name': 'Business Intelligence', 'name_ar': 'ذكاء الأعمال', 'category': 'أنظمة جديدة', 'description': 'تحليل السوق والمشاريع ومؤشرات الأداء.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
     {'id': 'digital_security_center', 'number': 35, 'name': 'Digital Security Center', 'name_ar': 'مركز الأمن الرقمي', 'category': 'أنظمة جديدة', 'description': 'مراجعة الخصوصية والحسابات والمخاطر الرقمية.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
     {'id': 'smart_home', 'number': 36, 'name': 'Smart Home System', 'name_ar': 'المنزل الذكي', 'category': 'أنظمة جديدة', 'description': 'إدارة أجهزة المنزل المتوافقة بإذن المستخدم.', 'implementation_state': 'specification_only', 'runtime_connected': False, 'verified': False},
     {'id': 'knowledge_universe', 'number': 37, 'name': 'Knowledge Universe', 'name_ar': 'كون المعرفة', 'category': 'أنظمة جديدة', 'description': 'بناء معرفة مترابطة قابلة للبحث والاسترجاع.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
-    {'id': 'time_intelligence', 'number': 38, 'name': 'Time Intelligence', 'name_ar': 'ذكاء الوقت', 'category': 'أنظمة جديدة', 'description': 'تحليل الوقت وتوزيع الأولويات.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
+    {'id': 'time_intelligence', 'number': 38, 'name': 'Time Intelligence', 'name_ar': 'ذكاء الوقت', 'category': 'أنظمة جديدة', 'description': 'تحليل الوقت وتوزيع الأولويات.', 'implementation_state': 'partial', 'runtime_connected': False, 'verified': False},
     {'id': 'decision_simulator', 'number': 39, 'name': 'Decision Simulator', 'name_ar': 'محاكي القرارات', 'category': 'أنظمة جديدة', 'description': 'مقارنة سيناريوهات القرارات ونتائجها المحتملة.', 'implementation_state': 'partial', 'runtime_connected': True, 'verified': False},
     {'id': 'digital_communication_hub', 'number': 40, 'name': 'Digital Communication Hub', 'name_ar': 'مركز التواصل الرقمي', 'category': 'أنظمة جديدة', 'description': 'تجميع قنوات التواصل مع ضوابط الخصوصية.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
     {'id': 'language_intelligence', 'number': 41, 'name': 'Language Intelligence', 'name_ar': 'ذكاء اللغات', 'category': 'أنظمة جديدة', 'description': 'الترجمة والتدريب اللغوي وفهم اللغات المختلطة.', 'implementation_state': 'deprecated', 'runtime_connected': False, 'verified': False},
@@ -130,3 +130,45 @@ def status_text(query: str | None = None) -> str:
             f"{group_text}\n\n"
             f"المواصفات المسجلة: {s['specification_only']} | المتصلة تشغيليًا: {s['runtime_connected']} | المتحققة: {s['verified']}\n"
             "تنبيه: تسجيل النظام في الكتالوج لا يعني أن وظائفه نُفذت أو اختُبرت.")
+
+
+
+# ---------------------------------------------------------------------------
+# الحالة الحية (النظام 60 — لوحة الوعي الذاتي): تسجيل صريح بلا افتراضات.
+# الكتالوج أعلاه ثابت بالأدلة؛ الحالة الحية تُسجَّل فقط عبر register_runtime
+# من كود التطبيق، ولا يُحسب "متصلًا" أي نظام لم يُسجَّل صراحة.
+# ---------------------------------------------------------------------------
+RUNTIME_STATE: dict[str, dict[str, Any]] = {}
+
+
+def register_runtime(system_id: str, *, connected: bool, since: Any = None) -> None:
+    """سجّل حالة تشغيل حية لنظام معروف فقط؛ الكتالوج الثابت لا يتغير."""
+    if system_id not in _BY_ID:
+        raise KeyError(system_id)
+    RUNTIME_STATE[system_id] = {
+        "runtime_connected": bool(connected),
+        "since": since if connected else None,
+    }
+
+
+def clear_runtime(system_id: str | None = None) -> None:
+    """امسح حالة نظام واحد أو كل الحالات الحية (اختبارات/إعادة إقلاع)."""
+    if system_id is None:
+        RUNTIME_STATE.clear()
+    else:
+        RUNTIME_STATE.pop(system_id, None)
+
+
+def live_runtime_count() -> int:
+    return sum(1 for row in RUNTIME_STATE.values() if row["runtime_connected"])
+
+
+def live_runtime_rows() -> list[dict[str, Any]]:
+    """صفوف الأنظمة مع الحالة الحية المسجلة (من لم يُسجَّل فغير متصل)."""
+    rows = []
+    for item in SYSTEMS:
+        state = RUNTIME_STATE.get(item["id"], {})
+        rows.append({**item,
+                     "live_connected": bool(state.get("runtime_connected")),
+                     "live_since": state.get("since")})
+    return rows
