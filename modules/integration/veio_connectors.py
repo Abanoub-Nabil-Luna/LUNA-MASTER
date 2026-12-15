@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from modules.foundation.secrets import scrub_text
+from modules.foundation.outbound_guard import find_outbound_secrets
 
 MAX_ACTION_ARGS_CHARS = 4000
 MAX_CATALOG_ROWS = 2000
@@ -404,6 +405,14 @@ class VeioIntegrationHub:
         action = self.actions.get(provider, name)
         if action is None:
             raise ConnectorError(f'unregistered action: {provider}.{name} — register first')
+        # Inspect outbound arguments before asking for approval or invoking a provider.
+        # The guard returns credential categories only; it never echoes matched values.
+        findings = find_outbound_secrets(args)
+        if findings:
+            categories = ', '.join(findings)
+            raise ConnectorError(
+                f'outbound payload blocked by credential guard: {categories}'
+            )
         if self._authorize is None:
             raise ConnectorError(
                 'no authorization gate bound (authorize=None) — refusing fail-closed')
