@@ -12,7 +12,12 @@ def _luna_early_excepthook(exc_type, exc_value, exc_tb):
         write_startup_diagnostic(Path(__file__).parent, exc_type, exc_value, exc_tb)
     except Exception:
         pass
-    sys.__excepthook__(exc_type, exc_value, exc_tb)
+    try:
+        sys.stderr.write(
+            "VEIO startup failure captured. See the sanitized startup diagnostics log.\\n"
+        )
+    except Exception:
+        pass
 
 sys.excepthook = _luna_early_excepthook
 
