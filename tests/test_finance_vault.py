@@ -15,7 +15,7 @@ for candidate in (str(BASE), str(BASE / "modules")):
 from features.loky_finance_vault import FEATURE_ID, FinanceError, FinancePrivacyError, FinanceVault  # noqa: E402
 
 
-class TestProtector:
+class FakeProtector:
     """Explicit test-only envelope; production never uses this protector."""
     def protect(self, plaintext: bytes) -> bytes:
         return b"TEST-ENVELOPE:" + plaintext[::-1]
@@ -32,7 +32,7 @@ def _clock():
 
 
 def _make(tmp_path, *, consent=True):
-    vault = FinanceVault(tmp_path, clock=_clock, protector=TestProtector())
+    vault = FinanceVault(tmp_path, clock=_clock, protector=FakeProtector())
     if consent:
         vault.grant_consent()
     return vault
@@ -149,7 +149,7 @@ def test_persistence_and_consent_revoke(tmp_path):
 
 
 def test_constructor_does_not_read_financial_data_before_consent(tmp_path):
-    class CountingProtector(TestProtector):
+    class CountingProtector(FakeProtector):
         calls = 0
         def unprotect(self, ciphertext):
             self.calls += 1
@@ -172,7 +172,7 @@ def test_finance_vault_refuses_plaintext_and_corrupt_ciphertext(tmp_path):
     (private / "finance_vault.dpapi").write_text(
         '{"transactions":[{"amount":10}],"budgets":{}}', encoding="utf-8"
     )
-    vault = FinanceVault(tmp_path, clock=_clock, protector=TestProtector())
+    vault = FinanceVault(tmp_path, clock=_clock, protector=FakeProtector())
     with pytest.raises(FinancePrivacyError):
         vault.grant_consent()
     assert (private / "finance_vault.dpapi").read_text(encoding="utf-8").startswith("{")
