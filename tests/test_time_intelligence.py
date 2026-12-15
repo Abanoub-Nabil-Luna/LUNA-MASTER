@@ -200,3 +200,16 @@ def test_suggest_rejects_non_finite_or_negative_minutes():
     for bad in (-1, float("nan"), float("inf"), True, "60"):
         with pytest.raises(ValueError):
             suggest(weekly_minutes=bad)
+
+
+def test_ledger_limit_refuses_new_record_without_dropping_old_sessions(tmp_path, monkeypatch):
+    import features.loky_time_intelligence as time_module
+    path = tmp_path / "time.json"
+    ledger = TimeLedger(path)
+    ledger.add_session(25, "جلسة قديمة", when=NOW - timedelta(days=1))
+    monkeypatch.setattr(time_module, "_MAX_SESSIONS", 1)
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="لا تُحذف"):
+        ledger.add_session(30, "جلسة جديدة", when=NOW)
+    assert path.read_bytes() == before
+    assert TimeLedger(path).weekly_report(now=NOW)["sessions"] == 1
