@@ -66,6 +66,7 @@ def _validate_migrations(migrations: object) -> list[Migration]:
 def _ensure_version_table(conn: sqlite3.Connection) -> None:
     if not isinstance(conn, sqlite3.Connection):
         raise MigrationError("connection must be sqlite3.Connection")
+    caller_transaction = conn.in_transaction
     conn.execute(
         "CREATE TABLE IF NOT EXISTS schema_version ("
         " version INTEGER NOT NULL, "
@@ -89,6 +90,10 @@ def _ensure_version_table(conn: sqlite3.Connection) -> None:
         raise MigrationError("schema_version contains duplicate version rows")
     if not versions:
         conn.execute("INSERT INTO schema_version (version) VALUES (0)")
+        # current_version() may initialize a fresh table outside the migration
+        # engine. Do not leave an implicit transaction open in that case.
+        if not caller_transaction and conn.in_transaction:
+            conn.commit()
     elif min(versions) != 0 or len(versions) != max(versions) + 1:
         raise MigrationError("schema_version history is not contiguous")
 
