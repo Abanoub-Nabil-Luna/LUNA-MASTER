@@ -627,3 +627,55 @@ def test_two_runner_instances_cannot_execute_the_same_task_twice(tmp_path):
     assert calls == [("first", "cross-process-effect-1")]
     assert task.state == "completed"
     assert second_task.state == "completed"
+
+def test_step_payload_accepts_shared_json_substructures_and_rejects_cycles(tmp_path):
+    runner = _runner(tmp_path)
+    shared = {"value": "safe"}
+    task = runner.create_task("shared payload", [{
+        "name": "shared",
+        "payload": {"left": shared, "right": shared},
+    }])
+    saved = json.loads(runner._task_path(task.id).read_text(encoding="utf-8"))
+    assert saved["steps"][0]["payload"]["left"] == {"value": "safe"}
+    assert saved["steps"][0]["payload"]["right"] == {"value": "safe"}
+
+    circular = []
+    circular.append(circular)
+    with pytest.raises(DurableRunnerError, match="circular"):
+        runner.create_task("circular payload", [{"name": "cycle", "payload": circular}])
+
+
+def test_create_task_refuses_to_persist_credential_material(tmp_path):
+    runner = _runner(tmp_path)
+    secret = "ghp_" + "Z" * 28
+    with pytest.raises(DurableRunnerError, match="credential-like"):
+        runner.create_task("عملية", [{
+            "name": "send request",
+            "payload": {"authorization": f"Bearer {secret}"},
+        }])
+    assert list((tmp_path / "durable").glob("*.json")) == []
+
+
+def test_resume_refuses_legacy_task_with_persisted_credentials(tmp_path):
+    runner = _runner(tmp_path)
+    task = runner.create_task("legacy task", [{"name": "read"}])
+    path = runner._task_path(task.id)
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    secret = "ghp_" + "Y" * 28
+    raw["goal"] = f"legacy api_key={secret}"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+
+    reloader = _runner(tmp_path)
+    with pytest.raises(DurableRunnerError, match="persisted credentials"):
+        reloader.resume_task(task.id)
+
+
+def test_cancel_reason_is_redacted_before_task_checkpoint(tmp_path):
+    runner = _runner(tmp_path)
+    task = runner.create_task("cancel", [{"name": "pending"}])
+    secret = "AIza" + "B" * 32
+    assert runner.cancel(task.id, f"cancelled after api_key={secret}")
+    saved = runner._task_path(task.id).read_text(encoding="utf-8")
+    assert secret not in saved
+    assert "[redacted token]" in saved.lower()
+
