@@ -317,7 +317,9 @@ def show_study_center():
     ]
     for title, lines, actions in sections:
         page = _section_text(f"#{title}", lines)
+        holder = QWidget()
         holder.setObjectName("studySectionPage")
+        page_layout = QVBoxLayout(holder)
         view = QTextEdit()
         view.setObjectName("studySectionOutput")
         view.setReadOnly(True)
@@ -329,11 +331,8 @@ def show_study_center():
             button.setObjectName("studyActionButton")
             button.clicked.connect(lambda checked=False, value=command: route(value))
             row.addWidget(button)
-        page_layout = QVBoxLayout()
         page_layout.addWidget(view)
         page_layout.addLayout(row)
-        holder = QWidget()
-        holder.setLayout(page_layout)
         tabs.addTab(holder, title)
 
     tabs.addTab(_tutor_page(snapshot["tutor"], route), "المعلّم الذكي")
