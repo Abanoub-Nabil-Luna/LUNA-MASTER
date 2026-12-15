@@ -67,6 +67,14 @@ OVERRIDES = {
     'veio_link_transport': 'integrations',  # نقل اتصال ربط الموبايل (TLS/loopback)
     'veio_project_workspace': 'features',   # تخزين مشاريع الوكيل المُدارة
     'veio_artifact_workspace': 'features',  # مخرجات الوكيل المصدَّرة داخل المشروع
+    'loky_decision_simulator': 'features',  # محاكي القرارات (39+23) — محرك ميزة مجمّعة
+    # وحدات features أُنشئت بأسماء تلتقطها قواعد نطاقات أخرى — تجاوز موثق لنطاقها الفعلي:
+    'veio_avatar_bridge': 'features',            # جسر أحداث الأفاتار للـRuntime
+    'veio_control_lock': 'features',             # قفل التحكم المشترك للوكلاء
+    'veio_conversation_intelligence': 'features',  # فهرس المحادثات والرسم والعلاقات
+    'veio_model_capabilities': 'features',       # قدرات النماذج الموثقة
+    'veio_project_activation': 'features',       # تفعيل سياق المشروع
+    'veio_team_planner': 'features',             # تخطيط فريق الوكلاء
     'provider_registry': 'providers',       # كتالوج قدرات المزودين المشترك
 }
 

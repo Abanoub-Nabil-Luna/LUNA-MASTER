@@ -13,8 +13,6 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "modules" / "core"))
-sys.path.insert(0, str(REPO / "modules" / "core" / "features"))
-sys.path.insert(0, str(REPO / "modules" / "core" / "agents"))
 
 from loky_deep_research import DeepResearchEngine  # noqa: E402
 from loky_extra_hub import ExtraHubServices  # noqa: E402

@@ -51,8 +51,8 @@ def test_arabic_lookup_and_status_are_available():
     item = get_system("محاكي القرارات")
     assert item and item["id"] == "decision_simulator"
     text = status_text("Decision Simulator")
-    assert "مواصفة مسجلة فقط" in text
-    assert "لم يتم توصيل" in text
+    assert "تنفيذ جزئي" in text
+    assert "لم يُختبر تشغيليًا بالكامل" in text
 
 
 def test_merged_systems_report_deprecation_truthfully():

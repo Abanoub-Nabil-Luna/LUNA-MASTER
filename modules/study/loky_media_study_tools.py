@@ -590,10 +590,6 @@ def parse_image_generation_request(text: str) -> dict | None:
     return {"prompt": parsed[1], "count": parsed[0]}
 
 
-class MediaStudyError(RuntimeError):
-    pass
-
-
 # ---------------------------------------------------------------- video container
 _MP4_CODEC_LABELS = {
     "avc1": "H.264", "avc3": "H.264", "hvc1": "H.265/HEVC", "hev1": "H.265/HEVC",
