@@ -91,6 +91,8 @@ class ScenarioLab:
                 weights = {}
                 for name, weight in criteria.items():
                     clean_name = _safe_text(name, 60)
+                    if isinstance(weight, bool) or not isinstance(weight, (int, float)):
+                        raise ValueError("invalid criterion weight type")
                     value = float(weight)
                     if not math.isfinite(value) or value <= 0 or clean_name in weights:
                         raise ValueError("invalid criterion weight")
