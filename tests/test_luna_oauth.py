@@ -375,6 +375,16 @@ def test_oauth_mcp_tool_binds_one_use_approval_to_canonical_payload_digest():
     executions = []
     client = _stub_oauth_tool_client(authorizations, executions)
 
+    class UsageLog:
+        def __init__(self):
+            self.rows = []
+
+        def record(self, server, operation, scope, decision, error):
+            self.rows.append((server, operation, scope, decision, error))
+
+    log = UsageLog()
+    client.usage_log = log
+
     assert client.call_tool("search", {"b": 2, "a": 1}) == "ok"
     assert client.call_tool("search", {"a": 1, "b": 2}) == "ok"
     client.call_tool("search", {"query": "private query one"})
@@ -384,4 +394,6 @@ def test_oauth_mcp_tool_binds_one_use_approval_to_canonical_payload_digest():
     assert authorizations[2] != authorizations[3]
     assert all(":arguments_sha256=" in value for value in authorizations)
     assert all("private query" not in value for value in authorizations)
+    assert [row[1] for row in log.rows] == ["tools/call:search"] * 4
+    assert all("private query" not in repr(row) for row in log.rows)
 
