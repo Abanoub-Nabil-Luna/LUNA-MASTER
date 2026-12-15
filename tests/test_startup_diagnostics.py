@@ -39,12 +39,7 @@ def test_startup_redaction_fails_closed_when_canonical_scrubber_raises(tmp_path,
 def test_startup_diagnostic_refuses_symlinked_parent(tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
-    linked = tmp_path / "linked-logs"
-    try:
-        linked.symlink_to(outside, target_is_directory=True)
-    except (OSError, NotImplementedError):
-        pytest.skip("Directory symlinks are not available in this test environment.")
-    # The helper uses a fixed logs/ child, so link the logs component.
+    # The helper uses a fixed logs/ child, so link that component directly.
     base = tmp_path / "app"
     base.mkdir()
     (base / "logs").symlink_to(outside, target_is_directory=True)
