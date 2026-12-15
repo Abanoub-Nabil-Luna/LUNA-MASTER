@@ -54,7 +54,9 @@ foreach ($folder in $SourceSkillFolders) {
         Get-ChildItem -LiteralPath $folder.FullName -Recurse -File -Force
     )
     foreach ($sourceFile in $sourceFiles) {
-        $withinSkill = $sourceFile.FullName.Substring($folder.FullName.TrimEnd("\").Length).TrimStart("\")
+        $skillRootPrefix = $folder.FullName.TrimEnd([System.IO.Path]::DirectorySeparatorChar) +
+            [System.IO.Path]::DirectorySeparatorChar
+        $withinSkill = $sourceFile.FullName.Substring($skillRootPrefix.Length)
         $relativeSkillPath = Join-Path $folder.Name $withinSkill
         $packagedFile = Join-Path $PackageSkillsRoot $relativeSkillPath
         if (-not (Test-Path -LiteralPath $packagedFile -PathType Leaf)) {
