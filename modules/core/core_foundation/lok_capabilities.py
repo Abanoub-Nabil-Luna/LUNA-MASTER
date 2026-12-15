@@ -1405,6 +1405,9 @@ class SelfAwarenessDashboard:
         )
 
     def report(self, now: datetime | None = None) -> str:
+        # Sample resources first: a successful provider read may register a live
+        # system, so take the live-system count only after that sample.
+        resources = self.resource_text()
         summary = self.systems.summary()
         return "\n".join([
             "لوحة الوعي الذاتي — LOKY",
@@ -1413,6 +1416,6 @@ class SelfAwarenessDashboard:
                 total=summary["total"], spec=summary["specification_only"], verified=summary["verified"]),
             f"المتصلة حيًا الآن: {self.live_systems_count()} من {summary['total']}",
             self.uptime_text(now),
-            self.resource_text(),
+            resources,
             "آخر الأخطاء:\n" + self.last_errors_text(),
         ])
