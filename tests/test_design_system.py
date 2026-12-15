@@ -23,6 +23,7 @@ def test_tokens_are_complete():
 def test_veio_night_is_the_default_brand_theme():
     assert D.DEFAULT_THEME == 'veio_night'
     assert D.DEFAULT_ACCENT == 'periwinkle'
+    assert UI.THEME_DEFAULT_ACCENT == D.THEME_DEFAULT_ACCENT
     assert D.THEME_DEFAULT_ACCENT['veio_night'] == 'periwinkle'
     assert D.THEME_DEFAULT_ACCENT['dark'] == 'jade'  # preserve the old dark-theme default
     assert D.THEME_DEFAULT_ACCENT['light'] == 'jade'
