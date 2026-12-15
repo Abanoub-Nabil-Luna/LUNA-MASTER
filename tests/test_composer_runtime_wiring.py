@@ -56,3 +56,13 @@ def test_team_panel_refreshes_from_runtime_status_while_running():
     assert "QTimer.singleShot(" in MAIN_SOURCE
     assert "poll_attempt < 180" in MAIN_SOURCE
     assert "'draft', 'running', 'awaiting_review'" in MAIN_SOURCE
+
+
+def test_memory_choice_is_consumed_before_early_dispatch_returns():
+    source = _send_message_source()
+    consume = source.index("COMPOSER_CHIP_STATE.consume_memory_request()")
+    reset_button = source.index("_memory_button.setChecked(_memory_default)")
+    first_focus_return = source.index("if mode_decision.focus_action == 'start':")
+    assert consume < first_focus_return
+    assert reset_button < first_focus_return
+    assert "_chip_memory_on = bool(_memory_requested)" in source
