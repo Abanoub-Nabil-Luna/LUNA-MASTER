@@ -1,10 +1,11 @@
 import json
 
+import pytest
 from loky_foundation import (
     EventBus, UnifiedMemoryStore, EvidenceLedger, SecurityPolicy,
     TaskOrchestrator, ActionToolRegistry, MultimodalAdapterRegistry,
     RuntimeResourceManager, ExtensionRegistry, ReliabilityMonitor,
-    LOKYFoundation, CORE_SYSTEMS
+    LOKYFoundation, CORE_SYSTEMS, AtomicJSONStore
 )
 
 
@@ -146,3 +147,34 @@ def test_catalog_report_lists_160_features(tmp_path):
     report=foundation.catalog_report()
     assert "160 ميزة" in report
     assert "160. ميزة 160" in report
+
+
+
+def test_atomic_json_store_rejects_linked_paths_and_uses_safe_fallback(tmp_path):
+    outside = tmp_path / "outside.json"
+    outside.write_text('{"private": true}', encoding="utf-8")
+    linked = tmp_path / "linked.json"
+    try:
+        linked.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are not available in this test environment.")
+    store = AtomicJSONStore(linked, {"default": True})
+    assert store.read() == {"default": True}
+    with pytest.raises(OSError, match="redirected JSON storage path"):
+        store.write({"overwritten": True})
+    assert json.loads(outside.read_text(encoding="utf-8")) == {"private": True}
+
+
+def test_atomic_json_store_rejects_linked_parent_directory(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    linked_parent = tmp_path / "linked-parent"
+    try:
+        linked_parent.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are not available in this test environment.")
+    store = AtomicJSONStore(linked_parent / "memory.json", {"default": True})
+    assert store.read() == {"default": True}
+    with pytest.raises(OSError, match="redirected JSON storage path"):
+        store.write({"unsafe": True})
+    assert not (outside / "memory.json").exists()
