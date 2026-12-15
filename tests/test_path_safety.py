@@ -37,3 +37,8 @@ def test_reparse_guard_detects_a_symlinked_ancestor(tmp_path):
 
 def test_missing_path_components_are_not_treated_as_reparse_points(tmp_path):
     assert not has_reparse_component(tmp_path / "new" / "nested" / "store.bin")
+
+
+def test_parent_traversal_is_rejected_before_path_normalization(tmp_path):
+    unsafe = tmp_path / "linked" / ".." / "credentials.bin"
+    assert has_reparse_component(unsafe)
