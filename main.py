@@ -570,8 +570,11 @@ try:
     from features.loky_personal_coach import SkillCoach
     from features.loky_decision_simulator import ScenarioLab
     from features.loky_finance_vault import FinanceVault
+    from features.loky_creative_intelligence import IdeaLab
+    from features.loky_time_intelligence import TimeLedger, day_plan as _time_day_plan, suggest as _time_suggest
 except Exception as _personal_tools_import_error:
-    LifeOS = SkillCoach = ScenarioLab = FinanceVault = None
+    LifeOS = SkillCoach = ScenarioLab = FinanceVault = IdeaLab = TimeLedger = None
+    _time_day_plan = _time_suggest = None
     LOK.audit('personal_tools_import_failed', {'error': type(_personal_tools_import_error).__name__})
 
 _PERSONAL_DATA_DIR = BASE_DIR / 'lok_data'
@@ -595,6 +598,16 @@ try:
 except Exception as _finance_vault_init_error:
     FINANCE_VAULT = None
     LOK.audit('finance_vault_init_failed', {'error': type(_finance_vault_init_error).__name__})
+try:
+    IDEA_LAB = IdeaLab(_PERSONAL_DATA_DIR / 'creative_ideas.json') if IdeaLab else None
+except Exception as _idea_lab_init_error:
+    IDEA_LAB = None
+    LOK.audit('idea_lab_init_failed', {'error': type(_idea_lab_init_error).__name__})
+try:
+    TIME_LEDGER = TimeLedger(_PERSONAL_DATA_DIR / 'time_ledger.json') if TimeLedger else None
+except Exception as _time_ledger_init_error:
+    TIME_LEDGER = None
+    LOK.audit('time_ledger_init_failed', {'error': type(_time_ledger_init_error).__name__})
 
 load_dotenv(BASE_DIR / '.env')
 from luna_integrations import IntegrationHub, IntegrationError  # GitHub + خوادم MCP (Context7, Graphify, ...)
@@ -8038,7 +8051,9 @@ _bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
                            math_tool_spec=math_tool_spec,
                            proactive=proactive, save_memory=save_memory,
                            LIFE_OS=LIFE_OS, PERSONAL_COACH=PERSONAL_COACH,
-                           SCENARIO_LAB=SCENARIO_LAB, FINANCE_VAULT=FINANCE_VAULT)
+                           SCENARIO_LAB=SCENARIO_LAB, FINANCE_VAULT=FINANCE_VAULT,
+                           IDEA_LAB=IDEA_LAB, TIME_LEDGER=TIME_LEDGER,
+                           TIME_DAY_PLAN=_time_day_plan, TIME_SUGGEST=_time_suggest)
 _bind_cmd_services(BASE_DIR=BASE_DIR, DAILY_MEMORY=DAILY_MEMORY,
                    DailyMemoryError=DailyMemoryError, LOK=LOK,
                    MEDIA_STUDY=MEDIA_STUDY, MODEL_ROUTER=MODEL_ROUTER,
