@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
@@ -146,17 +147,39 @@ class ArchiveIndex:
             self._connection.close()
             raise TypeError("content_protector must provide protect(bytes) and unprotect(bytes).")
         self._content_protector = content_protector
-        self._content_protection_ready = (
-            self._database_path == ":memory:" or self._content_protector is not None
-        )
+        self._content_protection_ready = self._database_path == ":memory:"
         self._content_protection_error = ""
-        if self._database_path != ":memory:" and self._content_protector is not None:
-            self._migrate_legacy_content()
+        if self._database_path != ":memory:":
+            if self._content_protector is None:
+                self._content_protection_error = "protector_unavailable"
+            elif self._probe_content_protector():
+                self._content_protection_ready = True
+                self._migrate_legacy_content()
+
+    def _probe_content_protector(self) -> bool:
+        """Confirm both encryption and decryption work before exposing content search."""
+        probe = secrets.token_bytes(32)
+        try:
+            encrypted = self._content_protector.protect(probe)
+            if not isinstance(encrypted, (bytes, bytearray)):
+                raise TypeError("Content protector must return bytes.")
+            restored = self._content_protector.unprotect(bytes(encrypted))
+            if not isinstance(restored, bytes) or not secrets.compare_digest(restored, probe):
+                raise LocalProtectionUnavailable("Local content protection round-trip failed.")
+            return True
+        except Exception as exc:
+            self._content_protection_error = type(exc).__name__
+            return False
 
     @property
     def content_protection_available(self) -> bool:
         """Whether this database can safely persist and search extracted text."""
         return bool(self._content_protection_ready)
+
+    @property
+    def content_protection_error(self) -> str:
+        """Non-sensitive reason why durable content indexing is unavailable."""
+        return self._content_protection_error
 
     def _encode_content(self, value: str) -> str:
         if self._database_path == ":memory:":
