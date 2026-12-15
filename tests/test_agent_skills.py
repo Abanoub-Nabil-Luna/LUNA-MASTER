@@ -63,6 +63,30 @@ def test_discovery_loads_only_metadata_until_skill_activation(tmp_path):
     assert "Extract tables and preserve page numbers." in activated
 
 
+def test_public_skill_metadata_is_available_for_builtin_and_user_skills(tmp_path):
+    builtin_root = tmp_path / "builtin"
+    user_root = tmp_path / "user"
+    _write_skill(
+        builtin_root, "built-in-health",
+        extra_frontmatter='metadata:\\n  category: wellness\\n  source: VEIO-native\\n',
+    )
+    _write_skill(
+        user_root, "user-finance",
+        extra_frontmatter='metadata:\\n  category: finance\\n  source: imported\\n',
+    )
+    registry = SkillRegistry(builtin_roots=[builtin_root], user_roots=[user_root])
+
+    builtin = registry.get_skill_metadata("built-in-health", refresh=False)
+    user = registry.get_skill_metadata("user-finance", refresh=False)
+    assert builtin == {
+        "license": "",
+        "compatibility": "",
+        "metadata": {"category": "wellness", "source": "VEIO-native"},
+    }
+    assert user["metadata"]["category"] == "finance"
+    assert "body" not in builtin
+
+
 def test_spec_fields_and_metadata_are_parsed_without_granting_tools(tmp_path):
     root = tmp_path / "skills"
     _write_skill(
