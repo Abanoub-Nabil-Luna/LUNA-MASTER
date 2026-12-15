@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from typing import Any, Callable
 
-from PySide6.QtCore import QObject, QThread, Qt, QUrl, Signal, Slot
+from PySide6.QtCore import QThread, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
@@ -45,13 +45,13 @@ APP_CATALOG: tuple[dict[str, Any], ...] = (
         "description": "اربط المشروعات والمهام والقضايا، مع بدء الاتصال بخادم القراءة فقط.",
         "kind": "oauth",
         "mcp_name": "linear",
-        "endpoint": "https://mcp.linear.app/readonly",
+        "endpoint": "https://mcp.linear.app/mcp/readonly",
         "oauth_scope": "",
         "client_id_env": "",
         "client_secret_env": "",
         "oauth_method": "none",
         "access": "قراءة فقط من خلال نقطة /readonly. أي عمليات كتابة غير متاحة عبر هذا الاتصال.",
-        "requirements": "تسجيل دخول Linear عبر OAuth 2.1. يفتح المتصفح عند الضغط على متابعة.",
+        "requirements": "تسجيل دخول Linear عبر OAuth 2.1 وDynamic Client Registration. نقطة القراءة فقط هي /mcp/readonly؛ يمكن اختيار فرق محددة أثناء الموافقة.",
         "source": "https://linear.app/docs/mcp",
         "status": "ready",
     },
@@ -315,7 +315,9 @@ APP_CATALOG: tuple[dict[str, Any], ...] = (
         "description": "ملفات Figma والتصميمات والتعليقات وسياق التصميم.",
         "kind": "restricted",
         "mcp_name": "",
-        "access": "يعتمد على صلاحيات حساب Figma والملفات التي تسمح بها.",
+        "endpoint": "https://mcp.figma.com/mcp",
+        "access": "يعتمد على صلاحيات حساب Figma والملفات التي تسمح بها. يمكن لخادم Figma القراءة والكتابة إلى اللوحة وفق أدواته.",
+
         "requirements": "خادم Figma MCP يتطلب أن يكون العميل ضمن قائمة العملاء المعتمدة. VEIO يحتاج موافقة/إدراج من Figma قبل تفعيل تسجيل الدخول المباشر.",
         "source": "https://developers.figma.com/docs/figma-mcp-server/",
         "status": "approval_required",
@@ -328,7 +330,9 @@ APP_CATALOG: tuple[dict[str, Any], ...] = (
         "description": "المشاريع وعمليات النشر وبيانات حساب Vercel.",
         "kind": "restricted",
         "mcp_name": "",
+        "endpoint": "https://mcp.vercel.com",
         "access": "قد يتيح الوصول للمشاريع وعمليات النشر؛ لا يتم تفعيله قبل موافقة العميل.",
+
         "requirements": "Vercel يقصر الاتصال على تطبيقات عملاء معتمدة؛ يلزم قبول VEIO ضمن العملاء المدعومين قبل تفعيل تسجيل الدخول.",
         "source": "https://vercel.com/docs/agent-resources/vercel-mcp",
         "status": "approval_required",
@@ -468,6 +472,8 @@ def _add_oauth_server(manager, item: dict[str, Any]) -> None:
             or row.get("oauth_enabled") is not True
             or str(row.get("oauth_client_id_env", "") or "") != str(item.get("client_id_env", "") or "")
             or str(row.get("oauth_client_secret_env", "") or "") != str(item.get("client_secret_env", "") or "")
+            or str(row.get("oauth_scope", "") or "") != str(item.get("oauth_scope", "") or "")
+            or str(row.get("oauth_auth_method", "none") or "none") != str(item.get("oauth_method", "none") or "none")
         ):
             raise RuntimeError(
                 f"يوجد إعداد سابق باسم {name} لكنه لا يطابق موصل VEIO الرسمي. "
@@ -495,10 +501,10 @@ def _card_status(item: dict[str, Any], manager, integration_hub, credential_stor
             row = next((x for x in manager.list_mcp_servers() if x.get("name") == name), None)
         except Exception:
             row = None
-        if row and row.get("oauth_session_saved"):
-            return "جلسة دخول محفوظة — غير مختبرة الآن", True
         if row and not row.get("configured", True):
             return "يحتاج إعداد بيانات OAuth", False
+        if row and row.get("oauth_session_saved"):
+            return "جلسة دخول محفوظة — غير مختبرة الآن", True
         if row:
             return "مضاف — لم يسجل الدخول", False
         return "غير متصل", False
@@ -652,7 +658,7 @@ def open_apps_center(
     try:
         from veio_extensions_center import open_extensions_dialog
         skills_store = open_extensions_dialog(
-            parent,
+            skills_page,
             manager,
             plugin_runtime,
             authorize_plugin_execution,
@@ -774,6 +780,23 @@ def open_apps_center(
             needed = "Client ID وClient Secret" if requires_secret else "Client ID"
             QMessageBox.information(dialog, "بيانات OAuth مطلوبة", f"أدخل {needed} أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.")
             return False
+        existing = existing_server(item)
+        if existing and existing.get("oauth_session_saved"):
+            current_id = existing_id
+            current_secret = existing_secret or (
+                os.environ.get(item["client_secret_env"], "").strip()
+                if item.get("client_secret_env") else ""
+            )
+            proposed_id = client_id or current_id
+            proposed_secret = client_secret or current_secret
+            if proposed_id != current_id or proposed_secret != current_secret:
+                QMessageBox.warning(
+                    dialog,
+                    "إزالة الجلسة القديمة أولًا",
+                    "هذا التطبيق لديه جلسة OAuth محفوظة. لا يمكن تغيير Client ID/Secret أثناء بقاء الجلسة. "
+                    "استخدم «إزالة إعداد التطبيق من VEIO»، ثم أعد إدخال بيانات التطبيق وتسجيل الدخول.",
+                )
+                return False
         try:
             if client_id:
                 credential_store.set_secret(item["client_id_env"], client_id)
@@ -788,10 +811,30 @@ def open_apps_center(
         if manager is None or integration_hub is None:
             QMessageBox.warning(dialog, "خدمة التكاملات غير متاحة", "تعذر تهيئة مدير التكاملات في هذه النسخة.")
             return
+        configured_item = dict(item)
+        scope_input = dialog.findChild(QLineEdit, "oauthScopes")
+        if scope_input is not None:
+            configured_item["oauth_scope"] = scope_input.text().strip()
+        existing = existing_server(item)
+        if existing and (
+            str(existing.get("url", "")) != str(configured_item.get("endpoint", ""))
+            or existing.get("oauth_enabled") is not True
+            or str(existing.get("oauth_client_id_env", "") or "") != str(configured_item.get("client_id_env", "") or "")
+            or str(existing.get("oauth_client_secret_env", "") or "") != str(configured_item.get("client_secret_env", "") or "")
+            or str(existing.get("oauth_scope", "") or "") != str(configured_item.get("oauth_scope", "") or "")
+            or str(existing.get("oauth_auth_method", "none") or "none") != str(configured_item.get("oauth_method", "none") or "none")
+        ):
+            QMessageBox.information(
+                dialog,
+                "إعادة إعداد مطلوبة",
+                "إعداد التطبيق المحفوظ يختلف عن العنوان أو نطاقات OAuth الحالية. "
+                "أزل إعداد التطبيق من VEIO ثم أعد الربط؛ لم يتم تغيير بيانات الدخول المحفوظة.",
+            )
+            return
         if item.get("kind") in {"oauth_static", "oauth_registered"}:
-            if not save_static_client_credentials(item, dialog):
+            if not save_static_client_credentials(configured_item, dialog):
                 return
-        permission_description = f"MCP server {item['mcp_name']}: tools/list"
+        permission_description = f"MCP server {configured_item['mcp_name']}: tools/list"
         answer = QMessageBox.question(
             dialog,
             "السماح باتصال التطبيق",
@@ -815,7 +858,7 @@ def open_apps_center(
             )
             return
         try:
-            _add_oauth_server(manager, item)
+            _add_oauth_server(manager, configured_item)
         except Exception as exc:
             QMessageBox.critical(dialog, "تعذر إعداد التطبيق", str(exc))
             return
@@ -828,7 +871,7 @@ def open_apps_center(
             note.setText("سيُفتح المتصفح لتسجيل الدخول. بعد الموافقة سيعود VEIO إلى التطبيق.")
         run_worker(
             str(item["name"]),
-            lambda: manager.connect_mcp_oauth(item["mcp_name"]),
+            lambda: manager.connect_mcp_oauth(configured_item["mcp_name"]),
             lambda result: (
                 note.setText(
                     f"تم تسجيل الدخول. الخادم أعلن {result.get('tool_count', 0)} أداة. "
@@ -862,9 +905,18 @@ def open_apps_center(
         )
         if answer != QMessageBox.Yes:
             return
-        if not callable(authorize_network) or not authorize_network("network", permission_description):
-            QMessageBox.warning(dialog, "الاتصال مرفوض", "لم تُمنح موافقة VEIO المركزية؛ لم يبدأ الاتصال.")
+        if not callable(authorize_network):
+            QMessageBox.warning(dialog, "الاتصال مرفوض", "بوابة موافقات VEIO المركزية غير متاحة.")
             return
+        for operation in ("initialize", "tools/list"):
+            exact_description = f"MCP server {name}: {operation}"
+            if not authorize_network("network", exact_description):
+                QMessageBox.warning(
+                    dialog,
+                    "الاتصال مرفوض",
+                    f"لم تُمنح موافقة VEIO المركزية للعملية {operation}؛ لم يبدأ الاتصال.",
+                )
+                return
         state.setText("جارٍ اكتشاف الأدوات…")
         run_worker(
             str(item["name"]),
@@ -872,6 +924,31 @@ def open_apps_center(
             lambda result: state.setText(str(result)[:600]),
             lambda _error: state.setText("فشل الاتصال؛ راجع العنوان ومفتاح API وسجل الخادم."),
         )
+
+    def remove_app_configuration(item: dict[str, Any], dialog: QDialog) -> None:
+        if manager is None or not item.get("mcp_name"):
+            return
+        answer = QMessageBox.question(
+            dialog,
+            "إزالة إعداد التطبيق",
+            f"إزالة إعداد {item['name']} وجلسة OAuth المحفوظة لهذا الخادم من VEIO؟ "
+            "لن يتم حذف حسابك لدى مزود الخدمة. بيانات OAuth المشتركة مثل Google Client ID/Secret ستظل محفوظة لإعادة الاستخدام.",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            manager.remove_mcp_server(item["mcp_name"])
+            if str(item.get("id", "")).startswith("custom:") and credential_store is not None:
+                for key_name in (item.get("key_env", ""), item.get("client_id_env", ""), item.get("client_secret_env", "")):
+                    if key_name:
+                        credential_store.delete_secret(key_name)
+            refresh_status()
+            filter_apps()
+            dialog.accept()
+        except Exception as exc:
+            QMessageBox.warning(dialog, "تعذر إزالة إعداد التطبيق", str(exc))
 
     def disconnect_app(item: dict[str, Any], dialog: QDialog) -> None:
         answer = QMessageBox.question(
@@ -959,6 +1036,10 @@ def open_apps_center(
                     shared.setObjectName("appsHint")
                     shared.setWordWrap(True)
                     layout.addWidget(shared)
+            scope_input = QLineEdit(str(item.get("oauth_scope", "") or ""))
+            scope_input.setObjectName("oauthScopes")
+            scope_input.setPlaceholderText("OAuth scopes — اتركها فارغة إذا كان المزود يديرها تلقائيًا")
+            form.addRow("OAuth scopes:", scope_input)
             progress = QLabel("")
             progress.setObjectName("oauthProgress")
             progress.setWordWrap(True)
@@ -970,11 +1051,16 @@ def open_apps_center(
             connect_button.clicked.connect(lambda: start_oauth_connection(item, dialog))
             actions.addWidget(connect_button)
             if connected:
-                disconnect_button = QPushButton("فصل")
+                disconnect_button = QPushButton("فصل الجلسة")
                 disconnect_button.setObjectName("appSecondary")
                 disconnect_button.clicked.connect(lambda: disconnect_app(item, dialog))
                 actions.addWidget(disconnect_button)
             layout.addLayout(actions)
+            if existing_server(item) is not None:
+                remove_setup_button = QPushButton("إزالة إعداد التطبيق من VEIO")
+                remove_setup_button.setObjectName("appSecondary")
+                remove_setup_button.clicked.connect(lambda: remove_app_configuration(item, dialog))
+                layout.addWidget(remove_setup_button)
         elif item["kind"] == "api_key":
             key_input = QLineEdit()
             key_input.setObjectName("secretInput")
@@ -998,6 +1084,11 @@ def open_apps_center(
                     lambda: test_custom_mcp_connection(item, dialog, state)
                 )
                 layout.addWidget(discover)
+                if existing_server(item) is not None:
+                    remove_setup_button = QPushButton("إزالة إعداد الخادم ومفتاحه")
+                    remove_setup_button.setObjectName("appSecondary")
+                    remove_setup_button.clicked.connect(lambda: remove_app_configuration(item, dialog))
+                    layout.addWidget(remove_setup_button)
         elif item["kind"] == "restricted":
             note = QLabel("هذه البطاقة لا تبدأ اتصالًا حتى يوافق مزود الخدمة على تطبيق VEIO أو تسجل تطبيق OAuth خاصًا بك.")
             note.setWordWrap(True)
@@ -1267,6 +1358,23 @@ def open_apps_center(
         status_chips[item["id"]] = chip
         card = make_card(item, chip, lambda item=item: app_action(item))
         app_cards.append((card, item))
+
+    # Restore custom MCP cards from integrations.json on every VEIO launch.
+    # Built-in marketplace entries take precedence and are never shadowed.
+    catalog_server_names = {
+        str(item.get("mcp_name", "") or "").lower()
+        for item in APP_CATALOG
+        if item.get("mcp_name")
+    }
+    if manager is not None:
+        try:
+            for saved_server in manager.list_mcp_servers():
+                saved_name = str(saved_server.get("name", "") or "").lower()
+                if saved_name and saved_name not in catalog_server_names:
+                    register_custom_app(saved_server)
+        except Exception:
+            # A malformed optional integrations file must not break Settings.
+            pass
 
     def refresh_status() -> None:
         for card, item in app_cards:

@@ -8,6 +8,7 @@ MAIN = (ROOT / "main.py").read_text(encoding="utf-8")
 APPS = (ROOT / "modules" / "ui" / "veio_apps_center.py").read_text(encoding="utf-8")
 CREDENTIALS = (ROOT / "modules" / "core" / "integrations" / "app_credentials.py").read_text(encoding="utf-8")
 OAUTH = (ROOT / "modules" / "core" / "integrations" / "luna_oauth.py").read_text(encoding="utf-8")
+EXTENSIONS = (ROOT / "modules" / "core" / "integrations" / "loky_extensions.py").read_text(encoding="utf-8")
 
 
 def _block(source: str, start: str, end: str) -> str:
@@ -17,7 +18,7 @@ def _block(source: str, start: str, end: str) -> str:
 
 
 def test_new_apps_sources_parse_as_python():
-    for source in (MAIN, APPS, CREDENTIALS, OAUTH):
+    for source in (MAIN, APPS, CREDENTIALS, OAUTH, EXTENSIONS):
         ast.parse(source)
 
 
@@ -29,6 +30,8 @@ def test_unified_apps_page_is_wired_before_chat_can_use_saved_model_credentials(
     apps_page = MAIN.index("settings_manage_apps_page = open_apps_center(")
     assert store_init < store_load < integration_init < model_router_init < apps_page
     assert "authorize_network=_grant_agent_permission" in MAIN
+    assert "from app_credentials import AppCredentialStore" in MAIN
+    assert "APP_CREDENTIAL_STORE.load_into(os.environ)" in MAIN
     assert "settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')" in MAIN
 
 
@@ -78,6 +81,51 @@ def test_google_workspace_uses_static_oauth_client_and_non_elicitation_readonly_
         assert "GOOGLE_CLIENT_SECRET_ENV" in item
 
 
+def test_linear_uses_the_official_readonly_endpoint():
+    item = _block(APPS, '"id": "linear"', '"id": "atlassian"')
+    assert '"endpoint": "https://mcp.linear.app/mcp/readonly"' in item
+    assert "Dynamic Client Registration" in item
+
+
+def test_google_calendar_mcp_name_does_not_shadow_the_existing_calendar_adapter():
+    item = _block(APPS, '"id": "google_calendar"', '"id": "google_docs"')
+    assert '"mcp_name": "google_calendar_mcp"' in item
+
+
+def test_custom_mcp_connectors_are_restored_from_integrations_manager_on_page_open():
+    assert "catalog_server_names = {" in APPS
+    assert "for saved_server in manager.list_mcp_servers():" in APPS
+    assert "register_custom_app(saved_server)" in APPS
+
+
+def test_oauth_scopes_are_editable_and_existing_configs_are_not_silently_reused():
+    assert 'scope_input = QLineEdit(str(item.get("oauth_scope", "") or ""))' in APPS
+    add_server = _block(APPS, "def _add_oauth_server(", "def _card_status(")
+    assert 'row.get("oauth_scope", "")' in add_server
+    assert 'row.get("oauth_auth_method", "none")' in add_server
+    assert '"oauth_scope": str(item.get("oauth_scope", "") or "")' in EXTENSIONS
+    assert '"oauth_auth_method": str(item.get("oauth_auth_method", "none") or "none")' in EXTENSIONS
+
+
+def test_oauth_scope_or_client_changes_are_blocked_before_saving_new_credentials():
+    start = _block(APPS, "def start_oauth_connection(", "def test_custom_mcp_connection(")
+    save = _block(APPS, "def save_static_client_credentials(", "def start_oauth_connection(")
+    assert start.index("if existing and (") < start.index("save_static_client_credentials(")
+    assert start.index("save_static_client_credentials(") < start.index("QMessageBox.question(")
+    assert "existing.get(\"oauth_scope\", \"\")" in start
+    assert "existing.get(\"oauth_auth_method\", \"none\")" in start
+    assert "existing.get(\"oauth_session_saved\")" in save
+    assert "credential_store.set_secret(item[\"client_id_env\"], client_id)" in save
+    assert "إزالة الجلسة القديمة أولًا" in save
+
+
+def test_app_settings_can_remove_a_saved_connector_before_reconfiguring_it():
+    assert "def remove_app_configuration(" in APPS
+    assert 'remove_setup_button = QPushButton("إزالة إعداد التطبيق من VEIO")' in APPS
+    assert 'remove_setup_button = QPushButton("إزالة إعداد الخادم ومفتاحه")' in APPS
+    assert 'manager.remove_mcp_server(item["mcp_name"])' in APPS
+
+
 def test_slack_is_not_falsely_treated_as_dynamic_client_registration():
     item = _block(APPS, '"id": "slack"', '"id": "notion"')
     assert '"kind": "oauth_registered"' in item
@@ -113,6 +161,8 @@ def test_custom_api_key_mcp_connection_is_separately_consent_gated():
     block = _block(APPS, "def test_custom_mcp_connection(", "def disconnect_app(")
     assert "QMessageBox.question(" in block
     assert "authorize_network(\"network\", permission_description)" in block
+    assert 'exact_description = f"MCP server {name}: {operation}"' in block
+    assert 'for operation in ("initialize", "tools/list")' in block
     assert "integration_hub.test(name)" in block
 
 
