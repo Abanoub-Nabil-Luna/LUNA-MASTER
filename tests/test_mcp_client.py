@@ -122,3 +122,19 @@ def test_mcp_usage_log_redacts_credentials_and_rejects_symlink_target(tmp_path):
         return
     McpUsageLog(link).record("local", "search", "network", "error", "failure")
     assert outside.read_text(encoding="utf-8") == "do not touch"
+
+
+
+@pytest.mark.parametrize('error_shape', ['top_level', 'nested'])
+def test_mcp_server_error_does_not_leak_credentials(error_shape):
+    client, transport = make_client([])
+    secret = "AIza" + "A" * 32
+    if error_shape == 'top_level':
+        response = {'jsonrpc': '2.0', 'id': 1, 'error': {'message': f'failed {secret}'}}
+    else:
+        response = {'jsonrpc': '2.0', 'id': 1, 'result': {'error': {'message': f'failed {secret}'}}}
+    transport.recv = lambda timeout: response
+    with pytest.raises(McpError) as caught:
+        client._request('tools/list', {})
+    assert secret not in str(caught.value)
+    assert '[REDACTED]' in str(caught.value)
