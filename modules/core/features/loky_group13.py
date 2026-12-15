@@ -60,10 +60,22 @@ class GroupThirteenServices:
         self._autonomy = GradualAutonomy()
         self._reasoner = ExperienceReasoner()
         self._benchmark = CapabilityBenchmark()
+        self._closed = False
 
     def close(self) -> None:
-        """Release the SQLite archive connection when the service is shut down."""
+        """Release the SQLite archive connection exactly once."""
+        if self._closed:
+            return
         self._archive.close()
+        self._closed = True
+
+    def __enter__(self):
+        if self._closed:
+            raise RuntimeError("GroupThirteenServices is already closed.")
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
 
     # ---------------------------------------------------------------- gates
     def _load_defaults(self) -> None:
