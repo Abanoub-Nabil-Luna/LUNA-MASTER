@@ -756,19 +756,23 @@
           "modules/core/loky_error_log.py",
           "modules/core/loky_eval.py",
           "modules/core/lok_model_router.py",
-          "modules/core/luna_system_diagnostics.py"
+          "modules/core/luna_system_diagnostics.py",
+          "main.py",
+          "modules/core/core_foundation/lok_capabilities.py"
         ],
         "test_files": [
           "tests/test_error_log.py",
           "tests/test_latency.py",
           "tests/test_luna_system_diagnostics.py",
-          "tests/test_model_router.py"
+          "tests/test_model_router.py",
+          "tests/test_self_awareness_dashboard.py"
         ]
       },
-      "next_step_ar": "جمع زمن الإقلاع والصفحات واستعمال الموارد ضمن سجل موحد ثم عرضه في لوحة حالة VEIO؛ لا تسجل بيانات محادثة أو أسرارًا.",
-      "notes_ar": "سجل أخطاء وقياسات محاولات مزود النموذج وقراءات محلية للمعالج والذاكرة والقرص والشبكة. المقاييس الزمنية الشاملة ولوحة الأداء واكتشاف الأعطال لم تكتمل.",
+      "next_step_ar": "PR #331 يضيف لوحة محادثة تعرض لقطة CPU وRAM واستهلاك ذاكرة VEIO بعد نجاح القياس؛ المتبقي تسجيل دائم لمؤشرات الإقلاع والصفحات والموارد، ثم قبول Windows فعلي.",
+      "notes_ar": "سجل أخطاء مركزي وتنظيف أسرار موحد، وقياسات محاولات النموذج، وفحوص محلية للمعالج والذاكرة والقرص والشبكة. PR #331 يضيف لقطة موارد حية (CPU/RAM/RSS) إلى لوحة الوعي الذاتي؛ التخزين التاريخي ومقاييس زمن الصفحات ولوحة أداء مستمرة لم تكتمل.",
       "missing_components_ar": [
-        "جمع زمن الإقلاع والصفحات واستعمال الموارد في سجل موحد وعرضه في لوحة VEIO."
+        "تسجيل دائم ومقاييس زمن الإقلاع وزمن الصفحات واستعمال الموارد، مع سياسة خصوصية واحتفاظ واضحة.",
+        "قبول Windows فعلي لقراءات CPU/RAM/RSS واستقرارها وأثرها على الأداء."
       ],
       "veio_service_links": [
         {
