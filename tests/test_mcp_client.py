@@ -99,3 +99,46 @@ def test_command_validation():
         StdioMcpTransport([])
     with pytest.raises(ValueError):
         StdioMcpTransport(['ok', 5])
+
+
+
+def test_mcp_usage_log_redacts_credentials_and_rejects_symlink_target(tmp_path):
+    from modules.integration.mcp_client import McpUsageLog
+
+    path = tmp_path / "mcp.jsonl"
+    log = McpUsageLog(path)
+    secret = "AIza" + "A" * 32
+    log.record("local", "search", "network", "error", f"provider failed {secret}")
+    written = path.read_text(encoding="utf-8")
+    assert secret not in written
+    assert "[REDACTED]" in written
+
+    outside = tmp_path / "outside.jsonl"
+    outside.write_text("do not touch", encoding="utf-8")
+    link = tmp_path / "linked.jsonl"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        return
+    McpUsageLog(link).record("local", "search", "network", "error", "failure")
+    assert outside.read_text(encoding="utf-8") == "do not touch"
+
+
+
+@pytest.mark.parametrize('error_shape', ['top_level', 'top_level_string', 'nested', 'nested_string'])
+def test_mcp_server_error_does_not_leak_credentials(error_shape):
+    client, transport = make_client([])
+    secret = "AIza" + "A" * 32
+    if error_shape == 'top_level':
+        response = {'jsonrpc': '2.0', 'id': 1, 'error': {'message': f'failed {secret}'}}
+    elif error_shape == 'top_level_string':
+        response = {'jsonrpc': '2.0', 'id': 1, 'error': f'failed {secret}'}
+    elif error_shape == 'nested_string':
+        response = {'jsonrpc': '2.0', 'id': 1, 'result': {'error': f'failed {secret}'}}
+    else:
+        response = {'jsonrpc': '2.0', 'id': 1, 'result': {'error': {'message': f'failed {secret}'}}}
+    transport.recv = lambda timeout: response
+    with pytest.raises(McpError) as caught:
+        client._request('tools/list', {})
+    assert secret not in str(caught.value)
+    assert '[REDACTED]' in str(caught.value)

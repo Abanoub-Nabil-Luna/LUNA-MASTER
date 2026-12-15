@@ -8,7 +8,7 @@
 """
 from __future__ import annotations
 
-import re
+from modules.foundation.secrets import scrub_text
 from urllib.parse import urlparse
 
 FEATURE_ID = "LOKY-158"
@@ -18,14 +18,6 @@ ALLOWED_STDIO_EXECUTABLES = {"python", "pythonw", "py", "node", "npx", "uvx", "u
 ALLOWED_TRANSPORTS = {"stdio", "http", "streamable-http"}
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost"}
 
-SECRET_PATTERNS = (
-    re.compile(r"(?i)api[_-]?key\s*="),
-    re.compile(r"(?i)token\s*="),
-    re.compile(r"(?i)password\s*="),
-    re.compile(r"ghp_[A-Za-z0-9]{20,}"),
-    re.compile(r"sk-[A-Za-z0-9]{20,}"),
-)
-
 SETUP_GUIDE = [
     "1) python -m pip install -r requirements-optional.txt (قسم MCP: mcp — SDK الرسمي).",
     "2) أضف خوادم MCP المحلية إلى إعدادات الإضافات؛ الاتصال السحابي غير مسموح في هذه المرحلة.",
@@ -33,7 +25,8 @@ SETUP_GUIDE = [
 
 
 def _has_secret(text: str) -> bool:
-    return any(p.search(text or "") for p in SECRET_PATTERNS)
+    value = str(text or "")
+    return scrub_text(value, replacement="[REDACTED]") != value
 
 
 def validate_server_config(entry) -> dict:
@@ -115,7 +108,7 @@ class McpBridge:
         try:
             tools = session.list_tools()
         except Exception as exc:  # noqa: BLE001
-            return {"status": "error_bridge_failed", "error": str(exc), "tools": []}
+            return {"status": "error_bridge_failed", "error": scrub_text(str(exc), max_chars=300), "tools": []}
         return {"status": "ok", "feature": FEATURE_ID, "tools": list(tools or [])}
 
 

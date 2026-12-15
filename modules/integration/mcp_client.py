@@ -20,6 +20,8 @@ import threading
 import time
 from pathlib import Path
 
+from modules.foundation.secrets import scrub_text
+
 import luna_gate
 
 PROTOCOL_VERSION = '2024-11-05'
@@ -52,11 +54,13 @@ class McpUsageLog:
             'tool': str(tool or '')[:120],
             'permission': str(permission or '')[:60],
             'decision': 'granted' if decision == 'granted' else 'denied' if decision == 'denied' else 'error',
-            'error': str(error or '')[:MAX_ERROR_CHARS],
+            'error': scrub_text(str(error or ''), replacement='[REDACTED]', max_chars=MAX_ERROR_CHARS),
         }
         line = json.dumps(entry, ensure_ascii=False) + '\n'
         with self._lock:
             try:
+                if self.path.parent.is_symlink() or self.path.is_symlink():
+                    return
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 if self.path.exists() and self.path.stat().st_size > self.max_bytes:
                     rotated = self.path.with_name(self.path.stem + '.1' + self.path.suffix)
@@ -80,6 +84,8 @@ class McpUsageLog:
         server = (str(server).strip() if server else '') or None
         tool = (str(tool).strip() if tool else '') or None
         try:
+            if self.path.parent.is_symlink() or self.path.is_symlink():
+                return []
             lines = self.path.read_text(encoding='utf-8', errors='replace').splitlines()
         except OSError:
             return []
@@ -322,12 +328,14 @@ class McpClient:
                 continue
             if 'error' in message:
                 err = message.get('error') or {}
-                raise McpError(f"خطأ MCP من الخادم: {str(err.get('message', err))[:200]}")
+                err_text = err.get('message', err) if isinstance(err, dict) else err
+                raise McpError(f"خطأ MCP من الخادم: {scrub_text(str(err_text), replacement='[REDACTED]', max_chars=200)}")
             result = message.get('result')
             if not isinstance(result, dict):
                 return {}
             # بعض بوابات النقل تلفّ خطأ الخادم داخل result بدل المستوى الأعلى.
             nested_error = result.get('error')
-            if isinstance(nested_error, dict):
-                raise McpError(f"خطأ MCP من الخادم: {str(nested_error.get('message', nested_error))[:200]}")
+            if nested_error:
+                nested_text = nested_error.get('message', nested_error) if isinstance(nested_error, dict) else nested_error
+                raise McpError(f"خطأ MCP من الخادم: {scrub_text(str(nested_text), replacement='[REDACTED]', max_chars=200)}")
             return result
