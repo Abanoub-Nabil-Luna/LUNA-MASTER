@@ -5497,12 +5497,18 @@ def send_message():
     # automatic-agent early return. Otherwise a command could leave the chip
     # armed and unexpectedly turn the next message into a team request.
     _team_requested = False
+    _memory_requested = True
     try:
         if COMPOSER_CHIP_STATE is not None:
             _team_requested = COMPOSER_CHIP_STATE.consume_team_request()
+            _memory_requested = COMPOSER_CHIP_STATE.consume_memory_request()
         _team_button = getattr(composer_chips_bar, 'team_chip', None)
         if _team_button is not None and _team_button.isChecked():
             _team_button.setChecked(False)
+        _memory_button = getattr(composer_chips_bar, 'memory_chip', None)
+        _memory_default = bool(getattr(COMPOSER_CHIP_STATE, 'memory_default', True))
+        if _memory_button is not None and _memory_button.isChecked() != _memory_default:
+            _memory_button.setChecked(_memory_default)
     except Exception:
         try:
             if COMPOSER_CHIP_STATE is not None:
@@ -6101,12 +6107,9 @@ def send_message():
     if PARTIAL_FEATURES.state.get('privacy_mode') != 'private' and message.strip():
         try:
             memory_context = ''
-            _chip_memory_on = True
-            try:
-                _chip_memory_on = bool(COMPOSER_CHIP_STATE is None
-                                       or COMPOSER_CHIP_STATE.for_message().get('memory', True))
-            except Exception:
-                pass
+            # Memory preference was consumed at send_message entry; this value
+            # belongs only to the message currently being dispatched.
+            _chip_memory_on = bool(_memory_requested)
             _memory_auto_consent = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
             if _memory_auto_consent:
                 if _chip_memory_on:
