@@ -7720,13 +7720,14 @@ if not _glass.windows_build():
     settings_rail_glass_status.setText('التمويه المستقل متاح على Windows فقط؛ سيبقى الشريط على تأثير الثيم العادي هنا.')
 
 
-def _update_rail_glass_setting(*_args):
+def _update_rail_glass_setting(persist=False):
     enabled = settings_rail_glass_toggle.isChecked()
     alpha = int(settings_rail_glass_slider.value())
     settings_rail_glass_value.setText(str(alpha))
     PARTIAL_FEATURES.state['rail_glass_enabled'] = enabled
     PARTIAL_FEATURES.state['rail_glass_alpha'] = alpha
-    PARTIAL_FEATURES._save()
+    if persist:
+        PARTIAL_FEATURES._save()
     mode = _apply_dashboard_rail_glass(enabled, alpha)
     if settings_rail_glass_status.text().startswith('التمويه المستقل متاح'):
         return
@@ -7737,8 +7738,9 @@ def _update_rail_glass_setting(*_args):
     )
 
 
-settings_rail_glass_toggle.toggled.connect(_update_rail_glass_setting)
-settings_rail_glass_slider.valueChanged.connect(_update_rail_glass_setting)
+settings_rail_glass_toggle.toggled.connect(lambda _checked: _update_rail_glass_setting(True))
+settings_rail_glass_slider.valueChanged.connect(lambda _value: _update_rail_glass_setting(False))
+settings_rail_glass_slider.sliderReleased.connect(lambda: _update_rail_glass_setting(True))
 
 # All secondary management areas are grouped inside Settings.
 # Move the existing settings cards without rebuilding their underlying controls or state.
