@@ -15,7 +15,7 @@ import uuid
 from datetime import date, datetime
 from pathlib import Path
 
-from modules.foundation.path_safety import has_reparse_component
+from modules.foundation.path_safety import has_reparse_component, path_lock
 from typing import Any, Callable
 
 FEATURE_ID = "LOKY-020"
@@ -69,7 +69,7 @@ class FinanceVault:
         self._loaded = False
         self._transactions: list[dict[str, Any]] = []
         self._budgets: dict[str, float] = {}
-        self._lock = threading.RLock()
+        self._lock = path_lock(self._path)
         # Constructor intentionally performs no filesystem reads or writes.
 
     def grant_consent(self) -> None:
@@ -227,6 +227,7 @@ class FinanceVault:
     ) -> dict[str, Any]:
         with self._lock:
             self._require_consent()
+            self._load()
             clean_amount = _positive_money(amount, "المبلغ")
             if kind not in ("income", "expense"):
                 raise FinanceError("نوع الحركة يجب أن يكون income أو expense")
@@ -267,6 +268,7 @@ class FinanceVault:
     def list_transactions(self, *, month: str | None = None) -> list[dict[str, Any]]:
         with self._lock:
             self._require_consent()
+            self._load()
             if month is None:
                 rows = self._transactions
             else:
@@ -277,6 +279,7 @@ class FinanceVault:
     def set_budget(self, category: str, monthly_limit: float) -> dict[str, Any]:
         with self._lock:
             self._require_consent()
+            self._load()
             clean = _safe_text(category, 60)
             limit = _positive_money(monthly_limit, "حد الميزانية")
             had_previous = clean in self._budgets
@@ -295,6 +298,7 @@ class FinanceVault:
     def monthly_report(self, month: str) -> dict[str, Any]:
         with self._lock:
             self._require_consent()
+            self._load()
             clean_month = self._validate_month(month)
             rows = self.list_transactions(month=clean_month)
             income = round(sum(t["amount"] for t in rows if t["kind"] == "income"), 2)
