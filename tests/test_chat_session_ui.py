@@ -51,5 +51,7 @@ def test_ai_worker_streams_visible_deltas_to_non_persistent_preview():
     assert 'def on_ai_stream_delta(piece: str):' in SOURCE
     assert 'def clear_ai_stream_preview():' in SOURCE
     assert 'clear_ai_stream_preview()' in SOURCE
+    assert 'cursor.insertText(piece)' in SOURCE
+    assert 'stream_preview.ensureCursorVisible()' in SOURCE
 
 

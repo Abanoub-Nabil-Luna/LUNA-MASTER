@@ -1836,11 +1836,7 @@ stream_preview.setMaximumHeight(160)
 stream_preview.hide()
 column_layout.addWidget(stream_preview_label)
 column_layout.addWidget(stream_preview)
-_stream_preview_parts = []
-
-
 def clear_ai_stream_preview():
-    _stream_preview_parts.clear()
     stream_preview.clear()
     stream_preview.hide()
     stream_preview_label.hide()
@@ -1849,13 +1845,13 @@ def clear_ai_stream_preview():
 def on_ai_stream_delta(piece: str):
     if not isinstance(piece, str) or not piece:
         return
-    _stream_preview_parts.append(piece)
     stream_preview_label.show()
-    stream_preview.setPlainText("".join(_stream_preview_parts))
     stream_preview.show()
     cursor = stream_preview.textCursor()
     cursor.movePosition(QTextCursor.End)
+    cursor.insertText(piece)
     stream_preview.setTextCursor(cursor)
+    stream_preview.ensureCursorVisible()
 
 
 

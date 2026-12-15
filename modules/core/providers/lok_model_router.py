@@ -729,7 +729,11 @@ class ModelRouter:
                 delta = choice.get("delta")
                 if not isinstance(delta, dict):
                     continue
-                if delta.get("tool_calls") or delta.get("function_call"):
+                if (
+                    delta.get("tool_calls")
+                    or delta.get("function_call")
+                    or choice.get("finish_reason") in ("tool_calls", "function_call")
+                ):
                     raise ModelRouterError(
                         "الموديل بدأ استدعاء أداة أثناء البث، لكن مسار الأدوات الأصلي غير مفعّل هنا."
                     )
@@ -768,9 +772,10 @@ class ModelRouter:
         stream_url += "&alt=sse" if "?" in stream_url else "?alt=sse"
         purpose = getattr(self._tls, "purpose", "chat")
         known = self._thinking_variant.get(model, "unknown")
+        thinking_mode = os.getenv("LOKY_GEMINI_THINKING", "fast").strip().lower()
         variants = (
             list(self._THINKING_VARIANTS)
-            if known == "unknown" and purpose in ("chat", "memory")
+            if known == "unknown" and purpose in ("chat", "memory") and thinking_mode != "default"
             else [known if known != "unknown" else None]
         )
         last_error: Exception | None = None
@@ -794,6 +799,14 @@ class ModelRouter:
                         saw_finish = True
                     content = candidate.get("content")
                     parts = content.get("parts", []) if isinstance(content, dict) else []
+                    if any(
+                        isinstance(part, dict)
+                        and (part.get("functionCall") or part.get("function_call"))
+                        for part in parts
+                    ):
+                        raise ModelRouterError(
+                            "Gemini أعاد استدعاء دالة أثناء البث؛ تنفيذ الأدوات الأصلية غير مفعّل في هذا المسار."
+                        )
                     for part in parts:
                         if not isinstance(part, dict) or part.get("thought"):
                             continue
