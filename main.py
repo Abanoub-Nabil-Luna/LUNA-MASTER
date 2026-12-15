@@ -2469,7 +2469,12 @@ def delete_chat_session(item):
                 "project_id": project_id[:80],
                 "error_type": type(project_error).__name__,
             })
-            if PROJECT_WORKSPACES.get_project(project_id):
+            try:
+                PROJECT_WORKSPACES.get_project(project_id)
+                project_still_exists = True
+            except Exception:
+                project_still_exists = False
+            if project_still_exists:
                 QMessageBox.warning(window, "تعذر تحديث المشروع", "لم تُحذف المحادثة لأن فهرس المشروع لم يتحدث.")
                 return
     chat_data()['sessions'] = [s for s in chat_data()['sessions'] if s.get('id') != session.get('id')]

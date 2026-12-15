@@ -65,5 +65,7 @@ def test_deleting_and_forking_project_chats_keep_project_index_consistent():
     assert 'PROJECT_WORKSPACES.add_conversation(_source_project_id' in SOURCE
     assert '_fork["project_id"] = ""' in SOURCE
     assert 'project_chat_unlink_error' in SOURCE
-
+def test_deleting_a_chat_handles_an_already_removed_project_safely():
+    assert "project_still_exists = False" in SOURCE
+    assert "if project_still_exists:" in SOURCE
 
