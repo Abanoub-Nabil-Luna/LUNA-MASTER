@@ -136,7 +136,7 @@ class PersonalSystemsCenter(QDialog):
 
     @staticmethod
     def _combo_add(combo: QComboBox, label: str, value: str) -> None:
-        combo.addItem(label, userData=value)
+        combo.addItem(label, value)
 
     def _run(self, output: QTextBrowser, action: Callable[[], Any], title: str = "الأنظمة الشخصية") -> None:
         try:
