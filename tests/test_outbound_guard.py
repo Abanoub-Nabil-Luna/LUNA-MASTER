@@ -75,3 +75,9 @@ def test_outbound_guard_scans_byte_payloads_for_credentials():
 
 def test_outbound_guard_still_ignores_placeholder_assignments():
     assert find_outbound_secrets("api_key=YOUR_API_KEY") == ()
+
+
+
+def test_outbound_guard_detects_credential_tokens_in_mapping_keys():
+    secret = "ghp_" + "Z" * 24
+    assert "github_token" in find_outbound_secrets({secret: "ordinary value"})
