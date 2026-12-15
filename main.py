@@ -3661,7 +3661,8 @@ def _launch_computer_agent(task):
     except Exception:
         pass
     worker = ComputerAgentWorker(task, api_key, monitor_index=selected_index,
-                                 sandbox_runner=COMPUTER_SANDBOX_RUNNER)
+                                 sandbox_runner=COMPUTER_SANDBOX_RUNNER,
+                                 control_lock=_CONTROL_LOCK)
     computer_agent_worker = worker
     task_id = AGENT_TASK_LIFECYCLE.begin('computer')
     _ACTIVE_AGENT_TASK_IDS['computer'] = task_id
