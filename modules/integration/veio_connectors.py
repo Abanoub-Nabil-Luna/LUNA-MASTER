@@ -136,7 +136,17 @@ class McpConnectorProvider(ConnectorProvider):
         return result
 
     def call_action(self, action: str, args: Any, connection: dict | None) -> str:
-        output = self._client.call_tool(str(action), args)
+        # The hub authorizes the exact payload before invoking this method.
+        # McpClient also gates direct calls, so use its internal hub-only path
+        # to avoid consuming the same one-shot approval a second time.
+        try:
+            from modules.integration.mcp_client import McpClient
+        except ImportError:
+            McpClient = ()
+        if McpClient and isinstance(self._client, McpClient):
+            output = self._client._call_tool_after_hub_authorization(str(action), args)
+        else:
+            output = self._client.call_tool(str(action), args)
         return scrub_text(str(output), max_chars=MAX_ACTION_ARGS_CHARS)
 
 
