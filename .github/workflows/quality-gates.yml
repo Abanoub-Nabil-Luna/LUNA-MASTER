@@ -60,6 +60,8 @@ jobs:
             tests/test_proactive_wiring.py \
             tests/test_builtin_skill_catalog.py \
             tests/test_smart_archive_page_contract.py \
+            tests/test_luna_team_runtime.py \
+            tests/test_luna_agent_teams.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
             --cov-fail-under=0
 
