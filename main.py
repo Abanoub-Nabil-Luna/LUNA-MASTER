@@ -1261,6 +1261,22 @@ privacy_menu = hamburger_menu.addMenu('وضع الخصوصية')
 privacy_normal_action = privacy_menu.addAction('عادي — استخدام الخدمات المتاحة')
 privacy_balanced_action = privacy_menu.addAction('متوازن — تقليل حفظ التفاصيل')
 privacy_private_action = privacy_menu.addAction('خاص — منع الاتصالات السحابية')
+# المرحلة 10: تشغيل/إيقاف المهام الخلفية من الإعدادات — يظهر بمزامنة مع الإعداد المحفوظ.
+background_tasks_action = hamburger_menu.addAction('⚙️ المهام الخلفية (خلفية VEIO)')
+background_tasks_action.setCheckable(True)
+background_tasks_action.setChecked(bool(PARTIAL_FEATURES.state.get('background_host_enabled', False)))
+
+
+def _toggle_background_tasks(checked):
+    PARTIAL_FEATURES.state['background_host_enabled'] = bool(checked)
+    try:
+        PARTIAL_FEATURES._save()
+    except Exception:
+        pass
+    LOK.audit('background_host_setting_changed', {'enabled': bool(checked)})
+
+
+background_tasks_action.toggled.connect(_toggle_background_tasks)
 hamburger_menu.addSeparator()
 voice_menu = hamburger_menu.addMenu('إعدادات الصوت')
 voice_reply_action = voice_menu.addAction('الرد بالصوت')
@@ -8419,7 +8435,10 @@ _task_board = None
 _source_registry = None
 _taskboard_bridge = None
 _taskboard_panel = None
-if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
+# المرحلة 10: تشغيل الخلفية من إعداد واضح داخل البرنامج (وليس متغير بيئة فقط)،
+# والإعداد يُحفظ في PARTIAL_FEATURES ويعمل من الإقلاع التالي — بلا مفاجآت تشغيلية.
+_BACKGROUND_HOST_SETTING = bool(PARTIAL_FEATURES.state.get('background_host_enabled', False))
+if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1' or _BACKGROUND_HOST_SETTING:
     try:
         from modules.host.veio_background_host import BackgroundHost
         from modules.integration.veio_poll_sources import default_sources, register_into_host
@@ -8462,6 +8481,24 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
         _background_host.start()
         _taskboard_panel.show()
         app.aboutToQuit.connect(_shutdown_background_host)
+
+        def _recover_background_tasks():
+            """استعادة المهام التي كانت تعمل ثم توقف البرنامج — إشعار صادق بالنتيجة."""
+            try:
+                summary = _background_host.recover_interrupted_tasks()
+            except Exception as _recovery_exc:
+                LOK.audit('background_recovery_failed', {'error': type(_recovery_exc).__name__})
+                return
+            resumed = len(summary.get('resumed', []))
+            if resumed or summary.get('unreadable'):
+                notify_if_background(
+                    'VEIO — استعادة المهام الخلفية',
+                    f"استؤنفت {resumed} مهمة دائمة بعد إعادة التشغيل"
+                    + (f" ({summary.get('unreadable')} ملف غير قابل للقراءة)." if summary.get('unreadable') else '.'))
+            LOK.audit('background_recovery_done', {
+                'resumed': resumed, 'skipped': summary.get('skipped', 0)})
+
+        threading.Thread(target=_recover_background_tasks, daemon=True).start()
         LOK.audit('background_host_started', {
             'poll_sources': _background_host.poll_sources(),
             'shared_bus': _central_bus is not None,
