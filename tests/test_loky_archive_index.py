@@ -362,6 +362,13 @@ def test_opening_legacy_plaintext_content_encrypts_and_compacts_the_database(tmp
         )
     initial.close()
 
+    # A platform/account without a protector must expose the risk but never
+    # return legacy plaintext; the original database remains unchanged.
+    unprotected_reader = lai.ArchiveIndex(database, content_protector=False)
+    assert unprotected_reader.has_unprotected_persistent_content is True
+    assert unprotected_reader.get_indexed_content(source) is None
+    unprotected_reader.close()
+
     reopened = lai.ArchiveIndex(database, content_protector=_TEST_PROTECTOR)
     assert reopened.get_indexed_content(source) == secret
     assert reopened.has_unprotected_persistent_content is False
