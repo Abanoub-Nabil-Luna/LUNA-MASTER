@@ -214,6 +214,74 @@ def test_corrupt_persisted_retention_policy_fails_closed(tmp_path):
         lai.ArchiveIndex(database)
 
 
+
+def test_merge_from_database_unions_tags_keeps_newer_metadata_and_is_idempotent(tmp_path):
+    source_file = _write(tmp_path, "shared/report.txt", b"version one")
+    source_db = tmp_path / "legacy" / "archive.sqlite3"
+    destination_db = tmp_path / "canonical" / "archive.sqlite3"
+
+    source_index = lai.ArchiveIndex(source_db, retention_days=5)
+    source_index.index_file(source_file, tags=["legacy", "shared"])
+    source_index.close()
+
+    destination = lai.ArchiveIndex(destination_db)
+    destination.index_file(source_file, tags=["canonical"])
+    old_digest = destination.get_item(source_file)["sha256"]
+
+    source_file.write_bytes(b"version two is newer")
+    updated_source = lai.ArchiveIndex(source_db)
+    updated_source.index_file(source_file, tags=["latest"])
+    updated_source.close()
+
+    merged = destination.merge_from_database(source_db)
+    item = destination.get_item(source_file)
+    assert merged["status"] == "merged"
+    assert merged["items_imported"] == 1
+    assert item["sha256"] != old_digest
+    assert set(item["tags"]) == {"canonical", "latest", "legacy", "shared"}
+    assert item["expires_at"] is not None
+    assert source_db.is_file()
+
+    event_count = len(destination.events(limit=1000))
+    repeated = destination.merge_from_database(source_db)
+    assert repeated["status"] == "already_imported"
+    assert len(destination.events(limit=1000)) == event_count
+    assert source_file.read_bytes() == b"version two is newer"
+    destination.close()
+
+
+def test_group_thirteen_reports_unknown_legacy_archive_schema_without_deleting_it(tmp_path):
+    import sqlite3
+    import sys
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[1]
+    core = repo / "modules" / "core"
+    if str(core) not in sys.path:
+        sys.path.insert(0, str(core))
+    from loky_group13 import GroupThirteenServices
+
+    legacy_db = tmp_path / "lok_data" / "archive" / "archive.sqlite3"
+    legacy_db.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(legacy_db)
+    connection.execute("CREATE TABLE unrelated_data(value TEXT)")
+    connection.execute("INSERT INTO unrelated_data(value) VALUES ('preserve me')")
+    connection.commit()
+    connection.close()
+
+    service = GroupThirteenServices(tmp_path)
+    try:
+        assert service.archive_migration_error == "source_schema_unrecognized"
+        assert legacy_db.is_file()
+        check = sqlite3.connect(legacy_db)
+        try:
+            assert check.execute("SELECT value FROM unrelated_data").fetchone()[0] == "preserve me"
+        finally:
+            check.close()
+        assert service.archive_stats()["files"] == 0
+    finally:
+        service.close()
+
 def test_manual_remove_only_removes_the_index_record(tmp_path):
     source = _write(tmp_path, "manual.txt", b"source")
     index = lai.ArchiveIndex()
