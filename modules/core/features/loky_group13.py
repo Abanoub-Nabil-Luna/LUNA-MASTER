@@ -59,7 +59,10 @@ class GroupThirteenServices:
             self.archive_database_path, content_protector=content_protector
         )
         self.archive_migration_error = ''
-        legacy_archive_path = self.root / 'lok_data' / 'archive' / 'archive.sqlite3'
+        self.archive_legacy_backup_path = (
+            self.root / 'lok_data' / 'archive' / 'archive.sqlite3'
+        )
+        legacy_archive_path = self.archive_legacy_backup_path
         if legacy_archive_path.is_file():
             try:
                 migration = self._archive.merge_from_database(legacy_archive_path)
@@ -73,6 +76,10 @@ class GroupThirteenServices:
         self._reasoner = ExperienceReasoner()
         self._benchmark = CapabilityBenchmark()
         self._closed = False
+
+    def archive_legacy_backup_retained(self) -> bool:
+        """Whether the previous archive DB is still present as a rollback copy."""
+        return self.archive_legacy_backup_path.is_file()
 
     @property
     def archive_index(self) -> ArchiveIndex:
