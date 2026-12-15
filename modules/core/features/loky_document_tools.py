@@ -202,6 +202,12 @@ def export_xlsx(project_dir: str | Path, title: str, content: str) -> Path:
     ws.title = _sheet_name(title)
     for row in rows:
         ws.append([str(cell)[:MAX_XLSX_CELL_CHARS] for cell in row])
+    # Chat content is untrusted text, not spreadsheet code. openpyxl treats
+    # strings beginning with "=" as formulas; force every exported cell to text.
+    for row in ws.iter_rows():
+        for cell in row:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"
     if ws.max_row and ws.max_column:
         for cell in ws[1]:
             cell.font = Font(bold=True, color="FFFFFF")
