@@ -277,3 +277,16 @@ def test_subscriber_error_history_is_redacted_and_bounded():
     assert len(bus.subscriber_errors) == 200
     assert secret not in repr(bus.subscriber_errors)
     assert "[redacted]" in repr(bus.subscriber_errors).lower()
+
+
+def test_event_bus_rejects_non_finite_or_out_of_range_progress():
+    bus = EventBus()
+    for value in (float("nan"), float("inf"), -0.1, 1.1, 10**1000):
+        with pytest.raises(EventError):
+            bus.publish("task.progress", {"task_id": "t1", "progress": value})
+
+
+def test_event_bus_rejects_non_callable_subscriber():
+    bus = EventBus()
+    with pytest.raises(EventError, match="callable"):
+        bus.subscribe("task.created", "not a callback")
