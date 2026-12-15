@@ -780,15 +780,21 @@ class ArchiveIndex:
                 (_iso(now),),
             ).fetchone()
         with self._lock:
-            content_row = self._connection.execute(
-                "SELECT COUNT(*) AS files, COALESCE(SUM(length(content_text)), 0) AS chars FROM archive_content"
-            ).fetchone()
+            content_rows = self._connection.execute(
+                "SELECT content_text FROM archive_content"
+            ).fetchall()
+        readable_lengths = [
+            len(value)
+            for content_row in content_rows
+            if (value := self._decode_content(content_row["content_text"])) is not None
+        ]
         return {
             "files": int(row["files"]),
             "total_size": int(row["total_size"]),
             "expired_files": int(row["expired_files"] or 0),
-            "content_indexed_files": int(content_row["files"]),
-            "indexed_text_chars": int(content_row["chars"]),
+            "content_indexed_files": len(content_rows),
+            "indexed_text_chars": sum(readable_lengths),
+            "content_protection_available": bool(self._content_protection_ready),
         }
 
     def merge_from_database(self, source_path) -> dict:
