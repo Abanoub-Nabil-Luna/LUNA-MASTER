@@ -75,6 +75,14 @@ def test_archive_panel_displays_indexed_content_only_on_request():
     assert "view_content_button" in source
 
 
+def test_archive_panel_displays_migration_warning_and_content_preview():
+    source = UI_PATH.read_text(encoding="utf-8")
+    assert 'archiveMigrationWarning' in source
+    assert 'service.get_archive_content(path)' in source
+    assert 'view_content_button' in source
+    assert 'index_content_checkbox.setChecked(False)' in source
+
+
 def test_archive_panel_preserves_symlink_validation_and_metadata_only_cleanup():
     source = UI_PATH.read_text(encoding="utf-8")
     tree = ast.parse(source)
