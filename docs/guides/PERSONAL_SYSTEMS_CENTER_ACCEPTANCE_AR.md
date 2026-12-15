@@ -51,7 +51,7 @@
 ## أوامر الفحص
 
 ```powershell
-python -m pytest tests/test_unification_decisions.py tests/test_life_os.py tests/test_personal_coach.py tests/test_decision_simulator.py tests/test_finance_vault.py tests/test_creative_intelligence.py tests/test_time_intelligence.py tests/test_personal_systems_ui_helpers.py -q
+python -m pytest tests/test_unification_decisions.py tests/test_life_os.py tests/test_personal_coach.py tests/test_decision_simulator.py tests/test_finance_vault.py tests/test_creative_intelligence.py tests/test_time_intelligence.py tests/test_personal_systems_ui_helpers.py tests/test_personal_systems_center_contract.py tests/test_model_router.py -q
 python -m ruff check main.py modules/ui/personal_systems_center.py modules/core/personal_systems_ui_helpers.py
 ```
 
