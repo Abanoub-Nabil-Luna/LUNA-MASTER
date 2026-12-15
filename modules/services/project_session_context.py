@@ -43,7 +43,9 @@ def assign_project_to_session(project_store: Any, session: dict, project_id: str
                 project_store.remove_conversation(new_id, conversation_id)
             except Exception:
                 pass
-        raise
+            raise
+        # A deleted/corrupt old project must not trap the user in a stale
+        # association; detaching the chat itself remains possible.
     session["project_id"] = new_id
     return project
 

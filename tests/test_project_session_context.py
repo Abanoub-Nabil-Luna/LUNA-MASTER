@@ -71,6 +71,30 @@ def test_project_context_is_bounded(tmp_path):
     assert len(json.loads(context.splitlines()[2])["project_instructions"]) <= 6_000
 
 
+def test_archived_project_context_is_not_injected(tmp_path):
+    store = make_store(tmp_path)
+    project = store.create_project(
+        "Archived context",
+        instructions="Do not use this instruction after archiving.",
+    )
+    store.update_project(project["id"], status="archived")
+    context = build_project_system_context(store, {"project_id": project["id"]})
+    assert "this project is archived" in context
+    assert "Do not use this instruction" not in context
+
+
+def test_chat_can_detach_after_its_project_has_been_removed(tmp_path):
+    import shutil
+
+    store = make_store(tmp_path)
+    project = store.create_project("Removed project")
+    session = {"id": "chat-orphan"}
+    assign_project_to_session(store, session, project["id"])
+    shutil.rmtree(tmp_path / "workspace" / "projects" / project["id"])
+    assign_project_to_session(store, session, "")
+    assert session["project_id"] == ""
+
+
 def test_detaching_a_project_removes_both_sides_of_the_link(tmp_path):
     store = make_store(tmp_path)
     project = store.create_project("Detach")
