@@ -362,7 +362,11 @@ def export_xlsx(path: str | Path, title: str, md: str) -> Path:
     def fill(ws, rows: list[list[str]]) -> None:
         for r, row in enumerate(rows, 1):
             for c, value in enumerate(row, 1):
-                cell = ws.cell(row=r, column=c, value=_to_number(value) if r > 1 else str(value).replace("**", ""))
+                exported_value = _to_number(value) if r > 1 else str(value).replace("**", "")
+                cell = ws.cell(row=r, column=c, value=exported_value)
+                # User/model content is untrusted text, never an Excel formula.
+                if isinstance(exported_value, str):
+                    cell.data_type = "s"
                 cell.alignment = Alignment(wrap_text=True, vertical="top",
                                            horizontal="right" if rtl else "left")
                 if r == 1:
