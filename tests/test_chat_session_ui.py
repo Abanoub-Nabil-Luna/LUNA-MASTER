@@ -56,3 +56,6 @@ def test_projects_selector_is_bound_to_the_active_conversation():
 def test_project_metadata_writes_require_operation_bound_central_approval():
     assert '_grant_agent_permission("fs_write", description)' in SOURCE
     assert '_luna_gate.require("fs_write", description, origin="user")' in SOURCE
+
+def test_project_prompt_context_waits_until_chat_history_is_loaded():
+    assert 'if not chat_data().get("sessions"):' in SOURCE

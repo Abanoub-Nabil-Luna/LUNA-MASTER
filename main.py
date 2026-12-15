@@ -931,6 +931,9 @@ def _active_project_system_context():
     """Return only the current chat's bounded project context; never infer a project."""
     if PROJECT_WORKSPACES is None:
         return ""
+    # build_system_prompt() runs once before chat_runtime loads the persisted sessions.
+    if not chat_data().get("sessions"):
+        return ""
     try:
         from modules.services.project_session_context import build_project_system_context
         return build_project_system_context(PROJECT_WORKSPACES, active_session())
