@@ -1,4 +1,5 @@
 """Design system tests: themes, tokens and stylesheet generation."""
+import pytest
 import sys
 from pathlib import Path
 
