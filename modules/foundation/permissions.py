@@ -11,12 +11,14 @@
 """
 from __future__ import annotations
 
+import copy
 import threading
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from .contracts import PERMISSION_LEVELS
+from .logging_setup import redact
 
 NONE = 'none'
 FS_READ = 'fs_read'
@@ -144,8 +146,8 @@ class ApprovalManager:
         )
         with self._lock:
             self._approvals[approval.id] = approval
-            self._audit.append((now.isoformat(), 'granted', permission, description))
-        return approval
+            self._audit.append((now.isoformat(), 'granted', permission, redact(str(description))[:300]))
+        return copy.deepcopy(approval)
 
     def revoke(self, approval_id: str, reason: str = '') -> bool:
         with self._lock:
@@ -155,7 +157,7 @@ class ApprovalManager:
             approval.revoked = True
             approval.revoked_reason = reason
             self._audit.append((datetime.now(timezone.utc).isoformat(),
-                                'revoked', approval.permission, reason))
+                                'revoked', approval.permission, redact(str(reason))[:300]))
             return True
 
     def revoke_all(self, reason: str = 'user requested') -> int:
@@ -168,7 +170,7 @@ class ApprovalManager:
                     count += 1
             if count:
                 self._audit.append((datetime.now(timezone.utc).isoformat(),
-                                    'revoked_all', '*', reason))
+                                    'revoked_all', '*', redact(str(reason))[:300]))
             return count
 
     def has_valid_approval(self, permission: str) -> bool:
@@ -222,7 +224,7 @@ class ApprovalManager:
                     count += 1
             if count:
                 self._audit.append((datetime.now(timezone.utc).isoformat(),
-                                    'revoked', permission, reason))
+                                    'revoked', permission, redact(str(reason))[:300]))
             return count
 
     def audit_log(self) -> tuple:
