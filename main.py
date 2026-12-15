@@ -1422,6 +1422,18 @@ def apply_luna_theme(mode=None, accent=None):
         }
         for _rail_button, _icon_name in _rail_icon_map.items():
             _veio_line_icons.apply_icon(_rail_button, _icon_name, UI.palette()['accent'], 18)
+        _control_icons = {
+            'attach_button_home': 'paperclip', 'mic_button_home': 'mic',
+            'ask_send_button': 'send', 'attach_button': 'paperclip',
+            'study_tools_button': 'book', 'mic_button': 'mic',
+            'continuous_button': 'infinity', 'send_button': 'send',
+        }
+        for _name, _icon_name in _control_icons.items():
+            _button = globals().get(_name)
+            if _button is not None:
+                _button.setText('')
+                _color = UI.palette()['on_accent'] if _name in ('ask_send_button', 'send_button') else UI.palette()['accent']
+                _veio_line_icons.apply_icon(_button, _icon_name, _color, 18)
         if '_apply_dashboard_rail_glass' in globals():
             _apply_dashboard_rail_glass(
                 bool(PARTIAL_FEATURES.state.get('rail_glass_enabled', True)),
@@ -1773,6 +1785,13 @@ mic_button_home.setToolTip('الإدخال الصوتي'); mic_button_home.setCu
 ask_send_button = QPushButton('\u27a4'); ask_send_button.setObjectName('askSendButton')
 ask_send_button.setFixedSize(36, 36); ask_send_button.setCursor(Qt.PointingHandCursor)
 ask_send_button.setToolTip('إرسال')
+for _button, _name, _color in (
+    (attach_button_home, 'paperclip', UI.palette()['accent']),
+    (mic_button_home, 'mic', UI.palette()['accent']),
+    (ask_send_button, 'send', UI.palette()['on_accent']),
+):
+    _button.setText('')
+    _veio_line_icons.apply_icon(_button, _name, _color, 18)
 composer_layout.addWidget(attach_button_home)
 composer_layout.addWidget(ask_field, 1)
 composer_layout.addWidget(mic_button_home)
@@ -2209,6 +2228,15 @@ for _b in (attach_button, study_tools_button, mic_button, continuous_button):
     _b.setObjectName('iconBtn'); _b.setCursor(Qt.PointingHandCursor)
 send_button = QPushButton('↑'); send_button.setObjectName('send'); send_button.setFixedSize(36, 36)
 send_button.setToolTip('إرسال'); send_button.setCursor(Qt.PointingHandCursor)
+for _button, _name, _color in (
+    (attach_button, 'paperclip', UI.palette()['accent']),
+    (study_tools_button, 'book', UI.palette()['accent']),
+    (mic_button, 'mic', UI.palette()['accent']),
+    (continuous_button, 'infinity', UI.palette()['accent']),
+    (send_button, 'send', UI.palette()['on_accent']),
+):
+    _button.setText('')
+    _veio_line_icons.apply_icon(_button, _name, _color, 18)
 provider_selector = QToolButton()
 provider_selector.setObjectName('providerSelector')
 provider_selector.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
