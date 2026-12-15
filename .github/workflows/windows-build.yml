@@ -165,6 +165,7 @@ jobs:
           tests/test_luna_agent_teams.py
           tests/test_luna_oauth.py
           modules/core/integrations/app_credentials.py
+          modules/core/integrations/loky_extensions.py
           modules/ui/veio_apps_center.py
           tests/test_app_credentials.py
           tests/test_model_router_astra.py
