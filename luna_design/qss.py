@@ -584,7 +584,242 @@ QPushButton#projectsDanger {{
 QPushButton#projectsDanger:hover {{ background-color: {t['danger']}; color: {t['on_accent']}; }}
 QDialog#projectDialog {{ background-color: {t['bg_elevated']}; color: {t['text']}; }}
 QDialog#projectDialog QLabel {{ color: {t['text_secondary']}; }}
-""".strip() + "\n"
+
+# VEIO Night — expressive, web-grade surfaces and human micro-hierarchy ----
+QFrame#topbar {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 {t['bg_elevated']}, stop:1 {t['surface']});
+    border-bottom: 1px solid {t['border']};
+}}
+QFrame#dashboardCanvas {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['bg_elevated']}, stop:0.58 {t['bg']}, stop:1 {t['surface']});
+    border: 1px solid {t['border_strong']};
+    border-radius: 26px;
+}}
+QFrame#dashboardRail {{
+    background: qlineargradient(x1:0, y1:0, x2:0.9, y2:1,
+        stop:0 {t['bg_elevated']}, stop:1 {t['surface']});
+    border: 1px solid {t['border_strong']};
+    border-radius: 22px;
+}}
+QLabel#railLogo {{
+    color: {t['accent']};
+    background: {t['accent_dim']};
+    border: 1px solid {t['border_strong']};
+    border-radius: 11px;
+    font-size: 22px;
+    font-weight: 700;
+}}
+QLabel#railBrand {{
+    color: {t['text']}; font-size: 19px; font-weight: 800;
+    letter-spacing: 1.2px; background: transparent;
+}}
+QToolButton#railButton {{
+    color: {t['text_secondary']};
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 9px 13px;
+    text-align: {side};
+    font-size: {fs['body']}px;
+}}
+QToolButton#railButton:hover {{
+    color: {t['text']};
+    background: {t['hover']};
+    border-color: {t['border']};
+}}
+QToolButton#railButton:checked {{
+    color: {t['accent']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 {t['selected']}, stop:1 {t['accent_dim']});
+    border: 1px solid {t['accent']};
+    font-weight: 700;
+}}
+QFrame#proCard {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['accent_dim']}, stop:1 {t['surface_alt']});
+    border: 1px solid {t['accent']};
+    border-radius: 18px;
+}}
+QPushButton#proCardAction {{
+    background: {t['accent']}; color: {t['on_accent']};
+    border: none; border-radius: 11px; padding: 8px 13px;
+    font-weight: 700;
+}}
+QPushButton#proCardAction:hover {{ background: {t['accent_strong']}; }}
+
+QLabel#dashboardGreeting {{
+    color: {t['warn']}; font-size: {fs['body-lg']}px;
+    font-weight: 700; background: transparent;
+}}
+QLabel#dashboardWelcome {{
+    color: {t['text']}; font-size: 38px;
+    font-weight: 800; background: transparent;
+}}
+QLabel#dashboardSubtitle {{
+    color: {t['text_secondary']}; font-size: {fs['body-lg']}px;
+    background: transparent;
+}}
+QLabel#dashboardListenLabel {{
+    color: {t['warn']}; font-family: {FONT_FAMILY_MONO};
+    font-size: {fs['caption']}px; font-weight: 700;
+    background: transparent;
+}}
+QLabel#dashboardFooter {{
+    color: {t['muted']}; font-size: {fs['caption']}px;
+    letter-spacing: 0.8px; background: transparent;
+}}
+QPushButton#heroListen {{
+    color: {t['on_accent']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['accent']}, stop:1 {t['accent_strong']});
+    border: 1px solid {t['accent']};
+    border-radius: 15px;
+    padding: 10px 17px;
+    font-weight: 800;
+}}
+QPushButton#heroListen:hover {{
+    border-color: {t['warn']};
+    background: {t['accent_strong']};
+}}
+QPushButton#heroListen:checked {{
+    color: {t['warn']}; background: {t['selected']};
+    border: 1px solid {t['warn']};
+}}
+
+QFrame#card {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['surface_alt']});
+    border: 1px solid {t['border']};
+    border-radius: 20px;
+}}
+QFrame#card:hover {{
+    border-color: {t['border_strong']};
+}}
+QLabel#cardIcon {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border: 1px solid {t['border']}; border-radius: 13px;
+}}
+QLabel#cardTitle {{ color: {t['text']}; font-size: {fs['body-lg']}px; font-weight: 800; }}
+QLabel#cardDescription {{ color: {t['text_secondary']}; }}
+QLabel#cardState {{
+    color: {t['success']}; background: {t['success_dim']};
+    border: 1px solid {t['success']}; border-radius: {r['pill']}px;
+    padding: 3px 9px; font-family: {FONT_FAMILY_MONO}; font-size: {fs['caption']}px;
+}}
+QPushButton#cardAction {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border: 1px solid {t['border']}; border-radius: 11px;
+    padding: 8px 13px; font-weight: 700;
+}}
+QPushButton#cardAction:hover {{ color: {t['text']}; border-color: {t['accent']}; }}
+
+QFrame#quickCard {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['bg_elevated']});
+    border: 1px solid {t['border']};
+    border-radius: 18px;
+}}
+QFrame#quickCard:hover {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface_alt']}, stop:1 {t['selected']});
+    border: 1px solid {t['accent']};
+}}
+QLabel#quickCardIcon {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border: 1px solid {t['border']}; border-radius: 12px;
+}}
+QLabel#quickCardTitle {{ color: {t['text']}; font-size: {fs['body']}px; font-weight: 700; }}
+QLabel#quickCardDesc {{ color: {t['muted']}; }}
+QLabel#quickCardArrow {{ color: {t['warn']}; font-size: 17px; font-weight: 800; }}
+
+QFrame#overviewPanel, QFrame#overviewRow {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['surface_alt']});
+    border: 1px solid {t['border']};
+    border-radius: 16px;
+}}
+QFrame#composerBar, QFrame#composer {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['bg_elevated']});
+    border: 1px solid {t['border_strong']};
+    border-radius: 20px;
+}}
+QFrame#composer[focused="true"], QFrame#composerBar[focused="true"] {{
+    border: 1px solid {t['accent']};
+}}
+QPushButton#askSendButton {{
+    color: {t['on_accent']}; background: {t['accent']};
+    border: none; border-radius: 14px; min-width: 42px; min-height: 42px;
+    font-size: 16px; font-weight: 800;
+}}
+QPushButton#askSendButton:hover {{ background: {t['accent_strong']}; }}
+
+QFrame#userMessageBubble {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['accent_dim']}, stop:1 {t['selected']});
+    border: 1px solid {t['border_strong']};
+    border-radius: 18px;
+}}
+QFrame#assistantMessageBubble {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['surface_alt']});
+    border: 1px solid {t['border']};
+    border-radius: 18px;
+}}
+QFrame#assistantMessageBubble:hover, QFrame#userMessageBubble:hover {{
+    border-color: {t['accent']};
+}}
+
+QFrame#projectCard, QFrame#projectPanel {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['bg_elevated']});
+    border: 1px solid {t['border']};
+    border-radius: 20px;
+}}
+QFrame#projectCard:hover {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface_alt']}, stop:1 {t['selected']});
+    border-color: {t['accent']};
+}}
+QLabel#projectBadge {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border: 1px solid {t['border_strong']}; border-radius: 12px;
+}}
+QLabel#projectStatus[status="active"] {{
+    color: {t['success']}; background: {t['success_dim']};
+    border-color: {t['success']}; font-weight: 700;
+}}
+QLabel#projectStatus[status="paused"] {{
+    color: {t['warn']}; background: {t['warn_dim']};
+    border-color: {t['warn']};
+}}
+QLabel#projectStatus[status="archived"] {{
+    color: {t['muted']}; background: {t['surface_alt']};
+}}
+QLineEdit#projectsSearch {{
+    border-radius: 14px; padding: 10px 14px;
+    background: {t['surface_alt']};
+}}
+QLineEdit#projectsSearch:focus {{
+    border: 1px solid {t['accent']};
+    background: {t['surface']};
+}}
+QPushButton#projectsNew {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['accent']}, stop:1 {t['accent_strong']});
+    border: 1px solid {t['accent']}; border-radius: 13px;
+    padding: 10px 16px; font-weight: 800;
+}}
+QPushButton#projectsBack, QPushButton#projectsChip {{
+    border-radius: 12px; padding: 8px 13px;
+}}
+QPushButton#projectsChip:checked {{
+    color: {t['accent']}; background: {t['accent_dim']};
+    border-color: {t['accent']}; font-weight: 700;
+}}
+
 
 
 def menu_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0,
