@@ -5,6 +5,7 @@
 مع الخريطة، سلامة طبقة التوافق (الاستيراد المسطّح = وحدة التنفيذ نفسها
 بلا ازدواج حالة)، وعدم رجوع وحدات التنفيذ إلى مسارات قديمة.
 """
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -163,6 +164,21 @@ def test_every_core_module_is_classified():
     names = sorted(p.stem for p in CORE.glob('*.py'))
     for name in names:
         assert classify(name) != 'unclassified', f'{name} needs a domain rule or override'
+
+
+def test_main_uses_resolvable_package_imports_for_native_agent_modules():
+    main_source = (ROOT / 'main.py').read_text(encoding='utf-8')
+    native_modules = (
+        'agents.luna_team_runtime',
+        'agents.luna_multi_provider_team',
+        'agents.computer_control_facade',
+    )
+    for module_name in native_modules:
+        spec = importlib.util.find_spec(module_name)
+        assert spec is not None and spec.origin, f'{module_name} is not importable from modules/core'
+        expected = CORE / 'agents' / (module_name.rsplit('.', 1)[1] + '.py')
+        assert Path(spec.origin).resolve() == expected.resolve()
+        assert f'from {module_name} import' in main_source, f'main.py must use {module_name}'
 
 
 def test_memory_domain_matches_physical_layout():
