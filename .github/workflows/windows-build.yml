@@ -175,6 +175,7 @@ jobs:
           tests/test_group_thirteen.py
           modules/ui/archive_center.py
           tests/test_archive_center.py
+          tests/test_proactive_wiring.py
           tests/test_builtin_skill_catalog.py
           modules/core/loky_mode_router.py
           tests/test_loky_mode_router.py

@@ -243,3 +243,27 @@ def test_qt_bridge_emits_snapshot_on_refresh(tmp_path):
     finally:
         obj.stop()
         board.close()
+
+def test_main_stops_background_publisher_before_closing_task_board_and_rolls_back_partial_startup():
+    main_source = (Path(__file__).resolve().parents[1] / 'main.py').read_text(encoding='utf-8')
+    shutdown_start = main_source.index('def _shutdown_background_host():')
+    shutdown_end = main_source.index('def _on_taskboard_snapshot', shutdown_start)
+    shutdown = main_source[shutdown_start:shutdown_end]
+    assert shutdown.index('_background_host.stop') < shutdown.index('_taskboard_bridge.stop')
+    assert shutdown.index('_taskboard_bridge.stop') < shutdown.index('_task_board.close')
+    assert "if not stopped:" in shutdown
+
+    startup_end = main_source.index('sys.exit(app.exec())')
+    startup = main_source[main_source.index("except Exception as _bg_exc:", shutdown_end):startup_end]
+    assert startup.index('_background_host.stop') < startup.index('_taskboard_bridge.stop')
+    assert startup.index('_taskboard_bridge.stop') < startup.index('_task_board.close')
+    assert "_taskboard_panel.hide()" in startup
+    for reference in (
+        "_background_host = None",
+        "_task_board = None",
+        "_source_registry = None",
+        "_taskboard_bridge = None",
+        "_taskboard_panel = None",
+    ):
+        assert reference in startup
+

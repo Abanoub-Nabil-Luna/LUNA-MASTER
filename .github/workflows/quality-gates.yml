@@ -57,6 +57,7 @@ jobs:
             tests/test_loky_archive_index.py \
             tests/test_group_thirteen.py \
             tests/test_archive_center.py \
+            tests/test_proactive_wiring.py \
             tests/test_builtin_skill_catalog.py \
             tests/test_smart_archive_page_contract.py \
             --cov=modules --cov-report=term-missing --cov-report=xml \
