@@ -342,6 +342,9 @@ class ModelRouter:
                             max_tokens, on_delta=emit_delta, on_reset=reset_partial,
                         )
                 except Exception as first_exc:
+                    # Clear a partial stream before retrying the same provider.
+                    if on_delta is not None and "reset_partial" in locals():
+                        reset_partial()
                     # ازدحام لحظي (503): إعادة محاولة واحدة قصيرة على نفس الموديل (429 ننتقل للبديل فورًا)
                     if self._is_transient_overload(str(first_exc)) and self.OVERLOAD_RETRY_DELAY > 0:
                         time.sleep(self.OVERLOAD_RETRY_DELAY)

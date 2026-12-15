@@ -116,6 +116,8 @@ def bound() -> tuple[str, ...]:
 class AIWorker(QThread):
     answer_ready = Signal(str, list)
     error_ready = Signal(str)
+    delta_ready = Signal(str)
+    stream_reset = Signal()
 
     def __init__(self, messages, user_message, current_facts, web_fn=None,
                  mode_guidance="", mode_label=""):
@@ -187,7 +189,13 @@ class AIWorker(QThread):
 
             def _single_shot() -> str:
                 completion = _luna_model_complete_with_info(
-                    messages, temperature=0.7, max_tokens=1536, purpose='chat')
+                    messages,
+                    temperature=0.7,
+                    max_tokens=1536,
+                    purpose='chat',
+                    on_delta=self.delta_ready.emit,
+                    on_reset=self.stream_reset.emit,
+                )
                 single = completion['text']
                 if completion.get('fallback_used'):
                     provider_names = {'gemini': 'Gemini', 'openai': 'OpenAI', 'anthropic': 'Anthropic', 'ollama': 'Ollama', 'groq': 'Groq'}

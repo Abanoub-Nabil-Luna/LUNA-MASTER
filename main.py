@@ -1822,9 +1822,43 @@ chat_follow_button.hide()
 chat_follow_button.clicked.connect(lambda: scroll_chat_to_end())
 column_layout.addWidget(chat_follow_button, 0, Qt.AlignRight)
 
-# مؤشر "يفكّر..." أثناء انتظار الرد
+# مؤشر "يفكّر..." ومعاينة الرد الحي (لا تُحفظ في سجل المحادثة).
 typing_label = QLabel(''); typing_label.setObjectName('typing'); typing_label.hide()
 column_layout.addWidget(typing_label)
+stream_preview_label = QLabel("الرد الجاري")
+stream_preview_label.setObjectName("streamPreviewLabel")
+stream_preview_label.hide()
+stream_preview = QTextBrowser()
+stream_preview.setObjectName("streamPreview")
+stream_preview.setOpenLinks(False)
+stream_preview.setOpenExternalLinks(False)
+stream_preview.setMaximumHeight(160)
+stream_preview.hide()
+column_layout.addWidget(stream_preview_label)
+column_layout.addWidget(stream_preview)
+_stream_preview_parts = []
+
+
+def clear_ai_stream_preview():
+    _stream_preview_parts.clear()
+    stream_preview.clear()
+    stream_preview.hide()
+    stream_preview_label.hide()
+
+
+def on_ai_stream_delta(piece: str):
+    if not isinstance(piece, str) or not piece:
+        return
+    _stream_preview_parts.append(piece)
+    stream_preview_label.show()
+    stream_preview.setPlainText("".join(_stream_preview_parts))
+    stream_preview.show()
+    cursor = stream_preview.textCursor()
+    cursor.movePosition(QTextCursor.End)
+    stream_preview.setTextCursor(cursor)
+
+
+
 
 
 state_banner = StateBanner()
@@ -3318,6 +3352,7 @@ def notify_if_background(title, message, category=None):
 
 
 def on_ai_reply(answer, new_facts):
+    clear_ai_stream_preview()
     old = MEMORY['facts'].copy()
     if new_facts != old:
         try:
@@ -3408,6 +3443,7 @@ def start_web_command(command, message):
 
 
 def on_ai_error(error):
+    clear_ai_stream_preview()
     resume_continuous_voice()
     # نشر message.failed للأساس — عزل كامل: فشل النشر لا يمس مسار الخطأ أبدًا.
     try:
@@ -6182,8 +6218,11 @@ def send_message():
         mode_guidance=mode_decision.guidance,
         mode_label=mode_decision.label_ar,
     )
+    clear_ai_stream_preview()
     worker.answer_ready.connect(on_ai_reply)
     worker.error_ready.connect(on_ai_error)
+    worker.delta_ready.connect(on_ai_stream_delta)
+    worker.stream_reset.connect(clear_ai_stream_preview)
     worker.finished.connect(lambda: (set_busy(False), finish_attached_files()))
     worker.start()
 
