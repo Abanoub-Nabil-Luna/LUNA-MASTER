@@ -58,7 +58,7 @@ _PROVIDER_DEFINITIONS = {
     ),
     "openai": ProviderDefinition(
         "openai", "🤖 OpenAI", "openai-compatible-chat",
-        "gpt-4o-mini", "https://api.openai.com/v1",
+        "gpt-6.3-astra", "https://api.openai.com/v1",
         "OPENAI_API_KEY", "LOKY_OPENAI_MODEL", "LOKY_OPENAI_BASE_URL",
         capabilities=_OPENAI_COMPAT_STREAMING,
     ),
