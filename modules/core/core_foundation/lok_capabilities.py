@@ -318,8 +318,8 @@ class DocumentReader:
         for page_number, page in enumerate(reader.pages, 1):
             page_text = str(page.extract_text() or "").strip()
             if page_text:
-                chunks.append(f"[صفحة {page_number}]\\n{page_text}")
-        return "\\n\\n".join(chunks)
+                chunks.append(f"[صفحة {page_number}]\n{page_text}")
+        return "\n\n".join(chunks)
 
     @staticmethod
     def _configure_tesseract(pytesseract) -> None:
