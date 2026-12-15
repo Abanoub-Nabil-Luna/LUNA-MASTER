@@ -14,21 +14,31 @@ import logging
 import re
 import sys
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 
-from .path_safety import has_reparse_component
+from .path_safety import has_reparse_component, path_lock
 from .secrets import scrub_text
-from datetime import datetime, timezone
 
 # قناع متوافق مع واجهات السجل الحالية.
 _REDACTED = '[REDACTED]'
+_MAX_LOG_MESSAGE_CHARS = 8_000
+_MAX_LOG_FIELD_CHARS = 4_000
+_MAX_LOG_FIELDS = 64
 
 _ERROR_CODE_RE = re.compile(r'^[A-Z][A-Z0-9]+(_[A-Z0-9]+)+$')
 
 
-def redact(text: str) -> str:
-    """الواجهة المتوافقة لتنظيف السجلات — تستخدم مصدر الأسرار المركزي الوحيد."""
-    return scrub_text(str(text), replacement=_REDACTED)
+def redact(text: str, *, max_chars: int = _MAX_LOG_FIELD_CHARS) -> str:
+    """تنظيف مركزي يفشل مغلقًا ويحد طول النص الناتج."""
+    try:
+        return scrub_text(
+            str(text),
+            replacement=_REDACTED,
+            max_chars=max(0, int(max_chars)),
+        )
+    except Exception:
+        return "[REDACTION_UNAVAILABLE]"
 
 
 def is_valid_error_code(code: str) -> bool:
@@ -41,7 +51,6 @@ class StructuredLogger:
 
     def __init__(self, name: str, stream=None, path: str | None = None, level: int = logging.INFO):
         self.name = name
-        self._lock = threading.Lock()
         self._stream = stream or sys.stderr
         self._path = path
         self._level = level
@@ -53,7 +62,13 @@ class StructuredLogger:
             target.parent.mkdir(parents=True, exist_ok=True)
             if has_reparse_component(target):
                 raise OSError("Refusing redirected structured-log path.")
-            self._file = io.open(target, 'a', encoding='utf-8')
+            self._lock = path_lock(target)
+            with self._lock:
+                if has_reparse_component(target):
+                    raise OSError("Refusing redirected structured-log path.")
+                self._file = io.open(target, 'a', encoding='utf-8')
+        else:
+            self._lock = threading.Lock()
         # فشل الكتابة ليس صامتًا: عدّاد مراقَب + تحذير مرة واحدة على stderr.
         # سجل تدقيق فاشل يجب ألا يُقرأ كمُدقَّق.
         self.write_failures = 0
@@ -93,15 +108,21 @@ class StructuredLogger:
         record = {
             'ts': datetime.now(timezone.utc).isoformat(),
             'level': level.upper(),
-            'logger': self.name,
-            'message': redact(str(message)),
+            'logger': redact(self.name, max_chars=120),
+            'message': redact(str(message), max_chars=_MAX_LOG_MESSAGE_CHARS),
         }
         if error_code:
             if not is_valid_error_code(error_code):
                 raise ValueError(f'invalid error_code: {error_code!r} (expected LIKE_THIS_PATTERN)')
             record['error_code'] = error_code
         if fields:
-            record['fields'] = {k: redact(str(v)) for k, v in fields.items()}
+            selected = list(fields.items())[:_MAX_LOG_FIELDS]
+            record['fields'] = {
+                redact(str(key), max_chars=120): redact(str(value), max_chars=_MAX_LOG_FIELD_CHARS)
+                for key, value in selected
+            }
+            if len(fields) > _MAX_LOG_FIELDS:
+                record['fields_truncated'] = len(fields) - _MAX_LOG_FIELDS
         self._write(record)
 
     def debug(self, message: str, **fields) -> None:
@@ -117,12 +138,13 @@ class StructuredLogger:
         self._log('error', message, error_code=error_code, **fields)
 
     def close(self) -> None:
-        if self._file is not None:
-            try:
-                self._file.close()
-            except Exception:
-                pass
-            self._file = None
+        with self._lock:
+            if self._file is not None:
+                try:
+                    self._file.close()
+                except Exception:
+                    pass
+                self._file = None
 
 
 _loggers: dict = {}
