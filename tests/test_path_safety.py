@@ -65,15 +65,35 @@ def test_path_guard_detects_windows_reparse_attribute(tmp_path, monkeypatch):
 
 
 
-def test_sqlite_store_guard_rejects_database_and_sidecar_redirects(tmp_path):
+@pytest.mark.parametrize("suffix", ["-wal", "-shm", "-journal"])
+def test_sqlite_store_guard_rejects_redirected_sidecars(tmp_path, suffix):
     database = tmp_path / "tasks.sqlite3"
-    sidecar = Path(f"{database}-wal")
+    sidecar = Path(f"{database}{suffix}")
     outside = tmp_path / "outside.bin"
     outside.write_bytes(b"private")
     try:
         sidecar.symlink_to(outside)
     except (OSError, NotImplementedError):
         pytest.skip("File symlinks are not available in this test environment.")
+    with pytest.raises(OSError, match="redirected SQLite storage path"):
+        ensure_safe_sqlite_path(database)
+
+
+@pytest.mark.parametrize("suffix", ["-wal", "-shm", "-journal"])
+def test_sqlite_store_guard_detects_windows_reparse_sidecars(tmp_path, monkeypatch, suffix):
+    import stat
+    from types import SimpleNamespace
+
+    database = tmp_path / "tasks.sqlite3"
+    sidecar = Path(f"{database}{suffix}")
+    original_lstat = Path.lstat
+
+    def fake_lstat(path):
+        if path == sidecar:
+            return SimpleNamespace(st_mode=stat.S_IFREG, st_file_attributes=0x0400)
+        return original_lstat(path)
+
+    monkeypatch.setattr(Path, "lstat", fake_lstat)
     with pytest.raises(OSError, match="redirected SQLite storage path"):
         ensure_safe_sqlite_path(database)
 
