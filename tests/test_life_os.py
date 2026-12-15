@@ -216,3 +216,17 @@ def test_concurrent_goal_writes_keep_every_record(tmp_path):
     assert {item["title"] for item in rows} == set(titles)
     reopened = _make(tmp_path)
     assert len(reopened.list_goals(include_done=True)) == len(titles)
+
+
+
+def test_rejects_symlinked_storage_directory(tmp_path):
+    import pytest
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = tmp_path / "life-link"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("directory symlinks are unavailable on this platform")
+    with pytest.raises(LifeOSError, match="رابطًا رمزيًا"):
+        LifeOS(link)
