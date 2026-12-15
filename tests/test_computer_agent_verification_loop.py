@@ -122,11 +122,52 @@ def test_mutating_computer_action_holds_and_releases_shared_control_lock(tmp_pat
 
     driver = LockAwareDriver(fail_clicks=0)
     agent = _agent(driver, [CLICK, DONE], tmp_path, control_lock=lock)
+    original_vision = agent.vision
+
+    def lock_aware_vision(*args):
+        observed["vision_owner"] = lock.info()["owner"]
+        return original_vision(*args)
+
+    agent.vision = lock_aware_vision
     result = agent.run("افتح الإعدادات")
 
     assert result.startswith("✅")
     assert observed["owner"] == agent.control_owner
+    assert observed["vision_owner"] == agent.control_owner
     assert lock.info()["owner"] is None
+
+
+
+def test_visual_agent_does_not_capture_or_act_while_another_owner_holds_lock(tmp_path):
+    lock = ControlLock()
+    lock.acquire("phone-controller", timeout=1.0, ttl=5.0)
+    calls = {"screenshots": 0, "vision": 0}
+
+    class CountingDriver(FakeDriver):
+        def screenshot(self):
+            calls["screenshots"] += 1
+            return FakeImage()
+
+    def vision(*_args):
+        calls["vision"] += 1
+        return DONE
+
+    agent = ComputerAgent(
+        driver=CountingDriver(fail_clicks=0),
+        vision=vision,
+        confirm=lambda _q: True,
+        control_lock=lock,
+        control_lock_timeout=0.01,
+        max_steps=3,
+        max_seconds=5,
+    )
+
+    result = agent.run("افتح الإعدادات")
+
+    assert result.startswith("⚠️")
+    assert calls == {"screenshots": 0, "vision": 0}
+    assert lock.info()["owner"] == "phone-controller"
+    lock.release("phone-controller")
 
 
 def test_computer_action_fails_closed_when_shared_control_lock_is_busy(tmp_path):
