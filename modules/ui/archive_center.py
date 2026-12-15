@@ -79,8 +79,8 @@ class ArchiveCenterDialog(QDialog):
         heading.setObjectName("pageTitle")
         layout.addWidget(heading)
         layout.addWidget(QLabel(
-            "يحفظ الأرشيف بيانات وصفية وبصمة الملف والوسوم فقط. "
-            "لا يحذف أو ينقل أو يرفع الملفات الأصلية."
+            "يحفظ الأرشيف محليًا على هذا الجهاز بيانات وصفية وبصمة الملف والوسوم فقط. "
+            "لا يحفظ محتوى الملفات ولا يحذفها أو ينقلها أو يرفعها."
         ))
 
         self.search = QLineEdit(self)
@@ -112,8 +112,17 @@ class ArchiveCenterDialog(QDialog):
         retention = QHBoxLayout()
         self.retention_days = QSpinBox(self)
         self.retention_days.setRange(1, 36500)
-        self.retention_days.setValue(365)
         self.keep_forever = QCheckBox("بدون انتهاء")
+        current_retention = getattr(self.controller.index, "retention_days", None)
+        if current_retention is None:
+            self.keep_forever.setChecked(True)
+            self.retention_days.setValue(365)
+        else:
+            self.retention_days.setValue(max(1, min(int(current_retention), 36500)))
+        self.retention_days.setEnabled(not self.keep_forever.isChecked())
+        self.keep_forever.toggled.connect(
+            lambda checked: self.retention_days.setEnabled(not checked)
+        )
         self.retention_button = QPushButton("حفظ سياسة الاحتفاظ")
         self.purge_button = QPushButton("معاينة/تنظيف السجلات المنتهية")
         retention.addWidget(QLabel("الاحتفاظ بالأيام:"))
