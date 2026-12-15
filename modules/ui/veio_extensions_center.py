@@ -2669,7 +2669,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "icon": "♥",
                 "category": "wellness",
                 "category_label": "الصحة والرفاه",
-                "short_description": "متابعة مترابطة للصحة والعادات والنشاط والتغذية والنوم والتعافي، مع سجل خاص ومراجعات مبنية على الأدلة.",
+                "short_description": "تنظيم المعلومات والسجلات التي تختار مشاركتها عن الصحة والعادات والنشاط والتغذية والنوم، مع مراجعات مبنية على الأدلة.",
                 "description": "مهارة VEIO مكيّفة من ai-health-coach المفتوح بترخيص MIT. تم حذف سكربتات المصدر، وتستخدم أدوات VEIO المصرح بها فقط. لا تحفظ معلومات صحية حساسة من دون موافقتك، ولا تشخّص أو تصف علاجًا.",
                 "url": "https://github.com/robbertvanempel/ai-health-coach",
                 "license": "MIT — التعديلات موثقة داخل SKILL.md وملف LICENSE.",
