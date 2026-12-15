@@ -164,11 +164,22 @@ _PHYSICAL_DIRS = {
 
 
 def _physical_moved_counts() -> dict:
+    """Count only moved legacy modules that still expose a flat compatibility shim.
+
+    Native modules added directly inside a domain package are implementations,
+    not migrated files; counting them here can produce impossible ratios such as
+    31/29 and incorrectly label the migration as complete or over-complete.
+    """
+    flat_compat_modules = {p.stem for p in CORE.glob('*.py')}
     counts = {}
     for domain, dirname in _PHYSICAL_DIRS.items():
-        d = CORE / dirname
-        if d.is_dir():
-            counts[domain] = len([p for p in d.glob('*.py') if p.name != '__init__.py'])
+        directory = CORE / dirname
+        if not directory.is_dir():
+            continue
+        physical_modules = {
+            p.stem for p in directory.glob('*.py') if p.name != '__init__.py'
+        }
+        counts[domain] = len(physical_modules & flat_compat_modules)
     return counts
 
 
