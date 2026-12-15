@@ -46,7 +46,7 @@ class GroupThirteenServices:
 
     GROUP_KEY = 'group13'
 
-    def __init__(self, root: str | Path):
+    def __init__(self, root: str | Path, *, content_protector=None):
         self.root = Path(root).resolve()
         self.path = self.root / 'group_features.json'
         self.data_dir = self.root / 'lok_data' / 'group13'
@@ -55,7 +55,9 @@ class GroupThirteenServices:
         self._load_defaults()
         self._save()
         self.archive_database_path = self.data_dir / 'archive_index.sqlite3'
-        self._archive = ArchiveIndex(self.archive_database_path)
+        self._archive = ArchiveIndex(
+            self.archive_database_path, content_protector=content_protector
+        )
         self.archive_migration_error = ''
         legacy_archive_path = self.root / 'lok_data' / 'archive' / 'archive.sqlite3'
         if legacy_archive_path.is_file():
@@ -155,6 +157,10 @@ class GroupThirteenServices:
             raise ValueError(f'الملف المراد أرشفته غير موجود على جهازك: {target}')
         entry = self._archive.index_file(target, tags=[str(t) for t in (tags or [])])
         return dict(entry)
+
+    def archive_content_indexing_available(self) -> bool:
+        """Whether persisted extracted text can be protected on this device."""
+        return bool(self._archive.content_protection_available)
 
     def index_archive_content(self, path: str | Path, content: str) -> dict[str, Any]:
         """Store extracted document text only after the user opts into content indexing."""
