@@ -1923,8 +1923,11 @@ def _refresh_projects_sidebar():
 
 
 def _authorize_project_metadata_write(description: str) -> bool:
-    """Require a live, operation-bound fs_write approval for project metadata writes."""
-    if QMessageBox.question(
+    """Require explicit approval; deletion keeps its store-level gate as the final guard."""
+    is_delete = str(description).startswith("حذف المشروع ")
+    # The detail page already shows a dedicated irreversible-delete confirmation.
+    # Other metadata writes get this shared operation-bound confirmation here.
+    if not is_delete and QMessageBox.question(
         window,
         "تأكيد تعديل المشروع",
         description + "\n\nسيتم حفظ التغيير محليًا داخل بيانات VEIO.",
@@ -1935,6 +1938,10 @@ def _authorize_project_metadata_write(description: str) -> bool:
     if not _grant_agent_permission("fs_write", description):
         QMessageBox.warning(window, "الصلاحيات", "تعذر طلب موافقة الكتابة المركزية.")
         return False
+    # ProjectWorkspaceStore.delete_project calls luna_gate.require itself immediately
+    # before deleting files. Calling the same gate here would consume/duplicate approval.
+    if is_delete:
+        return True
     try:
         _luna_gate.require("fs_write", description, origin="user")
         return True
