@@ -31,6 +31,14 @@ def test_veio_night_is_the_default_brand_theme():
     assert D.build_theme('dark')['accent'] == D.ACCENT_PRESETS['jade']['base']
     assert D.build_theme('frost')['accent'] == D.ACCENT_PRESETS['ice']['base']
     assert D.THEME_LABELS['veio_night'] == 'ليل VEIO'
+    assert D.THEME_LABELS['mono_dark'] == 'التصميم القديم — Mono Ink'
+    classic = D.build_theme('mono_dark')
+    assert classic['bg'] == '#0a0a0a'
+    assert classic['surface'] == '#151515'
+    classic_qss = D.window_qss('mono_dark')
+    assert 'border-radius: 0px;' in classic_qss
+    assert 'QWidget#chatPage' not in classic_qss
+    assert 'QFrame#dashboardCanvas' not in classic_qss
     theme = D.build_theme('veio_night')
     assert theme['bg'] == '#090f1f'
     assert theme['accent'] == '#a99dff'
@@ -39,8 +47,12 @@ def test_veio_night_is_the_default_brand_theme():
     for role in ('text', 'text_secondary', 'muted'):
         for surface in ('bg', 'bg_elevated', 'surface', 'surface_alt'):
             assert contrast_ratio(theme[role], theme[surface]) >= 4.5
-    assert 'QFrame#dashboardCanvas' in D.window_qss('veio_night')
-    assert 'QFrame#projectCard' in D.window_qss('veio_night')
+    night_qss = D.window_qss('veio_night')
+    assert 'QFrame#dashboardCanvas' in night_qss
+    assert 'QFrame#projectCard' in night_qss
+    assert 'QWidget#chatPage' in night_qss
+    assert 'QTabWidget#settingsSections::pane' in night_qss
+    assert 'QTextBrowser#streamPreview' in night_qss
 
 def test_light_theme_is_designed_not_inverted():
     dark, light = D.build_theme('dark'), D.build_theme('light')
