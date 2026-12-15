@@ -18,7 +18,7 @@ def _block(source: str, start: str, end: str) -> str:
 
 
 def test_new_apps_sources_parse_as_python():
-    for source in (MAIN, APPS, CREDENTIALS, OAUTH):
+    for source in (MAIN, APPS, CREDENTIALS, OAUTH, EXTENSIONS):
         ast.parse(source)
 
 
