@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, asdict
 
+from .secrets import scrub_text
+
 # إصدار دلالي صارم: MAJOR.MINOR.PATCH (+ -معاينة/رقم بناء اختياريًا).
 _SEMVER_RE = re.compile(
     r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)'
@@ -185,6 +187,7 @@ def validate_manifest(manifest: ModuleManifest) -> list:
 def require_valid_manifest(manifest: ModuleManifest) -> ModuleManifest:
     errors = validate_manifest(manifest)
     if errors:
-        module_id = manifest.id if isinstance(manifest, ModuleManifest) and isinstance(manifest.id, str) else "<unnamed>"
-        raise ManifestError(f'{module_id}: ' + '; '.join(errors))
+        raw_id = manifest.id if isinstance(manifest, ModuleManifest) else "<unnamed>"
+        safe_id = scrub_text(raw_id, max_chars=80) if isinstance(raw_id, str) else "<unnamed>"
+        raise ManifestError(f'{safe_id}: ' + '; '.join(errors))
     return manifest
