@@ -324,15 +324,23 @@ jobs:
           $envTemplate = Join-Path $PWD "dist/VEIO/.env.example"
           $version = Join-Path $PWD "dist/VEIO/VERSION"
           $duckdbLicense = Join-Path $PWD "dist/VEIO/THIRD_PARTY_LICENSES/duckdb-MIT.txt"
-          $skills = @(
-            "dist/VEIO/skills/safe-project-audit/SKILL.md",
-            "dist/VEIO/skills/evidence-first-research/SKILL.md",
-            "dist/VEIO/skills/pdf/SKILL.md",
-            "dist/VEIO/skills/docx/SKILL.md",
-            "dist/VEIO/skills/pptx/SKILL.md",
-            "dist/VEIO/skills/xlsx/SKILL.md",
-            "dist/VEIO/skills/markitdown/SKILL.md"
-          )
+          # Verify every bundled skill, not a stale hand-maintained subset.
+          # VEIO.spec collects the complete skills/ tree recursively; this check
+          # keeps newly added health/life/travel skills from silently disappearing
+          # from the Windows package.
+          $sourceSkillsRoot = Join-Path $PWD "skills"
+          $packageSkillsRoot = Join-Path $PWD "dist/VEIO/skills"
+          $sourceSkillFiles = @(Get-ChildItem -LiteralPath $sourceSkillsRoot -Directory | ForEach-Object {
+            Join-Path $_.FullName "SKILL.md"
+          } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+          if ($sourceSkillFiles.Count -eq 0) {
+            throw "No bundled SKILL.md files were found in the source tree."
+          }
+          $skills = @($sourceSkillFiles | ForEach-Object {
+            $relative = [System.IO.Path]::GetRelativePath($sourceSkillsRoot, $_)
+            Join-Path $packageSkillsRoot $relative
+          })
+          Write-Host "Verifying $($skills.Count) bundled skills in the Windows package."
           foreach ($path in (@($exe, $catalog, $avatar3dPage, $avatarFACS, $starter, $envTemplate, $version, $duckdbLicense) + $skills)) {
             if (-not (Test-Path $path -PathType Leaf)) {
               throw "Required packaged file is missing: $path"
