@@ -210,7 +210,7 @@ def build_smart_archive_panel(parent: QWidget, service: Any) -> QWidget:
         )
         if not path:
             return
-        pending_path["value"] = str(Path(path).expanduser().resolve())
+        pending_path["value"] = str(Path(path).expanduser())
         picked_file_label.setText(pending_path["value"])
         index_button.setEnabled(True)
 
@@ -310,21 +310,22 @@ def build_smart_archive_panel(parent: QWidget, service: Any) -> QWidget:
             show_message("معاينة الأرشيف", f"{type(exc).__name__}: {exc}", error=True)
 
     def purge_expired() -> None:
-        preview = service.preview_expired_archive()
-        count = int(preview.get("count", 0))
-        if count == 0:
-            preview_expired()
-            return
-        answer = QMessageBox.question(
-            panel,
-            "تنظيف سجلات الأرشيف المنتهية",
-            f"سيتم إزالة {count} سجل فهرسة منتهي فقط. لن تُحذف الملفات الأصلية. هل تريد المتابعة؟",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
-        )
-        if answer != QMessageBox.Yes:
-            return
         try:
+            preview = service.preview_expired_archive()
+            count = int(preview.get("count", 0))
+            if count == 0:
+                details.setPlainText(json.dumps(preview, ensure_ascii=False, indent=2))
+                retention_note.setText("لا توجد سجلات منتهية حاليًا.")
+                return
+            answer = QMessageBox.question(
+                panel,
+                "تنظيف سجلات الأرشيف المنتهية",
+                f"سيتم إزالة {count} سجل فهرسة منتهي فقط. لن تُحذف الملفات الأصلية. هل تريد المتابعة؟",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                return
             result = service.purge_expired_archive(dry_run=False)
             details.setPlainText(json.dumps(result, ensure_ascii=False, indent=2))
             retention_note.setText(
