@@ -2066,8 +2066,9 @@ def _after_project_delete(deleted_project_id: str) -> None:
                 changed = True
         if changed:
             persist_chats()
-        if str(active_session().get("project_id", "") or "") != str(deleted_project_id):
-            refresh_system_prompt()
+        # Every session was detached above, so the active prompt must be
+        # rebuilt unconditionally to prevent stale project instructions.
+        refresh_system_prompt()
         _refresh_projects_sidebar()
     except Exception as error:
         LOK.audit("project_delete_session_detach_failed", {"error_type": type(error).__name__})
