@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from modules.foundation.path_safety import has_reparse_component
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 FEATURE_ID = "LOKY-038"
 FEATURE_NAME = "ذكاء الوقت"
@@ -26,8 +26,6 @@ FEATURE_NAME = "ذكاء الوقت"
 MAX_SESSION_MINUTES = 24 * 60
 MAX_LABEL_CHARS = 120
 _MAX_SESSIONS = 2000
-_MAX_STORE_BYTES = 1024 * 1024
-_MAX_TASKS = 2000
 _MAX_STORE_BYTES = 1024 * 1024
 _MAX_TASKS = 1000
 
@@ -142,7 +140,7 @@ class TimeLedger:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
-        self._lock = threading.RLock()
+        self._lock = path_lock(self.path)
 
     def _load(self) -> list[dict]:
         if has_reparse_component(self.path):
