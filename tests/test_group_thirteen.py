@@ -103,6 +103,20 @@ def test_smart_archive_index_tag_and_duplicates(tmp_path):
 
 
 
+
+def test_group_thirteen_disables_content_indexing_without_a_protector(tmp_path):
+    service = GroupThirteenServices(tmp_path, content_protector=False)
+    source = tmp_path / "documents" / "private.txt"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("private source", encoding="utf-8")
+    service.archive_file(source)
+    assert service.archive_content_indexing_available() is False
+    result = service.index_archive_content(source, "must remain unpersisted")
+    assert result["status"] == "error_content_protection_unavailable"
+    assert service.list_archived(query="must remain unpersisted") == []
+    service.close()
+
+
 def test_smart_archive_persists_across_service_restarts(tmp_path):
     first_service = make_service(tmp_path)
     source = tmp_path / 'docs' / 'durable-report.txt'
