@@ -64,7 +64,7 @@ def _normalise_tags(tags) -> list[str]:
 
 def hash_file(path, chunk_size: int = CHUNK) -> str:
     """Return a SHA-256 digest using bounded reads."""
-    if isinstance(chunk_size, bool) or int(chunk_size) <= 0:
+    if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or chunk_size <= 0:
         raise ValueError("chunk_size must be a positive integer.")
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -114,7 +114,13 @@ class ArchiveIndex:
         ).fetchone()
         if retention_days is _UNSET:
             if saved_policy is not None:
-                self.retention_days = json.loads(saved_policy["value"])
+                try:
+                    stored_policy = json.loads(saved_policy["value"])
+                    self._validate_retention(stored_policy)
+                except (TypeError, ValueError):
+                    self._connection.close()
+                    raise ValueError("Stored archive retention policy is invalid.") from None
+                self.retention_days = stored_policy
         else:
             self._validate_retention(retention_days)
             self.set_retention_policy(retention_days)
@@ -396,26 +402,45 @@ class ArchiveIndex:
 
     def purge_expired(self, now=None, *, dry_run=True) -> dict:
         """Remove expired index rows only; source files are never deleted."""
-        expired = self.expired_items(now)
-        if dry_run:
-            return {
-                "status": "preview",
-                "count": len(expired),
-                "items": expired,
-                "source_files_deleted": 0,
-            }
         timestamp = _iso(now)
-        with self._lock, self._connection:
-            for item in expired:
-                self._event(
-                    "expired_index_record_purged",
-                    item["path"],
-                    {"sha256": item["sha256"], "name": item["name"]},
-                    timestamp,
-                )
-                self._connection.execute(
-                    "DELETE FROM archive_items WHERE path = ?", (item["path"],)
-                )
+        with self._lock:
+            # Acquire SQLite's write reservation before selecting candidates so
+            # another process cannot extend retention between preview and purge.
+            self._connection.execute("BEGIN IMMEDIATE")
+            try:
+                rows = self._connection.execute(
+                    """
+                    SELECT * FROM archive_items
+                    WHERE expires_at IS NOT NULL AND expires_at <= ?
+                    ORDER BY expires_at, path
+                    """,
+                    (timestamp,),
+                ).fetchall()
+                expired = [self._record(row) for row in rows]
+                if dry_run:
+                    self._connection.rollback()
+                    return {
+                        "status": "preview",
+                        "count": len(expired),
+                        "items": expired,
+                        "source_files_deleted": 0,
+                    }
+
+                for item in expired:
+                    self._event(
+                        "expired_index_record_purged",
+                        item["path"],
+                        {"sha256": item["sha256"], "name": item["name"]},
+                        timestamp,
+                    )
+                    self._connection.execute(
+                        "DELETE FROM archive_items WHERE path = ?", (item["path"],)
+                    )
+                self._connection.commit()
+            except Exception:
+                self._connection.rollback()
+                raise
+
         return {
             "status": "purged",
             "count": len(expired),
