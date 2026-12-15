@@ -781,6 +781,36 @@ def open_apps_center(
             ),
         )
 
+    def test_custom_mcp_connection(item: dict[str, Any], dialog: QDialog, state: QLabel) -> None:
+        if integration_hub is None or not item.get("mcp_name"):
+            QMessageBox.warning(dialog, "التكامل غير متاح", "تعذر تهيئة IntegrationHub لهذا الخادم.")
+            return
+        name = str(item["mcp_name"])
+        permission_description = f"MCP server {name}: tools/list"
+        answer = QMessageBox.question(
+            dialog,
+            "السماح باختبار الاتصال",
+            f"سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.\n\n"
+            f"الخادم: {name}\n"
+            f"العنوان: {item.get('endpoint', '')}\n"
+            f"الصلاحيات: {item.get('access', '')}\n\n"
+            "لن تُنفّذ أي أداة من أدوات الخادم الآن. هل تسمح باختبار الاتصال؟",
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        if not callable(authorize_network) or not authorize_network("network", permission_description):
+            QMessageBox.warning(dialog, "الاتصال مرفوض", "لم تُمنح موافقة VEIO المركزية؛ لم يبدأ الاتصال.")
+            return
+        state.setText("جارٍ اكتشاف الأدوات…")
+        run_worker(
+            str(item["name"]),
+            lambda: integration_hub.test(name),
+            lambda result: state.setText(str(result)[:600]),
+            lambda _error: state.setText("فشل الاتصال؛ راجع العنوان ومفتاح API وسجل الخادم."),
+        )
+
     def disconnect_app(item: dict[str, Any], dialog: QDialog) -> None:
         answer = QMessageBox.question(
             dialog,
@@ -899,6 +929,13 @@ def open_apps_center(
             remove.clicked.connect(lambda: _remove_api_key(item, state, dialog))
             actions.addWidget(remove)
             layout.addLayout(actions)
+            if item.get("mcp_name"):
+                discover = QPushButton("اختبار الاتصال واكتشاف الأدوات")
+                discover.setObjectName("appSecondary")
+                discover.clicked.connect(
+                    lambda: test_custom_mcp_connection(item, dialog, state)
+                )
+                layout.addWidget(discover)
         elif item["kind"] == "restricted":
             note = QLabel("هذه البطاقة لا تبدأ اتصالًا حتى يوافق مزود الخدمة على تطبيق VEIO أو تسجل تطبيق OAuth خاصًا بك.")
             note.setWordWrap(True)
