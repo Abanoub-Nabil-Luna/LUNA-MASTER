@@ -64,8 +64,8 @@ class ExecutionGate:
         """يرفع PermissionDenied قبل التنفيذ — تُستدعى **قبل** الـsubprocess/الملف/الشبكة."""
         if not self.check(permission, description, origin):
             self._audit_safely(permission, description)
-            safe_permission = redact(str(permission), max_chars=80)
-            safe_origin = redact(str(origin), max_chars=40)
+            safe_permission = redact(str(permission))[:80]
+            safe_origin = redact(str(origin))[:40]
             raise PermissionDenied(
                 f'{safe_permission} denied by central gate (origin={safe_origin})'
                 + (f': {redact(str(description))[:200]}' if isinstance(description, str) and description else ''))
