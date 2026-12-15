@@ -46,14 +46,29 @@ if ($SourceSkillFolders.Count -eq 0) {
     throw "No bundled SKILL.md files were found in the source skills directory."
 }
 
+$SkillFilesVerified = 0
 foreach ($folder in $SourceSkillFolders) {
-    $relativeSkillPath = Join-Path $folder.Name "SKILL.md"
-    $packagedSkill = Join-Path $PackageSkillsRoot $relativeSkillPath
-    if (-not (Test-Path -LiteralPath $packagedSkill -PathType Leaf)) {
-        throw "Required bundled skill is missing from the VEIO package: $relativeSkillPath"
+    # Verify every file owned by a bundled skill, including references/ and
+    # assets/, not just SKILL.md. PyInstaller collects the complete skills tree.
+    $sourceFiles = @(
+        Get-ChildItem -LiteralPath $folder.FullName -Recurse -File -Force
+    )
+    foreach ($sourceFile in $sourceFiles) {
+        $withinSkill = $sourceFile.FullName.Substring($folder.FullName.TrimEnd("\").Length).TrimStart("\")
+        $relativeSkillPath = Join-Path $folder.Name $withinSkill
+        $packagedFile = Join-Path $PackageSkillsRoot $relativeSkillPath
+        if (-not (Test-Path -LiteralPath $packagedFile -PathType Leaf)) {
+            throw "Bundled skill file is missing from the VEIO package: $relativeSkillPath"
+        }
+        $sourceHash = (Get-FileHash -LiteralPath $sourceFile.FullName -Algorithm SHA256).Hash
+        $packageHash = (Get-FileHash -LiteralPath $packagedFile -Algorithm SHA256).Hash
+        if ($sourceHash -ne $packageHash) {
+            throw "Bundled skill file content mismatch: $relativeSkillPath"
+        }
+        $SkillFilesVerified++
     }
 }
-Write-Host "Verified $($SourceSkillFolders.Count) bundled skills."
+Write-Host "Verified $($SourceSkillFolders.Count) bundled skills and $SkillFilesVerified skill files."
 
 $SourceLicensesRoot = Join-Path $RepositoryRoot "THIRD_PARTY_LICENSES"
 $PackageLicensesRoot = Join-Path $PackageDirectory "THIRD_PARTY_LICENSES"
@@ -67,6 +82,11 @@ foreach ($license in $SourceLicenses) {
     $target = Join-Path $PackageLicensesRoot $license.Name
     if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
         throw "Required third-party license notice is missing: $($license.Name)"
+    }
+    $sourceHash = (Get-FileHash -LiteralPath $license.FullName -Algorithm SHA256).Hash
+    $packageHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+    if ($sourceHash -ne $packageHash) {
+        throw "Third-party license notice content mismatch: $($license.Name)"
     }
 }
 
