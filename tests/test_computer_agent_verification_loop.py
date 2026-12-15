@@ -18,7 +18,7 @@ for p in (str(ROOT), str(CORE)):
         sys.path.insert(0, p)
 
 from loky_computer_agent import ComputerAgent  # noqa: E402
-from computer_control_facade import ControlLock  # noqa: E402
+from agents.computer_control_facade import ControlLock  # noqa: E402
 import luna_gate  # noqa: E402
 from modules.foundation.permissions import PermissionManager  # noqa: E402
 from modules.integration import ExecutionGate  # noqa: E402
