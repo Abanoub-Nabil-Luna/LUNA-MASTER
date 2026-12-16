@@ -409,7 +409,7 @@ class DurableRunner:
         reconciliation = sorted(set(reconciliation) | set(stale_running))[:MAX_STEPS_CAP]
         if state in {ORCH_COMPLETED, ORCH_CANCELLED} and stale_running:
             raise DurableRunnerError("terminal task contains an unfinished running step")
-        restored_state = ORCH_PENDING if state == ORCH_RUNNING else state
+        restored_state = state
         if dead_letter:
             restored_state = ORCH_FAILED
         task = DurableTask(
@@ -438,6 +438,9 @@ class DurableRunner:
         """يستأنف سجلًا محفوظًا مع التحقق من هويته وحدوده — ولا يعيد تنفيذ أي خطوة."""
         tid = _valid_task_id(task_id)
         path = self._task_path(tid)
+        if not path.is_file():
+            raise DurableRunnerError(
+                f"cannot resume task {tid!r}: no saved task exists under the durable store")
         with path_lock(path):
             task = self._read_task_from_disk(tid)
             with self._lock:
@@ -628,15 +631,18 @@ class DurableRunner:
                 return
             except (TEMPORARY_ERROR_TYPES) as exc:
                 with self._lock:
-                    step.error = scrub_text(
-                        f"temporary failure (attempt {step.attempts}): {exc}", max_chars=1000)
                     if not step.idempotency_key:
+                        step.error = scrub_text(
+                            f"temporary failure (attempt {step.attempts}): retry refused "
+                            f"without an idempotency key: {exc}", max_chars=1000)
                         step.status = ORCH_FAILED
                         task.dead_letter = True
                         task.log.append(
                             f"step {step.id!r} moved to dead-letter: retry refused without an idempotency key")
                         self._persist(task)
                         return
+                    step.error = scrub_text(
+                        f"temporary failure (attempt {step.attempts}): {exc}", max_chars=1000)
                     if step.attempts >= self._max_attempts:
                         step.status = ORCH_FAILED
                         task.dead_letter = True

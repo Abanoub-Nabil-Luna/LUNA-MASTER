@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_time_intelligence')
+_impl = importlib.import_module('modules.core.features.loky_time_intelligence')
+sys.modules['features.loky_time_intelligence'] = _impl
 sys.modules[__name__] = _impl

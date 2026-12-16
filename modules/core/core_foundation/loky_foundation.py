@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from dataclasses import asdict as asdict
 from datetime import datetime, timezone
 from pathlib import Path
+
+from modules.foundation.path_safety import has_reparse_component
 from typing import Any, Callable
 
 # توحيد D-07: مفردات وانتقالات حالة المهام مصدرها المكتبة النقية modules/foundation/tasks.py
@@ -91,14 +93,26 @@ def managed_remove_tree(path) -> None:
 
 
 class AtomicJSONStore:
-    """Small atomic JSON persistence helper; corrupt files are not overwritten."""
+    """Small atomic JSON persistence helper; corrupt files are not overwritten.
+
+    Reads tolerate corruption and fall back to the default. Writes refuse any
+    redirected storage path (symbolic link or Windows reparse point) on the
+    file itself or on a parent directory, so a link can never make VEIO write
+    outside its own data directory.
+    """
     def __init__(self, path: str | Path, default: Any):
         self.path = Path(path)
         self.default = default
         self.lock = threading.RLock()
 
+    def _ensure_safe_storage_path(self) -> None:
+        if has_reparse_component(self.path):
+            raise OSError("redirected JSON storage path: symbolic link or reparse point is refused.")
+
     def read(self) -> Any:
         with self.lock:
+            if has_reparse_component(self.path):
+                return self.default() if callable(self.default) else self.default
             try:
                 value = json.loads(self.path.read_text(encoding="utf-8"))
                 return value
@@ -108,7 +122,9 @@ class AtomicJSONStore:
                 return self.default() if callable(self.default) else self.default
 
     def write(self, value: Any) -> None:
+        self._ensure_safe_storage_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._ensure_safe_storage_path()
         with self.lock:
             fd, tmp_name = tempfile.mkstemp(prefix=self.path.stem + "_", suffix=".tmp", dir=str(self.path.parent))
             try:

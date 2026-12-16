@@ -156,7 +156,7 @@ def validate_manifest(manifest: ModuleManifest) -> list:
     # Imported lazily to avoid a module cycle; validation itself remains fail-safe.
     from .events import EVENT_SCHEMAS
     if any(event not in EVENT_SCHEMAS for event in (*emitted, *subscribed)):
-        errors.append('events contain an unknown event name')
+        errors.append('events contain unknown event names not in EVENT_SCHEMAS')
 
     text_fields = (
         ('entry_point', manifest.entry_point, 300),
@@ -188,6 +188,7 @@ def require_valid_manifest(manifest: ModuleManifest) -> ModuleManifest:
     errors = validate_manifest(manifest)
     if errors:
         raw_id = manifest.id if isinstance(manifest, ModuleManifest) else "<unnamed>"
-        safe_id = scrub_text(raw_id, max_chars=80) if isinstance(raw_id, str) else "<unnamed>"
+        safe_id = (scrub_text(raw_id, max_chars=80, replacement='[redacted]')
+                   if isinstance(raw_id, str) else "<unnamed>")
         raise ManifestError(f'{safe_id}: ' + '; '.join(errors))
     return manifest

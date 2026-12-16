@@ -199,7 +199,9 @@ def test_two_processes_append_without_losing_hash_chain_events(tmp_path):
     restored = SessionEventStore(path)
     report = restored.integrity_report()
     assert report["ok"] is True
-    assert report["events"] == 3
+    # seed.sync ينتج session_created + active_session_changed (عقد
+    # test_veio_session_event_store)، وكل عملية تابعة تسجل turn_started واحدًا.
+    assert report["events"] == 4
     turn_ids = {
         event["payload"]["turn_id"]
         for event in restored.events(session_id="session-1")

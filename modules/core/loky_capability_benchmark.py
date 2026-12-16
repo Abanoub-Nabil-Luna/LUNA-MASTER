@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_capability_benchmark')
+_impl = importlib.import_module('modules.core.features.loky_capability_benchmark')
+sys.modules['features.loky_capability_benchmark'] = _impl
 sys.modules[__name__] = _impl

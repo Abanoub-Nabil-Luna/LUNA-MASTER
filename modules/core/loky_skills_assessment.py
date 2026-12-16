@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_skills_assessment')
+_impl = importlib.import_module('modules.core.features.loky_skills_assessment')
+sys.modules['features.loky_skills_assessment'] = _impl
 sys.modules[__name__] = _impl

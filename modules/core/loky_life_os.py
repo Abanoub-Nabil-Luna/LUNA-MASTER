@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_life_os')
+_impl = importlib.import_module('modules.core.features.loky_life_os')
+sys.modules['features.loky_life_os'] = _impl
 sys.modules[__name__] = _impl

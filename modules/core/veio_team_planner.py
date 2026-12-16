@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_team_planner')
+_impl = importlib.import_module('modules.core.features.veio_team_planner')
+sys.modules['features.veio_team_planner'] = _impl
 sys.modules[__name__] = _impl

@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_auto_documentation')
+_impl = importlib.import_module('modules.core.features.loky_auto_documentation')
+sys.modules['features.loky_auto_documentation'] = _impl
 sys.modules[__name__] = _impl

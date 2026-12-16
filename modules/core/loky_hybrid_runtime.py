@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_hybrid_runtime')
+_impl = importlib.import_module('modules.core.features.loky_hybrid_runtime')
+sys.modules['features.loky_hybrid_runtime'] = _impl
 sys.modules[__name__] = _impl

@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_project_workspace')
+_impl = importlib.import_module('modules.core.features.veio_project_workspace')
+sys.modules['features.veio_project_workspace'] = _impl
 sys.modules[__name__] = _impl

@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_project_activation')
+_impl = importlib.import_module('modules.core.features.veio_project_activation')
+sys.modules['features.veio_project_activation'] = _impl
 sys.modules[__name__] = _impl

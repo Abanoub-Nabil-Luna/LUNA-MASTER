@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_control_lock')
+_impl = importlib.import_module('modules.core.features.veio_control_lock')
+sys.modules['features.veio_control_lock'] = _impl
 sys.modules[__name__] = _impl

@@ -25,27 +25,28 @@ def _reject_linked_path(path: Path) -> None:
 
 
 def load_json(path, default):
-    """قراءة JSON؛ تُسلسل عبر العمليات ولا تتبع الروابط أو نقاط إعادة التوجيه."""
+    """قراءة JSON؛ التسلسل عبر JSON_SAVE_LOCK، ولا تتبع الروابط أو نقاط إعادة التوجيه.
+
+    تلف المحتوى نفسه (JSON/Unicode) يُؤرشف الملف الأصلي باسم `.corrupt-*`
+    بدل الكتابة فوقه — النسخة التالة تبقى محفوظة للفحص اليدوي.
+    """
     source = Path(path)
     with JSON_SAVE_LOCK:
         try:
-            with path_lock(source):
-                _reject_linked_path(source)
-                with source.open('r', encoding='utf-8') as stream:
-                    return json.load(stream)
+            _reject_linked_path(source)
+            with source.open('r', encoding='utf-8') as stream:
+                return json.load(stream)
         except FileNotFoundError:
             return default
         except (json.JSONDecodeError, UnicodeDecodeError):
-            # احتفظ بنسخة فقط عندما يكون المحتوى نفسه تالفًا بالفعل.
             try:
-                with path_lock(source):
-                    _reject_linked_path(source)
-                    if source.exists():
-                        stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-                        backup = source.with_name(
-                            f'{source.name}.corrupt-{stamp}-{time.time_ns()}'
-                        )
-                        source.replace(backup)
+                _reject_linked_path(source)
+                if source.exists():
+                    stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+                    backup = source.with_name(
+                        f'{source.name}.corrupt-{stamp}-{time.time_ns()}'
+                    )
+                    source.replace(backup)
             except OSError:
                 pass
             return default
