@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from typing import Any, Callable
 
+from modules.ui.i18n import active_language, translate_block
+
 from PySide6.QtCore import QThread, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
@@ -29,6 +31,10 @@ from PySide6.QtWidgets import (
 )
 
 _ACTIVE_APP_WORKERS: set[Any] = set()
+
+
+def _tr(value):
+    return translate_block(value, active_language())
 
 GOOGLE_CLIENT_ID_ENV = "VEIO_GOOGLE_OAUTH_CLIENT_ID"
 GOOGLE_CLIENT_SECRET_ENV = "VEIO_GOOGLE_OAUTH_CLIENT_SECRET"
@@ -861,13 +867,15 @@ def open_apps_center(
         answer = QMessageBox.question(
             dialog,
             "السماح باتصال التطبيق",
-            "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق "
-            "لاكتشاف الأدوات وبدء OAuth 2.1.\n\n"
-            f"التطبيق: {configured_item['name']}\n"
-            f"الخادم: {configured_item['endpoint']}\n"
-            f"الصلاحيات المعلنة: {configured_item['access']}\n\n"
-            "بعد تسجيل الدخول، ستظل كل أداة تحتاج موافقة VEIO المركزية عند استخدامها. "
-            "هل تسمح ببدء الاتصال؟",
+            _tr(
+                "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق "
+                "لاكتشاف الأدوات وبدء OAuth 2.1.\n\n"
+                f"التطبيق: {configured_item['name']}\n"
+                f"الخادم: {configured_item['endpoint']}\n"
+                f"الصلاحيات المعلنة: {configured_item['access']}\n\n"
+                "بعد تسجيل الدخول، ستظل كل أداة تحتاج موافقة VEIO المركزية عند استخدامها. "
+                "هل تسمح ببدء الاتصال؟"
+            ),
             QMessageBox.Yes | QMessageBox.Cancel,
             QMessageBox.Cancel,
         )
@@ -891,24 +899,24 @@ def open_apps_center(
         button = dialog.findChild(QPushButton, "oauthContinue")
         if button:
             button.setEnabled(False)
-            button.setText("جارٍ فتح تسجيل الدخول…")
+            button.setText(_tr("جارٍ فتح تسجيل الدخول…"))
         note = dialog.findChild(QLabel, "oauthProgress")
         if note:
-            note.setText("سيُفتح المتصفح لتسجيل الدخول. بعد الموافقة سيعود VEIO إلى التطبيق.")
+            note.setText(_tr("سيُفتح المتصفح لتسجيل الدخول. بعد الموافقة سيعود VEIO إلى التطبيق."))
         run_worker(
             str(configured_item["name"]),
             lambda: manager.connect_mcp_oauth(configured_item["mcp_name"]),
             lambda result: (
-                note.setText(
+                note.setText(_tr(
                     f"تم تسجيل الدخول. الخادم أعلن {result.get('tool_count', 0)} أداة. "
                     "سيظل كل استخدام للأداة خاضعًا لبوابة موافقات VEIO."
-                ) if note else None,
-                button.setText("تم الربط") if button else None,
+                )) if note else None,
+                button.setText(_tr("تم الربط")) if button else None,
             ),
             lambda _error: (
-                note.setText("لم يكتمل تسجيل الدخول. راجع رسالة الخطأ ثم أعد المحاولة.") if note else None,
+                note.setText(_tr("لم يكتمل تسجيل الدخول. راجع رسالة الخطأ ثم أعد المحاولة.")) if note else None,
                 button.setEnabled(True) if button else None,
-                button.setText("إعادة المحاولة") if button else None,
+                button.setText(_tr("إعادة المحاولة")) if button else None,
             ),
         )
 
@@ -920,12 +928,14 @@ def open_apps_center(
         answer = QMessageBox.question(
             dialog,
             "السماح باختبار الاتصال",
-            f"سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.\n\n"
-            f"الخادم: {name}\n"
-            f"العنوان: {item.get('endpoint', '')}\n"
-            f"الصلاحيات: {item.get('access', '')}\n\n"
-            "سيُجري VEIO عملية اكتشاف أدوات واحدة؛ إذا كانت هذه أول مرة فسيتضمن الطلب تهيئة MCP تلقائيًا. "
-            "لن تُنفّذ أي أداة من أدوات الخادم الآن. هل تسمح باختبار الاتصال؟",
+            _tr(
+                f"سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.\n\n"
+                f"الخادم: {name}\n"
+                f"العنوان: {item.get('endpoint', '')}\n"
+                f"الصلاحيات: {item.get('access', '')}\n\n"
+                "سيُجري VEIO عملية اكتشاف أدوات واحدة؛ إذا كانت هذه أول مرة فسيتضمن الطلب تهيئة MCP تلقائيًا. "
+                "لن تُنفّذ أي أداة من أدوات الخادم الآن. هل تسمح باختبار الاتصال؟"
+            ),
             QMessageBox.Yes | QMessageBox.Cancel,
             QMessageBox.Cancel,
         )
@@ -945,12 +955,12 @@ def open_apps_center(
                 "لم تُمنح موافقة VEIO المركزية لاكتشاف الأدوات؛ لم يبدأ الاتصال.",
             )
             return
-        state.setText("جارٍ اكتشاف الأدوات…")
+        state.setText(_tr("جارٍ اكتشاف الأدوات…"))
         run_worker(
             str(item["name"]),
             lambda: integration_hub.test(name),
             lambda result: state.setText(str(result)[:600]),
-            lambda _error: state.setText("فشل الاتصال؛ راجع العنوان ومفتاح API وسجل الخادم."),
+            lambda _error: state.setText(_tr("فشل الاتصال؛ راجع العنوان ومفتاح API وسجل الخادم.")),
         )
 
     def remove_app_configuration(item: dict[str, Any], dialog: QDialog) -> None:
@@ -1002,7 +1012,7 @@ def open_apps_center(
     def open_app_details(item: dict[str, Any]) -> None:
         status, connected = _card_status(item, manager, integration_hub, credential_store)
         dialog = QDialog(page)
-        dialog.setWindowTitle("اتصال " + item["name"])
+        dialog.setWindowTitle(_tr("اتصال " + item["name"]))
         dialog.setMinimumWidth(520)
         dialog.setLayoutDirection(Qt.RightToLeft)
         layout = QVBoxLayout(dialog)
@@ -1055,7 +1065,7 @@ def open_apps_center(
                 secret.setPlaceholderText("OAuth Client Secret")
                 form.addRow("Client ID:", client_id)
                 form.addRow("Client Secret:", secret)
-                callback = QLabel("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:\n" + OAUTH_CALLBACK_URI)
+                callback = QLabel(_tr("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:\n" + OAUTH_CALLBACK_URI))
                 callback.setObjectName("appsHint")
                 callback.setTextInteractionFlags(Qt.TextSelectableByMouse)
                 callback.setWordWrap(True)
@@ -1149,7 +1159,7 @@ def open_apps_center(
             QMessageBox.warning(dialog, "تعذر حفظ المفتاح", str(exc))
             return
         key_input.clear()
-        state.setText("تم حفظ المفتاح داخل مخزن Windows DPAPI.")
+        state.setText(_tr("تم حفظ المفتاح داخل مخزن Windows DPAPI."))
         refresh_status()
         QMessageBox.information(dialog, "تم الحفظ", "حُفظ المفتاح مشفرًا على هذا الجهاز. لن يُعرض مرة أخرى.")
 
@@ -1166,7 +1176,7 @@ def open_apps_center(
             credential_store.delete_secret(item["key_env"])
             if item.get("mcp_name") and manager is not None:
                 manager._reload_integration_hub()
-            state.setText("تم حذف المفتاح من هذا الجهاز.")
+            state.setText(_tr("تم حذف المفتاح من هذا الجهاز."))
             refresh_status()
         except Exception as exc:
             QMessageBox.warning(dialog, "تعذر حذف المفتاح", str(exc))
@@ -1301,7 +1311,7 @@ def open_apps_center(
 
     def open_model_dialog(item: dict[str, Any]) -> None:
         dialog = QDialog(page)
-        dialog.setWindowTitle("ربط " + item["name"])
+        dialog.setWindowTitle(_tr("ربط " + item["name"]))
         dialog.setMinimumWidth(480)
         dialog.setLayoutDirection(Qt.RightToLeft)
         layout = QVBoxLayout(dialog)
