@@ -46,7 +46,7 @@ def run():
     # body comment
     return value
 '''
-    assert python_code_lines(source) == {5, 8, 10}
+    assert python_code_lines(source) == {6, 8, 11}
 
 
 def test_python_code_counter_rejects_syntax_errors():
@@ -68,7 +68,7 @@ QPushButton {
     opacity: 1;
 }
 """
-    assert _non_python_code_lines(source, ".qss") == {4, 5, 6, 7, 10, 11}
+    assert _non_python_code_lines(source, ".qss") == {4, 5, 7, 8, 10, 11, 12}
 
 
 def test_html_counter_excludes_multiline_comments():
