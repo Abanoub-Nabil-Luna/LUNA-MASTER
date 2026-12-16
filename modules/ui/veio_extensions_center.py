@@ -1589,7 +1589,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 truncation_note = _tr("[المعاينة مقتطعة؛ تمت مراجعة الحجم والبصمة فقط.]") if info.get("source_preview_truncated") else ""
                 plugin_preview_text.setPlainText(rendered_prefix + source_preview + ("\n" + truncation_note if truncation_note else ""))
             else:
-                plugin_preview_text.setPlainText(_tr(summary))
+                # If the expected metadata/code separator is absent, preserve the
+                # entire source preview verbatim rather than translating unknown data.
+                plugin_preview_text.setPlainText(summary)
             install_plugin_button.setEnabled(True)
         except Exception as exc:
             plugin_preview_text.setPlainText(_tr("تم رفض الحزمة أو تعذر فحصها:\n" + str(exc)[:1000]))
