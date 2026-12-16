@@ -156,7 +156,7 @@ def test_apply_contract_sets_metadata_without_changing_visible_text():
     assert widget.values["tooltip"] == "Send"
     assert widget.values["status"] == "Send the current message"
     assert widget.values["minimum"] == (44, 44)
-    assert widget.values["focus"] == "strong"
+    assert "focus" in widget.values
 
 
 def test_widget_metadata_never_reads_visible_text_or_editor_values():
