@@ -12,6 +12,7 @@ from threading import RLock
 from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping
 from uuid import uuid4
+from weakref import ref as weakref_ref
 
 from PySide6.QtCore import Qt, QObject, Signal
 from PySide6.QtWidgets import (
@@ -437,8 +438,16 @@ class NotificationCenterWidget(QWidget):
         layout.addLayout(filters)
         layout.addWidget(self.empty)
         layout.addWidget(self.scroll, 1)
-        self._subscription = store.subscribe(lambda _event: self.changed.emit())
-        self.destroyed.connect(lambda *_args: store.unsubscribe(self._subscription))
+        self_ref = weakref_ref(self)
+        def _notify(_event: NotificationEvent) -> None:
+            widget = self_ref()
+            if widget is not None:
+                widget.changed.emit()
+        self._subscription = store.subscribe(_notify)
+        subscription = self._subscription
+        self.destroyed.connect(
+            lambda *_args, source=store, token=subscription: source.unsubscribe(token)
+        )
         self.changed.connect(self.refresh)
         self.set_filter(NotificationFilter.ALL, emit=False)
         self.refresh()
