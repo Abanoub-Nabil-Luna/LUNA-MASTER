@@ -12,8 +12,77 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLayout
 
 from composer_chip_state import ComposerChipState
+from modules.ui.i18n import active_language, translate_text
 
 REQUIRED = ("state",)
+
+
+def translate_composer_panel_summary(value: str) -> str:
+    """Translate panel chrome while preserving session names and model-produced text."""
+    if active_language() != "en":
+        return str(value or "")
+    import re
+
+    lines = str(value or "").splitlines()
+    if not lines:
+        return ""
+    first = lines[0]
+
+    memory_match = re.match(r"^استُرجع (\d+) عنصرًا من (\d+) محادثة: (.*)$", first)
+    if memory_match:
+        first = (
+            f"Retrieved {memory_match.group(1)} items from "
+            f"{memory_match.group(2)} conversations: {memory_match.group(3)}"
+        )
+        translated_lines = [first]
+        for line in lines[1:]:
+            if line.startswith("⚠️ متعارضة"):
+                translated_lines.append("⚠️ Conflicting" + line[len("⚠️ متعارضة"):])
+            elif line.startswith("♻️ استُبدلت بأحدث"):
+                translated_lines.append("♻️ Superseded by newer" + line[len("♻️ استُبدلت بأحدث"):])
+            elif line.startswith("تنبيه:"):
+                translated_lines.append(translate_text(line, "en"))
+            else:
+                # Retrieved memory text and source-session names are user data.
+                translated_lines.append(line)
+        return "\n".join(translated_lines)
+
+    team_match = re.match(r"^الفريق (.*?) — الحالة: (.*)$", first)
+    if team_match:
+        translated_lines = [
+            f"Team {team_match.group(1)} — status: {translate_text(team_match.group(2), 'en')}"
+        ]
+        for line in lines[1:]:
+            task_match = re.match(r"^• (.*?) — (.*?) \(اعتماديات: (\d+)\)$", line)
+            if task_match:
+                translated_lines.append(
+                    f"• {task_match.group(1)} — {translate_text(task_match.group(2), 'en')} "
+                    f"(Dependencies: {task_match.group(3)})"
+                )
+            elif line.startswith("المراجعة: "):
+                translated_lines.append("Review: " + line[len("المراجعة: "):])
+            elif line.startswith("ملاحظة: "):
+                translated_lines.append("Note: " + line[len("ملاحظة: "):])
+            else:
+                translated_lines.append(line)
+        return "\n".join(translated_lines)
+
+    provider_match = re.match(r"^المزودون الجاهزون: (\d+) — الأدوار الجاهزة: (\d+)/(\d+)$", first)
+    if provider_match:
+        translated_lines = [
+            f"Ready providers: {provider_match.group(1)} — ready roles: "
+            f"{provider_match.group(2)}/{provider_match.group(3)}"
+        ]
+        for line in lines[1:]:
+            if line.startswith("• ") and line.endswith(" (جاهز)"):
+                translated_lines.append(line[:-len(" (جاهز)")] + " (ready)")
+            elif line.startswith("• ") and line.endswith(" (غير جاهز)"):
+                translated_lines.append(line[:-len(" (غير جاهز)")] + " (not ready)")
+            else:
+                translated_lines.append(translate_text(line, "en"))
+        return "\n".join(translated_lines)
+
+    return "\n".join(translate_text(line, "en") for line in lines)
 
 
 def build_composer_chips(parent=None, state: ComposerChipState | None = None,
@@ -79,6 +148,7 @@ def build_memory_panel(parent=None) -> QFrame:
     body = QLabel()
     body.setObjectName("memoryPanelBody")
     body.setWordWrap(True)
+    body.setTextFormat(Qt.PlainText)
     body.setTextInteractionFlags(Qt.TextBrowserInteraction)
     body.setAlignment(Qt.AlignTop)
     note = QLabel("التعطيل لهذه الرسالة فقط — بلا حذف، والاسترجاع عبر الذاكرة العامة المشتركة")
@@ -124,7 +194,7 @@ def update_memory_panel(panel: QFrame, payload: dict) -> None:
         return
     body = panel.findChild(QLabel, "memoryPanelBody")
     if body is not None:
-        body.setText(ComposerChipState.format_memory_summary(payload or {}))
+        body.setText(translate_composer_panel_summary(ComposerChipState.format_memory_summary(payload or {})))
 
 
 def update_team_panel(panel: QFrame, team_status: dict) -> None:
@@ -132,7 +202,7 @@ def update_team_panel(panel: QFrame, team_status: dict) -> None:
         return
     body = panel.findChild(QLabel, "teamPanelBody")
     if body is not None:
-        body.setText(ComposerChipState.format_team_summary(team_status or {}))
+        body.setText(translate_composer_panel_summary(ComposerChipState.format_team_summary(team_status or {})))
 
 
 def update_team_providers(panel: QFrame, availability: dict) -> None:
@@ -141,7 +211,7 @@ def update_team_providers(panel: QFrame, availability: dict) -> None:
     body = panel.findChild(QLabel, "teamPanelBody")
     if body is None:
         return
-    text = ComposerChipState.format_providers(availability or {})
+    text = translate_composer_panel_summary(ComposerChipState.format_providers(availability or {}))
     current = body.text()
     body.setText((current + "\n\n" if current else "") + text)
 
