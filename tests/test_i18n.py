@@ -1061,6 +1061,18 @@ def test_new_csv_and_local_plugin_reports_translate_labels_not_user_values(monke
     assert "Estimated cost ≈0.0012$ (Approximate)" in last_call
 
     manager.set_language("ar")
+    reverse_privacy = format_group_compare({
+        "group_column": "Region",
+        "value_column": "Revenue",
+        "rows_analyzed": 1,
+        "groups": [],
+        "privacy": "Group statistics only; no individual row values are returned.",
+    })
+    assert reverse_privacy.endswith("إحصاءات المجموعات فقط؛ لا قيم صفوف فردية تُرجَع.")
+    assert format_data_analysis_error(
+        "The column needs at least 5 numeric values for distribution."
+    ) == "العمود يحتاج 5 قيم رقمية على الأقل للتوزيع."
+
     root.close()
     app.processEvents()
 
