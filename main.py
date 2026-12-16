@@ -1671,7 +1671,7 @@ def apply_layout_direction(direction=None):
 
 
 lang_toggle.clicked.connect(lambda: apply_layout_direction())
-apply_layout_direction(_active_layout_direction())
+apply_layout_direction('ltr' if _active_ui_language() == 'en' else 'rtl')
 
 hamburger_button.setMenu(hamburger_menu)
 header.addWidget(hamburger_button)
