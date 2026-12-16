@@ -970,3 +970,40 @@ def test_profiled_oauth_flow_denies_write_scope_before_creating_attempt():
             scopes=("https://www.googleapis.com/auth/gmail.send",),
         )
     assert plane.list_pending_oauth_flows() == ()
+
+
+def test_developer_profile_requires_explicit_review_for_unknown_oauth_scopes():
+    plane = ConnectionControlPlane(_manager())
+    activate = plane.prepare_policy_profile_activation("developer")
+    plane.apply_policy_profile_change(activate, confirm_digest=activate.plan_digest)
+    args = {
+        "provider": "google",
+        "account_fingerprint": "a" * 32,
+        "client_id": "veio-desktop",
+        "authorization_endpoint": "https://accounts.example.org/oauth/authorize",
+        "redirect_uri": "http://127.0.0.1:8765/oauth/callback",
+        "scopes": ("vendor.custom.read",),
+    }
+    with pytest.raises(ControlPlaneError, match="policy-profile review"):
+        plane.begin_oauth_flow(**args)
+    assert plane.list_pending_oauth_flows() == ()
+    attempt, _url = plane.begin_oauth_flow(
+        **args,
+        profile_review_confirmed=True,
+    )
+    assert attempt.provider == "google"
+    assert len(plane.list_pending_oauth_flows()) == 1
+
+
+def test_profile_review_confirmation_must_be_a_boolean():
+    plane = ConnectionControlPlane(_manager())
+    with pytest.raises(ControlPlaneError, match="must be boolean"):
+        plane.begin_oauth_flow(
+            provider="google",
+            account_fingerprint="a" * 32,
+            client_id="veio-desktop",
+            authorization_endpoint="https://accounts.example.org/oauth/authorize",
+            redirect_uri="http://127.0.0.1:8765/oauth/callback",
+            scopes=(GMAIL_READ,),
+            profile_review_confirmed="yes",
+        )
