@@ -225,6 +225,9 @@ def test_topbar_model_picker_includes_registered_models_without_saving_secrets()
     assert "api_key_env=api_key_env or None" in main
     assert "'registered_model_id': _registered_model_id" in main
     assert "clear_active_model()" in main
+    assert "if not isinstance(saved_selection, dict):" in main
+    assert "_matches_current_router = bool(" in main
+    assert "or _matches_current_router" in main
     assert "def clear_active_model(self)" in group_one
     assert "normalize_provider(" in group_one
     assert "from modules.core.providers.provider_registry import (" in group_one
