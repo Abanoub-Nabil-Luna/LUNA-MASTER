@@ -9,7 +9,7 @@ import ast
 from pathlib import Path
 
 from luna_design.themes import (
-    ACCENT_PRESETS, DEFAULT_ACCENT, DEFAULT_THEME, LIGHT_THEMES,
+    DEFAULT_ACCENT, DEFAULT_THEME, LIGHT_THEMES,
     THEME_NAMES, build_theme,
 )
 from luna_design.tokens import COLOR_ROLES, contrast_ratio
