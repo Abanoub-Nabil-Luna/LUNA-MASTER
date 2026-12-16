@@ -728,6 +728,7 @@ class SettingsPageWidget(QWidget):
                 self.category_list.setCurrentRow(visible_categories[0])
         elif query and not visible_categories:
             self.status_label.setText("لا توجد إعدادات مطابقة.")
+        self._sync_dependencies()
 
     def _on_value_changed(self, key: str, value: Any) -> None:
         self.rows[key].set_value(value)
