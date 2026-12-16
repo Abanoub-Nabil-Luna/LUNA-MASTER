@@ -3069,7 +3069,6 @@ _AR_TO_EN.update({
     "ربط الحسابات مطلوب قبل أي استقصاء: ": "Account connection is required before polling: ",
     "لم يُستقصأ بعد": "Not polled yet",
     "خطأ": "Error",
-    "يحتاج إعدادًا": "Needs setup",
     "created": "Created",
     "queued": "Queued",
     "planning": "Planning",
