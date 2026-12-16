@@ -87,7 +87,6 @@ class FormSchema:
         except Exception:
             normalized = value
             issues.append(ValidationIssue(name, "normalization_failed", f"{rule.label or name}: تعذر تجهيز القيمة للتحقق."))
-        text = str(normalized) if normalized is not None else ""
         label = rule.label or name
         empty = normalized is None or (isinstance(normalized, str) and not normalized.strip())
         if rule.required and empty:
