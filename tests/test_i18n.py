@@ -923,3 +923,34 @@ def test_feature_groups_nine_to_thirteen_and_voice_tut_notes_are_bilingual():
     for arabic, english in examples:
         assert translate_text(arabic, "en") == english
         assert translate_text(english, "ar") == arabic
+
+
+
+def test_feature_center_group_five_and_six_titles_and_status_notes_are_bilingual():
+    assert translate_text("المجموعة الخامسة: المرونة والقياس — 8 ميزات", "en") == (
+        "Group Five: Flexibility and Measurement — 8 features"
+    )
+    assert translate_text("المجموعة السادسة: الحوكمة والتعلم — 16 ميزة", "en") == (
+        "Group Six: Governance and Learning — 16 features"
+    )
+    assert translate_text(
+        "Group Five: Flexibility and Measurement — 8 features", "ar"
+    ) == "المجموعة الخامسة: المرونة والقياس — 8 ميزات"
+    assert translate_text(
+        "Group Six: Governance and Learning — 16 features", "ar"
+    ) == "المجموعة السادسة: الحوكمة والتعلم — 16 ميزة"
+
+    assert translate_text(
+        "3 features\nالتفعيل يحفظ اختيارك؛ المهارات التي تحتاج مكونات خارجية لن تعمل قبل تثبيتها وإعدادها.",
+        "en",
+    ) == (
+        "3 features\nEnabling saves your choice; skills that require external components "
+        "will not work until those components are installed and configured."
+    )
+    assert translate_text(
+        "3 features\nEnabling saves your choice; skills that require external components "
+        "will not work until those components are installed and configured.",
+        "ar",
+    ) == (
+        "3 features\nالتفعيل يحفظ اختيارك؛ المهارات التي تحتاج مكونات خارجية لن تعمل قبل تثبيتها وإعدادها."
+    )
