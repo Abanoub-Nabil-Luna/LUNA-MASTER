@@ -40,6 +40,7 @@ def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float 
                direction: str | None = None) -> str:
     from .banner import banner_qss
     css = _window_qss(name, accent, direction) + "\n" + banner_qss(name, accent)
+    css += "\\n" + glass_extras_qss(name, accent)
     if name == 'veio_night':
         t = build_theme(name, accent)
         side = 'right' if (direction or 'rtl') != 'ltr' else 'left'
@@ -1752,3 +1753,66 @@ def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None =
         sheet = sheet.replace(f"border: 1px solid {t['border']}",
                               f"border: 2px solid {t['border_strong']}")
     return sheet
+
+
+# ---- Glass UI chrome -------------------------------------------------------
+def _rgba(hex_color: str, alpha: float) -> str:
+    value = str(hex_color).lstrip("#")
+    if len(value) == 3:
+        value = "".join(ch * 2 for ch in value)
+    try:
+        red, green, blue = (int(value[i:i + 2], 16) for i in (0, 2, 4))
+    except (TypeError, ValueError):
+        return str(hex_color)
+    return f"rgba({red}, {green}, {blue}, {max(0.0, min(1.0, alpha)):.2f})"
+
+
+def glass_extras_qss(name: str = "dark", accent: str | None = None) -> str:
+    """Additional frosted controls; appended to the current VEIO theme, not a replacement."""
+    t = build_theme(name, accent)
+    return f"""
+QLabel#lunaStatus {{
+    color: {t['muted']}; background-color: {_rgba(t['surface_alt'], .62)};
+    border: 1px solid {_rgba(t['border'], .70)}; border-radius: 12px; padding: 4px 10px;
+}}
+QLabel#lunaStatus[state="thinking"], QLabel#lunaStatus[state="searching"],
+QLabel#lunaStatus[state="reading"], QLabel#lunaStatus[state="planning"],
+QLabel#lunaStatus[state="executing"] {{ color: {t['accent']}; border-color: {_rgba(t['accent'], .65)}; }}
+QLabel#lunaStatus[state="completed"] {{ color: {t['success']}; border-color: {_rgba(t['success'], .6)}; }}
+QLabel#lunaStatus[state="failed"] {{ color: {t['danger']}; border-color: {_rgba(t['danger'], .6)}; }}
+QLabel#lunaStatus[state="waiting"] {{ color: {t['warn']}; border-color: {_rgba(t['warn'], .6)}; }}
+QPushButton#composerPlus {{
+    background-color: {_rgba(t['surface_alt'], .75)}; color: {t['text']};
+    border: 1px solid {_rgba(t['border_strong'], .70)}; border-radius: 18px; font-size: 20px;
+}}
+QPushButton#composerPlus:hover {{ background-color: {t['hover']}; border-color: {t['accent']}; }}
+QPushButton#composerPlus[active="true"] {{ color: {t['accent']}; border-color: {t['accent']}; }}
+QPushButton#attachChip {{
+    background-color: {_rgba(t['surface_alt'], .72)}; border: 1px solid {_rgba(t['border'], .7)};
+    border-radius: 13px; padding: 4px 10px; color: {t['text_secondary']};
+}}
+QPushButton#attachChip:hover {{ border-color: {t['danger']}; color: {t['danger']}; }}
+QMenu#composerMenu {{
+    background-color: {_rgba(t['bg_elevated'], .96)}; border: 1px solid {_rgba(t['border_strong'], .8)};
+    border-radius: 15px; padding: 7px; color: {t['text']};
+}}
+QMenu#composerMenu::item {{ padding: 8px 18px; border-radius: 9px; }}
+QMenu#composerMenu::item:selected {{ background-color: {t['hover']}; }}
+QMenu#composerMenu::item:checked {{ color: {t['accent']}; }}
+QMenu#composerMenu::separator {{ height: 1px; background: {_rgba(t['border'], .6)}; margin: 6px 9px; }}
+QFrame#dashboardRail {{ border-radius: 20px; }}
+"""
+
+
+def rail_glass_qss(name: str = "dark", accent: str | None = None,
+                   opacity: int = 72, blur: int = 40) -> str:
+    """Restyle only the side rail; backdrop blur is provided by luna_design.blur."""
+    t = build_theme(name, accent)
+    alpha = max(30, min(100, int(opacity))) / 100.0
+    edge = .12 + max(0, min(100, int(blur))) / 1000.0
+    return (
+        "QFrame#dashboardRail {"
+        f"background-color: {_rgba(t['bg_elevated'], alpha)};"
+        f"border: 1px solid {_rgba(t['border'], edge)};"
+        "border-radius: 20px; }"
+    )
