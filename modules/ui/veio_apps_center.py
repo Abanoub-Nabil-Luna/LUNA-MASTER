@@ -10,6 +10,7 @@ import os
 from typing import Any, Callable
 
 from modules.ui.i18n import active_language, translate_block
+from modules.integration.connection_policy import ConnectionScopePolicy, ScopeDecision, normalize_scopes
 
 from PySide6.QtCore import QThread, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
@@ -549,6 +550,39 @@ def _add_oauth_server(manager, item: dict[str, Any]) -> None:
     )
 
 
+def _oauth_scope_provider(item: dict[str, Any]) -> str:
+    """Map a known app card to its exact reviewed OAuth scope namespace."""
+    explicit = item.get("scope_provider")
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit.strip().lower()
+    app_id = str(item.get("id", "") or "").strip().lower()
+    if app_id.startswith("google_"):
+        return "google"
+    known = {
+        "slack": "slack",
+        "notion": "notion",
+        "github": "github",
+        "linear": "linear",
+        "atlassian": "atlassian",
+    }
+    return known.get(app_id, "mcp")
+
+
+def _assess_oauth_scope_request(
+    item: dict[str, Any],
+    policy: ConnectionScopePolicy | None = None,
+):
+    """Assess only declared scopes. Dynamic-provider scopes remain provider-confirmed."""
+    raw_scopes = item.get("oauth_scope", "")
+    if not isinstance(raw_scopes, str):
+        raise ValueError("إعداد نطاقات OAuth غير صالح.")
+    scopes = normalize_scopes(raw_scopes)
+    if not scopes:
+        return None
+    evaluator = policy or ConnectionScopePolicy()
+    return evaluator.assess(_oauth_scope_provider(item), scopes)
+
+
 def _card_status(item: dict[str, Any], manager, integration_hub, credential_store) -> tuple[str, bool]:
     kind = item["kind"]
     if kind in {"oauth", "oauth_static", "oauth_registered"}:
@@ -587,9 +621,17 @@ def open_apps_center(
     plugin_runtime=None,
     authorize_plugin_execution=None,
     authorize_network: Callable[[str, str], bool] | None = None,
+    connection_control_plane=None,
     embedded: bool = True,
 ) -> QWidget:
     """Render the unified app/model/skills experience; no network call on page open."""
+    scope_policy = (
+        getattr(connection_control_plane, "scope_policy", None)
+        if connection_control_plane is not None else None
+    )
+    if not isinstance(scope_policy, ConnectionScopePolicy):
+        scope_policy = ConnectionScopePolicy()
+
     page = QWidget(parent)
     page.setObjectName("veioAppsCenter")
     page.setLayoutDirection(Qt.RightToLeft)
@@ -863,6 +905,51 @@ def open_apps_center(
         if configured_item.get("kind") in {"oauth_static", "oauth_registered"}:
             if not save_static_client_credentials(configured_item, dialog, persist=False):
                 return
+        try:
+            scope_assessment = _assess_oauth_scope_request(configured_item, scope_policy)
+        except Exception as exc:
+            QMessageBox.warning(
+                dialog,
+                "تعذر فحص صلاحيات OAuth",
+                f"لم يبدأ تسجيل الدخول لأن نطاقات الصلاحيات غير صالحة ({type(exc).__name__}).",
+            )
+            return
+        if scope_assessment is not None:
+            if scope_assessment.decision is ScopeDecision.DENY:
+                blocked = "\n".join(
+                    f"• {finding.scope}: {finding.reason}"
+                    for finding in scope_assessment.findings
+                    if finding.decision == ScopeDecision.DENY.value
+                )
+                QMessageBox.warning(
+                    dialog,
+                    "نطاق OAuth مرفوض",
+                    "منع VEIO طلب صلاحيات عالية الخطورة أو إدارية. لم يبدأ الاتصال.\n\n" + blocked,
+                )
+                return
+            if scope_assessment.decision is ScopeDecision.REVIEW:
+                review_lines = []
+                for finding in scope_assessment.findings:
+                    review_lines.append(
+                        f"• {finding.scope}\n"
+                        f"  مستوى الوصول: {finding.access} | الخطورة: {finding.risk}\n"
+                        f"  السبب: {finding.reason}"
+                    )
+                    if finding.suggested_alternative:
+                        review_lines.append(
+                            f"  بديل أقل صلاحية: {finding.suggested_alternative}"
+                        )
+                review_answer = QMessageBox.question(
+                    dialog,
+                    "مراجعة صلاحيات OAuth",
+                    "طلب التطبيق نطاقات تحتاج موافقة منفصلة. راجع كل صلاحية قبل المتابعة:\n\n"
+                    + "\n".join(review_lines)
+                    + "\n\nالموافقة هنا لا تستبدل موافقة VEIO المركزية. هل توافق على متابعة تسجيل الدخول؟",
+                    QMessageBox.Yes | QMessageBox.Cancel,
+                    QMessageBox.Cancel,
+                )
+                if review_answer != QMessageBox.Yes:
+                    return
         permission_description = f"MCP server {configured_item['mcp_name']}: tools/list"
         answer = QMessageBox.question(
             dialog,

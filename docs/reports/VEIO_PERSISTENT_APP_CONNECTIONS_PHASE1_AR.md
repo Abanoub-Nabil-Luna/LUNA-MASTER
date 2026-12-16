@@ -1,0 +1,82 @@
+# VEIO — Phase 1: Persistent App Connections
+
+**Branch:** \`codex/persistent-app-connections-2026-12-16\`  
+**Base:** \`main\` at \`3ee1dde0990f59082237bbed37a981f5ca2c213f\`  
+**Scope:** Optional durable metadata storage for the existing universal connector ConnectionManager. No OAuth token values are stored.
+
+## What changed
+
+- ConnectionManager accepts an optional \`store_path\`; the default in-memory mode remains backward compatible.
+- Persistent records contain provider/account metadata, granted scopes, connection state, timestamps, revocation reason, and a Vault reference only.
+- Writes use a same-directory temporary file, flush + fsync, atomic replace, a restrictive POSIX file mode, and the repository's shared cross-process path lock.
+- Reads validate schema version, exact record shape, canonical identities, scope limits, state, timestamps, duplicate accounts, credential-like values, file type, path redirection, and a 512 KiB size ceiling.
+- Corrupt or unsupported stores fail closed. The implementation never silently replaces a damaged connection store with an empty one.
+- Mutations reload the latest disk state under the path lock, write before publishing the new in-memory state, and refresh reads so another VEIO process's revocation is observed.
+- VeioIntegrationHub accepts \`connection_store_path\` and passes it to the existing manager.
+
+## Regression coverage added
+
+- Restart persistence and scope restoration.
+- Revocation persistence and removal of the Vault reference.
+- Cross-instance visibility of revocation.
+- Corrupt and unsupported schema rejection without resetting the file.
+- Raw credential rejection in \`token_ref\`.
+- Invalid scope collection rejection.
+- Atomic write failure does not expose an uncommitted connection.
+- Path traversal and duplicate account records are rejected.
+- Hub-level persistent-store injection.
+
+## Validation status
+
+The tests were added but were not executed in this GitHub-only editing session. No claim is made that pytest, Ruff, Windows behavior, or OAuth against a real provider passed. Run:
+
+\`\`\`powershell
+python -m pytest tests/test_veio_connectors_approval.py -q
+ruff check modules/integration/veio_connectors.py tests/test_veio_connectors_approval.py
+python -m py_compile modules/integration/veio_connectors.py
+\`\`\`
+
+## Explicit limitations
+
+- This change provides durable connection metadata, not OAuth token acquisition or token encryption. Token values must remain in the existing VEIO Vault; only references belong in this file.
+- The application must pass a user-data path when constructing VeioIntegrationHub to enable persistence. The default constructor remains in-memory for compatibility.
+- Windows ACL verification and real account reconnect/disconnect flows require a Windows acceptance run.
+
+
+## OAuth lifecycle wiring follow-up
+
+- `main.py` now creates a per-user `ConnectionManager` at the existing VEIO user-data root and injects it into `ExtensionManager`.
+- `ExtensionManager` mirrors provider/account/scopes and connection state after the OAuth-protected `tools/list` request succeeds.
+- OAuth disconnect and server removal revoke the metadata record after clearing the existing encrypted session.
+- `list_mcp_servers()` reconciles the secondary metadata index against the encrypted OAuth session status without issuing network requests.
+- If the connection index is corrupt, it is not reset; only the secondary index is disabled and the failure is audited.
+- No OAuth access/refresh token, authorization code, or client secret is copied into the metadata index.
+- Added focused lifecycle and compatibility regression tests. These tests have not yet been executed in this editing session.
+
+
+## OAuth policy and connection control-plane follow-up
+
+- Added a reviewed provider registry for the MCP protocol and the official app endpoints already presented by the VEIO Apps Center.
+- The desktop composition root creates one ConnectionControlPlane over the existing per-user connection metadata store.
+- The Apps Center evaluates any statically declared OAuth scopes before network authorization and browser login.
+- Administrative scopes are blocked by default; write and uncatalogued scopes require a separate scope-review prompt. VEIO's central network approval remains a separate gate.
+- The control plane coordinates the existing scope guard, connection usage budget, explicit health probe service, OAuth diagnostics and dry-run reconciler. It does not execute provider actions or refresh tokens.
+- Unknown dynamic-provider scopes are not fabricated by VEIO; the provider consent screen remains authoritative when no static scope list is declared.
+- Added control-plane and provider-catalog regression tests. Runtime tests and Ruff are still required before treating this phase as verified.
+
+
+## Provider persistence and metadata backup follow-up
+
+- Added a path-safe, atomic provider-registry store under the per-user VEIO configuration directory. Compare-and-swap digests reject stale writes; corrupt or unsupported stores are never silently replaced.
+- The curated provider catalog is saved at providers.json. If that file cannot be read safely, VEIO uses the in-memory built-in catalog for this run and records an audit event without overwriting the file.
+- Added token-free connection-metadata export and dry-run import. Imports always create revoked records with empty token references, so the user must sign in again.
+- The control plane exposes export, import-preview and confirmed-import methods. Backups include account identifiers and scopes; they must be kept in a user-protected location.
+- The fast GitHub quality gate now includes the new integration, provider-catalog, backup and control-plane test modules. Actual CI execution remains pending.
+
+
+## Tamper-evident connection activity history
+
+- The per-user activity ledger now persists a hash-chained sequence for connection and control-plane decisions.
+- The control plane exposes verification, filtered query and safe export methods; snapshots report ledger availability, chain validity and event count.
+- The desktop audit callback writes allow-listed metadata to the local ledger and still forwards events to the existing LOK audit service. A corrupt ledger is never reset and does not block the existing application audit.
+- Activity tests cover concurrency, tampering, sensitive-field rejection, symlink/path safety, file limits and atomic write failure. CI execution remains pending.

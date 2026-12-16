@@ -1,0 +1,528 @@
+# -*- coding: utf-8 -*-
+"""VEIO connection control plane.
+
+Composes existing integration policy services behind one explicit decision
+boundary. It never dispatches remote calls, opens browsers, refreshes OAuth
+tokens, or bypasses the central execution gate.
+"""
+from __future__ import annotations
+
+import threading
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Callable, Iterable, Mapping
+
+from modules.integration.connection_access import (
+    AccessDecision, ConnectionAccessDecision, ConnectionActionRequest,
+    ConnectionScopeGuard,
+)
+from modules.integration.connection_health import (
+    ConnectionHealthMonitor, HealthPolicy, HealthSnapshot,
+)
+from modules.integration.connection_policy import (
+    ConnectionScopePolicy, ScopeAssessment, ScopePolicyError,
+)
+from modules.integration.connection_reconciler import (
+    ConnectionReconciler, OAuthObservation, ReconciliationPlan,
+    ReconciliationResult,
+)
+from modules.integration.oauth_diagnostics import (
+    OAuthDiagnostic, OAuthFailure, OAuthFailureClassifier,
+    OAuthReconnectPolicy, OAuthSessionDoctor,
+)
+from modules.integration.connection_usage import (
+    ConnectionUsageLedger, UsageDecision, UsageLease, UsagePolicy,
+)
+from modules.integration.connection_backup import (
+    BackupImportPlan, BackupImportResult, ConnectionBackupManager,
+)
+from modules.integration.provider_registry import ProviderRegistry, ProviderRegistryError, ProviderTrust
+from modules.integration.provider_catalog import build_builtin_provider_registry
+from modules.integration.connection_activity import ConnectionActivityLedger
+
+
+class ControlPlaneError(RuntimeError):
+    """Safe top-level integration control-plane error."""
+
+
+@dataclass(frozen=True, slots=True)
+class ActionReservation:
+    """Preflight and usage-budget result before a caller dispatches an action."""
+
+    allowed: bool
+    decision: AccessDecision
+    reason_code: str
+    reason: str
+    access: ConnectionAccessDecision
+    usage: UsageDecision | None
+    lease: UsageLease | None
+    central_approval_required: bool
+
+    def to_dict(self) -> dict:
+        return {
+            "allowed": self.allowed,
+            "decision": self.decision.value,
+            "reason_code": self.reason_code,
+            "reason": self.reason,
+            "access": self.access.to_dict(),
+            "usage": self.usage.to_dict() if self.usage is not None else None,
+            "lease_id": self.lease.lease_id if self.lease is not None else "",
+            "central_approval_required": self.central_approval_required,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ControlPlaneSnapshot:
+    """Non-secret snapshot of active service health and provider catalog size."""
+
+    connection_store_available: bool
+    provider_count: int
+    active_health_records: int
+    pending_usage_reservations: int
+    usage_bucket_count: int
+    activity_ledger_available: bool = False
+    activity_chain_valid: bool = False
+    activity_event_count: int = 0
+
+    def to_dict(self) -> dict:
+        return {
+            "connection_store_available": self.connection_store_available,
+            "provider_count": self.provider_count,
+            "active_health_records": self.active_health_records,
+            "pending_usage_reservations": self.pending_usage_reservations,
+            "usage_bucket_count": self.usage_bucket_count,
+            "activity_ledger_available": self.activity_ledger_available,
+            "activity_chain_valid": self.activity_chain_valid,
+            "activity_event_count": self.activity_event_count,
+        }
+
+
+class ConnectionControlPlane:
+    """Coordinates connection scope, usage, health, OAuth and provider policy."""
+
+    def __init__(
+        self,
+        connection_manager,
+        *,
+        provider_registry: ProviderRegistry | None = None,
+        scope_policy: ConnectionScopePolicy | None = None,
+        usage_policy: UsagePolicy | None = None,
+        health_policy: HealthPolicy | None = None,
+        privacy_mode: Callable[[], bool] | None = None,
+        trusted_provider: Callable[[str], bool] | None = None,
+        audit: Callable[[str, dict], None] | None = None,
+        activity_ledger: ConnectionActivityLedger | None = None,
+        monotonic: Callable[[], float] | None = None,
+        wall_clock: Callable[[], datetime] | None = None,
+    ):
+        if connection_manager is None:
+            raise ControlPlaneError("ConnectionManager is required")
+        for name, callback in (
+            ("privacy_mode", privacy_mode),
+            ("trusted_provider", trusted_provider),
+            ("audit", audit),
+        ):
+            if callback is not None and not callable(callback):
+                raise ControlPlaneError(f"{name} must be callable")
+        if provider_registry is not None and not isinstance(provider_registry, ProviderRegistry):
+            raise ControlPlaneError("provider_registry must be a ProviderRegistry")
+        if activity_ledger is not None and not isinstance(activity_ledger, ConnectionActivityLedger):
+            raise ControlPlaneError("activity_ledger must be a ConnectionActivityLedger")
+        self.connection_manager = connection_manager
+        self.provider_registry = (
+            provider_registry if provider_registry is not None
+            else build_builtin_provider_registry()
+        )
+        self.scope_policy = scope_policy or ConnectionScopePolicy()
+        clock_options = {}
+        if monotonic is not None:
+            clock_options["monotonic"] = monotonic
+        if wall_clock is not None:
+            clock_options["wall_clock"] = wall_clock
+        self.usage = ConnectionUsageLedger(usage_policy or UsagePolicy(), **clock_options)
+        self.health = ConnectionHealthMonitor(
+            connection_manager,
+            policy=health_policy,
+            audit=audit,
+            **clock_options,
+        )
+        self.reconciler = ConnectionReconciler(
+            connection_manager,
+            **({"clock": wall_clock} if wall_clock is not None else {}),
+        )
+        self.backups = ConnectionBackupManager(
+            connection_manager,
+            **({"clock": wall_clock} if wall_clock is not None else {}),
+        )
+        self.oauth_doctor = OAuthSessionDoctor(clock=wall_clock)
+        self.oauth_failures = OAuthFailureClassifier()
+        self.oauth_retries = OAuthReconnectPolicy()
+        self._privacy_mode = privacy_mode or (lambda: False)
+        self._trusted_provider_callback = trusted_provider
+        self._audit = audit
+        self.activity_ledger = activity_ledger
+        self._lock = threading.RLock()
+        self._reservation_ids: set[str] = set()
+        self.scope_guard = ConnectionScopeGuard(
+            connection_manager,
+            policy=self.scope_policy,
+            privacy_mode=self._safe_privacy_mode,
+            audit=audit,
+            trusted_provider=self._is_trusted,
+        )
+
+    def _safe_privacy_mode(self) -> bool:
+        try:
+            value = self._privacy_mode()
+            return value if type(value) is bool else True
+        except Exception:
+            return True
+
+    def _is_trusted(self, provider: str) -> bool:
+        if self._trusted_provider_callback is not None:
+            try:
+                value = self._trusted_provider_callback(provider)
+                return value if type(value) is bool else False
+            except Exception:
+                return False
+        try:
+            manifest = self.provider_registry.resolve(provider)
+        except ProviderRegistryError:
+            return False
+        return bool(
+            manifest and manifest.enabled
+            and manifest.trust is ProviderTrust.REVIEWED
+        )
+
+    def _audit_safely(self, action: str, payload: dict) -> None:
+        if self._audit is None:
+            return
+        try:
+            self._audit(action, payload)
+        except Exception:
+            pass
+
+    def assess_oauth_scopes(
+        self,
+        provider: str,
+        scopes: object,
+        *,
+        allow_write: bool | None = None,
+        allow_admin: bool | None = None,
+        privacy_mode: bool | None = None,
+    ) -> ScopeAssessment:
+        """Run deterministic least-privilege analysis before sign-in consent."""
+        try:
+            return self.scope_policy.assess(
+                provider,
+                scopes,
+                allow_write=allow_write,
+                allow_admin=allow_admin,
+                privacy_mode=self._safe_privacy_mode() if privacy_mode is None else privacy_mode,
+                provider_is_trusted=self._is_trusted(provider),
+            )
+        except ScopePolicyError:
+            raise ControlPlaneError("OAuth scope request is invalid.") from None
+
+    def evaluate_action(
+        self,
+        request: ConnectionActionRequest,
+        payload: object = None,
+    ) -> ConnectionAccessDecision:
+        """Check connection scopes and payload without reserving quota or executing."""
+        try:
+            return self.scope_guard.evaluate(request, payload)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection preflight failed ({type(exc).__name__})."
+            ) from None
+
+    def begin_action(
+        self,
+        request: ConnectionActionRequest,
+        *,
+        payload: object = None,
+        central_approval_confirmed: bool = False,
+        units: int = 1,
+    ) -> ActionReservation:
+        """Reserve usage only after scope preflight and, where needed, approval.
+
+        central_approval_confirmed must only be set after the existing
+        ExecutionGate/permission flow has returned an approval.
+        NEEDS_APPROVAL is not consent by itself.
+        """
+        if type(central_approval_confirmed) is not bool:
+            raise ControlPlaneError("central_approval_confirmed must be boolean")
+        access = self.evaluate_action(request, payload)
+        if access.decision is AccessDecision.DENY:
+            self._audit_safely("connection_action_denied", {
+                "provider": access.provider,
+                "action": access.action,
+                "reason_code": access.reason_code,
+            })
+            return ActionReservation(
+                False, AccessDecision.DENY, access.reason_code,
+                access.safe_reason, access, None, None, False,
+            )
+        if access.central_approval_required and not central_approval_confirmed:
+            return ActionReservation(
+                False, AccessDecision.NEEDS_APPROVAL, "central_approval_required",
+                "The existing VEIO central permission gate must approve this action first.",
+                access, None, None, True,
+            )
+        try:
+            usage = self.usage.reserve(
+                request.provider, request.account, request.action, units=units
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Usage reservation failed ({type(exc).__name__})."
+            ) from None
+        if not usage.allowed or usage.lease is None:
+            self._audit_safely("connection_usage_denied", {
+                "provider": request.provider,
+                "action": request.action,
+                "reason": usage.denial.value,
+            })
+            return ActionReservation(
+                False, AccessDecision.DENY, f"usage_{usage.denial.value}",
+                usage.reason, access, usage, None, access.central_approval_required,
+            )
+        with self._lock:
+            self._reservation_ids.add(usage.lease.lease_id)
+        return ActionReservation(
+            True, AccessDecision.ALLOW, "reserved",
+            "Connection scope and usage budget checks passed.",
+            access, usage, usage.lease, access.central_approval_required,
+        )
+
+    def settle_action(
+        self,
+        lease: UsageLease,
+        *,
+        success: bool,
+        consumed_units: int | None = None,
+    ) -> bool:
+        """Commit an operation result exactly once."""
+        if not isinstance(lease, UsageLease):
+            raise ControlPlaneError("UsageLease is required")
+        with self._lock:
+            if lease.lease_id not in self._reservation_ids:
+                return False
+            try:
+                settled = self.usage.settle(
+                    lease, success=success, consumed_units=consumed_units
+                )
+            except Exception as exc:
+                raise ControlPlaneError(
+                    f"Usage settlement failed ({type(exc).__name__})."
+                ) from None
+            if settled:
+                self._reservation_ids.remove(lease.lease_id)
+            return settled
+
+    def release_action(self, lease: UsageLease) -> bool:
+        """Refund a reserved action that never started."""
+        if not isinstance(lease, UsageLease):
+            raise ControlPlaneError("UsageLease is required")
+        with self._lock:
+            if lease.lease_id not in self._reservation_ids:
+                return False
+            try:
+                released = self.usage.release(lease)
+            except Exception as exc:
+                raise ControlPlaneError(
+                    f"Usage release failed ({type(exc).__name__})."
+                ) from None
+            if released:
+                self._reservation_ids.remove(lease.lease_id)
+            return released
+
+    def health_check(
+        self,
+        provider: str,
+        account: str,
+        probe: Callable[[dict, float], object],
+        *,
+        force: bool = False,
+    ) -> HealthSnapshot:
+        """Run an explicitly requested probe using the caller's existing client."""
+        try:
+            return self.health.check(provider, account, probe, force=force)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection health check failed ({type(exc).__name__})."
+            ) from None
+
+    def health_status(self, provider: str = "") -> list[HealthSnapshot]:
+        return self.health.list(provider)
+
+    def diagnose_oauth(
+        self,
+        provider: str,
+        account: str,
+        token_metadata: Mapping[str, object] | None,
+    ) -> OAuthDiagnostic:
+        """Classify OAuth expiry using non-secret metadata only."""
+        try:
+            return self.oauth_doctor.evaluate(provider, account, token_metadata)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"OAuth diagnosis failed ({type(exc).__name__})."
+            ) from None
+
+    def classify_oauth_failure(
+        self,
+        error_code: str = "",
+        *,
+        http_status: int | None = None,
+        exception_type: str = "",
+        retry_after_seconds: float = 0.0,
+    ) -> OAuthFailure:
+        return self.oauth_failures.classify(
+            error_code,
+            http_status=http_status,
+            exception_type=exception_type,
+            retry_after_seconds=retry_after_seconds,
+        )
+
+    def plan_reconciliation(
+        self,
+        observations: Iterable[OAuthObservation | Mapping[str, object]],
+    ) -> ReconciliationPlan:
+        """Create a dry-run plan; no connection metadata is changed."""
+        try:
+            return self.reconciler.build_plan(observations)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection reconciliation plan failed ({type(exc).__name__})."
+            ) from None
+
+    def apply_reconciliation(
+        self,
+        plan: ReconciliationPlan,
+        *,
+        confirm_digest: str,
+    ) -> ReconciliationResult:
+        """Apply only a fresh, exactly confirmed metadata reconciliation plan."""
+        try:
+            return self.reconciler.apply(plan, confirm_digest=confirm_digest)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection reconciliation failed ({type(exc).__name__})."
+            ) from None
+
+    def export_connection_metadata_backup(self) -> dict:
+        """Export token-free connection metadata for a user-selected secure destination."""
+        try:
+            return self.backups.export_document()
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection backup export failed ({type(exc).__name__})."
+            ) from None
+
+    def preview_connection_metadata_import(self, document: object) -> BackupImportPlan:
+        """Validate a backup and prepare a revoked-only dry-run import."""
+        try:
+            return self.backups.preview_import(document)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection backup preview failed ({type(exc).__name__})."
+            ) from None
+
+    def apply_connection_metadata_import(
+        self,
+        plan: BackupImportPlan,
+        *,
+        confirm_digest: str,
+    ) -> BackupImportResult:
+        """Apply a confirmed metadata backup; every imported connection stays revoked."""
+        try:
+            return self.backups.apply_import(plan, confirm_digest=confirm_digest)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection backup import failed ({type(exc).__name__})."
+            ) from None
+
+    def verify_activity_history(self):
+        """Verify the local append-only activity chain without modifying it."""
+        if self.activity_ledger is None:
+            raise ControlPlaneError("Connection activity ledger is not configured.")
+        try:
+            return self.activity_ledger.verify()
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection activity verification failed ({type(exc).__name__})."
+            ) from None
+
+    def query_activity(
+        self,
+        *,
+        provider: str = "",
+        event_name: str = "",
+        action: str = "",
+        after_sequence: int = 0,
+        limit: int = 100,
+    ):
+        """Read a bounded, privacy-filtered page from local connection history."""
+        if self.activity_ledger is None:
+            raise ControlPlaneError("Connection activity ledger is not configured.")
+        try:
+            return self.activity_ledger.query(
+                provider=provider,
+                event_name=event_name,
+                action=action,
+                after_sequence=after_sequence,
+                limit=limit,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection activity query failed ({type(exc).__name__})."
+            ) from None
+
+    def export_activity_history(self) -> dict:
+        """Export the verified, secret-free activity chain."""
+        if self.activity_ledger is None:
+            raise ControlPlaneError("Connection activity ledger is not configured.")
+        try:
+            return self.activity_ledger.export_document()
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection activity export failed ({type(exc).__name__})."
+            ) from None
+
+    def snapshot(self) -> ControlPlaneSnapshot:
+        try:
+            provider_count = len(self.provider_registry.list())
+            health_count = len(self.health.list())
+            pending = self.usage.pending_count()
+            usage_keys = self.usage.key_count()
+            activity_available = self.activity_ledger is not None
+            activity_valid = False
+            activity_count = 0
+            if self.activity_ledger is not None:
+                activity = self.activity_ledger.verify()
+                activity_valid = activity.valid
+                activity_count = activity.event_count
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Control plane snapshot failed ({type(exc).__name__})."
+            ) from None
+        return ControlPlaneSnapshot(
+            connection_store_available=True,
+            provider_count=provider_count,
+            active_health_records=health_count,
+            pending_usage_reservations=pending,
+            usage_bucket_count=usage_keys,
+            activity_ledger_available=activity_available,
+            activity_chain_valid=activity_valid,
+            activity_event_count=activity_count,
+        )
+
+
+__all__ = [
+    "ActionReservation",
+    "ConnectionControlPlane",
+    "ControlPlaneError",
+    "ControlPlaneSnapshot",
+]

@@ -1184,3 +1184,125 @@ def test_skill_category_fallback_covers_wellness_finance_and_communication():
     assert ExtensionManager._category_for_skill("sleep-helper", "Sleep routine guidance") == "wellness"
     assert ExtensionManager._category_for_skill("budget-helper", "Personal finance and savings") == "finance"
     assert ExtensionManager._category_for_skill("inbox-helper", "Email triage and messaging") == "communication"
+
+
+# --- ربط سجل الاتصالات الدائم بدورة حياة OAuth الفعلية -----------------------------
+
+class _OAuthFakeMcpClient:
+    def __init__(self, tools=None):
+        self._tools = tools if tools is not None else [
+            {"name": "search", "description": "Search"},
+            {"name": "read", "description": "Read"},
+        ]
+
+    def list_tools(self):
+        return list(self._tools)
+
+
+class _OAuthLifecycleHub(_FakeHub):
+    def __init__(self):
+        super().__init__()
+        self.client = _OAuthFakeMcpClient()
+        self.cleared = []
+
+    def mcp(self, name):
+        if name != "test_oauth":
+            raise KeyError(name)
+        return self.client
+
+    def clear_oauth_credentials(self, name):
+        self.cleared.append(name)
+        return True
+
+    def oauth_status(self, name):
+        return {"client_configured": True, "session_saved": name not in self.cleared}
+
+
+def _oauth_manager(tmp_path):
+    from modules.integration.veio_connectors import ConnectionManager
+
+    root = tmp_path / "user-skills"
+    registry = SkillRegistry(user_roots=[root])
+    hub = _OAuthLifecycleHub()
+    connections = ConnectionManager(store_path=tmp_path / "connections.json")
+    manager = ExtensionManager(
+        skills_root=root,
+        skill_registry=registry,
+        integrations_path=tmp_path / "integrations.json",
+        integration_hub=hub,
+        connection_manager=connections,
+        env={},
+        http_session=_FakeSession(_skill_zip()),
+    )
+    manager.add_mcp_server(
+        name="test_oauth",
+        label="Test OAuth",
+        url="https://mcp.example.com/mcp",
+        oauth_enabled=True,
+        oauth_scope="profile.read messages.read",
+        oauth_auth_method="none",
+    )
+    return manager, hub, connections
+
+
+def test_oauth_success_records_only_connection_metadata(tmp_path):
+    manager, hub, connections = _oauth_manager(tmp_path)
+    result = manager.connect_mcp_oauth("test_oauth")
+
+    assert result["tool_count"] == 2
+    row = connections.get("mcp", "test_oauth")
+    assert row is not None
+    assert row["scopes"] == ["profile.read", "messages.read"]
+    assert row["token_ref"] == ""
+    assert "access_token" not in repr(connections.list()).lower()
+
+
+def test_oauth_disconnect_revokes_durable_connection_metadata(tmp_path):
+    manager, hub, connections = _oauth_manager(tmp_path)
+    manager.connect_mcp_oauth("test_oauth")
+
+    assert manager.disconnect_mcp_oauth("test_oauth") is True
+    assert hub.cleared == ["test_oauth"]
+    assert connections.get("mcp", "test_oauth") is None
+    assert connections.list("mcp")[0]["status"] == "revoked"
+
+
+def test_oauth_connection_metadata_survives_manager_restart(tmp_path):
+    from modules.integration.veio_connectors import ConnectionManager
+
+    manager, hub, connections = _oauth_manager(tmp_path)
+    manager.connect_mcp_oauth("test_oauth")
+    restored = ConnectionManager(store_path=tmp_path / "connections.json")
+
+    assert restored.get("mcp", "test_oauth")["scopes"] == [
+        "profile.read", "messages.read"
+    ]
+
+
+def test_oauth_list_reconciliation_revokes_metadata_when_session_disappears(tmp_path):
+    manager, hub, connections = _oauth_manager(tmp_path)
+    manager.connect_mcp_oauth("test_oauth")
+    manager.disconnect_mcp_oauth("test_oauth")
+
+    row = connections.list("mcp")[0]
+    assert row["status"] == "revoked"
+    assert row["token_ref"] == ""
+
+
+def test_oauth_failed_tools_list_does_not_create_connected_record(tmp_path):
+    manager, hub, connections = _oauth_manager(tmp_path)
+    hub.client.list_tools = lambda: (_ for _ in ()).throw(ConnectionError("offline"))
+
+    with pytest.raises(ExtensionError, match="تعذر ربط خادم MCP"):
+        manager.connect_mcp_oauth("test_oauth")
+
+    assert connections.get("mcp", "test_oauth") is None
+    assert connections.list("mcp") == []
+
+
+def test_extension_manager_without_connection_manager_remains_backward_compatible(tmp_path):
+    manager, _, _, _ = _manager(tmp_path)
+    assert manager.connection_manager is None
+    assert manager.add_mcp_server(
+        "without_index", "https://mcp.example.com/mcp", oauth_enabled=True
+    )["name"] == "without_index"

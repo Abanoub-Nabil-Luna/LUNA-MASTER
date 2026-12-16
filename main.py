@@ -688,17 +688,116 @@ except Exception as _capability_binding_error:
 # مدير الإضافات: يثبت مهارات Agent Skills الآمنة ويدير خوادم MCP المخصصة.
 # لا يتم الاتصال بأي مصدر أو تشغيل كود خارجي عند بدء VEIO.
 try:
+    from modules.integration.veio_connectors import ConnectionManager
+    try:
+        APP_CONNECTIONS = ConnectionManager(
+            store_path=_USER_SKILLS_ROOT.parent / 'connections.json'
+        )
+    except Exception as _connection_store_error:
+        # Never replace or reset a corrupt metadata store.
+        APP_CONNECTIONS = None
+        try:
+            LOK.audit('app_connection_store_unavailable', {
+                'error': type(_connection_store_error).__name__
+            })
+        except Exception:
+            pass
     from loky_extensions import ExtensionManager
     EXTENSION_MANAGER = ExtensionManager(
         skills_root=_USER_SKILLS_ROOT,
         skill_registry=SKILL_REGISTRY,
         integrations_path=BASE_DIR / 'integrations.json',
         integration_hub=INTEGRATIONS,
+        connection_manager=APP_CONNECTIONS,
     )
 except Exception as _extension_manager_error:
     EXTENSION_MANAGER = None
     try:
         LOK.audit('extension_manager_init_failed', {'error': type(_extension_manager_error).__name__})
+    except Exception:
+        pass
+
+# Persistent, public-only provider manifest registry. Corrupt stores are never reset.
+try:
+    from modules.integration.provider_catalog import build_builtin_provider_registry
+    from modules.integration.provider_registry_store import ProviderRegistryStore
+    try:
+        APP_PROVIDER_REGISTRY = ProviderRegistryStore(
+            _USER_SKILLS_ROOT.parent / 'providers.json'
+        ).load_or_create(build_builtin_provider_registry())
+    except Exception as _provider_registry_store_error:
+        APP_PROVIDER_REGISTRY = build_builtin_provider_registry()
+        try:
+            LOK.audit('provider_registry_store_unavailable', {
+                'error': type(_provider_registry_store_error).__name__
+            })
+        except Exception:
+            pass
+except Exception as _provider_registry_init_error:
+    APP_PROVIDER_REGISTRY = None
+    try:
+        LOK.audit('provider_registry_init_failed', {
+            'error': type(_provider_registry_init_error).__name__
+        })
+    except Exception:
+        pass
+
+# Append-only local activity ledger; no account identifiers or credential values.
+try:
+    from modules.integration.connection_activity import ConnectionActivityLedger
+    APP_CONNECTION_ACTIVITY = ConnectionActivityLedger(
+        _USER_SKILLS_ROOT.parent / 'connection_activity.json'
+    )
+except Exception as _connection_activity_init_error:
+    APP_CONNECTION_ACTIVITY = None
+    try:
+        LOK.audit('connection_activity_init_failed', {
+            'error': type(_connection_activity_init_error).__name__
+        })
+    except Exception:
+        pass
+
+
+def _audit_connection_activity(event_name, payload):
+    if APP_CONNECTION_ACTIVITY is not None:
+        try:
+            APP_CONNECTION_ACTIVITY.append(
+                str(event_name),
+                payload if isinstance(payload, dict) else {},
+            )
+        except Exception as _activity_append_error:
+            # Never reset a corrupt audit ledger or block the user's action.
+            try:
+                LOK.audit('connection_activity_append_failed', {
+                    'error': type(_activity_append_error).__name__
+                })
+            except Exception:
+                pass
+    try:
+        LOK.audit(event_name, payload)
+    except Exception:
+        pass
+
+
+# Unified local connection control plane: no startup network calls or token ownership.
+try:
+    from modules.integration.connection_control_plane import ConnectionControlPlane
+    APP_CONNECTION_CONTROL = (
+        ConnectionControlPlane(
+            APP_CONNECTIONS,
+            provider_registry=APP_PROVIDER_REGISTRY,
+            privacy_mode=lambda: PARTIAL_FEATURES.state.get('privacy_mode') == 'private',
+            audit=_audit_connection_activity,
+            activity_ledger=APP_CONNECTION_ACTIVITY,
+        )
+        if APP_CONNECTIONS is not None else None
+    )
+except Exception as _connection_control_error:
+    APP_CONNECTION_CONTROL = None
+    try:
+        LOK.audit('connection_control_plane_init_failed', {
+            'error': type(_connection_control_error).__name__
+        })
     except Exception:
         pass
 
@@ -8606,6 +8705,7 @@ settings_manage_apps_page = open_apps_center(
     plugin_runtime=WASM_PLUGIN_RUNTIME,
     authorize_plugin_execution=_confirm_plugin_execution,
     authorize_network=_grant_agent_permission,
+    connection_control_plane=APP_CONNECTION_CONTROL,
     embedded=True,
 )
 settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')

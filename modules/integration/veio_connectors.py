@@ -20,17 +20,24 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable
 
 from modules.foundation.secrets import scrub_text
 from modules.foundation.outbound_guard import find_outbound_secrets
+from modules.foundation.path_safety import has_reparse_component, path_lock
 
 MAX_ACTION_ARGS_CHARS = 4000
 MAX_ACTION_ARGUMENT_BYTES = 128_000
 MAX_CATALOG_ROWS = 2000
+MAX_CONNECTIONS = 1000
+MAX_CONNECTION_SCOPES = 100
+MAX_CONNECTION_STORE_BYTES = 512 * 1024
 
 
 class ConnectorError(RuntimeError):
@@ -282,11 +289,32 @@ class Connection:
 
 
 class ConnectionManager:
-    """إدارة اتصالات الحسابات — بلا أسرار خام في الذاكرة أو السجلات."""
+    """إدارة اتصالات الحسابات — ذاكرة افتراضية أو سجل محلي ذري لمراجع الـVault فقط.
 
-    def __init__(self):
+    عند تمرير store_path تصبح الحالة دائمة بين عمليات VEIO. الملف لا يحتوي
+    رموز OAuth أو أسرارًا خامًا؛ يخزّن token_ref فقط. كل تعديل يُعاد تحميله
+    تحت قفل بين العمليات ثم يُكتب ذريًا قبل اعتماده في الذاكرة.
+    """
+
+    _STORE_SCHEMA_VERSION = 1
+    _ROW_FIELDS = frozenset({
+        'provider', 'account', 'scopes', 'status', 'token_ref',
+        'connected_at', 'revoked_at', 'revoked_reason',
+    })
+
+    def __init__(self, store_path: str | Path | None = None):
         self._lock = threading.RLock()
         self._connections: dict[tuple[str, str], Connection] = {}
+        self._store_path = Path(store_path).expanduser() if store_path is not None else None
+        if self._store_path is not None:
+            self._prepare_store_path()
+            try:
+                with path_lock(self._store_path):
+                    self._connections = self._read_store_locked()
+            except ConnectorError:
+                raise
+            except (OSError, RuntimeError, ValueError):
+                raise ConnectorError('connection store could not be opened safely') from None
 
     @staticmethod
     def _key(provider: str, account: str) -> tuple[str, str]:
@@ -294,43 +322,372 @@ class ConnectionManager:
             raise ConnectorError('provider and account are required')
         return (str(provider).strip().lower()[:40], str(account).strip().lower()[:200])
 
+    @staticmethod
+    def _utc_now() -> str:
+        return time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime())
+
+    @staticmethod
+    def _copy_connections(
+        rows: dict[tuple[str, str], Connection],
+    ) -> dict[tuple[str, str], Connection]:
+        return {
+            key: Connection(
+                provider=value.provider,
+                account=value.account,
+                scopes=tuple(value.scopes),
+                status=value.status,
+                token_ref=value.token_ref,
+                connected_at=value.connected_at,
+                revoked_at=value.revoked_at,
+                revoked_reason=value.revoked_reason,
+            )
+            for key, value in rows.items()
+        }
+
+    def _prepare_store_path(self) -> None:
+        path = self._store_path
+        if path is None:
+            return
+        try:
+            if has_reparse_component(path):
+                raise ConnectorError('connection store path contains a redirected component')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if has_reparse_component(path.parent) or not path.parent.is_dir():
+                raise ConnectorError('connection store parent is not a safe directory')
+            if path.exists() and not path.is_file():
+                raise ConnectorError('connection store target is not a regular file')
+            if path.resolve(strict=False).parent != path.parent.resolve(strict=True):
+                raise ConnectorError('connection store path escapes its parent directory')
+            if has_reparse_component(path):
+                raise ConnectorError('connection store path contains a redirected component')
+        except ConnectorError:
+            raise
+        except (OSError, RuntimeError, ValueError):
+            raise ConnectorError('connection store path could not be validated safely') from None
+
+    @staticmethod
+    def _validate_timestamp(value: object, *, required: bool) -> str:
+        if type(value) is not str or len(value) > 80:
+            raise ConnectorError('connection store contains an invalid timestamp')
+        if not value and not required:
+            return ''
+        if not value:
+            raise ConnectorError('connection store contains a missing timestamp')
+        try:
+            parsed = time.strptime(value, '%Y-%m-%dT%H:%M:%S+00:00')
+        except (TypeError, ValueError, OverflowError):
+            raise ConnectorError('connection store contains an invalid timestamp') from None
+        normalized = time.strftime('%Y-%m-%dT%H:%M:%S+00:00', parsed)
+        if normalized != value:
+            raise ConnectorError('connection store contains a non-canonical timestamp')
+        return normalized
+
+    def _decode_connection(self, raw: object) -> Connection:
+        if type(raw) is not dict or set(raw) != self._ROW_FIELDS:
+            raise ConnectorError('connection store contains an invalid record')
+        provider = raw.get('provider')
+        account = raw.get('account')
+        scopes = raw.get('scopes')
+        status = raw.get('status')
+        token_ref = raw.get('token_ref')
+        revoked_reason = raw.get('revoked_reason')
+        if type(provider) is not str or type(account) is not str:
+            raise ConnectorError('connection store contains invalid account identity')
+        key = self._key(provider, account)
+        if key != (provider, account):
+            raise ConnectorError('connection store contains a non-canonical account identity')
+        if type(scopes) is not list or len(scopes) > MAX_CONNECTION_SCOPES:
+            raise ConnectorError('connection store contains invalid scopes')
+        if any(type(scope) is not str or not scope.strip() or len(scope) > 100
+               for scope in scopes):
+            raise ConnectorError('connection store contains invalid scopes')
+        if len(scopes) != len(set(scopes)):
+            raise ConnectorError('connection store contains duplicate scopes')
+        if type(status) is not str or status not in ('connected', 'revoked'):
+            raise ConnectorError('connection store contains an invalid status')
+        if type(token_ref) is not str or len(token_ref) > 200:
+            raise ConnectorError('connection store contains an invalid vault reference')
+        if type(revoked_reason) is not str or len(revoked_reason) > 200:
+            raise ConnectorError('connection store contains an invalid revocation reason')
+        connected_at = self._validate_timestamp(raw.get('connected_at'), required=True)
+        revoked_at = self._validate_timestamp(
+            raw.get('revoked_at'), required=(status == 'revoked'))
+        if status == 'revoked' and token_ref:
+            raise ConnectorError('revoked connection still contains a vault reference')
+        if status == 'connected' and (revoked_at or revoked_reason):
+            raise ConnectorError('active connection contains revocation metadata')
+        # Scan values only. Scanning under a field called token_ref would mark
+        # even a harmless Vault locator as a credential field.
+        if find_outbound_secrets(token_ref) or find_outbound_secrets(revoked_reason):
+            raise ConnectorError('connection store contains credential-like data')
+        return Connection(
+            provider=provider,
+            account=account,
+            scopes=tuple(scopes),
+            status=status,
+            token_ref=token_ref,
+            connected_at=connected_at,
+            revoked_at=revoked_at,
+            revoked_reason=revoked_reason,
+        )
+
+    def _read_store_locked(self) -> dict[tuple[str, str], Connection]:
+        path = self._store_path
+        if path is None or not path.exists():
+            return {}
+        if has_reparse_component(path) or not path.is_file():
+            raise ConnectorError('connection store is not a safe regular file')
+        try:
+            size = path.stat().st_size
+            if size > MAX_CONNECTION_STORE_BYTES:
+                raise ConnectorError('connection store exceeds the size limit')
+            document = json.loads(path.read_text(encoding='utf-8'))
+        except ConnectorError:
+            raise
+        except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
+            raise ConnectorError('connection store is unreadable or corrupt; refusing to reset it') from None
+        if (type(document) is not dict
+                or set(document) != {'schema_version', 'connections'}
+                or type(document.get('schema_version')) is not int
+                or document.get('schema_version') != self._STORE_SCHEMA_VERSION
+                or type(document.get('connections')) is not list):
+            raise ConnectorError('connection store schema is unsupported or invalid')
+        raw_rows = document['connections']
+        if len(raw_rows) > MAX_CONNECTIONS:
+            raise ConnectorError('connection store contains too many accounts')
+        decoded: dict[tuple[str, str], Connection] = {}
+        for raw in raw_rows:
+            connection = self._decode_connection(raw)
+            key = (connection.provider, connection.account)
+            if key in decoded:
+                raise ConnectorError('connection store contains duplicate accounts')
+            decoded[key] = connection
+        return decoded
+
+    def _write_store_locked(self, rows: dict[tuple[str, str], Connection]) -> None:
+        path = self._store_path
+        if path is None:
+            return
+        if len(rows) > MAX_CONNECTIONS:
+            raise ConnectorError(f'connection limit reached (max {MAX_CONNECTIONS})')
+        document = {
+            'schema_version': self._STORE_SCHEMA_VERSION,
+            'connections': [
+                connection.to_dict()
+                for _, connection in sorted(rows.items(), key=lambda item: item[0])
+            ],
+        }
+        try:
+            encoded = json.dumps(
+                document, ensure_ascii=False, allow_nan=False, separators=(',', ':')
+            ).encode('utf-8')
+        except (TypeError, ValueError, UnicodeError, RecursionError, OverflowError):
+            raise ConnectorError('connection metadata is not valid JSON') from None
+        if len(encoded) > MAX_CONNECTION_STORE_BYTES:
+            raise ConnectorError('connection store exceeds the size limit')
+
+        temporary: Path | None = None
+        try:
+            with path_lock(path):
+                if has_reparse_component(path.parent) or has_reparse_component(path):
+                    raise ConnectorError('connection store path changed to a redirected path')
+                fd, temporary_name = tempfile.mkstemp(
+                    prefix=f'.{path.name}.', suffix='.tmp', dir=str(path.parent)
+                )
+                temporary = Path(temporary_name)
+                if os.name == 'posix':
+                    os.fchmod(fd, 0o600)
+                with os.fdopen(fd, 'wb') as stream:
+                    stream.write(encoded)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                if has_reparse_component(temporary) or has_reparse_component(path):
+                    raise ConnectorError('connection store destination changed during write')
+                os.replace(temporary, path)
+                temporary = None
+                if os.name == 'posix':
+                    try:
+                        directory_fd = os.open(
+                            path.parent, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0)
+                        )
+                        try:
+                            os.fsync(directory_fd)
+                        finally:
+                            os.close(directory_fd)
+                    except OSError:
+                        pass
+        except ConnectorError:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
+        except OSError:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise ConnectorError('connection store could not be written safely') from None
+
+    def _refresh_locked(self) -> None:
+        if self._store_path is None:
+            return
+        try:
+            with path_lock(self._store_path):
+                self._connections = self._read_store_locked()
+        except ConnectorError:
+            raise
+        except (OSError, RuntimeError, ValueError):
+            raise ConnectorError('connection store could not be refreshed safely') from None
+
+    def refresh(self) -> int:
+        """أعد تحميل الحالة من القرص (مفيد عند تشغيل أكثر من عملية VEIO)."""
+        with self._lock:
+            self._refresh_locked()
+            return len(self._connections)
+
+    def _mutate(self, operation: Callable[[dict[tuple[str, str], Connection]], Any]) -> Any:
+        with self._lock:
+            if self._store_path is None:
+                candidate = self._copy_connections(self._connections)
+                result = operation(candidate)
+                self._connections = candidate
+                return result
+            try:
+                with path_lock(self._store_path):
+                    current = self._read_store_locked()
+                    candidate = self._copy_connections(current)
+                    result = operation(candidate)
+                    if candidate != current:
+                        self._write_store_locked(candidate)
+                    self._connections = candidate
+                    return result
+            except ConnectorError:
+                raise
+            except (OSError, RuntimeError, ValueError):
+                raise ConnectorError('connection metadata could not be updated safely') from None
+
+    @staticmethod
+    def _normalize_scopes(scopes: object) -> tuple[str, ...]:
+        if scopes is None:
+            return ()
+        if isinstance(scopes, str) or not isinstance(scopes, (tuple, list, set, frozenset)):
+            raise ConnectorError('scopes must be a list, tuple, or set of strings')
+        if len(scopes) > MAX_CONNECTION_SCOPES:
+            raise ConnectorError('too many scopes')
+        result: list[str] = []
+        for scope in scopes:
+            if type(scope) is not str or not scope.strip() or len(scope.strip()) > 100:
+                raise ConnectorError('each scope must contain 1-100 characters')
+            normalized = scope.strip()
+            if normalized not in result:
+                result.append(normalized)
+        return tuple(result)
+
+    @staticmethod
+    def _validate_token_ref(token_ref: object) -> str:
+        if type(token_ref) is not str or len(token_ref) > 200:
+            raise ConnectorError('token_ref must be a string of at most 200 characters')
+        if token_ref and find_outbound_secrets(token_ref):
+            raise ConnectorError('token_ref must reference the VEIO vault, not contain a raw credential')
+        return token_ref
+
     def connect(self, *, provider: str, account: str, scopes: tuple = (),
                 token_ref: str = '') -> dict:
         key = self._key(provider, account)
-        conn = Connection(
-            provider=key[0], account=key[1],
-            scopes=tuple(str(s)[:100] for s in (scopes or ())),
+        normalized_scopes = self._normalize_scopes(scopes)
+        safe_token_ref = self._validate_token_ref(token_ref)
+        connection = Connection(
+            provider=key[0],
+            account=key[1],
+            scopes=normalized_scopes,
             status='connected',
-            token_ref=str(token_ref or '')[:200],
-            connected_at=time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime()))
-        with self._lock:
-            self._connections[key] = conn
-            return conn.to_dict()
+            token_ref=safe_token_ref,
+            connected_at=self._utc_now(),
+        )
+
+        def add(rows: dict[tuple[str, str], Connection]) -> dict:
+            rows[key] = connection
+            if len(rows) > MAX_CONNECTIONS:
+                raise ConnectorError(f'connection limit reached (max {MAX_CONNECTIONS})')
+            return connection.to_dict()
+
+        return self._mutate(add)
 
     def get(self, provider: str, account: str) -> dict | None:
+        key = self._key(provider, account)
         with self._lock:
-            conn = self._connections.get(self._key(provider, account))
-            if conn is None or conn.status != 'connected':
+            self._refresh_locked()
+            connection = self._connections.get(key)
+            if connection is None or connection.status != 'connected':
                 return None
-            return conn.to_dict()
+            return connection.to_dict()
 
     def revoke(self, provider: str, account: str, reason: str = '') -> bool:
         key = self._key(provider, account)
-        with self._lock:
-            conn = self._connections.get(key)
-            if conn is None or conn.status != 'connected':
+        safe_reason = scrub_text(str(reason or 'user requested'), max_chars=200)
+
+        def revoke_connection(rows: dict[tuple[str, str], Connection]) -> bool:
+            connection = rows.get(key)
+            if connection is None or connection.status != 'connected':
                 return False
-            conn.status = 'revoked'
-            conn.revoked_at = time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime())
-            conn.revoked_reason = str(reason or 'user requested')[:200]
-            conn.token_ref = ''      # إبطال المرجع مع الاتصال — لا رمز يتيم
+            connection.status = 'revoked'
+            connection.revoked_at = self._utc_now()
+            connection.revoked_reason = safe_reason
+            connection.token_ref = ''
             return True
+
+        return self._mutate(revoke_connection)
+
+    def restore_revoked(
+        self,
+        *,
+        provider: str,
+        account: str,
+        scopes: tuple = (),
+        reason: str = 'restored from metadata backup',
+    ) -> bool:
+        """Atomically restore a metadata-only record in revoked state.
+
+        This intentionally does not accept token_ref or timestamps from the
+        backup. Imported accounts must authenticate again before use.
+        """
+        key = self._key(provider, account)
+        normalized_scopes = self._normalize_scopes(scopes)
+        safe_reason = scrub_text(str(reason or 'restored from metadata backup'), max_chars=200)
+        now = self._utc_now()
+        restored = Connection(
+            provider=key[0],
+            account=key[1],
+            scopes=normalized_scopes,
+            status='revoked',
+            token_ref='',
+            connected_at=now,
+            revoked_at=now,
+            revoked_reason=safe_reason,
+        )
+
+        def add_revoked(rows: dict[tuple[str, str], Connection]) -> bool:
+            if key in rows:
+                return False
+            rows[key] = restored
+            if len(rows) > MAX_CONNECTIONS:
+                raise ConnectorError(f'connection limit reached (max {MAX_CONNECTIONS})')
+            return True
+
+        return bool(self._mutate(add_revoked))
 
     def list(self, provider: str = '') -> list[dict]:
         with self._lock:
-            rows = [c.to_dict() for c in self._connections.values()
-                    if not provider or c.provider == str(provider).strip().lower()]
-        rows.sort(key=lambda d: (d['provider'], d['account']))
+            self._refresh_locked()
+            rows = [
+                connection.to_dict()
+                for connection in self._connections.values()
+                if not provider or connection.provider == str(provider).strip().lower()
+            ]
+        rows.sort(key=lambda row: (row['provider'], row['account']))
         return rows
 
 
@@ -390,11 +747,12 @@ class VeioIntegrationHub:
       ثم تمرر الموافقة عبر `authorize` نفسه.
     """
 
-    def __init__(self, authorize: Callable[[str, str], None] | None = None):
+    def __init__(self, authorize: Callable[[str, str], None] | None = None,
+                 *, connection_store_path: str | Path | None = None):
         self.catalog = AppCatalog()
         self.actions = ActionRegistry()
         self.triggers = TriggerRegistry()
-        self.connections = ConnectionManager()
+        self.connections = ConnectionManager(store_path=connection_store_path)
         self._providers: dict[str, ConnectorProvider] = {}
         self._rate_limiters: dict[str, RateLimiter] = {}
         self._authorize = authorize

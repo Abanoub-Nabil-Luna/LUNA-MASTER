@@ -24,6 +24,8 @@ from urllib.parse import quote, unquote, urlparse
 
 from loky_skills import SkillRegistry, SkillRegistryError
 from loky_skill_security import scan_skill_directory
+from modules.integration.veio_connectors import ConnectionManager
+
 from loky_skill_creator import (
     SkillAuthoringError,
     create_skill_draft as _create_skill_draft,
@@ -305,11 +307,13 @@ class ExtensionManager:
         env=None,
         http_session=None,
         state_path: str | Path | None = None,
+        connection_manager: ConnectionManager | None = None,
     ):
         self.skills_root = Path(skills_root).expanduser()
         self.skill_registry = skill_registry
         self.integrations_path = Path(integrations_path).expanduser()
         self.integration_hub = integration_hub
+        self.connection_manager = connection_manager
         self.env = os.environ if env is None else env
         self.http_session = http_session
         self.state_path = Path(state_path).expanduser() if state_path is not None else self.skills_root.parent / "extensions_state.json"
@@ -2566,6 +2570,30 @@ class ExtensionManager:
                     oauth_status = self.integration_hub.oauth_status(name)
                 except Exception:
                     oauth_status = {}
+            session_saved = bool(oauth_status.get("session_saved"))
+            connection_status = "not_applicable"
+            connection_error = ""
+            if oauth_enabled and self.connection_manager is not None:
+                try:
+                    self._sync_oauth_connection(
+                        name,
+                        str(item.get("oauth_scope", "") or ""),
+                        session_saved=session_saved,
+                    )
+                    stored = next(
+                        (
+                            row for row in self.connection_manager.list("mcp")
+                            if row.get("account") == name.lower()
+                        ),
+                        None,
+                    )
+                    connection_status = (
+                        str(stored.get("status", "unknown"))
+                        if stored else "disconnected"
+                    )
+                except Exception as exc:
+                    connection_status = "unavailable"
+                    connection_error = type(exc).__name__
             rows.append({
                 "name": name,
                 "label": str(item.get("label", name)),
@@ -2578,7 +2606,9 @@ class ExtensionManager:
                     not oauth_enabled or bool(oauth_status.get("client_configured", True))
                 ),
                 "oauth_enabled": oauth_enabled,
-                "oauth_session_saved": bool(oauth_status.get("session_saved")),
+                "oauth_session_saved": session_saved,
+                "connection_status": connection_status,
+                "connection_store_error": connection_error,
                 "oauth_client_id_env": str(item.get("oauth_client_id_env", "") or ""),
                 "oauth_client_secret_env": str(item.get("oauth_client_secret_env", "") or ""),
                 "oauth_scope": str(item.get("oauth_scope", "") or ""),
@@ -2617,6 +2647,47 @@ class ExtensionManager:
         self._reload_integration_hub()
         return record
 
+    @staticmethod
+    def _oauth_scopes(scope_text: str) -> tuple[str, ...]:
+        """Normalize the configured OAuth scope string without inventing grants."""
+        if not isinstance(scope_text, str):
+            raise ExtensionError("إعداد نطاقات OAuth غير صالح.")
+        values = tuple(dict.fromkeys(part for part in scope_text.split() if part))
+        if len(values) > 100 or any(len(value) > 500 for value in values):
+            raise ExtensionError("قائمة نطاقات OAuth تتجاوز حدود التخزين.")
+        return values
+
+    def _sync_oauth_connection(
+        self, name: str, scope_text: str, *, session_saved: bool
+    ) -> None:
+        """Reconcile the local connection index with the encrypted OAuth token store."""
+        if self.connection_manager is None:
+            return
+        key = str(name or "").strip().lower()
+        if not re.fullmatch(r"[a-z][a-z0-9_]{1,39}", key):
+            raise ExtensionError("اسم خادم OAuth غير صالح.")
+        existing = next(
+            (
+                row for row in self.connection_manager.list("mcp")
+                if row.get("account") == key
+            ),
+            None,
+        )
+        if session_saved:
+            scopes = self._oauth_scopes(scope_text)
+            if (
+                existing is None
+                or existing.get("status") != "connected"
+                or tuple(existing.get("scopes", ())) != scopes
+            ):
+                self.connection_manager.connect(
+                    provider="mcp", account=key, scopes=scopes, token_ref=""
+                )
+        elif existing is not None and existing.get("status") == "connected":
+            self.connection_manager.revoke(
+                "mcp", key, reason="OAuth session is no longer present"
+            )
+
     def connect_mcp_oauth(self, name: str) -> dict[str, Any]:
         key = str(name or "").strip().lower()
         if self.integration_hub is None:
@@ -2624,6 +2695,15 @@ class ExtensionManager:
         try:
             client = self.integration_hub.mcp(key)
             tools = client.list_tools()
+            if not isinstance(tools, list):
+                raise TypeError("invalid tools/list response")
+            if self.connection_manager is not None:
+                server = next(
+                    (row for row in self.list_mcp_servers() if row.get("name") == key),
+                    None,
+                )
+                scope_text = str((server or {}).get("oauth_scope", "") or "")
+                self._sync_oauth_connection(key, scope_text, session_saved=True)
         except Exception as exc:
             raise ExtensionError(f"تعذر ربط خادم MCP عبر OAuth ({type(exc).__name__}).") from None
         return {
@@ -2640,7 +2720,12 @@ class ExtensionManager:
         if self.integration_hub is None:
             raise ExtensionError("محور التكاملات غير متاح داخل VEIO.")
         try:
-            return bool(self.integration_hub.clear_oauth_credentials(key))
+            cleared = bool(self.integration_hub.clear_oauth_credentials(key))
+            if self.connection_manager is not None:
+                self.connection_manager.revoke(
+                    "mcp", key, reason="User disconnected the application"
+                )
+            return cleared
         except Exception as exc:
             raise ExtensionError(f"تعذر فصل جلسة OAuth ({type(exc).__name__}).") from None
 
@@ -2661,6 +2746,10 @@ class ExtensionManager:
         if selected.get("oauth_enabled") is True and self.integration_hub is not None:
             try:
                 self.integration_hub.clear_oauth_credentials(key)
+                if self.connection_manager is not None:
+                    self.connection_manager.revoke(
+                        "mcp", key, reason="OAuth server configuration removed"
+                    )
             except Exception as exc:
                 raise ExtensionError(f"تعذر إزالة جلسة OAuth قبل حذف الخادم ({type(exc).__name__}).") from None
         remaining = [
