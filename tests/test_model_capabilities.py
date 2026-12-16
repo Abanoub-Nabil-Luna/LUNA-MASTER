@@ -210,6 +210,12 @@ def test_deepseek_account_probe_requires_key_and_official_https_host(monkeypatch
             base_url="https://attacker.example",
             transport=lambda *_args: {},
         )
+    with pytest.raises(ValueError, match="api.deepseek.com"):
+        mc.probe_deepseek_account(
+            api_key="test",
+            base_url="https://api.deepseek.com:8443",
+            transport=lambda *_args: {},
+        )
 
 
 def test_deepseek_context_and_output_limits_remain_advertised_not_verified(store):
