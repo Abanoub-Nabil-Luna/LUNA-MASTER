@@ -200,6 +200,12 @@ class LunaAvatarDisplay(QWidget):
     def set_follow_cursor(self, follow: bool) -> None:
         self._fallback.set_follow_cursor(follow)
 
+    def set_persona_profile(self, profile: dict | None) -> None:
+        """Apply explicit user style sliders to the shared Qt and TalkingHead paths."""
+        self._fallback.set_persona_profile(profile)
+        self._talkinghead.set_persona_profile(profile)
+
+
     def apply_presentation_cue(self, cue: dict) -> dict:
         """Apply a validated persona cue without granting task or screen authority."""
         normalized = normalize_avatar_presentation(cue)
