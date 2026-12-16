@@ -714,7 +714,7 @@ def test_taskboard_snapshot_localizes_headings_and_escapes_dynamic_values(monkey
 
 
 def test_taskboard_source_setup_states_are_localized_without_changing_source_ids():
-    assert translate_text("يحتاج إعدادًا", "en") == "Needs setup"
+    assert translate_text("يحتاج إعدادًا", "en") == "Setup required"
     assert translate_text("لم يُستقصأ بعد", "en") == "Not polled yet"
     assert translate_text("جاهز", "en") == "Ready"
     assert translate_text("خطأ", "en") == "Error"
@@ -748,6 +748,10 @@ def test_dynamic_ui_counters_translate_with_correct_singular_plural_and_reverse(
     assert translate_text(
         "5 saved servers; this does not mean it is currently connected.", "ar"
     ) == "5 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا."
+
+    assert translate_text(
+        "1 saved server; this does not mean it is currently connected.", "ar"
+    ) == "1 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا."
 
 
 def test_dynamic_error_copy_translates_prefix_and_suffix_without_touching_identifiers():
