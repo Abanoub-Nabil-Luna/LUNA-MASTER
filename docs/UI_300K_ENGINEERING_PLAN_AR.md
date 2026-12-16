@@ -40,7 +40,7 @@
 
 - المستودع خاص، والفرع الافتراضي `main`، والرأس وقت التدقيق: `7cd26ba8f2f59c1a92686c1cf7e0a59f2b856e1c`.
 - شجرة GitHub احتوت 6,031 مسارًا، وواجهة `modules/ui` بها 31 ملف Python وقت الجرد.
-- توجد بالفعل طبقات `luna_design` و`modules/ui` واختبارات مثل `test_design_system.py` و`test_glass_ui_merge.py` و`test_command_palette.py` و`test_projects_workspace_page.py` و`test_windows_ui_smoke.py`؛ يجب توسيعها لا إنشاء بدائل موازية.
+- توجد بالفعل طبقات `luna_design` و`modules/ui` واختبارات مثل `test_design_system.py` و`test_glass_ui_merge.py` و`test_command_palette.py` و`test_projects_page.py` و`scripts/windows_ui_smoke.py`؛ يجب توسيعها لا إنشاء بدائل موازية.
 - PR #406 مفتوح كمسودة لتوطين شاشات Qt؛ لا نعيد كتابة ملفاته ولا ندمجه ضمن هذا الفرع. يُراجع ويُحافظ عليه مستقلًا.
 - اختبار Windows المرئي الحقيقي ما زال يتطلب تشغيلًا على سطح مكتب Windows. نجاح اختبارات المصدر أو smoke headless لا يثبت الشكل الفعلي أو Blur النظام.
 
