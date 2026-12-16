@@ -1097,10 +1097,24 @@ class ModelRouter:
             self._tls.deepseek_response_format = previous_response_format
 
     @staticmethod
+    def _detect_deepseek_image_mime(data: bytes) -> str | None:
+        """Detect the real image type from its file signature, not caller MIME."""
+        if data.startswith(b"\\xff\\xd8\\xff"):
+            return "image/jpeg"
+        if data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+            return "image/png"
+        if data.startswith((b"GIF87a", b"GIF89a")):
+            return "image/gif"
+        if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            return "image/webp"
+        return None
+
+    @staticmethod
     def _deepseek_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Translate VEIO's internal image attachments into DeepSeek's OpenAI format."""
         converted: list[dict[str, Any]] = []
         total_inline_chars = 0
+        image_count = 0
         allowed_mimes = {"image/jpeg", "image/png", "image/gif", "image/webp"}
         for raw in messages:
             if not isinstance(raw, dict):
@@ -1121,6 +1135,9 @@ class ModelRouter:
             else:
                 parts = [{"type": "text", "text": str(original or "")}]
             for image in images:
+                image_count += 1
+                if image_count > 600:
+                    raise ModelRouterError("DeepSeek يسمح بحد أقصى 600 صورة في الطلب الواحد.")
                 if not isinstance(image, dict):
                     raise ModelRouterError("صيغة مرفق صورة DeepSeek غير صالحة.")
                 url = str(image.get("url", "") or "").strip()
@@ -1157,8 +1174,6 @@ class ModelRouter:
                 elif data:
                     if mime == "image/jpg":
                         mime = "image/jpeg"
-                    if mime not in allowed_mimes:
-                        raise ModelRouterError("صيغة الصورة غير مدعومة في DeepSeek.")
                     if len(data) > 44 * 1024 * 1024:
                         raise ModelRouterError("حجم الصورة يتجاوز حد DeepSeek للصور المضمنة.")
                     try:
@@ -1167,6 +1182,12 @@ class ModelRouter:
                         raise ModelRouterError("بيانات الصورة Base64 غير صالحة.") from None
                     if len(decoded_image) > 32 * 1024 * 1024:
                         raise ModelRouterError("حجم الصورة المفكوك يتجاوز حد 32 MiB لكل صورة.")
+                    detected_mime = ModelRouter._detect_deepseek_image_mime(decoded_image)
+                    if detected_mime not in allowed_mimes:
+                        raise ModelRouterError(
+                            "محتوى الصورة لا يطابق صيغة صور مدعومة فعلًا (JPEG/PNG/GIF/WebP)."
+                        )
+                    mime = detected_mime
                     total_inline_chars += len(data)
                     if total_inline_chars > 44 * 1024 * 1024:
                         raise ModelRouterError("إجمالي الصور يتجاوز حد DeepSeek للطلب الواحد.")
@@ -1176,6 +1197,11 @@ class ModelRouter:
                 parts.append({"type": "image_url", "image_url": {"url": image_url}})
             message["content"] = parts
             converted.append(message)
+        encoded_request = json.dumps(converted, ensure_ascii=False).encode("utf-8")
+        if len(encoded_request) > 47 * 1024 * 1024:
+            raise ModelRouterError(
+                "حجم طلب النص والصور يتجاوز الحد المحلي 47 MiB؛ احذف بعض الصور أو قلّل حجم المرفقات."
+            )
         return converted
 
     @staticmethod

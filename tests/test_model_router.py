@@ -924,9 +924,11 @@ def test_deepseek_image_payload_uses_supported_inline_image_url(monkeypatch):
         return {"choices": [{"message": {"content": "صورة واضحة"}}]}
 
     monkeypatch.setattr(router, "_post_json", fake_post)
+    import base64
+    encoded_png = base64.b64encode(_deepseek_test_png()).decode("ascii")
     answer = router.complete(
         [{"role": "user", "content": "حلل الصورة", "images": [
-            {"mime": "image/png", "data": "AQID"},
+            {"mime": "image/gif", "data": encoded_png},
         ]}],
         purpose="vision",
     )
@@ -935,7 +937,7 @@ def test_deepseek_image_payload_uses_supported_inline_image_url(monkeypatch):
     assert content[0] == {"type": "text", "text": "حلل الصورة"}
     assert content[1] == {
         "type": "image_url",
-        "image_url": {"url": "data:image/png;base64,AQID"},
+        "image_url": {"url": f"data:image/png;base64,{encoded_png}"},
     }
     assert "images" not in captured["payload"]["messages"][0]
 
@@ -1219,3 +1221,43 @@ def test_deepseek_json_mode_keyword_in_assistant_history_is_not_enough(monkeypat
         )
     assert requests == []
 
+
+
+
+def test_deepseek_image_input_rejects_unknown_image_bytes():
+    with pytest.raises(ModelRouterError, match="لا يطابق صيغة صور"):
+        ModelRouter._deepseek_messages([
+            {"role": "user", "content": "image", "images": [
+                {"mime": "image/png", "data": "AQID"},
+            ]}
+        ])
+
+
+def test_deepseek_image_input_enforces_600_image_limit():
+    import base64
+
+    encoded_png = base64.b64encode(_deepseek_test_png()).decode("ascii")
+    images = [{"mime": "image/png", "data": encoded_png}] * 601
+    with pytest.raises(ModelRouterError, match="600"):
+        ModelRouter._deepseek_messages([
+            {"role": "user", "content": "many images", "images": images},
+        ])
+
+
+def _deepseek_test_png():
+    """Create a valid 1x1 RGBA PNG without optional imaging dependencies."""
+    import struct
+    import zlib
+
+    def chunk(kind, content):
+        payload = kind + content
+        return (
+            struct.pack(">I", len(content))
+            + payload
+            + struct.pack(">I", zlib.crc32(payload) & 0xFFFFFFFF)
+        )
+
+    signature = b"\\x89PNG\\r\\n\\x1a\\n"
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
+    pixels = zlib.compress(b"\\x00\\x00\\x00\\x00\\x00")
+    return signature + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
