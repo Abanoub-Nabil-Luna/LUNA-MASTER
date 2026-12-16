@@ -104,7 +104,7 @@ class ActionBinder(QObject):
         try:
             signal.connect(invoke)
             if hasattr(widget, "setEnabled"):
-                widget.setEnabled(bool(spec.enabled))
+                widget.setEnabled(bool(spec.enabled) and original_enabled is not False)
             selected_tooltip = tooltip
             if selected_tooltip is None and spec.shortcut:
                 selected_tooltip = f"{spec.title} — {spec.shortcut}"
@@ -219,7 +219,7 @@ class ActionBinder(QObject):
             record = self._records.get(key)
             widget = record.widget if record else None
             if widget is not None and hasattr(widget, "setEnabled"):
-                widget.setEnabled(bool(enabled))
+                widget.setEnabled(bool(enabled) and record.original_enabled is not False)
                 changed += 1
         return changed
 
@@ -309,6 +309,8 @@ class ActionBinder(QObject):
         setter = getattr(widget, "set_busy", None)
         if callable(setter):
             setter(bool(busy))
+            if not busy and record.original_enabled is not None and hasattr(widget, "setEnabled"):
+                widget.setEnabled(record.original_enabled)
         elif hasattr(widget, "setEnabled"):
             if busy:
                 widget.setEnabled(False)
