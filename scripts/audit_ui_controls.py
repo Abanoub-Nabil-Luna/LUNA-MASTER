@@ -18,14 +18,23 @@ from pathlib import Path
 from typing import Any, Iterable
 
 CONTROL_TYPES = frozenset({
-    "QAbstractButton", "QAction", "QCheckBox", "QComboBox", "QDateEdit",
-    "QDoubleSpinBox", "QLineEdit", "QMenu", "QPushButton", "QRadioButton",
-    "QSlider", "QSpinBox", "QTabBar", "QToolButton",
+    "QAbstractButton", "QAction", "QCalendarWidget", "QCheckBox", "QComboBox",
+    "QDateEdit", "QDateTimeEdit", "QDialogButtonBox", "QDoubleSpinBox",
+    "QFontComboBox", "QKeySequenceEdit", "QLineEdit", "QListView",
+    "QListWidget", "QMenu", "QPlainTextEdit", "QPushButton", "QRadioButton",
+    "QSlider", "QSpinBox", "QStackedWidget", "QTabBar", "QTabWidget",
+    "QTableView", "QTableWidget", "QTextEdit", "QTimeEdit", "QToolButton",
+    "QTreeView", "QTreeWidget", "QWidgetAction",
 })
 SIGNAL_NAMES = frozenset({
-    "clicked", "triggered", "toggled", "activated", "currentIndexChanged",
-    "editingFinished", "returnPressed", "valueChanged", "sliderMoved",
-    "accepted", "rejected",
+    "accepted", "activated", "cellChanged", "cellClicked", "cellDoubleClicked",
+    "clicked", "currentChanged", "currentIndexChanged", "currentItemChanged",
+    "currentTextChanged", "dateChanged", "dateTimeChanged", "doubleClicked",
+    "editingFinished", "itemActivated", "itemChanged", "itemClicked",
+    "itemDoubleClicked", "itemSelectionChanged", "linkActivated",
+    "rejected", "returnPressed", "selectionChanged", "sliderMoved",
+    "stateChanged", "tabBarClicked", "tabBarDoubleClicked", "textChanged",
+    "textEdited", "timeChanged", "toggled", "triggered", "valueChanged",
 })
 
 
@@ -147,9 +156,22 @@ def audit_source(source: str, source_path: str = "<memory>") -> list[dict[str, A
 
 
 def iter_python_files(root: Path) -> Iterable[Path]:
-    """Yield first-party UI source files, excluding generated/vendor trees."""
-    candidates = [root / "main.py", root / "modules" / "ui", root / "luna_design"]
-    excluded = {"__pycache__", "vendor", "archive", "archived"}
+    """Yield first-party application source, excluding tests and vendored code.
+
+    UI controls also live in the shared top-level kit and may be wrapped by
+    first-party modules outside modules/ui, so scan the app's own modules tree.
+    """
+    candidates = [
+        root / "main.py",
+        root / "lok_ui_kit.py",
+        root / "modules",
+        root / "luna_design",
+    ]
+    excluded = {
+        "__pycache__", ".git", ".venv", "venv", "env", "vendor",
+        "third_party", "archive", "archived", "tests", "test",
+        "docs", "build", "dist", "node_modules", "site-packages",
+    }
     seen: set[Path] = set()
     for candidate in candidates:
         if candidate.is_file() and candidate.suffix == ".py":
@@ -159,7 +181,8 @@ def iter_python_files(root: Path) -> Iterable[Path]:
                 yield resolved
         elif candidate.is_dir():
             for path in sorted(candidate.rglob("*.py")):
-                if any(part.lower() in excluded for part in path.parts):
+                relative_parts = path.relative_to(root).parts
+                if any(part.lower() in excluded for part in relative_parts):
                     continue
                 resolved = path.resolve()
                 if resolved not in seen:
@@ -186,7 +209,7 @@ def build_report(root: Path) -> dict[str, Any]:
     by_file = Counter(row["file"] for row in controls)
     return {
         "schema_version": 1,
-        "scope": ["main.py", "modules/ui/**/*.py", "luna_design/**/*.py"],
+        "scope": ["main.py", "lok_ui_kit.py", "modules/**/*.py (first-party)", "luna_design/**/*.py"],
         "scanned_files": scanned_files,
         "control_count": len(controls),
         "counts_by_widget": dict(sorted(by_widget.items())),
@@ -199,7 +222,8 @@ def build_report(root: Path) -> dict[str, Any]:
             "Static AST evidence only; this report does not prove runtime behavior.",
             "Indirect callbacks, helper factories, Qt Designer files, dynamic attributes and event filters may not be recognized.",
             "review_connection_not_found means inspect manually; it does not mean the control is broken.",
-            "The scan covers main.py, modules/ui and luna_design, not every secondary Qt surface in the repository.",
+            "The scan covers first-party modules, main.py, lok_ui_kit.py and luna_design; tests, docs and vendored trees are excluded.",
+            "A control created through a factory or returned from a helper may be absent from this constructor-based inventory.",
         ],
     }
 
