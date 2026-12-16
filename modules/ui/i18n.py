@@ -3006,6 +3006,9 @@ _AR_TO_EN = {
     " أداة. سيظل كل استخدام للأداة خاضعًا لبوابة موافقات VEIO.": " tools. Every tool use will remain subject to VEIO approval.",
     # Labels used as individual fragments in safe structured summaries.
 
+    # Remaining labels used in structured extension and agent previews.
+    "الفحص: ": "Scan: ",
+    "المطوّر: ": "Developer: ",
 }
 
 _ACTIVE_LANGUAGE = "ar"
