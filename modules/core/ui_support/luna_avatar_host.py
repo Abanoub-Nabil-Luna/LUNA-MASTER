@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import struct
 import sys
 from pathlib import Path
@@ -66,6 +67,7 @@ class LunaAvatarHost(QWidget):
         self._virtual_prop_status = {
             "active": False, "prop": None, "hand": None, "ikApplied": False
         }
+        self._persona_profile = {"expression": 1.0, "head": 1.0, "hands": 1.0}
         self._model_status_attempts = 0
         self._pending_model_payload: tuple[str, str] | None = None
         self._model_status_timer = QTimer(self)
@@ -177,6 +179,7 @@ class LunaAvatarHost(QWidget):
             if not self._bridge_timer.isActive():
                 self._bridge_timer.start()
             self.rendererModeChanged.emit(self.renderer_mode)
+            self._push_persona_profile()
             self._sync_frame_to_web()
             self._dispatch_pending_model()
 
@@ -218,6 +221,40 @@ class LunaAvatarHost(QWidget):
             # A frame is presentation data; a bridge hiccup must not interrupt VEIO.
             return
 
+
+    def set_persona_profile(self, profile: dict | None) -> bool:
+        """Store explicit persona multipliers and forward them to the local 3D renderer."""
+        raw = profile if isinstance(profile, dict) else {}
+        safe = {}
+        for channel in ("expression", "head", "hands"):
+            try:
+                value = float(raw.get(channel, 1.0))
+            except (TypeError, ValueError, OverflowError):
+                value = 1.0
+            if not math.isfinite(value):
+                value = 1.0
+            safe[channel] = max(0.65, min(1.2, value))
+        self._persona_profile = safe
+        self._controller.set_persona_profile(safe)
+        return self._push_persona_profile() if self._web_ready else True
+
+    def _push_persona_profile(self) -> bool:
+        if not self._web_ready or self._view is None:
+            return False
+        try:
+            encoded = json.dumps(
+                self._persona_profile,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+            self._view.page().runJavaScript(
+                "window.VEIOAvatar && window.VEIOAvatar.setPersonaProfile("
+                + encoded + ");"
+            )
+            return True
+        except (TypeError, ValueError, RuntimeError):
+            return False
 
     def _clear_active_visual_extensions(self) -> None:
         """Do not leave hidden props or notifications behind when switching renderers."""
