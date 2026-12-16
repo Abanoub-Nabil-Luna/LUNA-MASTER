@@ -40,6 +40,20 @@ from .forms import (
     FormDialog, FormDraft, FormError, FormFieldSpec, FormKind,
     FormSectionSpec, FormWizard, FormWidgetFactory, VisibilityRule,
 )
+from .window_manager import (
+    WindowError, WindowLimitError, WindowManager, WindowPermissionError,
+    WindowRecord, WindowSpec, WindowStateStore,
+)
+from .page_state import (
+    PageLoadController, PagePhase, PageSnapshot, PageStateEvent,
+    PageStatePresenter, PageStateStore, PageStateWidget,
+)
+from .search import (
+    SearchBatch, SearchController, SearchEngine, SearchError, SearchHistory,
+    SearchProviderError, SearchProviderFailure, SearchProviderRegistry,
+    SearchProviderSpec, SearchQuery, SearchResult, SearchResultRow,
+    SearchResultsWidget,
+)
 
 __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "StateBanner", "bind", "bound", "ActionButton", "CopyableValue",
@@ -64,6 +78,14 @@ __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "DynamicFormWidget", "FieldValidator", "FormController", "FormDefinition",
            "FormDialog", "FormDraft", "FormError", "FormFieldSpec", "FormKind",
            "FormSectionSpec", "FormWizard", "FormWidgetFactory", "VisibilityRule",
+           "WindowError", "WindowLimitError", "WindowManager", "WindowPermissionError",
+           "WindowRecord", "WindowSpec", "WindowStateStore",
+           "PageLoadController", "PagePhase", "PageSnapshot", "PageStateEvent",
+           "PageStatePresenter", "PageStateStore", "PageStateWidget",
+           "SearchBatch", "SearchController", "SearchEngine", "SearchError", "SearchHistory",
+           "SearchProviderError", "SearchProviderFailure", "SearchProviderRegistry",
+           "SearchProviderSpec", "SearchQuery", "SearchResult", "SearchResultRow",
+           "SearchResultsWidget",
            "_AgentJobCompletionBridge", "_IntegrationTestBridge",
            "_ReminderDeliveryBridge", "_SourcesVisibilityFilter",
            "bind_bridges"]
