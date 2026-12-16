@@ -3096,6 +3096,14 @@ _AR_TO_EN.update({
     "الصور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)": "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)",
 })
 
+_AR_TO_EN.update({
+    "خطة متعددة الخطوات اختيارية — كل سطر: اسم الخطوة | الإجراء | نص البحث\nالإجراءات: system.status, runtime.snapshot, memory.search, knowledge.search": "Optional multi-step plan — one line per step: step name | action | search text\nActions: system.status, runtime.snapshot, memory.search, knowledge.search",
+    "خيار متقدم وثقيل نسبيًا: يحاذي صوت VoiceTuT المحلي مع النص باستخدام WhisperX ونموذج العربية الموجود في الكاش فقط، دون تنزيل تلقائي. يلزم توفر ملفات Punkt محليًا. المسار الاختياري: LOKY_WHISPERX_ALIGN_MODEL_DIR.": "Advanced and relatively resource-intensive option: aligns local VoiceTuT audio with text using WhisperX and the Arabic model already in the cache only; no automatic download is performed. Local Punkt files are required. Optional path: LOKY_WHISPERX_ALIGN_MODEL_DIR.",
+    "ستة مجسمات Procedural محلية خفيفة في عارض TalkingHead فقط: هاتف، تابلت، كوب، قلم، مؤشر ليزر وكارت عرض. يلزم تفعيل الميزة، وكل إمساك أو نقل لليد يحتاج موافقة مستقلة. القبضة والـIK يحتاجان معايرة بصرية على موديل LUNA النهائي.": "Six lightweight local procedural props in the TalkingHead viewer only: phone, tablet, cup, pen, laser pointer and presentation card. The feature must be enabled, and every grasp or hand transfer requires separate approval. Grip and IK still need visual calibration on the final LUNA model.",
+    "تُقرأ عناصر الواجهة محليًا دون التقاط صور. لكن النص المستخرج قد يدخل في طلب النموذج لدى مزوّد الذكاء الاصطناعي المختار عند تنفيذ المهمة. يلزم تفعيل مهارة «فهم الشاشة» أيضًا. أفعال النقر والكتابة تحتاج تأكيدًا وبوابة app_control.": "UI elements are read locally without taking screenshots. However, extracted text may be included in a request to the selected AI provider when a task is run. The Screen Understanding skill must also be enabled. Click and typing actions require confirmation and the app_control gate.",
+    "متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.": "Disabled by default. When enabled, your messages are saved to the semantic memory configured inside VEIO and context is retrieved automatically. Disabling it stops automatic saving and retrieval but does not delete existing memories. Explicit saving by saying “save to memory...” remains separate.",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
