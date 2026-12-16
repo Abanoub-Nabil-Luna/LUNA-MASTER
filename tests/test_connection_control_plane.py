@@ -515,3 +515,82 @@ def test_control_plane_activity_methods_fail_when_ledger_is_not_configured():
         plane.query_activity()
     with pytest.raises(ControlPlaneError, match="not configured"):
         plane.export_activity_history()
+
+
+def test_control_plane_uses_persistent_store_when_path_is_supplied(tmp_path):
+    from modules.integration.persistent_connection_usage import PersistentConnectionUsageLedger
+
+    path = tmp_path / "usage.sqlite3"
+    plane = ConnectionControlPlane(
+        _manager(),
+        usage_store_path=str(path),
+        wall_clock=lambda: NOW,
+    )
+    assert isinstance(plane.usage, PersistentConnectionUsageLedger)
+    assert path.is_file()
+
+
+def test_control_plane_daily_quota_survives_restarting_the_control_plane(tmp_path):
+    path = tmp_path / "usage.sqlite3"
+    policy = UsagePolicy(daily_call_limit=1, burst_capacity=5)
+    first = ConnectionControlPlane(
+        _manager(),
+        usage_policy=policy,
+        usage_store_path=str(path),
+        wall_clock=lambda: NOW,
+    )
+    result = first.begin_action(_request(), central_approval_confirmed=True)
+    assert result.allowed is True
+    assert first.settle_action(result.lease, success=True) is True
+
+    reopened = ConnectionControlPlane(
+        _manager(),
+        usage_policy=policy,
+        usage_store_path=str(path),
+        wall_clock=lambda: NOW,
+    )
+    blocked = reopened.begin_action(_request(), central_approval_confirmed=True)
+    assert blocked.allowed is False
+    assert blocked.decision is AccessDecision.DENY
+    assert blocked.reason_code == "usage_daily_limit"
+
+
+def test_control_plane_can_recover_and_release_pending_lease_after_restart(tmp_path):
+    path = tmp_path / "usage.sqlite3"
+    first = ConnectionControlPlane(
+        _manager(),
+        usage_store_path=str(path),
+        wall_clock=lambda: NOW,
+    )
+    reservation = first.begin_action(_request(), central_approval_confirmed=True)
+    assert reservation.lease is not None
+
+    reopened = ConnectionControlPlane(
+        _manager(),
+        usage_store_path=str(path),
+        wall_clock=lambda: NOW,
+    )
+    pending = reopened.pending_usage_leases()
+    assert pending == (reservation.lease,)
+    assert reopened.release_action(pending[0]) is True
+    assert reopened.pending_usage_leases() == ()
+
+
+def test_control_plane_does_not_fall_back_when_persistent_usage_store_is_corrupt(tmp_path):
+    path = tmp_path / "broken.sqlite3"
+    path.write_bytes(b"not sqlite")
+    with pytest.raises(Exception):
+        ConnectionControlPlane(
+            _manager(),
+            usage_store_path=str(path),
+            wall_clock=lambda: NOW,
+        )
+
+
+def test_in_memory_usage_mode_remains_available_for_unit_test_callers():
+    from modules.integration.connection_usage import ConnectionUsageLedger
+    from modules.integration.persistent_connection_usage import PersistentConnectionUsageLedger
+
+    plane = ConnectionControlPlane(_manager())
+    assert isinstance(plane.usage, ConnectionUsageLedger)
+    assert not isinstance(plane.usage, PersistentConnectionUsageLedger)
