@@ -105,3 +105,44 @@ def test_main_application_uses_runtime_for_command_palette_actions():
     assert "from modules.ui.runtime import UiInteractionRuntime" in source
     assert "_ui_runtime = UiInteractionRuntime(window)" in source
     assert "return _ui_runtime.bind_commands(commands)" in source
+
+
+
+def test_destructive_actions_require_explicit_confirmation_by_default():
+    runtime = UiInteractionRuntime()
+    calls = []
+    rows = runtime.bind_commands([
+        {
+            "section": "نظام",
+            "label": "إجراء حساس",
+            "destructive": True,
+            "run": lambda: calls.append("ran"),
+        }
+    ])
+    blocked = []
+    runtime.dispatcher.action_blocked.connect(lambda action_id, reason: blocked.append(reason))
+    rows[0]["run"]()
+    assert calls == []
+    assert blocked
+    runtime.shutdown()
+
+
+def test_destructive_actions_can_use_an_injected_confirmation_policy():
+    runtime = UiInteractionRuntime(confirmation=lambda _spec: True)
+    calls = []
+    rows = runtime.bind_commands([
+        {
+            "section": "نظام",
+            "label": "إجراء حساس",
+            "confirmation": "تأكيد التنفيذ",
+            "run": lambda: calls.append("confirmed"),
+        }
+    ])
+    rows[0]["run"]()
+    assert calls == ["confirmed"]
+    runtime.shutdown()
+
+
+def test_main_shuts_down_runtime_when_qt_application_exits():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "app.aboutToQuit.connect(_ui_runtime.shutdown)" in source
