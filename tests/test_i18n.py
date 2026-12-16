@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from modules.ui.i18n import InterfaceLanguageManager, active_language, translate_text
+from modules.ui.i18n import InterfaceLanguageManager, active_language, translate_block, translate_text
 
 
 def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_content():
@@ -275,6 +275,15 @@ def test_study_archive_integrations_focus_and_composer_static_strings_are_transl
         "modules/ui/glass_chat.py",
         "modules/ui/projects_workspace_page.py",
         "modules/ui/personal_systems_center.py",
+        "modules/ui/artifact_preview.py",
+        "modules/ui/command_palette.py",
+        "modules/ui/composer_chips.py",
+        "modules/ui/page_actions.py",
+        "modules/ui/projects_page.py",
+        "modules/ui/settings_slots.py",
+        "modules/ui/widgets.py",
+        "modules/ui/windows_status.py",
+        "modules/ui/improvement_actions.py",
     )
     protected_content = {
         "يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed).",
@@ -286,6 +295,7 @@ def test_study_archive_integrations_focus_and_composer_static_strings_are_transl
         "تقرير.txt",
         "صورة.jpg",
         "أرشيف/صورة.jpg",
+        "مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.",
     }
     for relative_path in relative_paths:
         path = root / relative_path
@@ -379,3 +389,75 @@ def test_main_shell_settings_copy_and_dynamic_status_segments_are_reversible():
     for literal in ("gemini-3.8-flash", "deepseek", "CV.pdf", "invoice.pdf", "violet_glass"):
         assert translate_text(literal, "en") == literal
         assert translate_text(literal, "ar") == literal
+
+
+
+def test_study_menu_translates_visible_labels_but_keeps_luna_commands_arabic():
+    study_menu = (Path(__file__).resolve().parents[1] / "modules" / "ui" / "study_menu.py").read_text(encoding="utf-8")
+    assert translate_text("مقارنة مفاهيم", "en") == "Compare concepts"
+    assert translate_text("اكتب المفهوم الأول:", "en") == "Enter the first concept:"
+    assert translate_text("📖 فهم المادة والمصادر", "en") == "📖 Understand material and sources"
+    assert "action = submenu.addAction(label)" in study_menu
+    assert "action.triggered.connect(lambda checked=False, value=prompt:" in study_menu
+    assert "message_input.setPlainText('درّسني: ' + problem.strip())" in study_menu
+    assert "message_input.setPlainText('اسأل من الملف: ' + question.strip())" in study_menu
+    assert "message_input.setPlainText('استورد حزمة محتوى')" in study_menu
+
+
+def test_dynamic_status_blocks_translate_system_labels_but_preserve_free_text():
+    memory = translate_block(
+        "استُرجع 2 عنصرًا من 1 محادثة: Session-42\\n"
+        "• [Session-42 2026-12-16] user-written memory content",
+        "en",
+    )
+    assert memory.splitlines()[0] == "Retrieved 2 items from 1 conversations: Session-42"
+    assert memory.splitlines()[1] == "• [Session-42 2026-12-16] user-written memory content"
+
+    team = translate_block(
+        "الفريق team-42 — الحالة: running",
+        "en",
+    )
+    assert team == "Team team-42 — Status: running"
+
+
+def test_project_and_windows_detail_blocks_translate_labels_not_user_data():
+    project = translate_block(
+        "الوصف: My own project description\\n"
+        "التعليمات: keep this exact instruction\\n"
+        "المحادثات المرتبطة: 3\\n"
+        "المرفقات: 2\\n"
+        "المراجع: 1",
+        "en",
+    )
+    assert project == (
+        "Description: My own project description\\n"
+        "Instructions: keep this exact instruction\\n"
+        "Linked conversations: 3\\n"
+        "Attachments: 2\\n"
+        "References: 1"
+    )
+    windows = translate_block(
+        "UI Automation جاهز.\\n"
+        "السماح المحلي: مفعّل\\n"
+        "مهارة فهم الشاشة: مفعّلة\\n"
+        "الخصوصية: مسموح\\n"
+        "إيقاف الطوارئ: متوقف",
+        "en",
+    )
+    assert windows == (
+        "UI Automation is ready.\\n"
+        "Local permission: Enabled\\n"
+        "Screen understanding skill: Enabled\\n"
+        "Privacy: Allowed\\n"
+        "Emergency stop: Disabled"
+    )
+
+
+def test_study_commands_and_tts_calibration_phrase_are_not_rewritten():
+    for value in (
+        "درّسني: جسم كتلته 3 كجم",
+        "اسأل من الملف: ما الفكرة الرئيسية؟",
+        "استورد حزمة محتوى",
+        "مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.",
+    ):
+        assert translate_text(value, "en") == value
