@@ -169,7 +169,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
 
     manager = SignedPluginPackageManager(plugin_runtime)
     dialog = QDialog(parent)
-    dialog.setWindowTitle("استيراد حزمة Python موقّعة — VEIO")
+    dialog.setWindowTitle(_tr("استيراد حزمة Python موقّعة — VEIO"))
     dialog.setMinimumWidth(680)
     dialog.resize(760, 680)
     dialog.setLayoutDirection(Qt.RightToLeft)
@@ -274,7 +274,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
         bridges.append(bridge)
         bridge.ready_callback = on_success
         bridge.failed_callback = lambda message: (
-            status.setText("فشل التحقق أو التثبيت: " + message),
+            status.setText(_tr("فشل التحقق أو التثبيت: " + message)),
             preview_button.setEnabled(True),
             install_button.setEnabled(False),
         )
@@ -307,7 +307,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
             "workflow_ref": ref,
         }
         preview_button.setEnabled(False)
-        status.setText("جارٍ التحقق من Sigstore وجذر الثقة وسجل الشفافية...")
+        status.setText(_tr("جارٍ التحقق من Sigstore وجذر الثقة وسجل الشفافية..."))
         preview_text.setPlainText(_tr("لم يتم تثبيت شيء. يتم التحقق من الملف المحدد في الخلفية."))
         def operation():
             return manager.preview_signed_archive(**request)
@@ -333,7 +333,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
                 "معاينة plugin.py (لم يتم تشغيله):\n"
                 f"{result['source_preview']}"
             )
-            status.setText("نجح التحقق من توقيع وهوية الإصدار. راجع الكود قبل التثبيت.")
+            status.setText(_tr("نجح التحقق من توقيع وهوية الإصدار. راجع الكود قبل التثبيت."))
             preview_button.setEnabled(True)
             install_button.setEnabled(True)
         run_background(operation, succeeded)
@@ -359,7 +359,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
             return
         install_button.setEnabled(False)
         preview_button.setEnabled(False)
-        status.setText("جارٍ إعادة التحقق من التوقيع ثم تثبيت الملفين المسموحين...")
+        status.setText(_tr("جارٍ إعادة التحقق من التوقيع ثم تثبيت الملفين المسموحين..."))
         def operation():
             return manager.install_signed_archive(
                 **request,
@@ -373,7 +373,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
             state["request"] = None
             preview_button.setEnabled(True)
             install_button.setEnabled(False)
-            status.setText("تم التحقق والتثبيت بنجاح. لم يتم تشغيل الإضافة.")
+            status.setText(_tr("تم التحقق والتثبيت بنجاح. لم يتم تشغيل الإضافة."))
             preview_text.setPlainText(
                 f"تم تثبيت {result['name']} ({result['id']}) الإصدار {result['version']}.\n"
                 f"بصمة المصدر: {result['source_sha256']}\n"
@@ -625,7 +625,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
 
     dialog = QWidget(parent) if embedded else QDialog(parent)
     dialog.setObjectName("veioExtensionsCenter")
-    dialog.setWindowTitle("متجر الإضافات والمكونات — VEIO")
+    dialog.setWindowTitle(_tr("متجر الإضافات والمكونات — VEIO"))
     dialog.resize(1060, 740)
     if embedded:
         dialog.setMinimumSize(0, 0)
@@ -1224,7 +1224,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         """Open the VEIO-native skill authoring workbench; no script is executed."""
         editor = QDialog(dialog)
         editor.setObjectName("veioSkillCreatorDialog")
-        editor.setWindowTitle("إنشاء مهارة جديدة — VEIO")
+        editor.setWindowTitle(_tr("إنشاء مهارة جديدة — VEIO"))
         editor.setLayoutDirection(Qt.RightToLeft)
         editor.resize(760, 780)
         editor.setMinimumSize(620, 620)
@@ -1322,7 +1322,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                     current = state.get("validation") or {}
                     publish_button.setEnabled(bool(current.get("publishable")))
                     package_button.setEnabled(bool(current.get("publishable")))
-                    status.setText("فشل الإجراء: " + str(message)[:900])
+                    status.setText(_tr("فشل الإجراء: " + str(message)[:900]))
                     QMessageBox.warning(editor, "مهارات VEIO", str(message)[:1400])
 
             worker.result_ready.connect(succeeded)
@@ -1378,14 +1378,14 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 evals,
             )
             create_button.setEnabled(False)
-            status.setText("جارٍ إنشاء المسودة وفحص بنية البيانات...")
+            status.setText(_tr("جارٍ إنشاء المسودة وفحص بنية البيانات..."))
             run_operation("create_skill_draft", values, draft_created)
 
         def evals_saved(result):
             state["validation"] = None
             publish_button.setEnabled(False)
             package_button.setEnabled(False)
-            status.setText(f"تم حفظ {result.get('eval_count', 0)} حالة تقييم.")
+            status.setText(_tr(f"تم حفظ {result.get('eval_count', 0)} حالة تقييم."))
             report.setPlainText(json.dumps(result, ensure_ascii=False, indent=2))
 
         def save_evals():
@@ -1423,7 +1423,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             if not state["draft"]:
                 return
             validate_button.setEnabled(False)
-            status.setText("جارٍ التحقق من SKILL.md والملفات وحالات التقييم...")
+            status.setText(_tr("جارٍ التحقق من SKILL.md والملفات وحالات التقييم..."))
             run_operation(
                 "validate_skill_draft",
                 (current_name(),),
@@ -1462,7 +1462,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "publish_skill_draft",
                 (current_name(), True, confirmed_high),
                 lambda result: (
-                    status.setText("تم نشر المهارة: " + str(result.get("name", ""))),
+                    status.setText(_tr("تم نشر المهارة: " + str(result.get("name", "")))),
                     report.setPlainText(json.dumps(result, ensure_ascii=False, indent=2)),
                     refresh_skills(),
                 ),
@@ -1483,7 +1483,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "package_skill_draft",
                 (current_name(), output_dir),
                 lambda result: (
-                    status.setText("تم إنشاء الحزمة: " + str(result.get("package_path", ""))),
+                    status.setText(_tr("تم إنشاء الحزمة: " + str(result.get("package_path", "")))),
                     report.setPlainText(json.dumps(result, ensure_ascii=False, indent=2)),
                     package_button.setEnabled(True),
                 ),
@@ -1516,14 +1516,14 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         installed_plugins_list.clear()
         installed_plugin_cache.clear()
         if plugin_runtime is None:
-            plugin_runtime_status.setText("محرك إضافات Python غير متاح في هذه النسخة.")
+            plugin_runtime_status.setText(_tr("محرك إضافات Python غير متاح في هذه النسخة."))
             run_plugin_button.setEnabled(False)
             install_plugin_button.setEnabled(False)
             return
         try:
             rows = plugin_runtime.list_plugins()
         except Exception as exc:
-            plugin_runtime_status.setText("تعذر قراءة إضافات Python: " + str(exc)[:500])
+            plugin_runtime_status.setText(_tr("تعذر قراءة إضافات Python: " + str(exc)[:500]))
             run_plugin_button.setEnabled(False)
             return
         for row in rows:
@@ -2052,7 +2052,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         try:
             manager.uninstall_skill(name)
             refresh_skills()
-            preview_text.setPlainText(f"تمت إزالة {name} من مساحة المستخدم.")
+            preview_text.setPlainText(_tr(f"تمت إزالة {name} من مساحة المستخدم."))
         except Exception as exc:
             QMessageBox.critical(dialog, "تعذر الإزالة", str(exc)[:800])
 
@@ -2078,7 +2078,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         inspect_repository_button.setEnabled(False)
         use_catalog_skill_button.setEnabled(False)
         search_catalog_button.setEnabled(False)
-        catalog_status.setText("جارٍ البحث في مستودعات GitHub العامة...")
+        catalog_status.setText(_tr("جارٍ البحث في مستودعات GitHub العامة..."))
         def success(rows):
             search_catalog_button.setEnabled(True)
             repository_list.clear()
@@ -2095,7 +2095,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             )
         def failure(message):
             search_catalog_button.setEnabled(True)
-            catalog_status.setText("تعذر البحث: " + message)
+            catalog_status.setText(_tr("تعذر البحث: " + message))
         _run_async("search_github_skill_repositories", (query, 12), success, failure)
 
     def inspect_repository():
@@ -2105,7 +2105,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             return
         inspect_repository_button.setEnabled(False)
         available_skills_list.clear()
-        catalog_status.setText("جارٍ قراءة شجرة الملفات والبحث عن SKILL.md...")
+        catalog_status.setText(_tr("جارٍ قراءة شجرة الملفات والبحث عن SKILL.md..."))
         def success(rows):
             inspect_repository_button.setEnabled(True)
             available_skills_list.clear()
@@ -2121,7 +2121,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             )
         def failure(message):
             inspect_repository_button.setEnabled(True)
-            catalog_status.setText("تعذر استكشاف المستودع: " + message)
+            catalog_status.setText(_tr("تعذر استكشاف المستودع: " + message))
         _run_async(
             "list_repository_skills",
             (row.get("url", ""), row.get("default_branch", "main")),
@@ -2389,9 +2389,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             skill_rows = manager.list_installed_skills()
         except Exception as exc:
             skill_rows = []
-            skills_summary.setText("تعذر قراءة المهارات: " + str(exc)[:180])
+            skills_summary.setText(_tr("تعذر قراءة المهارات: " + str(exc)[:180]))
         else:
-            skills_summary.setText(f"{len(skill_rows)} مهارة متاحة في سجل LUNA.")
+            skills_summary.setText(_tr(f"{len(skill_rows)} مهارة متاحة في سجل LUNA."))
         skills_count.setText(str(len(skill_rows)))
         for row in skill_rows[:80]:
             name = str(row.get("name", "مهارة"))
@@ -2402,9 +2402,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             mcp_rows = manager.list_mcp_servers()
         except Exception as exc:
             mcp_rows = []
-            mcp_summary.setText("تعذر قراءة إعدادات MCP: " + str(exc)[:180])
+            mcp_summary.setText(_tr("تعذر قراءة إعدادات MCP: " + str(exc)[:180]))
         else:
-            mcp_summary.setText(f"{len(mcp_rows)} خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا.")
+            mcp_summary.setText(_tr(f"{len(mcp_rows)} خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا."))
         mcp_count.setText(str(len(mcp_rows)))
         for row in mcp_rows[:80]:
             label = str(row.get("label") or row.get("name") or "MCP")
@@ -2420,7 +2420,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             python_rows = plugin_runtime.list_plugins() if plugin_runtime is not None else []
         except Exception as exc:
             python_rows = []
-            python_summary.setText("تعذر قراءة إضافات Python: " + str(exc)[:180])
+            python_summary.setText(_tr("تعذر قراءة إضافات Python: " + str(exc)[:180]))
         else:
             python_summary.setText(
                 "إضافات محلية مثبتة؛ التشغيل يحتاج Eryx وموافقة مستقلة."
@@ -2446,7 +2446,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             ]
         except Exception as exc:
             visible_native_rows = []
-            native_summary.setText("تعذر قراءة حالة التكاملات الأصلية: " + str(exc)[:180])
+            native_summary.setText(_tr("تعذر قراءة حالة التكاملات الأصلية: " + str(exc)[:180]))
         else:
             native_summary.setText(
                 f"{len(visible_native_rows)} تكامل/محرك أصلي؛ الحالة لا تعني بدء اتصال."
@@ -2468,7 +2468,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
 
     def show_store_details(item):
         details = QDialog(dialog)
-        details.setWindowTitle("تفاصيل المكوّن — " + item["title"])
+        details.setWindowTitle(_tr("تفاصيل المكوّن — " + item["title"]))
         details.setMinimumWidth(470)
         details.setLayoutDirection(Qt.RightToLeft)
         details_layout = QVBoxLayout(details)
@@ -3658,7 +3658,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         try:
             manager.set_skill_rating(name, rating)
             refresh_skills()
-            preview_text.setPlainText(f"تم حفظ تقييمك المحلي للمهارة {name}: {rating}/5.")
+            preview_text.setPlainText(_tr(f"تم حفظ تقييمك المحلي للمهارة {name}: {rating}/5."))
         except Exception as exc:
             QMessageBox.critical(dialog, "تعذر حفظ التقييم", str(exc)[:800])
 
@@ -3676,7 +3676,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         if answer != QMessageBox.Yes:
             return
         update_skill_button.setEnabled(False)
-        preview_text.setPlainText(f"جارٍ فحص آخر إصدار من {name}...")
+        preview_text.setPlainText(_tr(f"جارٍ فحص آخر إصدار من {name}..."))
         def success(result):
             refresh_skills()
             update_skill_button.setEnabled(True)
