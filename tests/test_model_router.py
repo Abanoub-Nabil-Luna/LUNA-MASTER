@@ -1087,7 +1087,7 @@ def test_deepseek_json_object_mode_rejects_blank_or_invalid_json(monkeypatch):
     monkeypatch.setattr(router, "_post_json", lambda *_args, **_kwargs: {
         "choices": [{"message": {"content": "   "}}]
     })
-    with pytest.raises(ModelRouterError, match="empty"):
+    with pytest.raises(ModelRouterError, match="returned empty content"):
         router.complete(
             [{"role": "user", "content": "Return JSON."}],
             response_format={"type": "json_object"},
@@ -1142,4 +1142,35 @@ def test_deepseek_registry_announces_json_object_structured_output():
         not catalog[provider]["capabilities"]["structured_output"]
         for provider in ("gemini", "groq", "openai", "anthropic", "ollama", "nvidia", "mistral", "qwen")
     )
+
+def test_deepseek_json_object_mode_rejects_non_object_json_and_native_tool_calls(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("deepseek")
+    monkeypatch.setattr(router, "_post_json", lambda *_args, **_kwargs: {
+        "choices": [{"message": {"content": "[1,2,3]"}}]
+    })
+    with pytest.raises(ModelRouterError, match="top-level JSON object"):
+        router.complete(
+            [{"role": "user", "content": "Return a JSON object."}],
+            response_format={"type": "json_object"},
+        )
+
+    monkeypatch.setattr(router, "_post_json", lambda *_args, **_kwargs: {
+        "choices": [{
+            "message": {
+                "content": None,
+                "tool_calls": [{
+                    "type": "function",
+                    "function": {"name": "lookup", "arguments": "{}"},
+                }],
+            },
+            "finish_reason": "tool_calls",
+        }]
+    })
+    with pytest.raises(ModelRouterError, match="unexpectedly returned tool calls"):
+        router.complete(
+            [{"role": "user", "content": "Return a JSON object."}],
+            response_format={"type": "json_object"},
+        )
 
