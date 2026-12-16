@@ -3253,6 +3253,13 @@ _AR_TO_EN.update({
     "لخصوصية البيانات، التحليل مسموح داخل مجلد المشروع أو Desktop/Downloads/Documents/Pictures فقط.": "For data privacy, analysis is allowed only inside the project folder or Desktop/Downloads/Documents/Pictures.",
 })
 
+_AR_TO_EN.update({
+    "لا أفعال مسموحة: قائمة فارغة تعني لا أتمتة إطلاقًا": "No allowed actions: an empty list means no automation.",
+    "مشغّل حدث يتطلب اسم الحدث": "An event trigger requires an event name.",
+    "الخطة بلا خطوات": "The plan has no steps.",
+    "توجد معرفات خطوات مكررة": "Duplicate step IDs were found.",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
@@ -3437,6 +3444,13 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("تعذر تحديث قائمة النواتج: ", "Could not refresh the artifact list: "),
     ("تعذر تجهيز المعاينة المعزولة: ", "Could not prepare the isolated preview: "),
     ("تم حفظ المفتاح مشفرًا واختيار ", "The key was saved encrypted and the selected model is "),
+    ("خطة غير صالحة: ", "Invalid plan: "),
+    ("معرّف خطة مكرر: ", "Duplicate plan ID: "),
+    ("مشغّل غير معروف: ", "Unknown trigger: "),
+    ("فعل غير مسموح في الخطوة ", "Disallowed action in step "),
+    ("الخطوة ", "Step "),
+    ("حلقة في الخطة تمر بالخطوة ", "The plan contains a loop through step "),
+    ("معاملات الخطوة ", "Parameters for step "),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
