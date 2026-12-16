@@ -70,6 +70,9 @@ def test_search_field_emits_immediate_submit_and_clear_events(app):
     field.clear()
     assert changed[-1] == ""
     assert cleared == [True]
+    field.setText("query")
+    field.input.clear()
+    assert cleared == [True, True]
 
 
 def test_filter_bar_supports_single_selection_and_rejects_unknown_keys(app):
@@ -85,6 +88,10 @@ def test_filter_bar_supports_single_selection_and_rejects_unknown_keys(app):
         bar.set_selected(("all", "active"))
     with pytest.raises(KeyError):
         bar.set_selected(("missing",))
+    with pytest.raises(KeyError):
+        FilterBar((("all", "الكل"),), selected=("missing",))
+    with pytest.raises(ValueError):
+        FilterBar((("all", "الكل"), ("active", "نشط")), exclusive=True, selected=("all", "active"))
 
 
 def test_multi_select_filter_bar_keeps_independent_choices(app):
