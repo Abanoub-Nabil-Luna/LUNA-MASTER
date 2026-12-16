@@ -105,6 +105,14 @@ jobs:
           modules/ui/veio_extensions_center.py
           modules/ui/veio_apps_center.py
           modules/ui/i18n.py
+          modules/ui/artifact_preview.py
+          modules/ui/composer_chips.py
+          modules/ui/improvement_actions.py
+          modules/ui/page_actions.py
+          modules/ui/projects_page.py
+          modules/ui/settings_slots.py
+          modules/ui/study_menu.py
+          modules/ui/windows_status.py
           modules/ui/glass_chat.py
           modules/ui/projects_workspace_page.py
           modules/core/luna_docling.py
