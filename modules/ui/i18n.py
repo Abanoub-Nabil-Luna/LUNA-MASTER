@@ -649,9 +649,20 @@ for _arabic, _english in _AR_TO_EN.items():
 
 
 def translate_text(value: object, language: str = "ar") -> str:
-    """Translate an exact UI string. Unknown strings and user content pass through."""
+    """Translate known interface copy while preserving dynamic names and identifiers."""
     text = str(value or "")
-    if str(language).lower() not in {"en", "english"}:
+    use_english = str(language).lower() in {"en", "english"}
+    suffixes = (
+        (" — اضغط للإزالة", " — click to remove"),
+    )
+    for arabic_suffix, english_suffix in suffixes:
+        if text.endswith(arabic_suffix):
+            base = text[:-len(arabic_suffix)]
+            return base + (english_suffix if use_english else arabic_suffix)
+        if text.endswith(english_suffix):
+            base = text[:-len(english_suffix)]
+            return base + (english_suffix if use_english else arabic_suffix)
+    if not use_english:
         return _EN_TO_AR.get(text, text)
     return _AR_TO_EN.get(text, text)
 
@@ -700,8 +711,9 @@ class InterfaceLanguageManager(QObject):
         try:
             if bool(obj.property("veioI18nSkip")):
                 return
+            skip_text = bool(obj.property("veioI18nSkipText"))
         except (AttributeError, RuntimeError):
-            pass
+            skip_text = False
         if isinstance(obj, QComboBox):
             original = getattr(obj, "_veio_i18n_items_source", None) or []
             last = getattr(obj, "_veio_i18n_items_last", None) or []
@@ -742,7 +754,7 @@ class InterfaceLanguageManager(QObject):
             self._set_text_value(obj, obj.title, obj.setTitle, "menu_title")
         if isinstance(obj, QWidget):
             self._set_text_value(obj, obj.windowTitle, obj.setWindowTitle, "window_title")
-        if isinstance(obj, (QAbstractButton, QLabel, QGroupBox)):
+        if isinstance(obj, (QAbstractButton, QLabel, QGroupBox)) and not skip_text:
             self._set_text_value(obj, obj.text, obj.setText, "text")
         if isinstance(obj, QLineEdit):
             self._set_text_value(obj, obj.placeholderText, obj.setPlaceholderText, "placeholder")
