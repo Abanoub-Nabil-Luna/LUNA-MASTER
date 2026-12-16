@@ -253,8 +253,15 @@ class WindowManager(QObject):
             widget.activateWindow()
             return widget
         except Exception as error:
-            if widget is not None and not any(item.widget is widget for item in self._records.values()):
+            if widget is not None:
+                record = next(
+                    (item for item in self._records.values() if item.widget is widget),
+                    None,
+                )
+                if record is not None:
+                    self._forget(record.instance_id)
                 try:
+                    widget.hide()
                     widget.deleteLater()
                 except RuntimeError:
                     pass
