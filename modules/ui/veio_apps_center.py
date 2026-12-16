@@ -611,6 +611,7 @@ def open_apps_center(
     root.addWidget(intro)
 
     tabs = QTabWidget()
+    tabs.setObjectName("appsCenterTabs")
     root.addWidget(tabs, 1)
 
     apps_page = QWidget()
