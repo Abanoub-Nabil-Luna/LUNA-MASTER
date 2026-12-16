@@ -61,7 +61,7 @@ SUGGESTION_POOL = {
         ('✍️  حسّن صياغة نص', 'حسّن صياغة هذا النص: '),
         ('🧭  خطّط ليومي', 'ساعدني أخطط يومي'),
         ('🔍  اشرح لي مفهومًا', 'اشرح لي ببساطة: '),
-        ('🛠  راجع كودي', 'راجع هذا الكود واقترح تحسينات:\\n'),
+        ('🛠  راجع كودي', 'راجع هذا الكود واقترح تحسينات:\n'),
     ],
     'en': [
         ('📋  Brief me on my tasks', 'إحاطة'),
@@ -73,7 +73,7 @@ SUGGESTION_POOL = {
         ('✍️  Polish some text', 'Improve the wording of this text: '),
         ('🧭  Plan my day', 'Help me plan my day'),
         ('🔍  Explain a concept', 'Explain simply: '),
-        ('🛠  Review my code', 'Review this code and suggest improvements:\\n'),
+        ('🛠  Review my code', 'Review this code and suggest improvements:\n'),
         ('⏰  Remind me', 'اذكر أرجع المهام الساعة 8'),
         ('🧰  Show feature commands', 'اعرض أوامر الميزات'),
     ],
