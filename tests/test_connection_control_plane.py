@@ -786,3 +786,64 @@ def test_desktop_policy_rejects_provider_mutations_when_persistent_store_is_unav
 def test_control_plane_requires_boolean_provider_persistence_policy():
     with pytest.raises(ControlPlaneError, match="require_provider_persistence"):
         ConnectionControlPlane(_manager(), require_provider_persistence="yes")
+
+
+def test_control_plane_exposes_balanced_policy_profile_and_evaluation():
+    plane = ConnectionControlPlane(_manager())
+    profile = plane.active_policy_profile()
+    assert profile.profile_id == "balanced"
+    provider = plane.provider_registry.resolve("google")
+    result = plane.evaluate_action_with_profile(_request(), provider)
+    assert result.decision.value == "allow"
+    assert result.central_approval_required is True
+    assert len(result.profile_digest) == 64
+
+
+def test_control_plane_profile_scope_policy_denies_write_and_admin_scopes():
+    plane = ConnectionControlPlane(_manager())
+    write = plane.evaluate_oauth_scopes_with_profile(
+        "google", ("https://www.googleapis.com/auth/gmail.send",),
+        provider_is_trusted=True,
+    )
+    admin = plane.evaluate_oauth_scopes_with_profile(
+        "google", ("https://www.googleapis.com/auth/drive",),
+        provider_is_trusted=True,
+        profile_id="developer",
+    )
+    assert write.decision.value == "deny"
+    assert admin.decision.value == "deny"
+
+
+def test_control_plane_activates_profile_only_after_confirmation():
+    plane = ConnectionControlPlane(_manager())
+    plan = plane.prepare_policy_profile_activation("strict")
+    with pytest.raises(ControlPlaneError, match="profile mutation failed"):
+        plane.apply_policy_profile_change(plan, confirm_digest="wrong")
+    assert plane.active_policy_profile().profile_id == "balanced"
+    plane.apply_policy_profile_change(plan, confirm_digest=plan.plan_digest)
+    assert plane.active_policy_profile().profile_id == "strict"
+
+
+def test_control_plane_exports_and_imports_profile_catalogue():
+    plane = ConnectionControlPlane(_manager())
+    exported = plane.export_policy_profiles()
+    other = ConnectionControlPlane(_manager())
+    other.import_policy_profiles(exported)
+    assert other.active_policy_profile().profile_id == "balanced"
+    assert other.policy_profiles.catalog_digest() == plane.policy_profiles.catalog_digest()
+
+
+def test_control_plane_rejects_tampered_policy_profile_catalogue():
+    plane = ConnectionControlPlane(_manager())
+    exported = plane.export_policy_profiles()
+    exported["active_profile_id"] = "developer"
+    with pytest.raises(ControlPlaneError, match="profile import failed"):
+        plane.import_policy_profiles(exported)
+    assert plane.active_policy_profile().profile_id == "balanced"
+
+
+def test_control_plane_returns_policy_profile_usage_limits():
+    plane = ConnectionControlPlane(_manager())
+    usage = plane.policy_profile_usage()
+    assert usage.daily_call_limit == plane.active_policy_profile().daily_call_limit
+    assert usage.minute_call_limit == plane.active_policy_profile().minute_call_limit
