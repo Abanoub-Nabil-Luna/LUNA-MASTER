@@ -1,7 +1,7 @@
 """Typed settings model, optimistic drafts and searchable desktop settings UI."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from enum import Enum
 from threading import RLock
 from types import MappingProxyType
@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from .accessibility import AccessibilityContract, apply_accessibility_contract
-from .controls import ActionButton, EmptyState, SearchField, StatusBadge
+from .controls import ActionButton, SearchField, StatusBadge
 
 
 class SettingsError(RuntimeError):
@@ -178,11 +178,12 @@ class SettingsSchema:
         unknown = set(values).difference(self.settings)
         if strict and unknown:
             raise KeyError("unknown settings: " + ", ".join(sorted(unknown)))
-        normalized = self.defaults()
-        normalized.update({
-            key: self.validate_value(key, value, values)
-            for key, value in values.items() if key in self.settings
-        })
+        candidate = self.defaults()
+        candidate.update({key: value for key, value in values.items() if key in self.settings})
+        normalized = dict(candidate)
+        for key in values:
+            if key in self.settings:
+                normalized[key] = self.validate_value(key, candidate[key], candidate)
         return normalized
 
     def defaults(self) -> dict[str, Any]:
@@ -248,8 +249,10 @@ class SettingsStore:
         with self._lock:
             if expected_revision is not None and self._revision != expected_revision:
                 raise SettingsConflictError("settings changed since this transaction began")
+            candidate = dict(self._values)
+            candidate.update(dict(changes))
             normalized = {
-                key: self.schema.validate_value(key, value, self._values)
+                key: self.schema.validate_value(key, value, candidate)
                 for key, value in changes.items()
             }
             changed = tuple(
@@ -445,7 +448,9 @@ class SettingsController(QObject):
         selected = tuple(keys) if keys is not None else tuple(self.store.schema.settings)
         for key in selected:
             if key in self.store.schema.settings:
-                self.draft.set(key, self.store.schema.settings[key].default)
+                value = self.store.schema.settings[key].default
+                self.draft.set(key, value)
+                self.changed.emit(key, value)
         self.dirty_changed.emit(self.draft.is_dirty(), self.draft.dirty_keys())
 
 
@@ -611,6 +616,7 @@ class SettingsPageWidget(QWidget):
 
     settings_saved = Signal(int)
     navigation_requested = Signal(str)
+    external_event = Signal(object)
 
     def __init__(self, controller: SettingsController, parent=None) -> None:
         super().__init__(parent)
@@ -640,13 +646,18 @@ class SettingsPageWidget(QWidget):
         self.controller.dirty_changed.connect(self._on_dirty_changed)
         self.controller.failed.connect(self.status_label.setText)
         self._build()
-        self._subscription_ref = weakref_ref(self)
-        self._subscription = self.store.subscribe(
-            lambda event: self._subscription_ref() and self._subscription_ref()._external_change(event)
-        )
+        page_ref = weakref_ref(self)
+        def _notify_external(event: SettingsEvent) -> None:
+            page = page_ref()
+            if page is not None:
+                page.external_event.emit(event)
+        self._subscription = self.store.subscribe(_notify_external)
+        subscription = self._subscription
+        self.external_event.connect(self._apply_external_change)
         self.destroyed.connect(
-            lambda *_args, source=self.store, token=self._subscription: source.unsubscribe(token)
+            lambda *_args, source=self.store, token=subscription: source.unsubscribe(token)
         )
+        self._on_dirty_changed(self.controller.draft.is_dirty(), self.controller.draft.dirty_keys())
         apply_accessibility_contract(
             self,
             AccessibilityContract(
@@ -717,6 +728,7 @@ class SettingsPageWidget(QWidget):
     def _on_value_changed(self, key: str, value: Any) -> None:
         self.rows[key].set_value(value)
         self.rows[key].set_enabled(self.store.schema.enabled(key, self.controller.draft._values))
+        self._sync_dependencies()
         self.status_label.setText("توجد تغييرات غير محفوظة")
 
     def _on_dirty_changed(self, dirty: bool, keys: object) -> None:
@@ -761,16 +773,20 @@ class SettingsPageWidget(QWidget):
             visible = spec.visible_when is None or bool(spec.visible_when(values))
             row.setVisible(visible)
 
-    def _external_change(self, event: SettingsEvent) -> None:
+    def _apply_external_change(self, event: SettingsEvent) -> None:
         # External updates are reflected only for untouched fields; dirty drafts
         # remain intact and the optimistic commit reports conflicts explicitly.
+        dirty = set(self.controller.draft.dirty_keys())
+        conflicts = dirty.intersection(event.changed_keys)
         for key in event.changed_keys:
-            if key not in self.rows or key in self.controller.draft.dirty_keys():
+            if key not in self.rows or key in dirty:
                 continue
             value = self.store.get(key)
             self.controller.draft._original[key] = value
             self.controller.draft._values[key] = value
             self.rows[key].set_value(value)
+        if not conflicts:
+            self.controller.draft.base_revision = event.revision
         self._sync_dependencies()
 
 
