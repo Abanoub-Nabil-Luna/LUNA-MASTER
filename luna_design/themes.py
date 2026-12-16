@@ -23,6 +23,7 @@ ACCENT_PRESETS = {
     'azure': {'base': '#3d8bff', 'strong': '#2f74dd', 'dim_bg': '#12233c'},
     'violet': {'base': '#8b7cf6', 'strong': '#6f5fd6', 'dim_bg': '#211a3d'},
     'periwinkle': {'base': '#a99dff', 'strong': '#8d80f0', 'dim_bg': '#29264f'},
+    'sky': {'base': '#2f8fdd', 'strong': '#1f74bd', 'dim_bg': '#cfe6fa'},
     'rose': {'base': '#e85577', 'strong': '#c23d5d', 'dim_bg': '#331521'},
     'amber': {'base': '#d99a2b', 'strong': '#b37c1c', 'dim_bg': '#33260f'},
     'ink': {'base': '#141414', 'strong': '#000000', 'dim_bg': '#ececec'},
@@ -131,6 +132,40 @@ VEIO_NIGHT = {
     'code_head': '#192947',
 }
 
+
+# ---- Frosted Glass family from the supplied interface -----------------------
+VIOLET_GLASS = {
+    'bg': '#0b1030', 'bg_elevated': '#11183f', 'surface': '#1a1f4d',
+    'surface_alt': '#232a5e', 'border': '#3a4180', 'border_strong': '#5560a8',
+    'text': '#eef0ff', 'text_secondary': '#c3c8ee', 'muted': '#9aa2d6',
+    'hover': '#262d63', 'selected': '#303878',
+    'success': '#6fe0b4', 'success_dim': '#12304a',
+    'warn': '#f0c46a', 'warn_dim': '#33291a',
+    'danger': '#ff8a9a', 'danger_dim': '#3a1a2e',
+    'code_bg': '#0e1438', 'code_head': '#1a2152',
+}
+SKY_GLASS = {
+    'bg': '#dcecfb', 'bg_elevated': '#eaf4fd', 'surface': '#f3f9ff',
+    'surface_alt': '#d3e6f8', 'border': '#b4d0ea', 'border_strong': '#8fb6da',
+    'text': '#10253d', 'text_secondary': '#2c4560', 'muted': '#455f7b',
+    'hover': '#cfe3f6', 'selected': '#bcd9f2',
+    'success': '#12795a', 'success_dim': '#d6f1e7',
+    'warn': '#8a5b06', 'warn_dim': '#f8edd2',
+    'danger': '#b83a3a', 'danger_dim': '#f9dede',
+    'code_bg': '#e4f0fb', 'code_head': '#d3e6f8',
+}
+GLASS_LIGHT = {
+    'bg': '#f4f5f8', 'bg_elevated': '#ffffff', 'surface': '#ffffff',
+    'surface_alt': '#eceef3', 'border': '#d9dce4', 'border_strong': '#bfc4d0',
+    'text': '#171a24', 'text_secondary': '#3d4352', 'muted': '#656c7e',
+    'hover': '#e8eaf0', 'selected': '#dde1f5',
+    'success': '#157f54', 'success_dim': '#dcf2e6',
+    'warn': '#96660a', 'warn_dim': '#faf0d6',
+    'danger': '#c23b33', 'danger_dim': '#fae2e0',
+    'code_bg': '#eff1f6', 'code_head': '#e4e7ee',
+}
+CLASSIC_GLASS = dict(DARK)
+
 # ---- Mono Ink identity: paper-and-ink (light) and ink-and-paper (dark) ----
 # Pure monochrome: white ground with black lines, black ground with white
 # lines. No hue signal; status roles become ink weights.
@@ -172,33 +207,54 @@ MONO_DARK = {
     'code_head': '#1d1d1d',
 }
 
-THEME_NAMES = ('veio_night', 'mono_dark', 'mono_light', 'dark', 'light', 'system', 'frost', 'frost_dark')
-THEME_LABELS = {'veio_night': 'ليل VEIO', 'mono_dark': 'التصميم القديم — Mono Ink', 'mono_light': 'Mono Ink — فاتح', 'dark': 'داكن',
-                'light': 'فاتح', 'system': 'حسب النظام',
-                'frost': 'ثلجي فاتح', 'frost_dark': 'ثلجي داكن'}
+THEME_NAMES = ('violet_glass', 'sky_glass', 'glass_light', 'classic_glass',
+               'veio_night', 'mono_dark', 'mono_light', 'dark', 'light', 'system',
+               'frost', 'frost_dark')
+THEME_LABELS = {
+    'violet_glass': 'زجاج بنفسجي داكن', 'sky_glass': 'زجاج سماوي',
+    'glass_light': 'زجاج فاتح', 'classic_glass': 'زجاج كلاسيكي',
+    'veio_night': 'ليل VEIO', 'mono_dark': 'التصميم القديم — Mono Ink',
+    'mono_light': 'Mono Ink — فاتح', 'dark': 'داكن', 'light': 'فاتح',
+    'system': 'حسب النظام', 'frost': 'ثلجي فاتح', 'frost_dark': 'ثلجي داكن',
+}
 ACCENT_LABELS = {'ink': 'حبر', 'paper': 'ورق', 'jade': 'ياقوتي', 'ice': 'ثلجي',
-                 'azure': 'أزرق ليلي', 'violet': 'بنفسجي', 'periwinkle': 'ليلكي', 'rose': 'وردي', 'amber': 'عنبري'}
+                 'azure': 'أزرق ليلي', 'sky': 'سماوي', 'violet': 'بنفسجي', 'periwinkle': 'ليلكي', 'rose': 'وردي', 'amber': 'عنبري'}
 
 # Each frost theme defaults to the ice-cyan accent of the reference design.
-THEME_DEFAULT_ACCENT = {'veio_night': 'periwinkle', 'dark': 'jade', 'light': 'jade',
-                        'system': 'jade', 'frost': 'ice', 'frost_dark': 'ice',
-                        'mono_light': 'ink', 'mono_dark': 'paper'}
-
-DEFAULT_THEME = 'veio_night'
+THEME_DEFAULT_ACCENT = {
+    'violet_glass': 'periwinkle', 'sky_glass': 'sky', 'glass_light': 'periwinkle',
+    'classic_glass': 'jade', 'veio_night': 'periwinkle', 'dark': 'jade',
+    'light': 'jade', 'system': 'periwinkle', 'frost': 'ice', 'frost_dark': 'ice',
+    'mono_light': 'ink', 'mono_dark': 'paper',
+}
+LIGHT_THEMES = frozenset({'sky_glass', 'glass_light', 'light', 'frost', 'mono_light'})
+DEFAULT_THEME = 'violet_glass'
 ALL_THEME_KEYS = THEME_NAMES
 
 
+def normalize_theme(name: str | None) -> str:
+    """Keep saved legacy choices valid while exposing the new glass family."""
+    value = str(name or '')
+    return value if value in THEME_NAMES else DEFAULT_THEME
+
+
 def build_theme(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
-    """Materialise a full role palette for `name` (system resolves elsewhere) and `accent`."""
-    base = {'veio_night': VEIO_NIGHT, 'dark': DARK, 'light': LIGHT, 'frost': FROST, 'frost_dark': FROST_DARK,
-            'mono_light': MONO_LIGHT, 'mono_dark': MONO_DARK}.get(name, DARK)
+    """Materialise a full role palette for `name` and `accent`."""
+    name = normalize_theme(name)
+    base = {
+        'violet_glass': VIOLET_GLASS, 'sky_glass': SKY_GLASS,
+        'glass_light': GLASS_LIGHT, 'classic_glass': CLASSIC_GLASS,
+        'veio_night': VEIO_NIGHT, 'dark': DARK, 'light': LIGHT,
+        'frost': FROST, 'frost_dark': FROST_DARK,
+        'mono_light': MONO_LIGHT, 'mono_dark': MONO_DARK,
+    }.get(name, VIOLET_GLASS)
     if accent is None or accent not in ACCENT_PRESETS:
         accent = THEME_DEFAULT_ACCENT.get(name, DEFAULT_ACCENT)
     accent_def = ACCENT_PRESETS[accent]
     theme = dict(base)
 
-    dark = name not in ('light', 'frost', 'mono_light')
-    ink = DARK['bg'] if dark else LIGHT['text']
+    dark = name not in LIGHT_THEMES
+    ink = VIOLET_GLASS['bg'] if dark and name in ('violet_glass', 'sky_glass', 'glass_light', 'classic_glass') else (DARK['bg'] if dark else LIGHT['text'])
     if dark:
         theme['accent'] = accent_def['base']
         theme['accent_strong'] = accent_def['strong']
@@ -206,7 +262,7 @@ def build_theme(name: str = DEFAULT_THEME, accent: str | None = None) -> dict:
     else:
         # Frost keeps the reference's electric cyan untouched; other light themes
         # get the usual darkening for legibility on bright surfaces.
-        keep_pure = (name in ('frost', 'mono_light'))
+        keep_pure = (name in ('frost', 'mono_light', 'sky_glass'))
         theme['accent'] = accent_def['base'] if keep_pure else mix_hex(accent_def['base'], '#000000', 0.12)
         theme['accent_strong'] = accent_def['strong']
         theme['accent_dim'] = accent_def['dim_bg'] if keep_pure else mix_hex(accent_def['dim_bg'], '#ffffff', 0.82)
@@ -233,6 +289,6 @@ def system_theme_name(app=None) -> str:
         from PySide6.QtGui import QGuiApplication
         instance = app if app is not None else QGuiApplication.instance()
         scheme = instance.styleHints().colorScheme()
-        return 'light' if 'Light' in str(scheme) else 'dark'
+        return 'glass_light' if 'Light' in str(scheme) else 'violet_glass'
     except Exception:
-        return 'dark'
+        return 'violet_glass'
