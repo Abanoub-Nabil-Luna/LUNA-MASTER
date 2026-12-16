@@ -176,7 +176,11 @@ def test_settings_routes_follow_the_actual_nested_tab_order():
     route_start = main.index("def open_settings_section(")
     route_end = main.index("def open_settings_feature_group(", route_start)
     route = main[route_start:route_end]
-    assert "elif normalized_section in ('plugins', 'apps'):\n        settings_manage_tabs.setCurrentIndex(1)" in route
+    assert "elif normalized_section in ('plugins', 'apps', 'models', 'skills'):" in route
+    assert "settings_manage_tabs.setCurrentIndex(1)" in route
+    assert "findChild(QTabWidget, 'appsCenterTabs')" in route
+    assert "_apps_tab_index = 2 if normalized_section in ('plugins', 'skills')" in route
+    assert "_apps_tab_index = 1 if normalized_section == 'models' else 0" in route
     assert "elif normalized_section == 'integrations':\n        settings_manage_tabs.setCurrentIndex(2)" in route
     assert "elif normalized_section == 'agents':\n        settings_manage_tabs.setCurrentIndex(4)" in route
     assert "elif normalized_section == 'memory':\n        settings_manage_tabs.setCurrentIndex(5)" in route
@@ -190,3 +194,21 @@ def test_layout_direction_reaches_search_composer_menus_and_projects():
     assert "rtl=lambda: _active_layout_direction() == 'rtl'" in main
     assert "chat_search.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)" in main
     assert "message_input.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)" in main
+
+
+
+def test_apps_center_exposes_apps_models_and_skills_tabs_to_navigation():
+    apps = _source("modules/ui/veio_apps_center.py")
+    assert 'tabs.setObjectName("appsCenterTabs")' in apps
+    assert 'tabs.addTab(apps_page, "التطبيقات")' in apps
+    assert 'tabs.addTab(models_page, "نماذج الذكاء")' in apps
+    assert 'tabs.addTab(skills_page, "Skills وPlugins")' in apps
+
+
+def test_extension_shortcut_opens_the_skills_and_plugins_subtab():
+    main = _source("main.py")
+    assert "header_extensions.clicked.connect(lambda: open_settings_section('plugins'))" in main
+    route_start = main.index("def open_settings_section(")
+    route_end = main.index("def open_settings_feature_group(", route_start)
+    route = main[route_start:route_end]
+    assert "_apps_tab_index = 2 if normalized_section in ('plugins', 'skills')" in route
