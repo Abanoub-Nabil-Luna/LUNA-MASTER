@@ -230,7 +230,8 @@ class ModelRouter:
     def complete(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
                  max_tokens: int = 2048, purpose: str = "chat",
                  allow_cloud: bool = True, tools: list[dict[str, Any]] | None = None,
-                 tool_choice: str | dict[str, Any] | None = None) -> str:
+                 tool_choice: str | dict[str, Any] | None = None,
+                 response_format: dict[str, Any] | None = None) -> str:
         """Run a chat completion and return only the generated text.
 
         For callers that need visible provider information, use complete_with_info().
@@ -238,19 +239,34 @@ class ModelRouter:
         return self.complete_with_info(
             messages, temperature=temperature, max_tokens=max_tokens, purpose=purpose,
             allow_cloud=allow_cloud, tools=tools, tool_choice=tool_choice,
+            response_format=response_format,
         )["text"]
 
     def complete_with_info(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
                            max_tokens: int = 2048, purpose: str = "chat",
                            allow_cloud: bool = True, tools: list[dict[str, Any]] | None = None,
                            tool_choice: str | dict[str, Any] | None = None,
+                           response_format: dict[str, Any] | None = None,
                            on_delta=None, on_reset=None) -> dict[str, Any]:
         """Complete a request and report the provider actually used.
 
         A fallback is attempted only if it is explicitly configured (Gemini is the
         agreed Groq fallback) and has the required credential or local endpoint.
         Secrets are never returned in this metadata.
+
+        DeepSeek supports the explicitly requested JSON-object mode through
+        `response_format={"type": "json_object"}`. This is JSON mode, not a
+        JSON-Schema-constrained response.
         """
+        if response_format is not None:
+            if type(response_format) is not dict or response_format != {"type": "json_object"}:
+                raise ModelRouterError(
+                    "DeepSeek JSON mode accepts only response_format={'type':'json_object'}."
+                )
+            if tools or tool_choice is not None:
+                raise ModelRouterError(
+                    "DeepSeek JSON-object mode and native tool calls must be requested in separate turns."
+                )
         primary = self.provider
         task_provider = self._task_provider(purpose)
         first = task_provider or primary
@@ -276,6 +292,15 @@ class ModelRouter:
             for candidate in self._model_chain(provider, model):
                 plan.append((provider, candidate, endpoint, key))
         # موديل Google قالت عليه «no longer available» ما نضيّعش وقت نجرّبه تاني في نفس الجلسة
+        if response_format is not None:
+            # Never silently fall back to a provider whose structured-output
+            # behavior has not been declared and implemented by this adapter.
+            plan = [candidate for candidate in plan if candidate[0] == "deepseek"]
+            if not plan:
+                raise ModelRouterError(
+                    "JSON-object mode is implemented only for a configured DeepSeek model. "
+                    "Set LOKY_PROVIDER=deepseek and DEEPSEEK_API_KEY."
+                )
         alive = [p for p in plan if (p[0], p[1]) not in self._dead_models]
         plan = alive or plan
         has_images = any(isinstance(m, dict) and m.get("images") for m in messages)
@@ -319,6 +344,7 @@ class ModelRouter:
             and callable(on_delta)
             and not tools
             and tool_choice is None
+            and response_format is None
             and any(
                 self.supports_capability(candidate[0], "streaming")
                 and not (candidate[0] == "groq" and candidate[1].startswith("openai/gpt-oss"))
@@ -330,7 +356,7 @@ class ModelRouter:
             on_reset = None
 
         budget = self._reply_budget()
-        if on_delta is None and purpose == "chat" and budget > 0 and plan:
+        if on_delta is None and response_format is None and purpose == "chat" and budget > 0 and plan:
             return self._race(plan, messages, temperature, max_tokens, purpose, primary,
                               errors, attempts, started, budget)
         auth_failed_providers: set[str] = set()
@@ -365,6 +391,7 @@ class ModelRouter:
                         provider, model, endpoint, key, messages, temperature, max_tokens,
                         tools=tools, tool_choice=tool_choice,
                         enable_native_tools=(purpose == "agent"),
+                        response_format=response_format,
                         on_delta=stream_callback, on_reset=reset_callback,
                     )
                 except Exception as first_exc:
@@ -377,6 +404,7 @@ class ModelRouter:
                             provider, model, endpoint, key, messages, temperature, max_tokens,
                             tools=tools, tool_choice=tool_choice,
                             enable_native_tools=(purpose == "agent"),
+                            response_format=response_format,
                             on_delta=stream_callback, on_reset=reset_callback,
                         )
                     else:
@@ -1011,12 +1039,14 @@ class ModelRouter:
         *, tools: list[dict[str, Any]] | None = None,
         tool_choice: str | dict[str, Any] | None = None,
         enable_native_tools: bool = False,
+        response_format: dict[str, Any] | None = None,
         on_delta=None,
         on_reset=None,
     ) -> str:
         """Pass provider-specific request options without changing adapter signatures."""
         previous_tools = getattr(self._tls, "deepseek_tools", None)
         previous_choice = getattr(self._tls, "deepseek_tool_choice", None)
+        previous_response_format = getattr(self._tls, "deepseek_response_format", None)
         active = provider == "deepseek" and enable_native_tools and bool(tools)
         if active:
             self._tls.deepseek_tools = tools
@@ -1024,6 +1054,11 @@ class ModelRouter:
         else:
             self._tls.deepseek_tools = None
             self._tls.deepseek_tool_choice = None
+        self._tls.deepseek_response_format = (
+            dict(response_format)
+            if provider == "deepseek" and response_format is not None
+            else None
+        )
         try:
             if callable(on_delta):
                 return self._request(
@@ -1036,6 +1071,7 @@ class ModelRouter:
         finally:
             self._tls.deepseek_tools = previous_tools
             self._tls.deepseek_tool_choice = previous_choice
+            self._tls.deepseek_response_format = previous_response_format
 
     @staticmethod
     def _deepseek_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1168,6 +1204,9 @@ class ModelRouter:
                     effort if effort in {"low", "medium", "high", "xhigh", "max"} else "medium"
                 )
             if provider == "deepseek":
+                json_response_format = getattr(self._tls, "deepseek_response_format", None)
+                if json_response_format is not None:
+                    payload["response_format"] = dict(json_response_format)
                 native_tools = getattr(self._tls, "deepseek_tools", None)
                 if native_tools:
                     payload["tools"] = native_tools
@@ -1265,7 +1304,20 @@ class ModelRouter:
                     if isinstance(part, dict) and part.get("type", "text") == "text"
                 )
             if isinstance(content, str) and content.strip():
-                return content.strip()
+                visible_text = content.strip()
+                if provider == "deepseek" and getattr(self._tls, "deepseek_response_format", None):
+                    try:
+                        parsed_json = json.loads(visible_text)
+                    except (TypeError, ValueError):
+                        raise ModelRouterError(
+                            "DeepSeek JSON Output returned invalid JSON. Include the word JSON in the prompt and allow enough output tokens."
+                        ) from None
+                    if type(parsed_json) is not dict:
+                        raise ModelRouterError(
+                            "DeepSeek JSON Output must return a top-level JSON object."
+                        )
+                    return json.dumps(parsed_json, ensure_ascii=False, separators=(",", ":"))
+                return visible_text
             refusal = message.get("refusal")
             if isinstance(refusal, str) and refusal.strip():
                 return refusal.strip()
