@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import ast
+import io
+import tokenize
 from pathlib import Path
 
 import pytest
@@ -175,3 +178,35 @@ def test_feature_center_and_holographic_dialogs_use_translated_static_ui_copy():
     assert "feature_sections.currentChanged.connect(load_feature_group_page)" in feature_source
     assert translate_text("عرض التطبيقات والعمليات الحالية (قراءة فقط)", "en") == "View current applications and processes (read-only)"
     assert translate_text("تشغيل كل ميزات المجموعة السادسة", "en") == "Enable all Group 6 features"
+
+
+
+def test_static_arabic_copy_in_feature_centers_and_control_room_has_english_translation():
+    root = Path(__file__).resolve().parents[1]
+    paths = (
+        root / "modules" / "ui" / "feature_centers.py",
+        root / "modules" / "core" / "ui_support" / "luna_holographic_control_room.py",
+    )
+    internal_docstrings = {
+        "يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed).",
+        "أسماء الخدمات المربوطة فعليًا (للحراسة والاختبارات).",
+    }
+    for path in paths:
+        source = path.read_text(encoding="utf-8")
+        for token in tokenize.generate_tokens(io.StringIO(source).readline):
+            if token.type != tokenize.STRING:
+                continue
+            try:
+                value = ast.literal_eval(token.string)
+            except (SyntaxError, ValueError):
+                continue
+            if not isinstance(value, str):
+                continue
+            if not any("\\u0600" <= char <= "\\u06ff" for char in value):
+                continue
+            if value in internal_docstrings or "{"
+                in value or "}" in value or "\\n" in value:
+                continue
+            assert translate_text(value, "en") != value, (
+                f"Missing English UI translation in {path.name}: {value!r}"
+            )
