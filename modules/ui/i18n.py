@@ -2996,6 +2996,14 @@ _AR_TO_EN = {
     "سيُجري VEIO عملية اكتشاف أدوات واحدة؛ إذا كانت هذه أول مرة فسيتضمن الطلب تهيئة MCP تلقائيًا. لن تُنفّذ أي أداة من أدوات الخادم الآن. هل تسمح باختبار الاتصال؟": "VEIO will perform one tool-discovery operation. If this is the first connection, the request will also initialize MCP automatically. No server tool will be executed now. Allow the connection test?",
     "يتطلب Internal App أو Marketplace-published App؛ التطبيقات غير المدرجة لا يسمح لها باستخدام MCP. أضف Redirect URL http://127.0.0.1:8765/oauth/callback في Slack App، واحفظ Client ID وClient Secret في متغيري البيئة المحددين فقط. النطاقات الافتراضية هنا للقراءة فقط؛ لا تطلب chat:write أو صلاحيات تحرير إلا بعد مراجعتها. كل اتصال وأداة يمران بموافقة VEIO.": "Requires an Internal App or a Marketplace-published App; unlisted apps are not allowed to use MCP. Add the Redirect URL http://127.0.0.1:8765/oauth/callback in the Slack App, and save the Client ID and Client Secret only in the specified environment variables. The default scopes are read-only; do not request chat:write or editing permissions before reviewing them. Every connection and tool use passes through VEIO approval.",
     "أنشئ Slack App داخليًا لمساحة عملك أو استخدم تطبيقًا منشورًا في Slack Marketplace. في OAuth & Permissions أضف Redirect URL: http://127.0.0.1:8765/oauth/callback. انسخ Client ID إلى VEIO_SLACK_OAUTH_CLIENT_ID وClient Secret إلى VEIO_SLACK_OAUTH_CLIENT_SECRET في ملف .env الخاص بك، ثم أعد تشغيل VEIO. لا تلصق أي قيمة سرية داخل المتجر. بعد إضافة الإعداد، اختر الخادم واضغط تسجيل الدخول/الاتصال لفتح موافقة Slack في المتصفح.": "Create an internal Slack App for your workspace or use an app published in the Slack Marketplace. In OAuth & Permissions, add the Redirect URL: http://127.0.0.1:8765/oauth/callback. Copy the Client ID to VEIO_SLACK_OAUTH_CLIENT_ID and the Client Secret to VEIO_SLACK_OAUTH_CLIENT_SECRET in your .env file, then restart VEIO. Do not paste any secret into the store. After adding the configuration, select the server and choose Sign in / Connect to open Slack's approval page in your browser.",
+    # Dynamic OAuth, MCP and extension dialog copy.
+    "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق لاكتشاف الأدوات وبدء OAuth 2.1.": "Before opening the sign-in page, VEIO will make an HTTPS request to the app server to discover tools and start OAuth 2.1.",
+    "سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.": "VEIO will connect to the MCP server to discover its tools.",
+    "سيُجري VEIO عملية اكتشاف أدوات واحدة؛ إذا كانت هذه أول مرة فسيتضمن الطلب تهيئة MCP تلقائيًا.": "VEIO will perform one tool-discovery operation; if this is the first connection, the request will also initialize MCP automatically.",
+    "بعد تسجيل الدخول، ستظل كل أداة تحتاج موافقة VEIO المركزية عند استخدامها.": "After sign-in, every tool will still require central VEIO approval when used.",
+    "عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:": "Redirect URL to register in the developer app:",
+    "تم تسجيل الدخول. الخادم أعلن ": "Signed in. The server reported ",
+    " أداة. سيظل كل استخدام للأداة خاضعًا لبوابة موافقات VEIO.": " tools. Every tool use will remain subject to VEIO approval.",
 }
 
 _ACTIVE_LANGUAGE = "ar"
@@ -3156,6 +3164,15 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("جارٍ فتح تسجيل الدخول", "Opening sign-in"),
     ("تم حفظ المفتاح داخل مخزن Windows DPAPI.", "The key was saved in Windows DPAPI storage."),
     ("تم حذف المفتاح من هذا الجهاز.", "The key was removed from this device."),
+    ("التطبيق: ", "Application: "),
+    ("الخادم: ", "Server: "),
+    ("الصلاحيات المعلنة: ", "Declared permissions: "),
+    ("العنوان: ", "Endpoint: "),
+    ("الصلاحيات: ", "Permissions: "),
+    ("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر: ", "Redirect URL to register in the developer app: "),
+    ("تفاصيل المكوّن — ", "Component details — "),
+    ("اتصال ", "Connect "),
+    ("ربط ", "Connect "),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
@@ -3325,6 +3342,23 @@ _DYNAMIC_SEGMENT_PREFIXES = (
     ("جارٍ فتح تسجيل الدخول", undefined),
     ("تم حفظ المفتاح داخل مخزن Windows DPAPI.", undefined),
     ("تم حذف المفتاح من هذا الجهاز.", undefined),
+    ("التطبيق: ", undefined),
+    ("Application: ", undefined),
+    ("الخادم: ", undefined),
+    ("Server: ", undefined),
+    ("الصلاحيات المعلنة: ", undefined),
+    ("Declared permissions: ", undefined),
+    ("العنوان: ", undefined),
+    ("Endpoint: ", undefined),
+    ("الصلاحيات: ", undefined),
+    ("Permissions: ", undefined),
+    ("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر: ", undefined),
+    ("Redirect URL to register in the developer app: ", undefined),
+    ("تفاصيل المكوّن — ", undefined),
+    ("Component details — ", undefined),
+    ("اتصال ", undefined),
+    ("Connect ", undefined),
+    ("ربط ", undefined),
 )
 def translate_block(value: object, language: str = "ar") -> str:
     """Translate system-generated multi-line status text line by line.
