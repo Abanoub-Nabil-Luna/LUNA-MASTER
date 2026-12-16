@@ -10,7 +10,10 @@
 """
 import re
 
-from .accessibility import AccessibilityContract, apply_accessibility_contract
+try:
+    from .accessibility import AccessibilityContract, apply_accessibility_contract
+except ImportError:  # compatibility: legacy tests import this module from modules/ui directly
+    from accessibility import AccessibilityContract, apply_accessibility_contract
 
 _ARABIC_FOLD = str.maketrans({'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ة': 'ه', 'ى': 'ي'})
 _ARABIC_MARKS = re.compile('[\u0640\u064B-\u0652\u0670]')
