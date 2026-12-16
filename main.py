@@ -942,9 +942,27 @@ try:
         _saved_provider = str(_saved_provider_selection.get('provider') or '').strip()
         if _saved_provider:
             _saved_provider = MODEL_ROUTER.normalize_provider(_saved_provider)
+            _saved_registered_model_id = str(
+                _saved_provider_selection.get('registered_model_id') or ''
+            ).strip()
+            _saved_registered_model = next(
+                (
+                    item for item in GROUP_ONE.list_models()
+                    if str(item.get('id') or '') == _saved_registered_model_id
+                ),
+                None,
+            ) if _saved_registered_model_id else None
             MODEL_ROUTER.configure(
                 _saved_provider,
-                _saved_provider_selection.get('model') or None,
+                _saved_provider_selection.get('model') or (
+                    _saved_registered_model.get('model') if _saved_registered_model else None
+                ),
+                endpoint=(
+                    (_saved_registered_model or {}).get('endpoint') or None
+                ),
+                api_key_env=(
+                    (_saved_registered_model or {}).get('api_key_env') or None
+                ),
             )
             MODEL = MODEL_ROUTER.model
 except Exception as _provider_selection_error:
@@ -2437,14 +2455,39 @@ def refresh_provider_selector():
     sync_dashboard_api_status()
 
 
-def select_chat_provider(provider, model=None):
-    global MODEL
+def select_chat_provider(
+    provider, model=None, endpoint=None, api_key_env=None, registered_model_id=None
+):
+    global MODEL, API_KEY
     try:
+        _registered_model_id = str(registered_model_id or '').strip()
+        if _registered_model_id:
+            _registered_model = GROUP_ONE.activate_model(_registered_model_id)
+            provider = _registered_model.get('provider', provider)
+            model = _registered_model.get('model', model)
+            endpoint = _registered_model.get('endpoint') or None
+            api_key_env = _registered_model.get('api_key_env') or None
+        else:
+            try:
+                GROUP_ONE.clear_active_model()
+            except Exception as _model_state_error:
+                LOK.audit(
+                    'model_picker_clear_custom_state_failed',
+                    {'error_type': type(_model_state_error).__name__},
+                )
         provider = MODEL_ROUTER.normalize_provider(provider)
-        MODEL_ROUTER.configure(provider, model=model)
+        MODEL_ROUTER.configure(
+            provider, model=model, endpoint=endpoint or None,
+            api_key_env=api_key_env or None,
+        )
         MODEL = MODEL_ROUTER.model
+        if MODEL_ROUTER.provider == 'groq':
+            API_KEY = MODEL_ROUTER.api_key()
+        _selection = {'provider': provider, 'model': MODEL_ROUTER.model}
+        if _registered_model_id:
+            _selection['registered_model_id'] = _registered_model_id
         temp_path = PROVIDER_SELECTION_PATH.with_suffix('.tmp')
-        temp_path.write_text(json.dumps({'provider': provider, 'model': MODEL_ROUTER.model}, ensure_ascii=False, indent=2), encoding='utf-8')
+        temp_path.write_text(json.dumps(_selection, ensure_ascii=False, indent=2), encoding='utf-8')
         temp_path.replace(PROVIDER_SELECTION_PATH)
         refresh_provider_selector()
         sync_overview_panel()
@@ -2471,6 +2514,8 @@ def refresh_model_selector():
     """Keep the topbar model picker synchronized with the single active router."""
     current_provider = str(MODEL_ROUTER.provider)
     current_model = str(MODEL_ROUTER.model)
+    current_endpoint = str(MODEL_ROUTER.endpoint or '')
+    current_key_env = str(MODEL_ROUTER.api_key_env or '')
     model_chip.setText(current_model.split('/')[-1] + '  ▾')
     model_chip.setToolTip(
         f"المزود: {MODEL_ROUTER.PROVIDER_LABELS.get(current_provider, current_provider)} | "
@@ -2480,11 +2525,13 @@ def refresh_model_selector():
         _action.setChecked(
             _action.property('provider_id') == current_provider
             and _action.property('model_id') == current_model
+            and str(_action.property('endpoint') or '') == current_endpoint
+            and str(_action.property('api_key_env') or '') == current_key_env
         )
 
 
 def populate_model_selector():
-    """Expose only models already listed in VEIO's shared model catalogue."""
+    """Expose built-in and locally registered models without exposing credentials."""
     model_menu.clear()
     entries = [dict(item) for item in MODEL_CATALOG]
     ollama_default = MODEL_ROUTER.DEFAULTS.get('ollama', ('llama3.2', ''))[0]
@@ -2492,31 +2539,91 @@ def populate_model_selector():
         'id': 'ollama-local', 'name': 'Ollama محلي', 'provider': 'ollama',
         'model': ollama_default,
     })
-    if not any(
-        item.get('provider') == MODEL_ROUTER.provider
-        and item.get('model') == MODEL_ROUTER.model
-        for item in entries
-    ):
-        entries.append({
-            'id': 'active-custom-model', 'name': 'الموديل المخصص الحالي',
-            'provider': MODEL_ROUTER.provider, 'model': MODEL_ROUTER.model,
-        })
+
+    try:
+        for _record in GROUP_ONE.list_models():
+            if not isinstance(_record, dict) or _record.get('enabled') is False:
+                continue
+            try:
+                _registered_provider = MODEL_ROUTER.normalize_provider(
+                    str(_record.get('provider') or '')
+                )
+            except (TypeError, ValueError):
+                continue
+            _registered_model = str(_record.get('model') or '').strip()
+            if not _registered_model:
+                continue
+            _registered_entry = dict(_record)
+            _registered_entry.update({
+                'provider': _registered_provider,
+                'name': f"{MODEL_ROUTER.PROVIDER_LABELS.get(_registered_provider, _registered_provider)} · موديل مضاف",
+                'registered_model_id': str(_record.get('id') or ''),
+            })
+            entries.append(_registered_entry)
+    except Exception as _registered_models_error:
+        LOK.audit(
+            'model_picker_registered_models_unavailable',
+            {'error_type': type(_registered_models_error).__name__},
+        )
+
+    def _resolved_entry(item):
+        provider_id = MODEL_ROUTER.normalize_provider(str(item.get('provider') or ''))
+        default_endpoint = MODEL_ROUTER.DEFAULTS[provider_id][1]
+        endpoint_value = str(item.get('endpoint') or default_endpoint)
+        key_env_value = str(item.get('api_key_env') or MODEL_ROUTER.KEY_ENVS.get(provider_id, ''))
+        model_value = str(item.get('model') or '').strip()
+        return provider_id, model_value, endpoint_value, key_env_value
+
+    try:
+        _current_key = (
+            MODEL_ROUTER.provider, MODEL_ROUTER.model,
+            MODEL_ROUTER.endpoint, MODEL_ROUTER.api_key_env or '',
+        )
+        _known_keys = {
+            _resolved_entry(item)
+            for item in entries
+            if str(item.get('model') or '').strip()
+            and str(item.get('provider') or '').strip()
+        }
+        if _current_key not in _known_keys:
+            entries.append({
+                'id': 'active-custom-model',
+                'name': 'الموديل المخصص الحالي',
+                'provider': MODEL_ROUTER.provider,
+                'model': MODEL_ROUTER.model,
+                'endpoint': MODEL_ROUTER.endpoint,
+                'api_key_env': MODEL_ROUTER.api_key_env or '',
+            })
+    except (KeyError, TypeError, ValueError):
+        pass
+
     seen = set()
     for _item in entries:
-        _provider_id = str(_item.get('provider') or '')
-        _model_id = str(_item.get('model') or '')
-        if not _provider_id or not _model_id or (_provider_id, _model_id) in seen:
+        try:
+            _provider_id, _model_id, _endpoint, _key_env = _resolved_entry(_item)
+        except (KeyError, TypeError, ValueError):
             continue
-        seen.add((_provider_id, _model_id))
+        if not _model_id:
+            continue
+        _selection_key = (_provider_id, _model_id, _endpoint, _key_env)
+        if _selection_key in seen:
+            continue
+        seen.add(_selection_key)
         _provider_label = MODEL_ROUTER.PROVIDER_LABELS.get(_provider_id, _provider_id)
         _name = str(_item.get('name') or _model_id)
+        _registered_id = str(_item.get('registered_model_id') or '')
         _action = QAction(f"{_name}  ·  {_model_id}", model_menu)
         _action.setCheckable(True)
         _action.setProperty('provider_id', _provider_id)
         _action.setProperty('model_id', _model_id)
+        _action.setProperty('endpoint', _endpoint)
+        _action.setProperty('api_key_env', _key_env)
+        _action.setProperty('registered_model_id', _registered_id)
         _action.setToolTip(f"{_provider_label} — {_model_id}")
         _action.triggered.connect(
-            lambda checked=False, p=_provider_id, m=_model_id: select_chat_provider(p, m)
+            lambda checked=False, p=_provider_id, m=_model_id, e=_endpoint,
+                   k=_key_env, r=_registered_id:
+                select_chat_provider(p, m, e, k, r or None)
         )
         model_menu.addAction(_action)
     model_menu.setLayoutDirection(
@@ -3478,8 +3585,13 @@ def open_group_one_center(embedded=False):
                     API_KEY = MODEL_ROUTER.api_key()
                 try:
                     PROVIDER_SELECTION_PATH.write_text(
-                        json.dumps({'provider': MODEL_ROUTER.provider, 'model': MODEL_ROUTER.model},
-                                   ensure_ascii=False, indent=2), encoding='utf-8')
+                        json.dumps({
+                            'provider': MODEL_ROUTER.provider,
+                            'model': MODEL_ROUTER.model,
+                            'registered_model_id': str(selected.get('id') or ''),
+                        }, ensure_ascii=False, indent=2),
+                        encoding='utf-8',
+                    )
                 except Exception:
                     pass
                 refresh_provider_selector()
