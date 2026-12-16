@@ -235,3 +235,13 @@ def test_projects_workspace_applies_accessible_names_to_primary_actions_and_fiel
         "name=\"تعليمات المشروع\"",
     ):
         assert expected in source
+
+
+
+def test_main_uses_one_shortcut_registry_for_global_window_actions():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "from modules.ui.accessibility import register_shortcut" in source
+    assert "window, 'Ctrl+B', _rail_controller.toggle" in source
+    assert "window, 'Ctrl+Shift+H', open_control_room" in source
+    assert "window, key, callback, context=Qt.WindowShortcut" in source
+    assert "QShortcut(QKeySequence(key), window)" not in source
