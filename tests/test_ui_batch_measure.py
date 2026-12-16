@@ -98,3 +98,11 @@ value = 1
 value += 1
 """
     assert count_added_code_lines("modules/ui/example.py", source, {1, 2, 4, 5}) == 2
+
+
+
+def test_quality_gates_enforces_ten_thousand_production_lines_per_pull_request():
+    workflow = (ROOT / ".github" / "workflows" / "quality-gates.yml").read_text(encoding="utf-8")
+    assert "python scripts/measure_ui_batch.py" in workflow
+    assert "--minimum 10000" in workflow
+    assert "github.event_name == 'pull_request'" in workflow
