@@ -71,9 +71,11 @@ class UiInteractionRuntime(QObject):
 
         The caller retains ownership of the original callback and presentation
         fields. A deterministic identifier keeps refreshes idempotent.
+        Validation completes before the registry is changed.
         """
         self._ensure_open()
         rows: list[dict[str, Any]] = []
+        specs: list[ActionSpec] = []
         current_ids: list[str] = []
         for index, raw in enumerate(commands):
             command = dict(raw)
@@ -82,14 +84,14 @@ class UiInteractionRuntime(QObject):
             if not title or not callable(callback):
                 raise ValueError("each command requires a label and callable run action")
             category = str(command.get("section") or "عام").strip() or "عام"
-            identity = f"{index}\0{category}\0{title}"
+            identity = f"{index}\\0{category}\\0{title}"
             action_id = "palette:" + sha256(identity.encode("utf-8")).hexdigest()[:24]
             keywords = command.get("keywords") or ()
             if isinstance(keywords, str):
                 keywords = tuple(part for part in keywords.split() if part)
             else:
                 keywords = tuple(keywords)
-            spec = ActionSpec(
+            specs.append(ActionSpec(
                 action_id=action_id,
                 title=title,
                 callback=callback,
@@ -103,16 +105,16 @@ class UiInteractionRuntime(QObject):
                 visible=bool(command.get("visible", True)),
                 allow_concurrent=bool(command.get("allow_concurrent", False)),
                 metadata={"source": "command_palette", "index": index},
-            )
-            if action_id in self._command_ids:
-                self.actions.unregister(action_id)
-            self.actions.register(spec)
+            ))
             current_ids.append(action_id)
             row = dict(command)
             row["run"] = lambda key=action_id: self.dispatcher.dispatch(key)
             row["action_id"] = action_id
             rows.append(row)
 
+        if len(current_ids) != len(set(current_ids)):
+            raise ValueError("duplicate command identities in palette")
+        self.actions.register_many(specs, replace_existing=True)
         current = set(current_ids)
         for old_id in self._command_ids:
             if old_id not in current:
