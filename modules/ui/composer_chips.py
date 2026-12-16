@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLayout
 
 from composer_chip_state import ComposerChipState
+from modules.ui.i18n import active_language, translate_text
 
 REQUIRED = ("state",)
 
@@ -119,20 +120,72 @@ def build_team_panel(parent=None) -> QFrame:
 
 
 def update_memory_panel(panel: QFrame, payload: dict) -> None:
-    """تحديث نص لوحة الذاكرة من الحمولة المبنية في ComposerChipState."""
+    """Translate only system labels; recalled memory text and source IDs stay verbatim."""
     if panel is None:
         return
     body = panel.findChild(QLabel, "memoryPanelBody")
-    if body is not None:
-        body.setText(ComposerChipState.format_memory_summary(payload or {}))
+    if body is None:
+        return
+    language = active_language()
+    label = lambda value: translate_text(value, language)
+    if not (payload or {}).get("enabled"):
+        body.setText(label("الذاكرة معطّلة لهذه الرسالة فقط — لم يُسترجع أي سياق (ولا حذف لأي بيانات)."))
+        return
+    items = (payload or {}).get("items") or []
+    if not items:
+        body.setText(label("الذاكرة مفعّلة — لا معلومات سابقة ذات صلة واضحة بهذه الرسالة."))
+        return
+    sources = (payload or {}).get("sources") or []
+    lines = [
+        label("استُرجع ") + str(len(items)) + label(" عنصرًا من ")
+        + str(len(sources)) + label(" محادثة: ") + ", ".join(str(x) for x in sources[:3])
+    ]
+    for item in items[:5]:
+        if item.get("conflict"):
+            prefix = label("⚠️ متعارضة")
+        elif item.get("superseded"):
+            prefix = label("♻️ استُبدلت بأحدث")
+        else:
+            prefix = "•"
+        # The timestamp, source id and recalled text are data, not UI copy.
+        lines.append(prefix + " [" + str(item.get("source_session") or "")
+                     + " " + str(item.get("date") or "") + "] "
+                     + str(item.get("text") or "")[:120])
+    if (payload or {}).get("conflicts"):
+        lines.append(label("تنبيه: توجد معلومات متعارضة — الأحدث هو المعتمد."))
+    body.setText("\n".join(lines))
 
 
 def update_team_panel(panel: QFrame, team_status: dict) -> None:
+    """Translate generated labels while preserving team IDs, roles and review text."""
     if panel is None:
         return
     body = panel.findChild(QLabel, "teamPanelBody")
-    if body is not None:
-        body.setText(ComposerChipState.format_team_summary(team_status or {}))
+    if body is None:
+        return
+    if not team_status:
+        body.setText(translate_text("لا يوجد فريق نشط.", active_language()))
+        return
+    language = active_language()
+    label = lambda value: translate_text(value, language)
+    lines = [
+        label("الفريق ") + str(team_status.get("id", "?"))
+        + label(" — الحالة: ") + translate_text(str(team_status.get("status", "?")), language)
+    ]
+    for task in team_status.get("tasks", []):
+        dependencies = len(task.get("depends_on", []) or [])
+        lines.append(
+            "• " + str(task.get("role", "?")) + " — "
+            + translate_text(str(task.get("state", "?")), language)
+            + label(" (اعتماديات: ") + str(dependencies) + ")"
+        )
+    review = str(team_status.get("review_output") or "")
+    if review:
+        lines.append(label("المراجعة: ") + review[:200])
+    note = str(team_status.get("note") or "")
+    if note:
+        lines.append(label("ملاحظة: ") + note[:200])
+    body.setText("\n".join(lines))
 
 
 def update_team_providers(panel: QFrame, availability: dict) -> None:
@@ -141,7 +194,25 @@ def update_team_providers(panel: QFrame, availability: dict) -> None:
     body = panel.findChild(QLabel, "teamPanelBody")
     if body is None:
         return
-    text = ComposerChipState.format_providers(availability or {})
+    language = active_language()
+    label = lambda value: translate_text(value, language)
+    if not availability or not availability.get("roles"):
+        text = label("لا توجد معلومات مزودين — راجع إعداد LOKY_TASK_PROVIDER_MAP.")
+    else:
+        roles = availability.get("roles", [])
+        ready = [row for row in roles if row.get("ready")]
+        distinct = sorted({str(row.get("provider", "")) for row in ready})
+        lines = [
+            label("المزودون الجاهزون: ") + str(len(distinct))
+            + label(" — الأدوار الجاهزة: ") + str(len(ready)) + "/" + str(len(roles))
+        ]
+        for row in roles:
+            state = label(" (جاهز)") if row.get("ready") else label(" (غير جاهز)")
+            lines.append("• " + str(row.get("role", "")) + " → "
+                         + str(row.get("provider", "")) + state)
+        if not availability.get("allow_cloud"):
+            lines.append(label("وضع الخصوصية: مسارات محلية فقط."))
+        text = "\n".join(lines)
     current = body.text()
     body.setText((current + "\n\n" if current else "") + text)
 

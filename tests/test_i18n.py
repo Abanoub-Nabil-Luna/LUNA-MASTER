@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from modules.ui.i18n import InterfaceLanguageManager, active_language, translate_text
+from modules.ui.i18n import InterfaceLanguageManager, active_language, translate_block, translate_text
 
 
 def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_content():
@@ -48,7 +48,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     pytest.importorskip("PySide6")
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (
-        QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPushButton, QToolButton,
+        QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPlainTextEdit, QPushButton, QToolButton,
         QTabWidget, QVBoxLayout, QWidget,
     )
 
@@ -61,6 +61,8 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     label = QLabel("نظرة سريعة", body)
     button = QPushButton("محادثة جديدة", body)
     button.setToolTip("إدارة النماذج")
+    command_editor = QPlainTextEdit(body)
+    command_editor.setPlainText("درّسني: جسم كتلته 3 كجم")
     protected_button = QToolButton(body)
     protected_button.setText("محادثة جديدة")
     protected_button.setToolTip("LUNA-notes.pdf — اضغط للإزالة")
@@ -73,7 +75,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     tabs.addTab(QWidget(), "التطبيقات")
     menu = QMenu("القائمة الرئيسية والخيارات", root)
     action = menu.addAction("إظهار / إخفاء سجل المحادثات")
-    for widget in (label, button, protected_button, protected_label, combo, tabs):
+    for widget in (label, button, command_editor, protected_button, protected_label, combo, tabs):
         layout.addWidget(widget)
 
     manager = InterfaceLanguageManager(app, root, language="en")
@@ -85,6 +87,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert protected_label.text() == "مشروع جديد"
     assert protected_button.text() == "محادثة جديدة"
     assert protected_button.toolTip() == "LUNA-notes.pdf — click to remove"
+    assert command_editor.toPlainText() == "درّسني: جسم كتلته 3 كجم"
     assert button.toolTip() == "Manage models"
     assert combo.itemText(0) == "All apps"
     assert tabs.tabText(0) == "Apps"
@@ -121,6 +124,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert protected_label.text() == "مشروع جديد"
     assert protected_button.text() == "محادثة جديدة"
     assert protected_button.toolTip() == "LUNA-notes.pdf — اضغط للإزالة"
+    assert command_editor.toPlainText() == "درّسني: جسم كتلته 3 كجم"
     assert combo.itemText(0) == "كل التطبيقات"
     assert tabs.tabText(0) == "التطبيقات"
     assert combo.itemText(1) == "مؤرشف"
@@ -275,6 +279,15 @@ def test_study_archive_integrations_focus_and_composer_static_strings_are_transl
         "modules/ui/glass_chat.py",
         "modules/ui/projects_workspace_page.py",
         "modules/ui/personal_systems_center.py",
+        "modules/ui/artifact_preview.py",
+        "modules/ui/command_palette.py",
+        "modules/ui/composer_chips.py",
+        "modules/ui/page_actions.py",
+        "modules/ui/projects_page.py",
+        "modules/ui/settings_slots.py",
+        "modules/ui/widgets.py",
+        "modules/ui/windows_status.py",
+        "modules/ui/improvement_actions.py",
     )
     protected_content = {
         "يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed).",
@@ -286,6 +299,8 @@ def test_study_archive_integrations_focus_and_composer_static_strings_are_transl
         "تقرير.txt",
         "صورة.jpg",
         "أرشيف/صورة.jpg",
+        "مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.",
+        "تم",
     }
     for relative_path in relative_paths:
         path = root / relative_path
@@ -379,3 +394,275 @@ def test_main_shell_settings_copy_and_dynamic_status_segments_are_reversible():
     for literal in ("gemini-3.8-flash", "deepseek", "CV.pdf", "invoice.pdf", "violet_glass"):
         assert translate_text(literal, "en") == literal
         assert translate_text(literal, "ar") == literal
+
+
+
+def test_study_menu_translates_visible_labels_but_keeps_luna_commands_arabic():
+    study_menu = (Path(__file__).resolve().parents[1] / "modules" / "ui" / "study_menu.py").read_text(encoding="utf-8")
+    assert translate_text("مقارنة مفاهيم", "en") == "Compare concepts"
+    assert translate_text("اكتب المفهوم الأول:", "en") == "Enter the first concept:"
+    assert translate_text("📖 فهم المادة والمصادر", "en") == "📖 Understand material and sources"
+    assert "action = submenu.addAction(label)" in study_menu
+    assert "action.triggered.connect(lambda checked=False, value=prompt:" in study_menu
+    assert "message_input.setPlainText('درّسني: ' + problem.strip())" in study_menu
+    assert "message_input.setPlainText('اسأل من الملف: ' + question.strip())" in study_menu
+    assert "message_input.setPlainText('استورد حزمة محتوى')" in study_menu
+
+
+def test_dynamic_status_blocks_translate_system_labels_but_preserve_free_text():
+    memory = translate_block(
+        "استُرجع 2 عنصرًا من 1 محادثة: Session-42\n"
+        "• [Session-42 2026-12-16] user-written memory content",
+        "en",
+    )
+    assert memory.splitlines()[0] == "Retrieved 2 items from 1 conversations: Session-42"
+    assert memory.splitlines()[1] == "• [Session-42 2026-12-16] user-written memory content"
+
+    team = translate_block(
+        "الفريق team-42 — الحالة: running",
+        "en",
+    )
+    assert team == "Team team-42 — Status: running"
+
+
+def test_project_and_windows_detail_blocks_translate_labels_not_user_data():
+    project = translate_block(
+        "الوصف: My own project description\n"
+        "التعليمات: keep this exact instruction\n"
+        "المحادثات المرتبطة: 3\n"
+        "المرفقات: 2\n"
+        "المراجع: 1",
+        "en",
+    )
+    assert project == (
+        "Description: My own project description\n"
+        "Instructions: keep this exact instruction\n"
+        "Linked conversations: 3\n"
+        "Attachments: 2\n"
+        "References: 1"
+    )
+    windows = translate_block(
+        "UI Automation جاهز.\n"
+        "السماح المحلي: مفعّل\n"
+        "مهارة فهم الشاشة: مفعّلة\n"
+        "الخصوصية: مسموح\n"
+        "إيقاف الطوارئ: متوقف",
+        "en",
+    )
+    assert windows == (
+        "UI Automation is ready.\n"
+        "Local permission: Enabled\n"
+        "Screen understanding skill: Enabled\n"
+        "Privacy: Allowed\n"
+        "Emergency stop: Disabled"
+    )
+
+
+def test_study_commands_and_tts_calibration_phrase_are_not_rewritten():
+    for value in (
+        "درّسني: جسم كتلته 3 كجم",
+        "اسأل من الملف: ما الفكرة الرئيسية؟",
+        "استورد حزمة محتوى",
+        "مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.",
+    ):
+        assert translate_text(value, "en") == value
+
+
+
+def test_extension_previews_translate_labels_but_never_rewrite_source_code():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "ui" / "veio_extensions_center.py").read_text(encoding="utf-8")
+    assert "rendered_prefix = _tr(preview_prefix + preview_marker + " in source
+    assert "plugin_preview_text.setPlainText(rendered_prefix + source_preview" in source
+    assert "_tr(" in source
+    assert 'preview_text.setPlainText("\\n".join(rows))' in source
+    assert "plugin_preview_text.setPlainText(summary)" in source
+    assert "plugin_preview_text.setPlainText(_tr(summary))" not in source
+
+
+def test_oauth_and_mcp_dynamic_prompts_translate_labels_and_preserve_identifiers():
+    consent = translate_block(
+        "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق لاكتشاف الأدوات وبدء OAuth 2.1.\n"
+        "التطبيق: slack-prod\n"
+        "الخادم: https://mcp.example.test\n"
+        "الصلاحيات المعلنة: channels:history\n"
+        "بعد تسجيل الدخول، ستظل كل أداة تحتاج موافقة VEIO المركزية عند استخدامها.",
+        "en",
+    )
+    assert consent.splitlines()[0].startswith("Before opening the sign-in page")
+    assert consent.splitlines()[1] == "Application: slack-prod"
+    assert consent.splitlines()[2] == "Server: https://mcp.example.test"
+    assert consent.splitlines()[3] == "Declared permissions: channels:history"
+    assert consent.splitlines()[4] == "After sign-in, every tool will still require central VEIO approval when used."
+    assert "slack-prod" in consent
+    assert "https://mcp.example.test" in consent
+    assert "channels:history" in consent
+
+
+def test_long_github_and_google_setup_instructions_are_localized():
+    github_copy = (
+        "VEIO يحتوي بالفعل على عميل GitHub أصلي للقراءة فقط: معلومات المستودعات، قضايا وPull Requests، "
+        "استعراض المجلدات وقراءة الملفات النصية.\n\n"
+        "للتفعيل، أنشئ Fine-grained Personal Access Token بصلاحيات قراءة فقط "
+        "(Metadata وContents وIssues وPull requests)، ثم احفظه باسم GITHUB_TOKEN "
+        "في ملف .env قبل تشغيل VEIO. لا تضع المفتاح هنا أو داخل integrations.json.\n\n"
+        "هل تفتح صفحة إنشاء Fine-grained token؟"
+    )
+    rendered = translate_text(github_copy, "en")
+    assert "read-only native GitHub client" in rendered
+    assert "GITHUB_TOKEN" in rendered
+    assert "integrations.json" in rendered
+    assert translate_text(rendered, "ar") == github_copy
+
+    from modules.ui.i18n import translate_block
+    rendered_block = translate_block(github_copy, "en")
+    assert "read-only native GitHub client" in rendered_block
+    assert "GITHUB_TOKEN" in rendered_block
+    assert "integrations.json" in rendered_block
+    assert translate_block(rendered_block, "ar") == github_copy
+
+
+
+def test_dynamic_segment_prefix_contract_contains_only_strings():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "ui" / "i18n.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    assignment = next(
+        node for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "_DYNAMIC_SEGMENT_PREFIXES" for target in node.targets)
+    )
+    prefixes = ast.literal_eval(assignment.value)
+    assert prefixes
+    assert all(isinstance(prefix, str) and prefix for prefix in prefixes)
+    assert len(prefixes) == len(set(prefixes))
+    assert "undefined" not in source
+
+
+def test_dynamic_status_prefixes_translate_in_both_directions():
+    pairs = (
+        ("الوصف: A user-owned description", "Description: A user-owned description"),
+        ("اسم المهارة: local-skill", "Skill name: local-skill"),
+        ("التطبيق: slack-prod", "Application: slack-prod"),
+        ("الخادم: https://mcp.example.test", "Server: https://mcp.example.test"),
+        ("فشل الاتصال؛ راجع العنوان ومفتاح API وسجل الخادم.", "Connection failed; check the endpoint, API key and server log."),
+    )
+    for arabic, english in pairs:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+
+
+def test_projects_and_memory_panels_translate_labels_not_user_owned_text(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QFrame, QLabel
+    from modules.ui.projects_page import ProjectsPageController
+    from modules.ui.composer_chips import update_memory_panel, update_team_panel
+
+    app = QApplication.instance() or QApplication([])
+    root = QFrame()
+    manager = InterfaceLanguageManager(app, root, language="en")
+
+    detail = ProjectsPageController.format_detail({
+        "name": "Project label sample",
+        "status": "active",
+        "description": "التعليمات: This is user-authored description text and must remain unchanged.",
+        "instructions": "الوصف: This is also user-authored project text.",
+        "conversation_ids": ["chat-1"],
+        "attachments": ["file-1"],
+        "links": ["ref-1"],
+        "updated_at": "2026-12-16 20:00",
+    })
+    assert "Description: التعليمات: This is user-authored description text and must remain unchanged." in detail
+    assert "Instructions: الوصف: This is also user-authored project text." in detail
+    assert "Linked conversations: 1" in detail
+
+    memory_body = QLabel(root)
+    memory_body.setObjectName("memoryPanelBody")
+    memory_payload = {
+        "enabled": True,
+        "sources": ["Session-42"],
+        "items": [{
+            "source_session": "Session-42",
+            "date": "2026-12-16",
+            "text": "الوصف: this remembered user content must remain unchanged",
+            "conflict": False,
+            "superseded": False,
+        }],
+        "conflicts": [],
+    }
+    update_memory_panel(root, memory_payload)
+    memory_text = memory_body.text()
+    assert memory_text.startswith("Retrieved 1 items from 1 conversations: Session-42")
+    assert "الوصف: this remembered user content must remain unchanged" in memory_text
+
+    team_body = QLabel(root)
+    team_body.setObjectName("teamPanelBody")
+    team_payload = {
+        "id": "team-42",
+        "status": "running",
+        "tasks": [{
+            "role": "planner",
+            "state": "queued",
+            "depends_on": ["task-1"],
+        }],
+        "review_output": "الوصف: reviewer-authored text must remain unchanged",
+        "note": "التعليمات: provider note must remain unchanged",
+    }
+    update_team_panel(root, team_payload)
+    team_text = team_body.text()
+    assert team_text.splitlines()[0] == "Team team-42 — Status: running"
+    assert "planner — queued (Dependencies: 1)" in team_text
+    assert "الوصف: reviewer-authored text must remain unchanged" in team_text
+    assert "التعليمات: provider note must remain unchanged" in team_text
+
+    manager.set_language("ar")
+    root.close()
+    app.processEvents()
+
+
+
+def test_all_dynamic_translation_tables_have_valid_pair_contracts():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "ui" / "i18n.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    for name in ("_DYNAMIC_PREFIX_TRANSLATIONS", "_DYNAMIC_SEGMENT_TRANSLATIONS"):
+        assignment = next(
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
+        )
+        pairs = ast.literal_eval(assignment.value)
+        assert pairs
+        assert all(
+            isinstance(pair, tuple) and len(pair) == 2
+            and all(isinstance(part, str) and part for part in pair)
+            for pair in pairs
+        )
+        assert len(pairs) == len(set(pairs))
+
+
+def test_windows_uia_machine_json_keys_remain_stable_in_english_ui():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "ui" / "windows_status.py").read_text(encoding="utf-8")
+    assert "{'العنوان': str(row.get('title', ''))[:140]," in source
+    assert "'نوع النافذة': str(row.get('control_type', ''))[:40]" in source
+    assert "translate_text('العنوان', active_language())" not in source
+    assert "translate_text('نوع النافذة', active_language())" not in source
+
+
+
+def test_feature_center_group_five_and_governance_descriptions_are_bilingual():
+    feature_source = (
+        Path(__file__).resolve().parents[1] / "modules" / "ui" / "feature_centers.py"
+    ).read_text(encoding="utf-8")
+    required_copy = (
+        "المجموعة الخامسة: المرونة والقياس — 8 ميزات",
+        "المجموعة السادسة: الحوكمة والتعلم — 16 ميزة",
+        "خدمات حوكمة وتعلّم محلية: الحماية الحرارية، التعلّم من التصحيحات، أسباب القرارات، علاقات الملفات، جلسات العمل، التوثيق التلقائي، التنبؤ بالأوامر، الأهداف طويلة المدى، التطور بالنتائج، كشف التهديدات، حارس سلسلة التوريد، حوكمة الخصوصية، مدرّب المهارات، كاشف التراجع، الاختبار العدائي، وتفسير الأداء. كل شيء داخل مجلد المشروع وبدون تنفيذ تلقائي.",
+        "المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة والعاشرة والقدرات الإضافية مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.",
+    )
+    for value in required_copy:
+        assert value in feature_source
+        assert translate_text(value, "en") != value

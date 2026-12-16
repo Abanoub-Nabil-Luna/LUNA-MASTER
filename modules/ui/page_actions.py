@@ -8,6 +8,8 @@
 """
 from __future__ import annotations
 
+from modules.ui.i18n import active_language, translate_block
+
 from PySide6.QtCore import (QTimer, QUrl)
 from PySide6.QtGui import (QDesktopServices, QIcon)
 from PySide6.QtWidgets import (
@@ -101,18 +103,22 @@ def bound() -> dict:
     return dict(_bound)
 
 
+def _tr(value):
+    return translate_block(value, active_language())
+
+
 def add_files_from_page():
     paths, _ = QFileDialog.getOpenFileNames(window, 'اختيار ملفات', '', 'كل الملفات (*);;مستندات (*.pdf *.docx *.xlsx *.xlsm *.pptx);;صور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif);;ملفات نصية وبرمجية (*.txt *.md *.py *.js *.json *.html *.css *.csv *.log *.sql)')
     if paths:
         added = attach_paths(paths)
-        files_feedback.setText('تمت إضافة: ' + ('، '.join(added) if added else 'لا توجد ملفات جديدة'))
+        files_feedback.setText(_tr('تمت إضافة: ' + ('، '.join(added) if added else 'لا توجد ملفات جديدة')))
         refresh_files_page()
 
 
 def add_memory_from_page():
     fact, accepted = QInputDialog.getMultiLineText(window, 'إضافة إلى ذاكرة LUNA', 'المعلومة التي تريد حفظها:')
     if not accepted or not fact.strip(): return
-    memory_page_feedback.setText(save_memory(fact.strip()))
+    memory_page_feedback.setText(_tr(save_memory(fact.strip())))
     refresh_memory_page()
 
 
@@ -120,7 +126,7 @@ def attach_study_source():
     paths, _ = QFileDialog.getOpenFileNames(window, 'اختيار مصدر دراسي', '', 'ملفات الدراسة (*);;PDF (*.pdf);;Word (*.docx);;صور (*.png *.jpg *.jpeg *.webp)')
     if not paths: return
     added = attach_paths(paths)
-    study_feedback.setText('تم إرفاق: ' + ('، '.join(added) if added else 'لا توجد ملفات جديدة'))
+    study_feedback.setText(_tr('تم إرفاق: ' + ('، '.join(added) if added else 'لا توجد ملفات جديدة')))
     if added:
         message_input.setPlainText('لخص المصادر المرفقة، واستخرج أهم النقاط والتعريفات والأسئلة المحتملة.')
         pages.setCurrentWidget(chat_page)
@@ -129,7 +135,7 @@ def attach_study_source():
 def submit_study_query():
     prompt = study_query.toPlainText().strip()
     if not prompt:
-        study_feedback.setText('اكتب السؤال أو المهمة الدراسية أولًا.'); return
+        study_feedback.setText(_tr('اكتب السؤال أو المهمة الدراسية أولًا.')); return
     message_input.setPlainText(prompt)
     pages.setCurrentWidget(chat_page)
     send_message()
@@ -157,18 +163,18 @@ def handle_chat_link(url):
             local.relative_to(BASE_DIR.resolve())  # روابط الملفات التي ينشئها LOKY فقط
             if local.is_file():
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(local)))
-                flash_hint('تم فتح الملف')
+                flash_hint(_tr('تم فتح الملف'))
             else:
-                flash_hint('الملف غير موجود')
+                flash_hint(_tr('الملف غير موجود'))
         except Exception:
-            flash_hint('رابط الملف غير صالح أو خارج مجلد المشروع')
+            flash_hint(_tr('رابط الملف غير صالح أو خارج مجلد المشروع'))
     elif scheme == 'copy' and host == 'code':
         try:  # المسار المشفّر كما كُتب، ثم فك الترميز مرة واحدة فقط
             encoded = url.path(QUrl.FullyEncoded)
         except Exception:
             encoded = url.path()
         QApplication.clipboard().setText(unquote(encoded.lstrip('/')))
-        flash_hint('تم نسخ الكود')
+        flash_hint(_tr('تم نسخ الكود'))
     elif scheme == 'act':
         try:
             index = int(url.path().lstrip('/'))
@@ -179,14 +185,14 @@ def handle_chat_link(url):
             return
         if host == 'copy':
             QApplication.clipboard().setText(str(item.get('message', '')))
-            flash_hint('تم نسخ الرد')
+            flash_hint(_tr('تم نسخ الرد'))
         elif host == 'speak':
             speak_text(str(item.get('message', '')), force=True)
         elif host == 'regen':
             if index == len(active_session().get('messages', [])) - 1:
                 regenerate_last_reply()
             else:
-                flash_hint('إعادة التوليد متاحة لآخر رد من LUNA فقط')
+                flash_hint(_tr('إعادة التوليد متاحة لآخر رد من LUNA فقط'))
 
 
 def message_at(index):
@@ -195,19 +201,21 @@ def message_at(index):
 
 
 def flash_hint(text):
-    chat_hint.setText(text)
-    show_state_banner('success' if str(text).startswith('\u062a\u0645') else 'empty', str(text), timeout_ms=2600)
-    QTimer.singleShot(2200, lambda: chat_hint.setText(UI.DEFAULT_HINT))
+    is_success = str(text).startswith('تم')
+    rendered = _tr(text)
+    chat_hint.setText(rendered)
+    show_state_banner('success' if is_success else 'empty', rendered, timeout_ms=2600)
+    QTimer.singleShot(2200, lambda: chat_hint.setText(_tr(UI.DEFAULT_HINT)))
 
 
 def tick_typing():
     typing_state['step'] += 1
-    typing_label.setText(UI.typing_text(typing_state['step']))
+    typing_label.setText(_tr(UI.typing_text(typing_state['step'])))
 
 
 def run_action(box, callback, dialog):
     try: box.setPlainText(json.dumps(callback(),ensure_ascii=False,indent=2,default=str))
-    except Exception as error: QMessageBox.warning(dialog,'تعذر تنفيذ الميزة',str(error))
+    except Exception as error: QMessageBox.warning(dialog,_tr('تعذر تنفيذ الميزة'),str(error))
 
 
 def set_capability(key, enabled):
