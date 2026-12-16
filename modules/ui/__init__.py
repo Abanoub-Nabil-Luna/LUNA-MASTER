@@ -5,9 +5,27 @@ from .bridges import (_AgentJobCompletionBridge, _IntegrationTestBridge,
                       bind as bind_bridges)
 from .widgets import (ControlHud, HeroOrbButton, MessageInput, QuickCard,
                       StateBanner, bind, bound)
+from .controls import (
+    ActionButton, CopyableValue, DisclosureCard, EmptyState, ErrorState,
+    FieldRow, FilterBar, IconActionButton, InfoCard, ListRow, LoadingState,
+    MetricCard, ProgressMeter, ResponsiveGrid, SearchField, SectionHeader,
+    SegmentedControl, ScrollableChipGroup, StatusBadge, ToggleChip,
+)
+from .interaction_core import (
+    ActionDispatcher, ActionExecution, ActionPhase, ActionRegistry, ActionSpec,
+    CancellationToken, DebouncedInvoker, GenerationGate, OperationLedger,
+    TaskHandle, TaskProgress, UiTaskRunner,
+)
 
 __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
-           "StateBanner", "bind", "bound",
+           "StateBanner", "bind", "bound", "ActionButton", "CopyableValue",
+           "DisclosureCard", "EmptyState", "ErrorState", "FieldRow", "FilterBar",
+           "IconActionButton", "InfoCard", "ListRow", "LoadingState", "MetricCard",
+           "ProgressMeter", "ResponsiveGrid", "SearchField", "SectionHeader",
+           "SegmentedControl", "ScrollableChipGroup", "StatusBadge", "ToggleChip",
+           "ActionDispatcher", "ActionExecution", "ActionPhase", "ActionRegistry",
+           "ActionSpec", "CancellationToken", "DebouncedInvoker", "GenerationGate",
+           "OperationLedger", "TaskHandle", "TaskProgress", "UiTaskRunner",
            "_AgentJobCompletionBridge", "_IntegrationTestBridge",
            "_ReminderDeliveryBridge", "_SourcesVisibilityFilter",
            "bind_bridges"]
