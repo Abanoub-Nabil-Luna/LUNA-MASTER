@@ -298,9 +298,9 @@ def test_study_archive_integrations_focus_and_composer_static_strings_are_transl
                 continue
             if not isinstance(value, str):
                 continue
-            if not any("\\u0600" <= char <= "\\u06ff" for char in value):
+            if not any("\u0600" <= char <= "\u06ff" for char in value):
                 continue
-            if value in protected_content or "{" in value or "}" in value or "\\n" in value:
+            if value in protected_content or "{" in value or "}" in value or "\n" in value:
                 continue
             assert translate_text(value, "en") != value, (
                 f"Missing English UI translation in {relative_path}: {value!r}"
