@@ -50,6 +50,9 @@ jobs:
       - name: UI control audit regression tests
         run: python -m pytest tests/test_ui_control_audit.py -q
 
+      - name: Desktop accessibility contract tests
+        run: python -m pytest tests/test_ui_accessibility.py tests/test_glass_ui_merge.py tests/test_command_palette.py -q
+
       - name: Architecture, secrets and traceability tests
         run: |
           python -m pytest tests/test_architecture_guards.py \

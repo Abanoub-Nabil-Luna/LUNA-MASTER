@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import line_icons
+from .accessibility import AccessibilityContract, apply_accessibility_contract
 from .projects_model import (
     FILTERS, FILTER_LABELS_AR, STATUS_LABELS_AR, card_model,
     filter_projects, grid_columns, parse_tags, validate_name,
@@ -27,11 +28,20 @@ class _NewProjectDialog(QDialog):
         form = QFormLayout(self)
         self.name = QLineEdit()
         self.name.setPlaceholderText("اسم المشروع")
+        apply_accessibility_contract(self.name, AccessibilityContract(
+            name="اسم المشروع", description="اكتب اسمًا واضحًا للمشروع", role="input"
+        ))
         self.description = QPlainTextEdit()
         self.description.setFixedHeight(76)
         self.description.setPlaceholderText("وصف قصير (اختياري)")
+        apply_accessibility_contract(self.description, AccessibilityContract(
+            name="وصف المشروع", description="وصف اختياري مختصر للمشروع", role="input"
+        ))
         self.tags = QLineEdit()
         self.tags.setPlaceholderText("وسوم مفصولة بفاصلة")
+        apply_accessibility_contract(self.tags, AccessibilityContract(
+            name="وسوم المشروع", description="أدخل الوسوم وافصل بينها بفواصل", role="input"
+        ))
         self.error = QLabel("")
         self.error.setObjectName("projectError")
         form.addRow("الاسم", self.name)
@@ -41,6 +51,12 @@ class _NewProjectDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.button(QDialogButtonBox.Ok).setText("إنشاء")
         buttons.button(QDialogButtonBox.Cancel).setText("إلغاء")
+        apply_accessibility_contract(buttons.button(QDialogButtonBox.Ok), AccessibilityContract(
+            name="إنشاء المشروع", description="إنشاء المشروع بالبيانات المدخلة", role="action"
+        ))
+        apply_accessibility_contract(buttons.button(QDialogButtonBox.Cancel), AccessibilityContract(
+            name="إلغاء إنشاء المشروع", description="إغلاق النافذة دون إنشاء مشروع", role="action"
+        ))
         buttons.accepted.connect(self._accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
@@ -179,10 +195,17 @@ class ProjectsWorkspacePage(QWidget):
         self.search.setClearButtonEnabled(True)
         self.search.setMinimumWidth(190)
         self.search.setMaximumWidth(330)
+        apply_accessibility_contract(self.search, AccessibilityContract(
+            name="البحث في المشاريع", description="ابحث باسم المشروع أو وصفه أو وسومه",
+            tooltip="البحث في المشاريع", role="search",
+        ))
         self.search.textChanged.connect(lambda _text: self._rebuild_cards())
         self.new_button = QPushButton("  مشروع جديد")
         self.new_button.setObjectName("projectsNew")
         self.new_button.setCursor(Qt.PointingHandCursor)
+        apply_accessibility_contract(self.new_button, AccessibilityContract(
+            name="مشروع جديد", description="إنشاء مساحة مشروع جديدة", role="action"
+        ))
         self.new_button.clicked.connect(self._create)
         head.addWidget(self.search)
         head.addWidget(self.new_button)
@@ -196,6 +219,10 @@ class ProjectsWorkspacePage(QWidget):
             chip.setObjectName("projectsChip")
             chip.setCheckable(True)
             chip.setCursor(Qt.PointingHandCursor)
+            apply_accessibility_contract(chip, AccessibilityContract(
+                name="تصفية المشاريع: " + FILTER_LABELS_AR[key],
+                description="عرض المشاريع حسب الحالة المحددة", role="filter",
+            ))
             chip.clicked.connect(lambda _checked=False, value=key: self._set_filter(value))
             filters.addWidget(chip)
             self._chips[key] = chip
@@ -234,6 +261,9 @@ class ProjectsWorkspacePage(QWidget):
         self.back_button = QPushButton("  المشاريع")
         self.back_button.setObjectName("projectsBack")
         self.back_button.setCursor(Qt.PointingHandCursor)
+        apply_accessibility_contract(self.back_button, AccessibilityContract(
+            name="العودة إلى المشاريع", description="الرجوع إلى قائمة المشاريع", role="navigation"
+        ))
         self.back_button.clicked.connect(self.show_list)
         line_icons.apply_icon(self.back_button, "projects", self._icon_color(), 17)
         self.detail_title = QLabel("")
@@ -241,9 +271,15 @@ class ProjectsWorkspacePage(QWidget):
         self.detail_title.setProperty("veioI18nSkip", True)
         self.delete_button = QPushButton("حذف المشروع")
         self.delete_button.setObjectName("projectsDanger")
+        apply_accessibility_contract(self.delete_button, AccessibilityContract(
+            name="حذف المشروع", description="حذف المشروع بعد تأكيد العملية", role="destructive_action"
+        ))
         self.delete_button.clicked.connect(self._delete)
         self.save_button = QPushButton("حفظ التعديلات")
         self.save_button.setObjectName("projectsNew")
+        apply_accessibility_contract(self.save_button, AccessibilityContract(
+            name="حفظ تعديلات المشروع", description="حفظ بيانات المشروع الحالية", role="action"
+        ))
         self.save_button.clicked.connect(self._save)
         bar.addWidget(self.back_button)
         bar.addWidget(self.detail_title, 1)
@@ -277,13 +313,25 @@ class ProjectsWorkspacePage(QWidget):
         basics = panel("الأساسيات")
         self.f_name = QLineEdit()
         self.f_name.setPlaceholderText("اسم المشروع")
+        apply_accessibility_contract(self.f_name, AccessibilityContract(
+            name="اسم المشروع", description="تعديل اسم المشروع", role="input"
+        ))
         self.f_description = QPlainTextEdit()
         self.f_description.setFixedHeight(82)
         self.f_description.setPlaceholderText("وصف المشروع")
+        apply_accessibility_contract(self.f_description, AccessibilityContract(
+            name="وصف المشروع", description="تعديل وصف المشروع", role="input"
+        ))
         row = QHBoxLayout()
         self.f_tags = QLineEdit()
         self.f_tags.setPlaceholderText("وسوم مفصولة بفاصلة")
+        apply_accessibility_contract(self.f_tags, AccessibilityContract(
+            name="وسوم المشروع", description="تعديل وسوم المشروع", role="input"
+        ))
         self.f_status = QComboBox()
+        apply_accessibility_contract(self.f_status, AccessibilityContract(
+            name="حالة المشروع", description="اختيار حالة المشروع", role="selector"
+        ))
         for key in ("active", "paused", "archived"):
             self.f_status.addItem(STATUS_LABELS_AR[key], key)
         row.addWidget(self.f_tags, 1)
@@ -297,6 +345,9 @@ class ProjectsWorkspacePage(QWidget):
         note.setObjectName("projectsSubtitle")
         self.f_instructions = QPlainTextEdit()
         self.f_instructions.setMinimumHeight(130)
+        apply_accessibility_contract(self.f_instructions, AccessibilityContract(
+            name="تعليمات المشروع", description="نص مرجعي يوضح سياق المشروع وتعليماته", role="input"
+        ))
         instructions.addWidget(note)
         instructions.addWidget(self.f_instructions)
 
@@ -306,8 +357,17 @@ class ProjectsWorkspacePage(QWidget):
         file_row = QHBoxLayout()
         add_file = QPushButton("إضافة ملفات")
         add_file.setObjectName("projectsChip")
+        apply_accessibility_contract(add_file, AccessibilityContract(
+            name="إضافة ملفات للمشروع", description="اختيار ملفات لإرفاقها بالمشروع", role="action"
+        ))
         remove_file = QPushButton("إزالة المحدد")
         remove_file.setObjectName("projectsChip")
+        apply_accessibility_contract(remove_file, AccessibilityContract(
+            name="إزالة الملف المحدد", description="إزالة المرفق المحدد من المشروع", role="destructive_action"
+        ))
+        apply_accessibility_contract(self.f_files, AccessibilityContract(
+            name="ملفات المشروع", description="قائمة الملفات المرتبطة بالمشروع", role="list"
+        ))
         add_file.clicked.connect(self._add_files)
         remove_file.clicked.connect(self._remove_file)
         file_row.addWidget(add_file)
@@ -322,8 +382,17 @@ class ProjectsWorkspacePage(QWidget):
         link_row = QHBoxLayout()
         self.f_link = QLineEdit()
         self.f_link.setPlaceholderText("https://…")
+        apply_accessibility_contract(self.f_link, AccessibilityContract(
+            name="رابط المشروع", description="أدخل رابطًا لإضافته إلى المشروع", role="input"
+        ))
         add_link = QPushButton("إضافة رابط")
         add_link.setObjectName("projectsChip")
+        apply_accessibility_contract(add_link, AccessibilityContract(
+            name="إضافة رابط للمشروع", description="إضافة الرابط المدخل إلى المشروع", role="action"
+        ))
+        apply_accessibility_contract(self.f_links, AccessibilityContract(
+            name="روابط المشروع", description="قائمة الروابط المرتبطة بالمشروع", role="list"
+        ))
         add_link.clicked.connect(self._add_link)
         link_row.addWidget(self.f_link, 1)
         link_row.addWidget(add_link)
