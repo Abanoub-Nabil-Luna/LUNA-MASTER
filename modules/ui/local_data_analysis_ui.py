@@ -8,6 +8,7 @@ LunaDataAnalyzer الحالي (إحصاء صافٍ بلا numpy وبلا شبك�
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, Callable
 
@@ -21,6 +22,23 @@ from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QLineEdit,
 
 def _tr(value: str) -> str:
     return translate_text(value, active_language())
+
+
+def format_data_analysis_error(error: Any) -> str:
+    """Translate known analyzer errors while leaving column names and unknown details verbatim."""
+    message = str(error or "")
+    column_prefix = "العمود غير موجود: "
+    if message.startswith(column_prefix):
+        return _tr(column_prefix) + message[len(column_prefix):]
+    if message == "العمود يحتاج 5 قيم رقمية على الأقل للتوزيع.":
+        return _tr(message)
+    if message == "لا توجد قيم رقمية مقترنة بمجموعات غير فارغة.":
+        return _tr(message)
+    group_match = re.fullmatch(r"عدد المجموعات يتجاوز الحد \((\d+)\)\. (.+)", message)
+    if group_match:
+        return (_tr("عدد المجموعات يتجاوز الحد (") + group_match.group(1)
+                + _tr("). صغّر البيانات أو حدد لاحقًا."))
+    return _tr(message)
 
 
 _BAR_WIDTH = 24
@@ -177,7 +195,7 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
                 text = format_group_compare(engine.group_compare(file_path, group, value))
             output.setPlainText(text)
         except Exception as exc:  # الحارس أو المحلل رفض — الرسالة الصريحة تُعرض
-            output.setPlainText(f"⚠️ {type(exc).__name__}: {exc}")
+            output.setPlainText(f"⚠️ {type(exc).__name__}: {format_data_analysis_error(exc)}")
 
     buttons_row = QHBoxLayout()
     for label, kind, name in (
@@ -198,6 +216,6 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
 
 
 __all__ = [
-    "format_distribution", "format_correlations", "format_group_compare",
+    "format_distribution", "format_correlations", "format_group_compare", "format_data_analysis_error",
     "build_local_data_analysis_section",
 ]
