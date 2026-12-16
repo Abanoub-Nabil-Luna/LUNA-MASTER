@@ -260,3 +260,48 @@ def test_user_filenames_and_model_names_remain_unchanged_in_both_languages():
     for value in ("ملاحظات.txt", "تقرير.txt", "صورة.jpg", "Astra-custom-model", "deepseek-chat"):
         assert translate_text(value, "en") == value
         assert translate_text(value, "ar") == value
+
+
+
+def test_study_archive_integrations_focus_and_composer_static_strings_are_translated():
+    root = Path(__file__).resolve().parents[1]
+    relative_paths = (
+        "modules/ui/study_center.py",
+        "modules/ui/archive_center.py",
+        "modules/ui/smart_archive_page.py",
+        "modules/ui/integrations_center.py",
+        "modules/ui/semantic_memory_page.py",
+        "modules/ui/veio_windows_focus_settings.py",
+        "modules/ui/glass_chat.py",
+        "modules/ui/projects_workspace_page.py",
+    )
+    protected_content = {
+        "يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed).",
+        "أسماء الخدمات المربوطة فعليًا (للحراسة والاختبارات).",
+        "، ",
+        "؛ ",
+        "٠١٢٣٤٥٦٧٨٩",
+        "ملاحظات.txt",
+        "تقرير.txt",
+        "صورة.jpg",
+        "أرشيف/صورة.jpg",
+    }
+    for relative_path in relative_paths:
+        path = root / relative_path
+        source = path.read_text(encoding="utf-8")
+        for token in tokenize.generate_tokens(io.StringIO(source).readline):
+            if token.type != tokenize.STRING:
+                continue
+            try:
+                value = ast.literal_eval(token.string)
+            except (SyntaxError, ValueError):
+                continue
+            if not isinstance(value, str):
+                continue
+            if not any("\\u0600" <= char <= "\\u06ff" for char in value):
+                continue
+            if value in protected_content or "{" in value or "}" in value or "\\n" in value:
+                continue
+            assert translate_text(value, "en") != value, (
+                f"Missing English UI translation in {relative_path}: {value!r}"
+            )
