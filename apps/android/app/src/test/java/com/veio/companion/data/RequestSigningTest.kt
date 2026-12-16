@@ -127,7 +127,7 @@ class RequestSigningTest {
 
     @Test
     fun signRequest_matchesIndependentServerRecipe() {
-        val body = "\"{\"text\":\"مرحبا\"}\".toByteArray(Charsets.UTF_8)
+        val body = """{"text":"مرحبا"}""".toByteArray(Charsets.UTF_8)
         val digestHex = RequestSigningProtocol.toHex(MessageDigest.getInstance("SHA-256").digest(body))
         val timestamp = "1800000000"
         val nonce = "abc123"
