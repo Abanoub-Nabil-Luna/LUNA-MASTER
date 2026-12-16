@@ -48,6 +48,11 @@ from modules.integration.provider_lifecycle import (
     ProviderMutationResult,
 )
 from modules.integration.provider_registry_store import ProviderRegistryStore
+from modules.integration.oauth_flow_guard import (
+    OAuthAuthorizationAttempt,
+    OAuthCallbackResult,
+    OAuthFlowGuard,
+)
 
 
 class ControlPlaneError(RuntimeError):
@@ -187,6 +192,10 @@ class ConnectionControlPlane:
             **({"clock": wall_clock} if wall_clock is not None else {}),
         )
         self.oauth_doctor = OAuthSessionDoctor(clock=wall_clock)
+        self.oauth_flow_guard = OAuthFlowGuard(
+            clock=wall_clock,
+            audit=audit,
+        )
         self.oauth_failures = OAuthFailureClassifier()
         self.oauth_retries = OAuthReconnectPolicy()
         self._privacy_mode = privacy_mode or (lambda: False)
@@ -435,6 +444,73 @@ class ConnectionControlPlane:
             exception_type=exception_type,
             retry_after_seconds=retry_after_seconds,
         )
+
+    def begin_oauth_flow(
+        self,
+        *,
+        provider: str,
+        account_fingerprint: str,
+        client_id: str,
+        authorization_endpoint: str,
+        redirect_uri: str,
+        scopes: object,
+        extra_parameters: Mapping[str, str] | None = None,
+    ) -> tuple[OAuthAuthorizationAttempt, str]:
+        """Create a PKCE S256 OAuth request without performing network I/O."""
+        assessment = self.assess_oauth_scopes(provider, scopes)
+        if assessment.decision.value == "deny":
+            raise ControlPlaneError("OAuth scope request was denied by VEIO policy.")
+        if assessment.decision.value == "review":
+            raise ControlPlaneError("OAuth scope request requires explicit review before authorization.")
+        try:
+            return self.oauth_flow_guard.begin(
+                provider=provider,
+                account_fingerprint=account_fingerprint,
+                client_id=client_id,
+                authorization_endpoint=authorization_endpoint,
+                redirect_uri=redirect_uri,
+                scopes=scopes,
+                extra_parameters=extra_parameters,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"OAuth authorization flow could not be started ({type(exc).__name__})."
+            ) from None
+
+    def validate_oauth_callback(
+        self,
+        attempt_id: str,
+        callback_url: str,
+    ) -> OAuthCallbackResult:
+        """Validate and consume one exact state-bound OAuth redirect."""
+        try:
+            return self.oauth_flow_guard.validate_callback(attempt_id, callback_url)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"OAuth callback validation failed ({type(exc).__name__})."
+            ) from None
+
+    def cancel_oauth_flow(self, attempt_id: str, *, reason: str = "user_cancelled") -> bool:
+        return self.oauth_flow_guard.cancel(attempt_id, reason=reason)
+
+    def list_pending_oauth_flows(self, *, provider: str = ()) -> tuple[OAuthAuthorizationAttempt, ...]:
+        try:
+            return self.oauth_flow_guard.list_pending(provider=provider)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Pending OAuth flows could not be listed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_provider_install(self, manifest, *, allow_local_endpoint: bool = False) -> ProviderMutationPlan:
+        try:
+            return self.provider_lifecycle.prepare_install(
+                manifest,
+                allow_local_endpoint=allow_local_endpoint,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Provider installation plan failed ({type(exc).__name__})."
+            ) from None
 
     def plan_reconciliation(
         self,
