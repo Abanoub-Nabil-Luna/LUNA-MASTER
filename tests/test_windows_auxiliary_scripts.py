@@ -65,3 +65,35 @@ def test_packaged_device_check_uses_veio_branding():
     assert "VEIO-device-check.txt" in script
     assert "LUNA MASTER" not in script
     assert "LUNA-device-check.txt" not in script
+
+def test_windows_ui_smoke_fails_when_required_screenshot_cannot_be_captured():
+    script = (ROOT / "scripts" / "windows_ui_smoke.py").read_text(encoding="utf-8")
+
+    start = script.index("def save_window(")
+    end = script.index("\n\ndef find_button(", start)
+    helper = script[start:end]
+
+    assert "def save_window(window: QWidget, screen, output: Path, name: str) -> str:" in helper
+    assert "Qt could not capture a non-empty screenshot" in helper
+    assert "Qt could not save required screenshot artifact" in helper
+    assert "return None" not in helper
+
+def test_windows_ui_smoke_require_blur_rejects_disabled_or_simulated_modes():
+    script = (ROOT / "scripts" / "windows_ui_smoke.py").read_text(encoding="utf-8")
+
+    assert 'if args.require_blur and not report["glass"].get("native_blur_applied", False):' in script
+    assert 'report["glass"].get("status", "unknown")' in script
+    assert 'if not result["clear_succeeded"]:' in script
+    assert 'if not result["checks"]["reapply_native_blur"]:' in script
+
+def test_windows_ui_smoke_records_full_preview_capture_failure_before_writing_report():
+    script = (ROOT / "scripts" / "windows_ui_smoke.py").read_text(encoding="utf-8")
+
+    start = script.index('    try:\n        full_path = save_window(')
+    end = script.index('    report["errors"] = errors', start)
+    block = script[start:end]
+
+    assert "except Exception as error:" in block
+    assert 'errors.append(f"Full UI screenshot:' in block
+    assert 'report["screenshots"].append(full_path)' in block
+

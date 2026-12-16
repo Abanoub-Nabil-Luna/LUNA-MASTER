@@ -44,17 +44,27 @@ def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def save_window(window: QWidget, screen, output: Path, name: str) -> str | None:
+def save_window(window: QWidget, screen, output: Path, name: str) -> str:
+    """Capture a required visual artifact or fail the smoke test explicitly."""
     QApplication.processEvents()
     QTest.qWait(120)
-    pixmap = screen.grabWindow(int(window.winId())) if screen is not None else window.grab()
-    if pixmap.isNull():
+    pixmap = None
+    if screen is not None:
+        try:
+            pixmap = screen.grabWindow(int(window.winId()))
+        except Exception:
+            # Some Windows display drivers reject native window capture while
+            # QWidget.grab() can still provide a usable client-area screenshot.
+            pixmap = None
+    if pixmap is None or pixmap.isNull():
         pixmap = window.grab()
     if pixmap.isNull():
-        return None
+        raise RuntimeError(
+            f"Qt could not capture a non-empty screenshot for required artifact: {name}"
+        )
     target = output / name
-    if not pixmap.save(str(target), "PNG"):
-        return None
+    if not pixmap.save(str(target), "PNG") or not target.is_file() or target.stat().st_size <= 0:
+        raise RuntimeError(f"Qt could not save required screenshot artifact: {name}")
     return str(target)
 
 
@@ -310,9 +320,14 @@ def run_glass_smoke(rail_panel: QFrame, screenshots: list,
     if mode:
         result["clear_succeeded"] = bool(glass.clear_widget_blur(rail_panel))
         result["checks"]["clear_native_blur"] = result["clear_succeeded"]
+        if not result["clear_succeeded"]:
+            raise AssertionError("Native Windows blur could not be cleared from the test widget.")
         result["reapply_mode"] = glass.apply_widget_blur(
             rail_panel, dark=True, bg_hex="#0D1A24", alpha=146
-        ) or "fallback"
+        ) or ""
+        result["checks"]["reapply_native_blur"] = bool(result["reapply_mode"])
+        if not result["checks"]["reapply_native_blur"]:
+            raise AssertionError("Native Windows blur could not be reapplied after clearing.")
     else:
         result["checks"]["safe_fallback"] = True
     return result
@@ -485,15 +500,21 @@ def main() -> int:
             report["glass"]["native_blur_applied"]
             or report["glass"]["status"] in ("fallback", "skipped_by_configuration")
         )
-        if args.require_blur and report["glass"]["status"] == "fallback":
-            errors.append(report["glass"]["fallback_reason"])
+        if args.require_blur and not report["glass"].get("native_blur_applied", False):
+            errors.append(
+                "Native Windows blur was required but not applied "
+                f"(status={report['glass'].get('status', 'unknown')}, "
+                f"mode={report['glass'].get('actual_mode', 'none')})."
+            )
     except Exception as error:
         errors.append(f"Glass: {type(error).__name__}: {error}")
         report["glass"] = {"status": "failed", "error": str(error)}
 
-    full_path = save_window(window, screen, output, "00-full-ui-preview.png")
-    if full_path:
+    try:
+        full_path = save_window(window, screen, output, "00-full-ui-preview.png")
         report["screenshots"].append(full_path)
+    except Exception as error:
+        errors.append(f"Full UI screenshot: {type(error).__name__}: {error}")
 
     report["errors"] = errors
     report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
