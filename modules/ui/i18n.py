@@ -3123,8 +3123,6 @@ _AR_TO_EN.update({
     "التكلفة: ": "Cost: ",
     "تقريبية": "Approximate",
     "معلنة": "Reported",
-    "ث": "s",
-    "د": "m",
     "نتيجة توزيع غير صالحة.": "Invalid distribution result.",
     "العمود: ": "Column: ",
     " — عدد القيم الرقمية: ": " — Numeric values: ",
