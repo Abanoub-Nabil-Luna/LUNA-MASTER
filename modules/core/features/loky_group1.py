@@ -9,7 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from modules.core.providers.provider_registry import PROVIDER_LABELS, normalize_provider
+from modules.core.providers.provider_registry import (
+    PROVIDER_LABELS,
+    normalize_provider,
+)
 
 try:
     import psutil
