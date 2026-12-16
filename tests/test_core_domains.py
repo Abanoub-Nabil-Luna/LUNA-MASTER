@@ -371,6 +371,9 @@ QT_GRAPHICS_MODULES = {
     ('ui_support', 'luna_avatar_host'),
     ('ui_support', 'luna_holographic_control_room'),
     ('ui_support', 'luna_vrm_renderer'),
+    ('core_vision', 'lok_visual_avatar'),
+    ('core_vision', 'luna_avatar_display'),
+    ('core_voice', 'lok_wake_word'),
 }
 QT_GRAPHICS_SHARED_LIBRARIES = ('libglib-2.0.so.0', 'libGL.so.1')
 
