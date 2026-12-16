@@ -267,6 +267,23 @@ class ModelRouter:
                 raise ModelRouterError(
                     "DeepSeek JSON-object mode and native tool calls must be requested in separate turns."
                 )
+            if not any(
+                re.search(r"\\bjson\\b", part, re.IGNORECASE)
+                for message in messages if isinstance(message, dict)
+                for part in (
+                    [message.get("content", "")]
+                    if isinstance(message.get("content", ""), str)
+                    else [
+                        item.get("text", "")
+                        for item in message.get("content", [])
+                        if isinstance(item, dict)
+                    ] if isinstance(message.get("content"), list) else []
+                )
+                if isinstance(part, str)
+            ):
+                raise ModelRouterError(
+                    "DeepSeek JSON mode requires the word JSON in a system or user message before the API request."
+                )
         primary = self.provider
         task_provider = self._task_provider(purpose)
         first = task_provider or primary
