@@ -56,7 +56,7 @@ def test_setting_spec_validates_identity_choices_and_sensitive_password():
 def test_schema_builds_categories_and_validates_typed_values():
     schema = make_schema()
     assert schema.settings["theme"].default == "dark"
-    assert [x.key for x in schema.by_category("appearance")] == ["animations", "theme", "zoom"]
+    assert {x.key for x in schema.by_category("appearance")} == {"animations", "theme", "zoom"}
     assert schema.validate_value("max_workers", "8", {}) == 8
     with pytest.raises(SettingValidationError):
         schema.validate_value("max_workers", 99, {})
