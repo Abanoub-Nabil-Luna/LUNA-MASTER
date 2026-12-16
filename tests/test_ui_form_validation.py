@@ -266,3 +266,13 @@ def test_normalizer_failure_becomes_a_validation_issue():
     result = schema.validate_field("field", "value")
     assert result.issues[0].code == "normalization_failed"
     assert "private normalizer details" not in result.issues[0].message
+
+
+
+def test_project_detail_uses_separate_link_validation_state():
+    source = (ROOT / "modules" / "ui" / "projects_workspace_page.py").read_text(encoding="utf-8")
+    assert "def _validate_project_link(value):" in source
+    assert 'parsed.scheme not in {"http", "https"}' in source
+    assert 'self._link_state = FormState(FormSchema({' in source
+    assert 'self._link_binding = bind_text_field(self.f_link, self._link_state, "link")' in source
+    assert 'self._link_state.validate_field("link")' in source
