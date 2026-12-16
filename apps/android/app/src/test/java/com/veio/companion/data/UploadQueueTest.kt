@@ -166,7 +166,7 @@ class UploadQueueTest {
     fun retryPolicy_jitterReducesDelayOnly() {
         val policy = RetryPolicy(maxAttempts = 5, baseDelayMs = 1000L, jitterRatio = 0.25, random01 = { 0.5 })
         assertEquals(875L, policy.delayFor(1))
-        assertEquals(1000L, policy.delayFor(2, ))
+        assertEquals(1750L, policy.delayFor(2))
     }
 
     @Test
