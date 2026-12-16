@@ -42,6 +42,12 @@ from modules.integration.connection_backup import (
 from modules.integration.provider_registry import ProviderRegistry, ProviderRegistryError, ProviderTrust
 from modules.integration.provider_catalog import build_builtin_provider_registry
 from modules.integration.connection_activity import ConnectionActivityLedger
+from modules.integration.provider_lifecycle import (
+    ProviderLifecycleManager,
+    ProviderMutationPlan,
+    ProviderMutationResult,
+)
+from modules.integration.provider_registry_store import ProviderRegistryStore
 
 
 class ControlPlaneError(RuntimeError):
@@ -108,6 +114,7 @@ class ConnectionControlPlane:
         connection_manager,
         *,
         provider_registry: ProviderRegistry | None = None,
+        provider_registry_store: ProviderRegistryStore | None = None,
         scope_policy: ConnectionScopePolicy | None = None,
         usage_policy: UsagePolicy | None = None,
         usage_store_path: str | None = None,
@@ -132,12 +139,22 @@ class ConnectionControlPlane:
             raise ControlPlaneError("provider_registry must be a ProviderRegistry")
         if activity_ledger is not None and not isinstance(activity_ledger, ConnectionActivityLedger):
             raise ControlPlaneError("activity_ledger must be a ConnectionActivityLedger")
+        if provider_registry_store is not None and not isinstance(provider_registry_store, ProviderRegistryStore):
+            raise ControlPlaneError("provider_registry_store must be a ProviderRegistryStore")
+        self.provider_registry_store = provider_registry_store
         self.connection_manager = connection_manager
         self.provider_registry = (
             provider_registry if provider_registry is not None
             else build_builtin_provider_registry()
         )
         self.scope_policy = scope_policy or ConnectionScopePolicy()
+        self.provider_lifecycle = ProviderLifecycleManager(
+            self.provider_registry,
+            connection_manager=connection_manager,
+            scope_policy=self.scope_policy,
+            clock=wall_clock,
+            audit=audit,
+        )
         clock_options = {}
         if monotonic is not None:
             clock_options["monotonic"] = monotonic
@@ -522,6 +539,121 @@ class ConnectionControlPlane:
         except Exception as exc:
             raise ControlPlaneError(
                 f"Connection activity export failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_provider_install(self, manifest, *, allow_local_endpoint: bool = False) -> ProviderMutationPlan:
+        try:
+            return self.provider_lifecycle.prepare_install(
+                manifest,
+                allow_local_endpoint=allow_local_endpoint,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Provider installation plan failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_provider_update(self, manifest, *, allow_local_endpoint: bool = False) -> ProviderMutationPlan:
+        try:
+            return self.provider_lifecycle.prepare_update(
+                manifest,
+                allow_local_endpoint=allow_local_endpoint,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Provider update plan failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_provider_review(
+        self,
+        provider_id: str,
+        *,
+        reviewer_acknowledgement: str,
+    ) -> ProviderMutationPlan:
+        try:
+            return self.provider_lifecycle.prepare_review(
+                provider_id,
+                reviewer_acknowledgement=reviewer_acknowledgement,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Provider review plan failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_provider_enable(self, provider_id: str, *, enabled: bool) -> ProviderMutationPlan:
+        try:
+            return self.provider_lifecycle.prepare_enable(provider_id, enabled=enabled)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Provider enable plan failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_provider_remove(self, provider_id: str) -> ProviderMutationPlan:
+        try:
+            return self.provider_lifecycle.prepare_remove(provider_id)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Provider removal plan failed ({type(exc).__name__})."
+            ) from None
+
+    def cancel_provider_mutation(self, plan_id: str) -> bool:
+        return self.provider_lifecycle.cancel(plan_id)
+
+    def pending_provider_mutations(self) -> tuple[ProviderMutationPlan, ...]:
+        return self.provider_lifecycle.pending_plans()
+
+    def apply_provider_mutation(
+        self,
+        plan: ProviderMutationPlan,
+        *,
+        confirm_digest: str,
+        revoke_connections: bool = False,
+    ) -> ProviderMutationResult:
+        """Apply a confirmed mutation and persist with compare-and-swap."""
+        before = tuple(self.provider_registry.list())
+        persisted_digest = None
+        if self.provider_registry_store is not None:
+            try:
+                disk_registry = self.provider_registry_store.load()
+                persisted_digest = disk_registry.snapshot().digest
+                if persisted_digest != self.provider_registry.snapshot().digest:
+                    raise ControlPlaneError(
+                        "Persistent provider registry changed outside VEIO; reload before applying."
+                    )
+            except ControlPlaneError:
+                raise
+            except Exception as exc:
+                raise ControlPlaneError(
+                    f"Persistent provider registry could not be checked ({type(exc).__name__})."
+                ) from None
+        try:
+            result = self.provider_lifecycle.apply(
+                plan,
+                confirm_digest=confirm_digest,
+                revoke_connections=revoke_connections,
+            )
+            if self.provider_registry_store is not None:
+                try:
+                    self.provider_registry_store.save(
+                        self.provider_registry,
+                        expected_digest=persisted_digest,
+                    )
+                except Exception as exc:
+                    # Restore the shared registry object if the durable commit fails.
+                    current_ids = {item.provider_id for item in self.provider_registry.list()}
+                    old_ids = {item.provider_id for item in before}
+                    for provider_id in current_ids - old_ids:
+                        self.provider_registry.remove(provider_id)
+                    for manifest in before:
+                        self.provider_registry.register(manifest, replace=True)
+                    raise ControlPlaneError(
+                        f"Provider registry persistence failed ({type(exc).__name__}); in-memory catalog restored."
+                    ) from None
+            return result
+        except ControlPlaneError:
+            raise
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Provider mutation failed ({type(exc).__name__})."
             ) from None
 
     def snapshot(self) -> ControlPlaneSnapshot:
