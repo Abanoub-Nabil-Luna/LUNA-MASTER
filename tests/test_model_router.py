@@ -1122,12 +1122,10 @@ def test_deepseek_json_object_mode_rejects_other_shapes_and_tool_mix(monkeypatch
     assert called == []
 
 
-def test_deepseek_json_object_mode_does_not_fallback_to_unimplemented_provider(monkeypatch):
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+def test_deepseek_json_object_mode_does_not_fallback_to_mistral_without_deepseek_key(monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.setenv("MISTRAL_API_KEY", "mistral-test-secret")
     router = ModelRouter("deepseek", fallbacks=["mistral"])
-    router.provider = "mistral"
-    router.api_key_env = "MISTRAL_API_KEY"
     with pytest.raises(ModelRouterError, match="only for a configured DeepSeek"):
         router.complete(
             [{"role": "user", "content": "Return JSON."}],
