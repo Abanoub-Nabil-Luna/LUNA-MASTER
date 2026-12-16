@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import Qt
-from modules.ui.i18n import active_language, translate_block, translate_text
+from modules.ui.i18n import active_language, translate_text
 
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
@@ -86,23 +86,25 @@ class ProjectsPageController:
         if not detail:
             return "لا يوجد مشروع محدد."
         state = STATE_LABELS.get(str(detail.get("status", "")), str(detail.get("status", "")))
-        lines = [str(detail.get("name", "?")) + " (" + translate_text(state, active_language()) + ")"]
+        language = active_language()
+        label = lambda value: translate_text(value, language)
+        lines = [str(detail.get("name", "?")) + " (" + label(state) + ")"]
         description = str(detail.get("description") or "")
         if description:
-            lines.append("الوصف: " + description[:300])
+            lines.append(label("الوصف: ") + description[:300])
         instructions = str(detail.get("instructions") or "")
         if instructions:
-            lines.append("التعليمات: " + instructions[:500])
+            lines.append(label("التعليمات: ") + instructions[:500])
         conversations = detail.get("conversation_ids") or []
-        lines.append("المحادثات المرتبطة: " + str(len(conversations)))
+        lines.append(label("المحادثات المرتبطة: ") + str(len(conversations)))
         attachments = detail.get("attachments") or []
-        lines.append("المرفقات: " + str(len(attachments)))
+        lines.append(label("المرفقات: ") + str(len(attachments)))
         links = detail.get("links") or []
-        lines.append("المراجع: " + str(len(links)))
+        lines.append(label("المراجع: ") + str(len(links)))
         updated = str(detail.get("updated_at") or "")[:16]
         if updated:
-            lines.append("آخر تحديث: " + updated)
-        return translate_block("\n".join(lines), active_language())
+            lines.append(label("آخر تحديث: ") + updated)
+        return "\n".join(lines)
 
 
 def build_projects_panel(parent=None) -> QFrame:
