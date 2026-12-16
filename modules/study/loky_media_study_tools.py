@@ -750,7 +750,9 @@ class MediaStudyTools:
             raise MediaStudyError("ملف الفيديو غير موجود.")
         if path.stat().st_size > 800 * 1024 * 1024:
             raise MediaStudyError("حجم الفيديو أكبر من الحد الآمن (800 ميجابايت).")
-        return analyze_video_file(path)
+        # استوديو الفيديو (النظام 9): نفس التحليل الحاوي + خلاصة عربية جاهزة للعرض.
+        from lok_video_studio import analyze_clip
+        return analyze_clip(path)
 
     def _ask(self, purpose: str, system: str, user: str, max_tokens: int = 2400) -> str:
         if not self.llm:
