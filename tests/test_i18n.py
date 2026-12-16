@@ -1091,6 +1091,14 @@ def test_new_observability_and_workflow_builder_ui_is_bilingual(monkeypatch):
     assert card.ram_label.text().startswith("Memory: 1.0 MB / 4.0 MB")
     assert card.pages_label.text() == "Pages: 2 loads — slowest: chat 4.0 s"
     assert card.no_anomaly_label.text() == "No anomalies detected currently."
+    card.set_snapshot({
+        "boot_seconds": 2.5,
+        "page_events_total": 2,
+        "resources": {"available": False},
+        "anomalies": [{"note": "صفحة chat تجاوزت 11.2 ثوانٍ.", "kind": "slow_page"}],
+    })
+    assert card.anomaly_count() == 1
+    assert card.anomaly_row(0).text() == "⚠ Page chat exceeded 11.2 seconds."
 
     preview = format_preview({
         "ok": True,
@@ -1100,6 +1108,20 @@ def test_new_observability_and_workflow_builder_ui_is_bilingual(monkeypatch):
     })
     assert "Trigger: Manual — run by user command — Plan: User plan" in preview
     assert "log" in preview and '"message": "keep this"' in preview
+
+    validation = format_preview({
+        "ok": False,
+        "errors": [
+            "معرّف خطة مكرر: wf-42",
+            "الخطوة 2 يجب أن تكون كائنًا.",
+            "فعل غير مسموح في الخطوة s1: delete_file",
+            "رسالة فنية غير معروفة يجب أن تبقى كما هي",
+        ],
+    })
+    assert "Duplicate plan ID: wf-42" in validation
+    assert "Step 2 must be an object." in validation
+    assert "Disallowed action in step s1: delete_file" in validation
+    assert "رسالة فنية غير معروفة يجب أن تبقى كما هي" in validation
 
     panel = WorkflowBuilderPanel(object(), ["log"], root)
     assert panel.name_edit.placeholderText() == "Plan name (required)"
