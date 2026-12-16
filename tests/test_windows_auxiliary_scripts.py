@@ -65,3 +65,16 @@ def test_packaged_device_check_uses_veio_branding():
     assert "VEIO-device-check.txt" in script
     assert "LUNA MASTER" not in script
     assert "LUNA-device-check.txt" not in script
+
+def test_windows_ui_smoke_fails_when_required_screenshot_cannot_be_captured():
+    script = (ROOT / "scripts" / "windows_ui_smoke.py").read_text(encoding="utf-8")
+
+    start = script.index("def save_window(")
+    end = script.index("\n\ndef find_button(", start)
+    helper = script[start:end]
+
+    assert "def save_window(window: QWidget, screen, output: Path, name: str) -> str:" in helper
+    assert "Qt could not capture a non-empty screenshot" in helper
+    assert "Qt could not save required screenshot artifact" in helper
+    assert "return None" not in helper
+
