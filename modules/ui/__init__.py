@@ -16,6 +16,10 @@ from .interaction_core import (
     CancellationToken, DebouncedInvoker, GenerationGate, OperationLedger,
     TaskHandle, TaskProgress, UiTaskRunner,
 )
+from .overlays import (
+    BusyOverlay, ConfirmDialog, ModalCoordinator, OverlayRegistry,
+    ProgressDialog, ToastCard, ToastCenter, ToastLevel, ToastMessage,
+)
 
 __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "StateBanner", "bind", "bound", "ActionButton", "CopyableValue",
@@ -26,6 +30,8 @@ __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "ActionDispatcher", "ActionExecution", "ActionPhase", "ActionRegistry",
            "ActionSpec", "CancellationToken", "DebouncedInvoker", "GenerationGate",
            "OperationLedger", "TaskHandle", "TaskProgress", "UiTaskRunner",
+           "BusyOverlay", "ConfirmDialog", "ModalCoordinator", "OverlayRegistry",
+           "ProgressDialog", "ToastCard", "ToastCenter", "ToastLevel", "ToastMessage",
            "_AgentJobCompletionBridge", "_IntegrationTestBridge",
            "_ReminderDeliveryBridge", "_SourcesVisibilityFilter",
            "bind_bridges"]
