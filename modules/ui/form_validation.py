@@ -6,8 +6,8 @@ form values out of diagnostic snapshots by default.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping, MutableMapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Callable, Mapping, Sequence
 import re
 
 
