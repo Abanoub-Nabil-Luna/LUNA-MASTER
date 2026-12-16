@@ -265,10 +265,10 @@ def settings_accent_changed(_index):
 def settings_arabic_align_changed(enabled):
     PARTIAL_FEATURES.state['arabic_tts_alignment_enabled'] = bool(enabled)
     PARTIAL_FEATURES._save()
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         'تم تفعيل المحاذاة العربية الاختيارية؛ ستستخدم النموذج المحلي المخزّن فقط.'
         if enabled else 'تم إيقاف المحاذاة العربية؛ سيظل WordBoundary مستخدمًا.'
-    )
+    ))
 
 
 def settings_avatar_performance_changed(_index=None):
@@ -284,10 +284,10 @@ def settings_avatar_performance_changed(_index=None):
     profile = resolve_profile(None if mode == 'auto' else mode, total_ram_gb=ram_gb)
     applied = ev_avatar.apply_performance_profile(profile)
     mode_label = {'low': 'اقتصادي', 'balanced': 'متوازن', 'high': 'أعلى جودة'}.get(profile.name, 'متوازن')
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         f"تم تطبيق وضع أداء الأفاتار: {mode_label} · حد التحديث {applied['renderer_fps_cap']} إطار/ث."
         + (' (تلقائي)' if mode == 'auto' else '')
-    )
+    ))
 
 
 def settings_font_changed(_index):
@@ -298,10 +298,10 @@ def settings_font_changed(_index):
 def settings_memory_auto_changed(enabled):
     PARTIAL_FEATURES.state['memory_auto_consent'] = bool(enabled)
     PARTIAL_FEATURES._save()
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         'تم تفعيل الحفظ والاسترجاع التلقائيين للذاكرة الدلالية.'
         if enabled else 'تم إيقاف الحفظ والاسترجاع التلقائيين؛ لم تُحذف الذكريات القديمة.'
-    )
+    ))
 
 
 def settings_privacy_changed(_index):
@@ -309,7 +309,7 @@ def settings_privacy_changed(_index):
     command = {'normal': 'عادي', 'balanced': 'متوازن', 'private': 'خاص'}.get(mode, 'عادي')
     message_input.setPlainText('الخصوصية ' + command)
     send_message()
-    QTimer.singleShot(250, lambda: settings_feedback.setText('وضع الخصوصية الحالي: ' + str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal'))))
+    QTimer.singleShot(250, lambda: settings_feedback.setText(_tr('وضع الخصوصية الحالي: ' + str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal')))))
 
 
 def settings_provider_changed(_index):
