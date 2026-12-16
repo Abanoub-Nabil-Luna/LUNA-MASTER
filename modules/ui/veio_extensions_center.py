@@ -2308,10 +2308,10 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         oauth_auth_method_index = oauth_auth_method.findData(oauth_auth_method_value)
         if oauth_auth_method_index >= 0:
             oauth_auth_method.setCurrentIndex(oauth_auth_method_index)
-        mcp_note.setText(
+        mcp_note.setText(_tr(
             "قالب جاهز من متجر VEIO. " + setup_notes + " "
             "لا تكتب قيمة أي سر هنا؛ اكتب اسم متغير البيئة فقط. " + security_note
-        )
+        ))
         tabs.setCurrentWidget(mcp_page)
         server_url.setFocus()
         QMessageBox.information(
