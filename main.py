@@ -1979,6 +1979,11 @@ for _card in (privacy_card, context_card, suggestions_card):
     _card.setMinimumHeight(178); _card.setMaximumHeight(214); home_cards_row.addWidget(_card, 1)
 dashboard_content_layout.addLayout(home_cards_row)
 
+# النظام 24 — بطاقة الرصد الموحّد: تعرض لقطة المراقبة (الإقلاع/الصفحات/الموارد) والشواذ الإرشادية في لوحة VEIO الرئيسية.
+from observability_panel import build_observability_card
+observability_card = build_observability_card(SYSTEM_DIAGNOSTICS)
+dashboard_content_layout.addWidget(observability_card)
+
 # Frost quick cards — each one opens a real existing destination.
 def _build_quick_card(glyph, title, desc, on_click):
     card = QuickCard(on_click)
@@ -2152,7 +2157,7 @@ _RAIL_GLASS_MODE = _apply_dashboard_rail_glass(
     int(PARTIAL_FEATURES.state.get("rail_glass_alpha", 138)),
 )
 apply_card_shadow(dashboard_content, blur=34, offset_y=9, alpha=24)
-for _card in (privacy_card, context_card, suggestions_card):
+for _card in (privacy_card, context_card, suggestions_card, observability_card):
     apply_card_shadow(_card, blur=20, offset_y=5, alpha=13)
 apply_card_shadow(hero_orb_button, blur=30, offset_y=5, alpha=30)
 pages.addWidget(dashboard_page)
