@@ -3038,6 +3038,10 @@ _AR_TO_EN = {
     "لاكتشاف الأدوات وبدء OAuth 2.1.": "to discover tools and start OAuth 2.1.",
     " فقط. لم يتم حفظها أو الاتصال بالخادم.": " only. Nothing has been saved or connected to the server.",
     "، ثم راجع العنوان واضغط «إضافة الخادم». ": "; review the endpoint and select Add server. ",
+    # Short fragments used when assembling translated research and MCP guidance.
+    "مسار ": "Path: ",
+    " جاهز باستخدام مهارة البحث المدمجة.": " is ready using the built-in research skill.",
+    "(لا يحتاج VEIO إلى ترويسة سر)": "(VEIO does not need a secret header)",
 }
 
 _ACTIVE_LANGUAGE = "ar"
