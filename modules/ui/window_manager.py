@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping
 from uuid import uuid4
 
-from PySide6.QtCore import QObject, QEvent, QRect, QSize, Qt
+from PySide6.QtCore import QObject, QEvent, QRect, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialog, QWidget
 
@@ -163,6 +163,8 @@ class WindowManager(QObject):
         self._lock = RLock()
 
     def register(self, spec: WindowSpec, *, replace_existing: bool = False) -> None:
+        if not isinstance(spec, WindowSpec):
+            raise TypeError("register expects WindowSpec")
         if spec.window_id in self._specs and not replace_existing:
             raise ValueError("window spec already registered")
         self._specs[spec.window_id] = spec
@@ -191,7 +193,12 @@ class WindowManager(QObject):
         force_new: bool = False,
     ) -> QWidget:
         spec = self.spec(window_id)
-        if not self.permission_check(spec):
+        try:
+            allowed = self.permission_check(spec)
+        except Exception as error:
+            self.window_failed.emit(spec.window_id, type(error).__name__ + ": " + str(error))
+            raise
+        if not allowed:
             self.window_failed.emit(spec.window_id, "permission denied")
             raise WindowPermissionError(spec.permission or spec.window_id)
         existing = self.instances(spec.window_id)
@@ -203,6 +210,7 @@ class WindowManager(QObject):
             return widget
         if len(existing) >= spec.max_instances:
             raise WindowLimitError(spec.window_id)
+        widget = None
         try:
             widget = self._create_widget(spec, dict(params or {}))
             if not isinstance(widget, QWidget):
@@ -245,6 +253,11 @@ class WindowManager(QObject):
             widget.activateWindow()
             return widget
         except Exception as error:
+            if widget is not None and not any(item.widget is widget for item in self._records.values()):
+                try:
+                    widget.deleteLater()
+                except RuntimeError:
+                    pass
             self.window_failed.emit(spec.window_id, type(error).__name__ + ": " + str(error))
             raise
 
