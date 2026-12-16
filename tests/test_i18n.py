@@ -856,4 +856,4 @@ def test_main_provider_status_translates_labels_without_touching_provider_or_mod
     )
     assert translate_text(
         "المزود: Ollama  ·  النموذج: llama3.2  ·  يحتاج تشغيل Ollama محليًا", "en"
-    ) == "Provider: Ollama  ·  Model: llama3.2  ·  Needs run Ollama locally"
+    ) == "Provider: Ollama  ·  Model: llama3.2  ·  Needs Ollama running locally"
