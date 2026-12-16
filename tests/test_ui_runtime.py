@@ -1,0 +1,96 @@
+"""Regression tests for the application-level UI interaction runtime."""
+from __future__ import annotations
+
+import pytest
+
+from modules.ui.runtime import UiInteractionRuntime, UiRuntimeClosedError
+
+
+def test_runtime_routes_palette_commands_through_action_dispatcher():
+    runtime = UiInteractionRuntime()
+    calls = []
+    rows = runtime.bind_commands([
+        {
+            "section": "التنقل",
+            "label": "فتح المشاريع",
+            "hint": "Ctrl+P",
+            "run": lambda: calls.append("projects"),
+        }
+    ])
+
+    assert rows[0]["action_id"].startswith("palette:")
+    assert runtime.actions.get(rows[0]["action_id"]).title == "فتح المشاريع"
+    rows[0]["run"]()
+    assert calls == ["projects"]
+    assert runtime.snapshot()["palette_actions"] == 1
+    runtime.shutdown()
+
+
+def test_runtime_refresh_replaces_callback_without_duplicate_action_ids():
+    runtime = UiInteractionRuntime()
+    calls = []
+    first = runtime.bind_commands([
+        {"section": "عام", "label": "تشغيل", "run": lambda: calls.append("old")}
+    ])
+    second = runtime.bind_commands([
+        {"section": "عام", "label": "تشغيل", "run": lambda: calls.append("new")}
+    ])
+
+    assert first[0]["action_id"] == second[0]["action_id"]
+    assert len(runtime.actions.find(visible_only=False)) == 1
+    second[0]["run"]()
+    assert calls == ["new"]
+    runtime.shutdown()
+
+
+def test_runtime_removes_commands_that_disappear_from_the_palette():
+    runtime = UiInteractionRuntime()
+    old = runtime.bind_commands([
+        {"section": "عام", "label": "قديم", "run": lambda: None}
+    ])[0]["action_id"]
+    runtime.bind_commands([
+        {"section": "عام", "label": "جديد", "run": lambda: None}
+    ])
+    assert old not in {item.action_id for item in runtime.actions.find(visible_only=False)}
+    assert runtime.snapshot()["palette_actions"] == 1
+    runtime.shutdown()
+
+
+def test_runtime_enforces_permission_policy_before_callback():
+    calls = []
+    runtime = UiInteractionRuntime(permission_check=lambda _spec: False)
+    rows = runtime.bind_commands([
+        {"section": "عام", "label": "مقيّد", "run": lambda: calls.append("ran")}
+    ])
+    blocked = []
+    runtime.dispatcher.action_blocked.connect(lambda action_id, reason: blocked.append((action_id, reason)))
+
+    rows[0]["run"]()
+    assert calls == []
+    assert blocked and blocked[0][0] == rows[0]["action_id"]
+    runtime.shutdown()
+
+
+def test_invalid_command_batch_does_not_replace_existing_actions():
+    runtime = UiInteractionRuntime()
+    existing = runtime.bind_commands([
+        {"section": "عام", "label": "موجود", "run": lambda: None}
+    ])[0]["action_id"]
+    with pytest.raises(ValueError):
+        runtime.bind_commands([
+            {"section": "عام", "label": "ناقص", "run": lambda: None},
+            {"section": "عام", "label": "", "run": lambda: None},
+        ])
+    assert runtime.actions.get(existing).title == "موجود"
+    runtime.shutdown()
+
+
+def test_runtime_shutdown_is_idempotent_and_blocks_future_work():
+    runtime = UiInteractionRuntime()
+    assert runtime.shutdown() == 0
+    assert runtime.shutdown() == 0
+    assert runtime.closed is True
+    with pytest.raises(UiRuntimeClosedError):
+        runtime.bind_commands([])
+    with pytest.raises(UiRuntimeClosedError):
+        runtime.dispatch("missing")
