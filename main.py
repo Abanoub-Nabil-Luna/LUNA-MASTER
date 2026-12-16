@@ -118,7 +118,7 @@ from command_palette import CommandPalette
 from luna_design import glass as _glass
 from luna_design.message_meta import stamp as _message_stamp
 from modules.ui.chat_transcript import ChatTranscript
-from modules.ui.accessibility import register_shortcut
+from modules.ui.accessibility import install_accessibility_autolabeler, register_shortcut
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui.reveal import ReplyReveal
 from modules.ui import line_icons as _veio_line_icons
@@ -9027,6 +9027,9 @@ desktop_companion_action.triggered.connect(
 )
 app.aboutToQuit.connect(companion_controller.shutdown)
 app.aboutToQuit.connect(_close_all_luna_browser_agents)
+
+# ضع أسماء وصول افتراضية للعناصر الحالية وأي عناصر تُنشأ لاحقًا؛ الأسماء الصريحة لا تُستبدل.
+_accessibility_labeler = install_accessibility_autolabeler(window)
 
 # افتح VEIO مكبّرة حتى تشغل مساحة العمل أكبر مساحة ممكنة وتظهر الرسائل بوضوح.
 window.showMaximized()
