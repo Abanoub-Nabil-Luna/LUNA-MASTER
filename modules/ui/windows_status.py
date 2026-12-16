@@ -45,9 +45,10 @@ def _list_windows_for_settings():
         return translate_text('الفحص غير متاح. تحقق من Windows وpywinauto والموافقة المحلية ومهارة فهم الشاشة.', active_language())
     from loky_windows_native import list_windows as _list_windows
     rows = _list_windows()
+    # Keep the machine-readable Windows UIA schema stable across UI languages.
     safe_rows = [
-        {translate_text('العنوان', active_language()): str(row.get('title', ''))[:140],
-         translate_text('نوع النافذة', active_language()): str(row.get('control_type', ''))[:40]}
+        {'العنوان': str(row.get('title', ''))[:140],
+         'نوع النافذة': str(row.get('control_type', ''))[:40]}
         for row in rows[:25]
     ]
     return json.dumps({'count': len(safe_rows), 'windows': safe_rows}, ensure_ascii=False, indent=2) if safe_rows else translate_text('لا توجد نوافذ مرئية.', active_language())
