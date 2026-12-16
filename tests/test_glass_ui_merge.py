@@ -162,7 +162,7 @@ def test_topbar_model_selector_uses_the_existing_model_catalog_and_router():
     assert "model_menu = QMenu(model_chip)" in main
     assert "def populate_model_selector():" in main
     assert "for _item in entries:" in main
-    assert "select_chat_provider(p, m)" in main
+    assert "select_chat_provider(p, m, e, k, r or None)" in main
     assert "def refresh_model_selector():" in main
     assert "populate_model_selector()" in main
 
