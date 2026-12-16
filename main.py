@@ -118,6 +118,7 @@ from command_palette import CommandPalette
 from luna_design import glass as _glass
 from luna_design.message_meta import stamp as _message_stamp
 from modules.ui.chat_transcript import ChatTranscript
+from modules.ui.accessibility import install_accessibility_autolabeler, register_shortcut
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui.reveal import ReplyReveal
 from modules.ui import line_icons as _veio_line_icons
@@ -225,7 +226,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import (Qt, QTimer, QThread, Signal, Slot, QUrl, QPointF, QRectF, QObject,
                             QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
 from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
-                           QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
+                           QPainter, QPainterPath, QRadialGradient, QPen,
                            QFontDatabase, QCursor)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from modules.ui.widgets import (ControlHud, HeroOrbButton, MessageInput,
@@ -1855,8 +1856,9 @@ _rail_controller = RailController(
 _rail_controller.backdrop_style = lambda: (UI.palette()['bg_elevated'], UI.palette()['border'])
 rail_toggle.clicked.connect(_rail_controller.toggle)
 _veio_line_icons.apply_icon(rail_toggle, 'collapse', UI.palette()['text_secondary'], 18)
-rail_shortcut = QShortcut(QKeySequence('Ctrl+B'), window)
-rail_shortcut.activated.connect(_rail_controller.toggle)
+rail_shortcut = register_shortcut(
+    window, 'Ctrl+B', _rail_controller.toggle, context=Qt.WindowShortcut
+).shortcut
 home_nav_button.setChecked(True)
 
 # One persistent rail is shared by every page, like a desktop workspace shell.
@@ -8935,7 +8937,7 @@ def _sync_workspace_controls():
     memory_auto_value = bool(PARTIAL_FEATURES.state.get('memory_auto_consent', False))
     settings_memory_auto_toggle.blockSignals(True); settings_memory_auto_toggle.setChecked(memory_auto_value); settings_memory_auto_toggle.blockSignals(False)
 
-QShortcut(QKeySequence('Ctrl+Shift+H'), window).activated.connect(open_control_room)
+register_shortcut(window, 'Ctrl+Shift+H', open_control_room, context=Qt.WindowShortcut)
 workspace_sync_timer = QTimer(window); workspace_sync_timer.setInterval(900)
 workspace_sync_timer.timeout.connect(_sync_workspace_controls); workspace_sync_timer.start()
 _sync_workspace_controls()
@@ -8994,10 +8996,9 @@ def _open_command_palette():
 def _install_shortcuts():
     """اختصارات لوحة المفاتيح: تنقّل سريع وبحث وتكبير خط وإيقاف — كلها فوق النافذة فقط."""
     def _shortcut(key, callback):
-        sc = QShortcut(QKeySequence(key), window)
-        sc.setContext(Qt.WindowShortcut)
-        sc.activated.connect(callback)
-        return sc
+        return register_shortcut(
+            window, key, callback, context=Qt.WindowShortcut
+        ).shortcut
 
     _shortcut('Ctrl+K', _open_command_palette)
     _shortcut('Ctrl+N', lambda: (pages.setCurrentWidget(chat_page), new_chat()))
@@ -9049,6 +9050,9 @@ desktop_companion_action.triggered.connect(
 )
 app.aboutToQuit.connect(companion_controller.shutdown)
 app.aboutToQuit.connect(_close_all_luna_browser_agents)
+
+# ضع أسماء وصول افتراضية للعناصر الحالية وأي عناصر تُنشأ لاحقًا؛ الأسماء الصريحة لا تُستبدل.
+_accessibility_labeler = install_accessibility_autolabeler(window)
 
 # افتح VEIO مكبّرة حتى تشغل مساحة العمل أكبر مساحة ممكنة وتظهر الرسائل بوضوح.
 window.showMaximized()

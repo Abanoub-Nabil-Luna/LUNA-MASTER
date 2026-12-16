@@ -18,14 +18,25 @@ from pathlib import Path
 from typing import Any, Iterable
 
 CONTROL_TYPES = frozenset({
-    "QAbstractButton", "QAction", "QCheckBox", "QComboBox", "QDateEdit",
-    "QDoubleSpinBox", "QLineEdit", "QMenu", "QPushButton", "QRadioButton",
-    "QSlider", "QSpinBox", "QTabBar", "QToolButton",
+    "QAbstractButton", "QAction", "QCalendarWidget", "QCheckBox", "QComboBox",
+    "QDateEdit", "QDateTimeEdit", "QDialogButtonBox", "QDoubleSpinBox",
+    "QFontComboBox", "QKeySequenceEdit", "QLineEdit", "QListView",
+    "QListWidget", "QMenu", "QPlainTextEdit", "QPushButton", "QRadioButton",
+    "QSlider", "QSpinBox", "QStackedWidget", "QTabBar", "QTabWidget",
+    "QTableView", "QTableWidget", "QTextEdit", "QTimeEdit", "QToolButton",
+    "QTreeView", "QTreeWidget", "QWidgetAction",
 })
 SIGNAL_NAMES = frozenset({
-    "clicked", "triggered", "toggled", "activated", "currentIndexChanged",
-    "editingFinished", "returnPressed", "valueChanged", "sliderMoved",
-    "accepted", "rejected",
+    "accepted", "activated", "buttonClicked", "cellChanged", "cellClicked",
+    "cellDoubleClicked", "clicked", "currentChanged", "currentIndexChanged",
+    "currentItemChanged",
+    "currentTextChanged", "dateChanged", "dateTimeChanged", "doubleClicked",
+    "editingFinished", "itemActivated", "itemChanged", "itemClicked",
+    "itemDoubleClicked", "itemSelectionChanged", "linkActivated",
+    "rejected", "returnPressed", "selectionChanged", "sliderMoved",
+    "stateChanged", "tabBarClicked", "tabBarDoubleClicked", "tabCloseRequested",
+    "textChanged",
+    "textEdited", "timeChanged", "toggled", "triggered", "valueChanged",
 })
 
 
@@ -56,6 +67,7 @@ class _ControlVisitor(ast.NodeVisitor):
         self.source_path = source_path
         self.controls: list[dict[str, Any]] = []
         self._connected: set[tuple[str, str, str | None]] = set()
+        self._properties: dict[tuple[str, str, str | None], set[str]] = {}
         self._scope: list[str] = []
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
@@ -112,17 +124,24 @@ class _ControlVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
     def visit_Call(self, node: ast.Call) -> None:
-        # Recognize `widget.signal.connect(...)` and keep the receiver identity.
         func = node.func
-        if isinstance(func, ast.Attribute) and func.attr == "connect":
-            signal = func.value
-            if isinstance(signal, ast.Attribute) and signal.attr in SIGNAL_NAMES:
-                receiver = _dotted(signal.value)
+        if isinstance(func, ast.Attribute):
+            receiver = _dotted(func.value)
+            if func.attr == "connect" and isinstance(func.value, ast.Attribute) and func.value.attr in SIGNAL_NAMES:
+                receiver = _dotted(func.value.value)
                 if receiver:
-                    if receiver.startswith("self."):
-                        self._connected.add((receiver, self._class_scope(), None))
-                    else:
-                        self._connected.add((receiver, self._class_scope(), self._function_scope()))
+                    key = (receiver, self._class_scope(), None) if receiver.startswith("self.") else (
+                        receiver, self._class_scope(), self._function_scope()
+                    )
+                    self._connected.add(key)
+            elif receiver and func.attr in {
+                "setAccessibleName", "setAccessibleDescription", "setToolTip",
+                "setStatusTip", "setShortcut", "setFocusPolicy",
+            }:
+                key = (receiver, self._class_scope(), None) if receiver.startswith("self.") else (
+                    receiver, self._class_scope(), self._function_scope()
+                )
+                self._properties.setdefault(key, set()).add(func.attr)
         self.generic_visit(node)
 
 
@@ -139,17 +158,33 @@ def audit_source(source: str, source_path: str = "<memory>") -> list[dict[str, A
         else:
             key = (symbol, control["class_scope"], control["function_scope"])
         connected = key in visitor._connected
+        properties = visitor._properties.get(key, set())
         control.pop("class_scope", None)
         control.pop("function_scope", None)
         control["signal_status"] = "signal_connection_seen" if connected else "review_connection_not_found"
+        if "setAccessibleName" in properties:
+            name_evidence = "explicit"
+        elif control.get("label"):
+            name_evidence = "visible_label"
+        elif "setToolTip" in properties or "setStatusTip" in properties:
+            name_evidence = "help_text_fallback"
+        else:
+            name_evidence = "review_candidate"
+        control["accessibility"] = {
+            "accessible_name": name_evidence,
+            "accessible_description": "explicit" if "setAccessibleDescription" in properties else "not_explicit",
+            "help_text": "explicit" if properties.intersection({"setToolTip", "setStatusTip"}) else "not_explicit",
+            "keyboard_shortcut": "explicit" if "setShortcut" in properties else "not_explicit",
+            "focus_policy": "explicit" if "setFocusPolicy" in properties else "default_or_inherited",
+        }
         rows.append(control)
     return rows
 
 
 def iter_python_files(root: Path) -> Iterable[Path]:
     """Yield first-party UI source files, excluding generated/vendor trees."""
-    candidates = [root / "main.py", root / "modules" / "ui", root / "luna_design"]
-    excluded = {"__pycache__", "vendor", "archive", "archived"}
+    candidates = [root / "main.py", root / "lok_ui_kit.py", root / "modules" / "ui", root / "luna_design"]
+    excluded = {"__pycache__", ".git", ".venv", "venv", "vendor", "third_party", "archive", "archived", "tests"}
     seen: set[Path] = set()
     for candidate in candidates:
         if candidate.is_file() and candidate.suffix == ".py":
@@ -184,14 +219,20 @@ def build_report(root: Path) -> dict[str, Any]:
     by_widget = Counter(row["widget"] for row in controls)
     by_status = Counter(row["signal_status"] for row in controls)
     by_file = Counter(row["file"] for row in controls)
+    by_accessibility = Counter(
+        f"{key}:{value}"
+        for row in controls
+        for key, value in row.get("accessibility", {}).items()
+    )
     return {
         "schema_version": 1,
-        "scope": ["main.py", "modules/ui/**/*.py", "luna_design/**/*.py"],
+        "scope": ["main.py", "lok_ui_kit.py", "modules/ui/**/*.py", "luna_design/**/*.py"],
         "scanned_files": scanned_files,
         "control_count": len(controls),
         "counts_by_widget": dict(sorted(by_widget.items())),
         "counts_by_signal_status": dict(sorted(by_status.items())),
         "counts_by_file": dict(sorted(by_file.items())),
+        "counts_by_accessibility": dict(sorted(by_accessibility.items())),
         "review_candidates": [row for row in controls if row["signal_status"] == "review_connection_not_found"],
         "controls": controls,
         "parse_errors": parse_errors,
@@ -199,7 +240,8 @@ def build_report(root: Path) -> dict[str, Any]:
             "Static AST evidence only; this report does not prove runtime behavior.",
             "Indirect callbacks, helper factories, Qt Designer files, dynamic attributes and event filters may not be recognized.",
             "review_connection_not_found means inspect manually; it does not mean the control is broken.",
-            "The scan covers main.py, modules/ui and luna_design, not every secondary Qt surface in the repository.",
+            "The scan covers main.py, lok_ui_kit.py, modules/ui and luna_design; other application modules are outside this UI-focused scope.",
+            "Accessibility metadata is reported as static evidence; Qt defaults, inherited labels and runtime translations may provide additional context.",
         ],
     }
 
@@ -218,6 +260,7 @@ def main() -> int:
         "scanned_files": report["scanned_files"],
         "control_count": report["control_count"],
         "counts_by_signal_status": report["counts_by_signal_status"],
+        "counts_by_accessibility": report["counts_by_accessibility"],
         "review_candidates": len(report["review_candidates"]),
         "parse_errors": len(report["parse_errors"]),
         "output": str(args.output) if args.output else None,

@@ -11,10 +11,13 @@ from PySide6.QtWidgets import (
 )
 
 from . import line_icons
+from .accessibility import AccessibilityContract, apply_accessibility_contract
+from .form_validation import FieldRule, FormSchema, FormState, bind_combo_field, bind_text_field, validate_http_url
 from .projects_model import (
     FILTERS, FILTER_LABELS_AR, STATUS_LABELS_AR, card_model,
-    filter_projects, grid_columns, parse_tags, validate_name,
+    filter_projects, grid_columns, parse_tags,
 )
+
 
 
 class _NewProjectDialog(QDialog):
@@ -27,12 +30,35 @@ class _NewProjectDialog(QDialog):
         form = QFormLayout(self)
         self.name = QLineEdit()
         self.name.setPlaceholderText("اسم المشروع")
+        apply_accessibility_contract(self.name, AccessibilityContract(
+            name="اسم المشروع", description="اكتب اسمًا واضحًا للمشروع", role="input"
+        ))
         self.description = QPlainTextEdit()
         self.description.setFixedHeight(76)
         self.description.setPlaceholderText("وصف قصير (اختياري)")
+        apply_accessibility_contract(self.description, AccessibilityContract(
+            name="وصف المشروع", description="وصف اختياري مختصر للمشروع", role="input"
+        ))
         self.tags = QLineEdit()
         self.tags.setPlaceholderText("وسوم مفصولة بفاصلة")
+        apply_accessibility_contract(self.tags, AccessibilityContract(
+            name="وسوم المشروع", description="أدخل الوسوم وافصل بينها بفواصل", role="input"
+        ))
         self.error = QLabel("")
+        apply_accessibility_contract(self.error, AccessibilityContract(
+            name="رسالة التحقق من بيانات المشروع",
+            description="تظهر هنا الأخطاء التي تحتاج إلى تصحيح قبل إنشاء المشروع",
+            role="status",
+            focusable=False,
+        ))
+        self._form_state = FormState(FormSchema({
+            "name": FieldRule(required=True, min_length=1, max_length=120, label="اسم المشروع"),
+            "description": FieldRule(max_length=500, label="وصف المشروع"),
+            "tags": FieldRule(max_length=500, label="وسوم المشروع"),
+        }))
+        bind_text_field(self.name, self._form_state, "name")
+        bind_text_field(self.description, self._form_state, "description")
+        bind_text_field(self.tags, self._form_state, "tags")
         self.error.setObjectName("projectError")
         form.addRow("الاسم", self.name)
         form.addRow("الوصف", self.description)
@@ -41,23 +67,41 @@ class _NewProjectDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.button(QDialogButtonBox.Ok).setText("إنشاء")
         buttons.button(QDialogButtonBox.Cancel).setText("إلغاء")
+        apply_accessibility_contract(buttons.button(QDialogButtonBox.Ok), AccessibilityContract(
+            name="إنشاء المشروع", description="إنشاء المشروع بالبيانات المدخلة", role="action"
+        ))
+        apply_accessibility_contract(buttons.button(QDialogButtonBox.Cancel), AccessibilityContract(
+            name="إلغاء إنشاء المشروع", description="إغلاق النافذة دون إنشاء مشروع", role="action"
+        ))
         buttons.accepted.connect(self._accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
 
     def _accept(self):
-        error = validate_name(self.name.text())
-        if error:
-            self.error.setText(error)
-            self.name.setFocus()
+        self._form_state.update("name", self.name.text())
+        self._form_state.update("description", self.description.toPlainText())
+        self._form_state.update("tags", self.tags.text())
+        issues = self._form_state.validate_all()
+        if issues:
+            issue = issues[0]
+            self.error.setText(issue.message)
+            self.error.setAccessibleDescription(issue.message)
+            field = {
+                "name": self.name,
+                "description": self.description,
+                "tags": self.tags,
+            }.get(issue.field, self.name)
+            field.setFocus()
             return
+        self.error.clear()
         self.accept()
 
     def values(self):
+        normalized = self._form_state.values(normalized=True)
         return {
-            "name": self.name.text().strip(),
-            "description": self.description.toPlainText().strip(),
-            "tags": parse_tags(self.tags.text()),
+            "name": normalized["name"],
+            "description": normalized["description"],
+            "tags": parse_tags(normalized["tags"]),
         }
 
 
@@ -179,10 +223,17 @@ class ProjectsWorkspacePage(QWidget):
         self.search.setClearButtonEnabled(True)
         self.search.setMinimumWidth(190)
         self.search.setMaximumWidth(330)
+        apply_accessibility_contract(self.search, AccessibilityContract(
+            name="البحث في المشاريع", description="ابحث باسم المشروع أو وصفه أو وسومه",
+            tooltip="البحث في المشاريع", role="search",
+        ))
         self.search.textChanged.connect(lambda _text: self._rebuild_cards())
         self.new_button = QPushButton("  مشروع جديد")
         self.new_button.setObjectName("projectsNew")
         self.new_button.setCursor(Qt.PointingHandCursor)
+        apply_accessibility_contract(self.new_button, AccessibilityContract(
+            name="مشروع جديد", description="إنشاء مساحة مشروع جديدة", role="action"
+        ))
         self.new_button.clicked.connect(self._create)
         head.addWidget(self.search)
         head.addWidget(self.new_button)
@@ -196,6 +247,10 @@ class ProjectsWorkspacePage(QWidget):
             chip.setObjectName("projectsChip")
             chip.setCheckable(True)
             chip.setCursor(Qt.PointingHandCursor)
+            apply_accessibility_contract(chip, AccessibilityContract(
+                name="تصفية المشاريع: " + FILTER_LABELS_AR[key],
+                description="عرض المشاريع حسب الحالة المحددة", role="filter",
+            ))
             chip.clicked.connect(lambda _checked=False, value=key: self._set_filter(value))
             filters.addWidget(chip)
             self._chips[key] = chip
@@ -234,6 +289,9 @@ class ProjectsWorkspacePage(QWidget):
         self.back_button = QPushButton("  المشاريع")
         self.back_button.setObjectName("projectsBack")
         self.back_button.setCursor(Qt.PointingHandCursor)
+        apply_accessibility_contract(self.back_button, AccessibilityContract(
+            name="العودة إلى المشاريع", description="الرجوع إلى قائمة المشاريع", role="navigation"
+        ))
         self.back_button.clicked.connect(self.show_list)
         line_icons.apply_icon(self.back_button, "projects", self._icon_color(), 17)
         self.detail_title = QLabel("")
@@ -241,9 +299,15 @@ class ProjectsWorkspacePage(QWidget):
         self.detail_title.setProperty("veioI18nSkip", True)
         self.delete_button = QPushButton("حذف المشروع")
         self.delete_button.setObjectName("projectsDanger")
+        apply_accessibility_contract(self.delete_button, AccessibilityContract(
+            name="حذف المشروع", description="حذف المشروع بعد تأكيد العملية", role="destructive_action"
+        ))
         self.delete_button.clicked.connect(self._delete)
         self.save_button = QPushButton("حفظ التعديلات")
         self.save_button.setObjectName("projectsNew")
+        apply_accessibility_contract(self.save_button, AccessibilityContract(
+            name="حفظ تعديلات المشروع", description="حفظ بيانات المشروع الحالية", role="action"
+        ))
         self.save_button.clicked.connect(self._save)
         bar.addWidget(self.back_button)
         bar.addWidget(self.detail_title, 1)
@@ -277,13 +341,25 @@ class ProjectsWorkspacePage(QWidget):
         basics = panel("الأساسيات")
         self.f_name = QLineEdit()
         self.f_name.setPlaceholderText("اسم المشروع")
+        apply_accessibility_contract(self.f_name, AccessibilityContract(
+            name="اسم المشروع", description="تعديل اسم المشروع", role="input"
+        ))
         self.f_description = QPlainTextEdit()
         self.f_description.setFixedHeight(82)
         self.f_description.setPlaceholderText("وصف المشروع")
+        apply_accessibility_contract(self.f_description, AccessibilityContract(
+            name="وصف المشروع", description="تعديل وصف المشروع", role="input"
+        ))
         row = QHBoxLayout()
         self.f_tags = QLineEdit()
         self.f_tags.setPlaceholderText("وسوم مفصولة بفاصلة")
+        apply_accessibility_contract(self.f_tags, AccessibilityContract(
+            name="وسوم المشروع", description="تعديل وسوم المشروع", role="input"
+        ))
         self.f_status = QComboBox()
+        apply_accessibility_contract(self.f_status, AccessibilityContract(
+            name="حالة المشروع", description="اختيار حالة المشروع", role="selector"
+        ))
         for key in ("active", "paused", "archived"):
             self.f_status.addItem(STATUS_LABELS_AR[key], key)
         row.addWidget(self.f_tags, 1)
@@ -297,6 +373,9 @@ class ProjectsWorkspacePage(QWidget):
         note.setObjectName("projectsSubtitle")
         self.f_instructions = QPlainTextEdit()
         self.f_instructions.setMinimumHeight(130)
+        apply_accessibility_contract(self.f_instructions, AccessibilityContract(
+            name="تعليمات المشروع", description="نص مرجعي يوضح سياق المشروع وتعليماته", role="input"
+        ))
         instructions.addWidget(note)
         instructions.addWidget(self.f_instructions)
 
@@ -306,8 +385,17 @@ class ProjectsWorkspacePage(QWidget):
         file_row = QHBoxLayout()
         add_file = QPushButton("إضافة ملفات")
         add_file.setObjectName("projectsChip")
+        apply_accessibility_contract(add_file, AccessibilityContract(
+            name="إضافة ملفات للمشروع", description="اختيار ملفات لإرفاقها بالمشروع", role="action"
+        ))
         remove_file = QPushButton("إزالة المحدد")
         remove_file.setObjectName("projectsChip")
+        apply_accessibility_contract(remove_file, AccessibilityContract(
+            name="إزالة الملف المحدد", description="إزالة المرفق المحدد من المشروع", role="destructive_action"
+        ))
+        apply_accessibility_contract(self.f_files, AccessibilityContract(
+            name="ملفات المشروع", description="قائمة الملفات المرتبطة بالمشروع", role="list"
+        ))
         add_file.clicked.connect(self._add_files)
         remove_file.clicked.connect(self._remove_file)
         file_row.addWidget(add_file)
@@ -322,13 +410,41 @@ class ProjectsWorkspacePage(QWidget):
         link_row = QHBoxLayout()
         self.f_link = QLineEdit()
         self.f_link.setPlaceholderText("https://…")
+        apply_accessibility_contract(self.f_link, AccessibilityContract(
+            name="رابط المشروع", description="أدخل رابطًا لإضافته إلى المشروع", role="input"
+        ))
         add_link = QPushButton("إضافة رابط")
         add_link.setObjectName("projectsChip")
+        apply_accessibility_contract(add_link, AccessibilityContract(
+            name="إضافة رابط للمشروع", description="إضافة الرابط المدخل إلى المشروع", role="action"
+        ))
+        apply_accessibility_contract(self.f_links, AccessibilityContract(
+            name="روابط المشروع", description="قائمة الروابط المرتبطة بالمشروع", role="list"
+        ))
         add_link.clicked.connect(self._add_link)
         link_row.addWidget(self.f_link, 1)
         link_row.addWidget(add_link)
         links.addWidget(self.f_links)
         links.addLayout(link_row)
+
+        self._detail_form_state = FormState(FormSchema({
+            "name": FieldRule(required=True, min_length=1, max_length=120, label="اسم المشروع"),
+            "description": FieldRule(max_length=500, label="وصف المشروع"),
+            "instructions": FieldRule(max_length=4000, label="تعليمات المشروع"),
+            "tags": FieldRule(max_length=500, label="وسوم المشروع"),
+            "status": FieldRule(required=True, choices=("active", "paused", "archived"), label="حالة المشروع"),
+        }))
+        self._link_state = FormState(FormSchema({
+            "link": FieldRule(max_length=2048, validator=validate_http_url, label="رابط المشروع"),
+        }))
+        self._detail_bindings = [
+            bind_text_field(self.f_name, self._detail_form_state, "name"),
+            bind_text_field(self.f_description, self._detail_form_state, "description"),
+            bind_text_field(self.f_instructions, self._detail_form_state, "instructions"),
+            bind_text_field(self.f_tags, self._detail_form_state, "tags"),
+            bind_combo_field(self.f_status, self._detail_form_state, "status"),
+        ]
+        self._link_binding = bind_text_field(self.f_link, self._link_state, "link")
         form.addStretch(1)
         return page
 
@@ -437,6 +553,18 @@ class ProjectsWorkspacePage(QWidget):
             label = row.get("label") or ""
             url = str(row.get("url", ""))
             self.f_links.addItem(f"{label} — {url}" if label else url)
+        self.f_link.clear()
+        self._detail_form_state.reset({
+            "name": self.f_name.text(),
+            "description": self.f_description.toPlainText(),
+            "instructions": self.f_instructions.toPlainText(),
+            "tags": self.f_tags.text(),
+            "status": self.f_status.currentData(),
+        })
+        self._link_state.reset({"link": ""})
+        for binding in self._detail_bindings:
+            binding.refresh(())
+        self._link_binding.refresh(())
 
     def _current_name(self):
         return self.f_name.text().strip() or self._current_id or ""
@@ -444,20 +572,35 @@ class ProjectsWorkspacePage(QWidget):
     def _save(self):
         if not self._current_id:
             return
-        error = validate_name(self.f_name.text())
-        if error:
-            QMessageBox.information(self, "حفظ المشروع", error)
+        self._detail_form_state.update("name", self.f_name.text())
+        self._detail_form_state.update("description", self.f_description.toPlainText())
+        self._detail_form_state.update("instructions", self.f_instructions.toPlainText())
+        self._detail_form_state.update("tags", self.f_tags.text())
+        self._detail_form_state.update("status", self.f_status.currentData())
+        issues = self._detail_form_state.validate_all()
+        if issues:
+            issue = issues[0]
+            QMessageBox.information(self, "حفظ المشروع", issue.message)
+            field = {
+                "name": self.f_name,
+                "description": self.f_description,
+                "instructions": self.f_instructions,
+                "tags": self.f_tags,
+                "status": self.f_status,
+            }.get(issue.field, self.f_name)
+            field.setFocus()
             return
         if not self._allowed("حفظ تعديلات المشروع " + self._current_name()):
             return
+        values = self._detail_form_state.values(normalized=True)
         try:
             project = self._store.update_project(
                 self._current_id,
-                name=self.f_name.text().strip(),
-                description=self.f_description.toPlainText().strip(),
-                instructions=self.f_instructions.toPlainText().strip(),
-                tags=parse_tags(self.f_tags.text()),
-                status=self.f_status.currentData(),
+                name=values["name"],
+                description=values["description"],
+                instructions=values["instructions"],
+                tags=parse_tags(values["tags"]),
+                status=values["status"],
             )
         except Exception as error:
             QMessageBox.warning(self, "حفظ المشروع", f"تعذّر الحفظ:\n{error}")
@@ -499,8 +642,16 @@ class ProjectsWorkspacePage(QWidget):
         self._changed("تمت إزالة الملف")
 
     def _add_link(self):
-        url = self.f_link.text().strip()
-        if not url or not self._current_id:
+        if not self._current_id:
+            return
+        self._link_state.update("link", self.f_link.text())
+        issues = self._link_state.validate_field("link")
+        if issues:
+            QMessageBox.information(self, "إضافة رابط", issues[0].message)
+            self.f_link.setFocus()
+            return
+        url = str(self._link_state.values(normalized=True)["link"] or "").strip()
+        if not url:
             return
         if not self._allowed("إضافة رابط إلى المشروع " + self._current_name()):
             return

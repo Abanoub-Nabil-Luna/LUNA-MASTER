@@ -269,3 +269,13 @@ def test_selecting_a_catalog_model_clears_the_custom_active_record():
     assert "api_key_env=api_key_env or None" in selector
     assert "WEB.llm = web_llm if _luna_model_is_ready('research') else None" in selector
     assert "refresh_system_prompt()" in selector
+
+
+
+def test_glass_chat_controls_apply_accessibility_contracts():
+    source = _source("modules/ui/glass_chat.py")
+    assert "from .accessibility import AccessibilityContract, apply_accessibility_contract" in source
+    assert 'name="حالة LUNA: " + labels[state]' in source
+    assert 'role="menu_item"' in source
+    assert 'name=f"إزالة المرفق: {name[:140]}"' in source
+    assert '"الانتقال إلى صفحة " + str(label)' in source
