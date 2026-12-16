@@ -357,6 +357,37 @@ def _is_arabic(text: str) -> bool:
     return bool(re.search(r"[\u0600-\u06FF]", text))
 
 
+def _iso_published(raw: Any) -> str:
+    """تاريخ نشر ISO (YYYY-MM-DD) من صيغ المصادر — أو سلسلة فارغة بلا ادعاء.
+
+    تاريخ النشر يُستخرج من بيانات المزود نفسه فقط (pubDate/published/epoch)
+    ويُخزَّن منفصلًا عن زمن الجلب — بلا تخمين من المحتوى. (نظام #7)
+    """
+    value = str(raw or "").strip()
+    if not value:
+        return ""
+    if re.fullmatch(r"\d{9,13}", value):  # epoch ثوانٍ أو ميلي ثانية
+        try:
+            seconds = int(value)
+            if len(value) >= 13:
+                seconds //= 1000
+            return datetime.fromtimestamp(seconds, tz=timezone.utc).strftime("%Y-%m-%d")
+        except (OverflowError, OSError, ValueError):
+            return ""
+    text = value.replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+        return parsed.astimezone(timezone.utc).strftime("%Y-%m-%d")
+    except ValueError:
+        pass
+    try:
+        from email.utils import parsedate_to_datetime
+        parsed = parsedate_to_datetime(value)  # RFC 822 — pubDate في RSS
+        return parsed.astimezone(timezone.utc).strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        return ""
+
+
 def _p_wikipedia(q: str, limit: int) -> list[dict]:
     langs = ["ar", "en"] if _is_arabic(q) else ["en", "ar"]
     out: list[dict] = []
@@ -391,7 +422,7 @@ def _p_news(q: str, limit: int) -> list[dict]:
         source = (item.findtext("source") or "").strip()
         if title and link:
             out.append({"title": title, "url": link, "snippet": " • ".join(x for x in (source, pub) if x),
-                        "source": "news"})
+                        "published_at": _iso_published(pub), "source": "news"})
         if len(out) >= limit:
             break
     return out
@@ -405,7 +436,8 @@ def _p_arxiv(q: str, limit: int) -> list[dict]:
     out = []
     for e in root.findall("a:entry", ns):
         out.append({"title": _clean(e.findtext("a:title", "", ns)), "url": (e.findtext("a:id", "", ns) or "").strip(),
-                    "snippet": _clean(e.findtext("a:summary", "", ns))[:350], "source": "arxiv"})
+                    "snippet": _clean(e.findtext("a:summary", "", ns))[:350],
+                    "published_at": _iso_published(e.findtext("a:published", "", ns)), "source": "arxiv"})
     return out[:limit]
 
 
@@ -415,7 +447,8 @@ def _p_stackoverflow(q: str, limit: int) -> list[dict]:
     data = _json(url, max_bytes=600_000)
     return [{"title": _strip_tags(i.get("title", "")), "url": i.get("link", ""),
              "snippet": f"إجابات: {i.get('answer_count', 0)} • نقاط: {i.get('score', 0)}"
-                        f"{' • ✔ مقبولة' if i.get('is_answered') else ''}", "source": "stackoverflow"}
+                        f"{' • ✔ مقبولة' if i.get('is_answered') else ''}",
+             "published_at": _iso_published(i.get("creation_date")), "source": "stackoverflow"}
             for i in data.get("items", [])[:limit] if i.get("link")]
 
 
@@ -425,7 +458,8 @@ def _p_github(q: str, limit: int) -> list[dict]:
     data = _json(url, headers={"Accept": "application/vnd.github+json"}, max_bytes=600_000)
     return [{"title": i.get("full_name", ""), "url": i.get("html_url", ""),
              "snippet": f"★{i.get('stargazers_count', 0)} • {i.get('language') or '—'} • {(i.get('description') or '')[:200]}",
-             "source": "github"} for i in data.get("items", [])[:limit] if i.get("html_url")]
+             "published_at": _iso_published(i.get("pushed_at")), "source": "github"}
+            for i in data.get("items", [])[:limit] if i.get("html_url")]
 
 
 def _p_hackernews(q: str, limit: int) -> list[dict]:
@@ -436,7 +470,8 @@ def _p_hackernews(q: str, limit: int) -> list[dict]:
     for h in data.get("hits", [])[:limit]:
         link = h.get("url") or f"https://news.ycombinator.com/item?id={h.get('objectID')}"
         out.append({"title": h.get("title") or "", "url": link,
-                    "snippet": f"{h.get('points', 0)} نقطة • {h.get('num_comments', 0)} تعليق", "source": "hackernews"})
+                    "snippet": f"{h.get('points', 0)} نقطة • {h.get('num_comments', 0)} تعليق",
+                    "published_at": _iso_published(h.get("created_at")), "source": "hackernews"})
     return [r for r in out if r["title"]]
 
 
@@ -460,7 +495,8 @@ def _p_tavily(q: str, limit: int) -> list[dict]:
                                   headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
     data = json.loads(_decode(raw, headers.get("Content-Type", "")))
     return [{"title": r.get("title", ""), "url": r.get("url", ""), "snippet": (r.get("content") or "")[:300],
-             "source": "tavily"} for r in data.get("results", [])[:limit] if r.get("url")]
+             "published_at": _iso_published(r.get("published_date")), "source": "tavily"}
+            for r in data.get("results", [])[:limit] if r.get("url")]
 
 
 def _p_searxng(q: str, limit: int) -> list[dict]:
