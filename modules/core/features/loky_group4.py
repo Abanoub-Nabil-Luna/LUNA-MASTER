@@ -6,6 +6,11 @@ import json, os, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from ..core_foundation.veio_tool_registry import ToolDefinition, ToolRegistry
+except ImportError:  # تحميل الملف مباشرة بمسارات flat
+    from veio_tool_registry import ToolDefinition, ToolRegistry
+
 FEATURES = [
  (36, 'مركز القيادة الموحد', 'unified_command_center'),
  (37, 'الإدراك السياقي المترابط', 'connected_context_awareness'),
@@ -17,9 +22,44 @@ FEATURES = [
  (43, 'إدارة أولويات وموارد المهام لحظيًا', 'realtime_task_priorities'),
 ]
 
+# نظام #52: توصيف أوامر مركز القيادة كأدوات موحدة قابلة للاكتشاف في ToolRegistry.
+# كل أداة: اسم موحد + وصف عربي + مستوى خطورة + مخطط وسائط (المجموعة الجزئية المدعومة من validate_schema).
+COMMAND_CENTER_TOOL_SPECS = (
+ {'name': 'group4.command_center_status', 'method': 'command_center_status', 'risk': 'read', 'args': (), 'schema': None,
+  'description': 'حالة مركز القيادة الموحد: الميزات الفعّالة والمهام النشطة وقواعد الأحداث'},
+ {'name': 'group4.context_snapshot', 'method': 'context_snapshot', 'risk': 'read', 'args': ('topic',),
+  'schema': {'type': 'object', 'properties': {'topic': {'type': 'string'}}, 'required': []},
+  'description': 'لقطة سياق محلية جاهزة للعرض: مصادر البيانات المحلية وأحجامها وآخر تعديل'},
+ {'name': 'group4.diagnose', 'method': 'diagnose', 'risk': 'read', 'args': ('text',),
+  'schema': {'type': 'object', 'properties': {'text': {'type': 'string', 'minLength': 1}}, 'required': ['text']},
+  'description': 'تشخيص إرشادي لنص عطل: أسباب محتملة وخطوات فحص تالية (ليس تشخيصًا يقينيًا)'},
+ {'name': 'group4.event_rules', 'method': 'event_rules', 'risk': 'read', 'args': (), 'schema': None,
+  'description': 'قواعد الأحداث المسجلة (تنفيذها يدوي بالمراجعة فقط)'},
+ {'name': 'group4.add_event_rule', 'method': 'add_event_rule', 'risk': 'write', 'args': ('name', 'event', 'action', 'enabled'),
+  'schema': {'type': 'object',
+             'properties': {'name': {'type': 'string', 'minLength': 1}, 'event': {'type': 'string', 'minLength': 1},
+                            'action': {'type': 'string', 'minLength': 1}, 'enabled': {'type': 'boolean'}},
+             'required': ['name', 'event', 'action']},
+  'description': 'إضافة قاعدة حدث جديدة — أداة كتابة تحتاج بوابة موافقات قبل التنفيذ'},
+ {'name': 'group4.save_task_checkpoint', 'method': 'save_task_checkpoint', 'risk': 'write', 'args': ('title', 'state', 'notes'),
+  'schema': {'type': 'object',
+             'properties': {'title': {'type': 'string', 'minLength': 1}, 'state': {'type': 'string', 'minLength': 1},
+                            'notes': {'type': 'string'}},
+             'required': ['title', 'state']},
+  'description': 'حفظ نقطة فحص لمهمة جارية لاستئنافها بعد الانقطاع — أداة كتابة تحتاج بوابة موافقات'},
+ {'name': 'group4.task_recovery_snapshot', 'method': 'task_recovery_snapshot', 'risk': 'read', 'args': (), 'schema': None,
+  'description': 'لقطة استرداد المهام: نقاط الفحص المحفوظة وحالة الاستئناف'},
+ {'name': 'group4.app_control_status', 'method': 'app_control_status', 'risk': 'read', 'args': (), 'schema': None,
+  'description': 'حالة طبقة التحكم بالتطبيقات: العمليات الجارية (عرض فقط بلا تحكم)'},
+ {'name': 'group4.hud_status', 'method': 'hud_status', 'risk': 'read', 'args': (), 'schema': None,
+  'description': 'حالة واجهة HUD العائمة: الدعم والمتطلبات في هذا الإصدار'},
+ {'name': 'group4.resource_priorities', 'method': 'resource_priorities', 'risk': 'read', 'args': (), 'schema': None,
+  'description': 'قراءة أولويات الموارد الحالية: CPU والذاكرة وأثقل العمليات (قراءة فقط)'},
+)
+
 class GroupFourServices:
     def __init__(self, root: str | Path):
-        self.root=Path(root).resolve(); self.path=self.root/'group_features.json'; self.data=self._load()
+        self.root=Path(root).resolve(); self.path=self.root/'group_features.json'; self.data=self._load(); self._command_registry=None  # نظام #52: سجل أدوات داخلي يُبنى عند أول استدعاء
     def _load(self):
         try: d=json.loads(self.path.read_text(encoding='utf-8'))
         except Exception: d={}
@@ -76,6 +116,53 @@ class GroupFourServices:
         result = tool_registry.execute_prevalidated(str(name), safe_args, scope)
         return {'tool': str(name), 'scope': scope, 'risk': definition.risk,
                 'approval': approval, 'result': result}
+    # ---------- نظام #52: أوامر مركز القيادة كأدوات موحدة قابلة للاكتشاف ----------
+    def command_center_definitions(self):
+        """تعريفات ToolDefinition جاهزة لأوامر مركز القيادة: وصف عربي + مخطط وسائط + مستوى خطورة."""
+        definitions = []
+        for spec in COMMAND_CENTER_TOOL_SPECS:
+            method = getattr(self, spec['method'], None)
+            if not callable(method):
+                continue
+            arg_keys = tuple(spec.get('args', ()))
+
+            def _execute(params, _method=method, _keys=arg_keys):
+                data = params if isinstance(params, dict) else {}
+                if not _keys:
+                    return _method()
+                return _method(**{key: data.get(key) for key in _keys if key in data})
+
+            definitions.append(ToolDefinition(
+                name=spec['name'], description=spec['description'], execute=_execute,
+                parameters_schema=spec.get('schema'),
+                risk=spec.get('risk', 'read'), owner='group4'))
+        return definitions
+
+    def register_command_center_tools(self, registry, scope='group4'):
+        """تسجيل أوامر مركز القيادة في سجل أدوات موحد (نطاق group4) وإرجاع الأسماء المسجلة."""
+        try:
+            registry.create_scope(scope)
+        except Exception:
+            pass  # النطاق موجود مسبقًا — نفس سلوك dispatch المتسامح
+        names = []
+        for definition in self.command_center_definitions():
+            registry.register(definition, scope)
+            names.append(definition.name)
+        return sorted(names)
+
+    def _ensure_tool_registry(self):
+        """سجل داخلي جاهز بأوامر مركز القيادة — يجعل الأوامر قابلة للاستدعاء بلا إعداد مسبق."""
+        if getattr(self, '_command_registry', None) is None:
+            self._command_registry = ToolRegistry()
+            self.register_command_center_tools(self._command_registry, scope='group4')
+        return self._command_registry
+
+    def command_center_dispatch(self, name, args, *, gate=None, scope='group4'):
+        """استدعاء موحّد لأوامر مركز القيادة بلا إعداد: نفس مسار dispatch الإلزامي (سجل+مخطط+بوابة)."""
+        return self.dispatch_command_center_tool(
+            str(name), dict(args or {}),
+            tool_registry=self._ensure_tool_registry(), gate=gate, scope=scope)
+
     def context_snapshot(self, topic=''):
         self._require('connected_context_awareness'); q=str(topic).strip().casefold(); files=[]
         for name in ('lok_config.json','memory.json','chat_history.json','knowledge.json','reminders.json','group_features.json'):
