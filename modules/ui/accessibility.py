@@ -430,6 +430,26 @@ def apply_fallback_accessibility(widget: Any) -> bool:
     return True
 
 
+def apply_label_buddy_accessibility(label: Any) -> bool:
+    """Use a static QLabel buddy caption as the accessible name of its field."""
+    if label is None or "QLabel" not in _class_chain(label):
+        return False
+    buddy = _safe_call(label, "buddy")
+    caption = str(_safe_call(label, "text", "") or "").strip()
+    setter = getattr(buddy, "setAccessibleName", None) if buddy is not None else None
+    existing = str(_safe_call(buddy, "accessibleName", "") or "").strip() if buddy is not None else ""
+    if not caption or not callable(setter) or existing:
+        return False
+    setter(caption[:160])
+    description = str(
+        _safe_call(buddy, "toolTip", "") or _safe_call(buddy, "statusTip", "") or ""
+    ).strip()
+    set_description = getattr(buddy, "setAccessibleDescription", None)
+    if description and callable(set_description):
+        set_description(description[:500])
+    return True
+
+
 def install_accessibility_autolabeler(root: Any) -> Any:
     """Install a lightweight Qt event filter that labels existing and new controls.
 
@@ -462,6 +482,7 @@ def install_accessibility_autolabeler(root: Any) -> Any:
                             install(self)
                             self._watched.add(identity)
                     changed += int(apply_fallback_accessibility(widget))
+                    changed += int(apply_label_buddy_accessibility(widget))
                 except Exception:
                     continue
             return changed
@@ -496,8 +517,8 @@ def install_accessibility_autolabeler(root: Any) -> Any:
 __all__ = [
     "AccessibilityContract", "AccessibilityError", "AccessibilityIssue",
     "ShortcutBinding", "apply_accessibility_contract", "audit_widget_tree",
-    "apply_fallback_accessibility", "infer_accessible_name",
-    "install_accessibility_autolabeler", "normalize_shortcut",
+    "apply_fallback_accessibility", "apply_label_buddy_accessibility",
+    "infer_accessible_name", "install_accessibility_autolabeler", "normalize_shortcut",
     "register_shortcut", "set_tab_order", "shortcut_snapshot",
     "summarize_issues", "unregister_shortcut",
     "validate_contract", "widget_metadata",
