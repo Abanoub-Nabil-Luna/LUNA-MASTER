@@ -215,3 +215,26 @@ def test_action_registry_search_can_include_hidden_actions_explicitly():
     registry.register(_spec("hidden", visible=False))
     assert registry.find() == []
     assert [item.action_id for item in registry.find(visible_only=False)] == ["hidden"]
+
+
+
+def test_action_metadata_is_immutable_after_registration():
+    item = _spec(metadata={"scope": "workspace"})
+    with pytest.raises(TypeError):
+        item.metadata["scope"] = "global"
+
+
+def test_operation_ledger_does_not_retain_mutable_input_references():
+    ledger = OperationLedger()
+    original = TaskProgress("job", "Job")
+    ledger.add(original)
+    original.message = "mutated externally"
+    assert ledger.get("job").message == ""
+
+
+def test_action_execution_can_be_cancelled_from_queue():
+    run = ActionExecution("job.cancel")
+    run.transition(ActionPhase.QUEUED)
+    result = run.cancel("user cancelled")
+    assert result.phase is ActionPhase.CANCELLED
+    assert result.error_message == ""
