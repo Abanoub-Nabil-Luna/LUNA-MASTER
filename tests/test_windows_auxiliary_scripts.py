@@ -97,3 +97,25 @@ def test_windows_ui_smoke_records_full_preview_capture_failure_before_writing_re
     assert 'errors.append(f"Full UI screenshot:' in block
     assert 'report["screenshots"].append(full_path)' in block
 
+
+
+
+def test_windows_ui_smoke_exercises_production_violet_glass_controls():
+    script = (ROOT / "scripts" / "windows_ui_smoke.py").read_text(encoding="utf-8")
+
+    assert "from modules.ui.glass_chat import AttachmentChips, LunaStatusPill, PlusMenu, RailController" in script
+    assert "def run_glass_components_smoke(" in script
+    for check in (
+        "luna_status_arabic_searching",
+        "luna_status_english_executing",
+        "plus_menu_opens",
+        "plus_menu_per_message_flags",
+        "plus_menu_resets_after_send",
+        "attachment_chip_removal",
+        "rail_hover_opens_overlay",
+        "rail_blur_refreshes_floating_backdrop",
+        "rail_hover_disable_closes_overlay",
+    ):
+        assert check in script
+    assert '"violet_glass", "periwinkle"' in script
+    assert '"glass_components"' in script
