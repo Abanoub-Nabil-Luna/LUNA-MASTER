@@ -2679,15 +2679,54 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("درّسني: ", "Teach me: "),
     ("فشل الإجراء: ", "Action failed: "),
     ("تعذر تحديث قائمة المهارات: ", "Could not refresh the skills list: "),
+    ("المزود: ", "Provider: "),
+    ("تعذر تغيير النموذج: ", "Could not change model: "),
+    ("📎 المرفقات: ", "📎 Attachments: "),
+    ("لهذه الرسالة: ", "For this message: "),
+    ("معلّقة: ", "Pending: "),
+    ("مصادر محلية مباشرة · استدعاءات الموديل: ", "Live local sources · Model calls: "),
+    ("التعلم المستقل: ", "Independent learning: "),
+    ("عدد الذكريات المعروضة: ", "Displayed memories: "),
+    ("تم تصدير ", "Exported "),
+    ("تعذرت الأرشفة: ", "Could not archive: "),
+    ("تعذر فتح الأرشيف: ", "Could not open archive: "),
+    ("عدد المرفقات الجاهزة: ", "Ready attachments: "),
+    ("الثيم ", "Theme "),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
     (" نهائيًا ومرفقاته", " permanently with its attachments"),
     (" · الملف غير موجود", " · file not found"),
     (" · لم تُمس الملفات الأصلية.", " · original files were not touched."),
+    (" محادثة محفوظة", " saved conversations"),
+    (" ذكرى إلى الملف الذي اخترته.", " memories to the file you selected."),
+    (" — اضغط لتغيير الموديل", " — click to change model"),
+    (" · زجاج مفعّل", " · Glass enabled"),
+    (" · بدون زجاج", " · No glass"),
 )
 
 
+_DYNAMIC_SEGMENT_TRANSLATIONS = (
+    (" | نموذج المحادثة الحالي: ", " | Current chat model: "),
+    ("  ·  النموذج: ", "  ·  Model: "),
+    (" | مقبولة: ", " | Accepted: "),
+    (" | مرفوضة: ", " | Rejected: "),
+    (" / الإجمالي: ", " / Total: "),
+    (" · الإجمالي: ", " · Total: "),
+)
+_DYNAMIC_SEGMENT_PREFIXES = (
+    "Provider: ", "المزود: ", "Theme ", "الثيم ",
+    "Pending: ", "معلّقة: ", "Live local sources", "مصادر محلية مباشرة",
+    "Displayed memories: ", "عدد الذكريات المعروضة: ",
+    "Ready attachments: ", "عدد المرفقات الجاهزة: ",
+    "Independent learning: ", "التعلم المستقل: ",
+    "📎 Attachments: ", "📎 المرفقات: ",
+    "For this message: ", "لهذه الرسالة: ",
+    "Could not archive: ", "تعذرت الأرشفة: ",
+    "Could not open archive: ", "تعذر فتح الأرشيف: ",
+    "Could not change model: ", "تعذر تغيير النموذج: ",
+    "Exported ", "تم تصدير ",
+)
 def translate_text(value: object, language: str = "ar") -> str:
     """Translate known UI copy without rewriting user data embedded in status text."""
     text = str(value or "")
@@ -2707,6 +2746,11 @@ def translate_text(value: object, language: str = "ar") -> str:
         if translated.endswith(source):
             translated = translated[:-len(source)] + target
             break
+
+    if any(translated.startswith(prefix) for prefix in _DYNAMIC_SEGMENT_PREFIXES):
+        for arabic, english in _DYNAMIC_SEGMENT_TRANSLATIONS:
+            source, target = (arabic, english) if use_english else (english, arabic)
+            translated = translated.replace(source, target)
     return translated
 
 
