@@ -218,3 +218,20 @@ def test_shortcut_normalization_preserves_platform_key_tokens(raw, expected):
 def test_invalid_shortcuts_are_rejected(raw):
     with pytest.raises(AccessibilityError):
         normalize_shortcut(raw)
+
+
+
+def test_projects_workspace_applies_accessible_names_to_primary_actions_and_fields():
+    source = (ROOT / "modules" / "ui" / "projects_workspace_page.py").read_text(encoding="utf-8")
+    assert "from .accessibility import AccessibilityContract, apply_accessibility_contract" in source
+    for expected in (
+        "name=\"البحث في المشاريع\"",
+        "name=\"مشروع جديد\"",
+        "name=\"العودة إلى المشاريع\"",
+        "name=\"حذف المشروع\"",
+        "name=\"حفظ تعديلات المشروع\"",
+        "name=\"ملفات المشروع\"",
+        "name=\"روابط المشروع\"",
+        "name=\"تعليمات المشروع\"",
+    ):
+        assert expected in source
