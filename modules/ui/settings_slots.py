@@ -321,10 +321,10 @@ def settings_provider_changed(_index):
 def settings_screen_local_changed(enabled):
     PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
     PARTIAL_FEATURES._save()
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         'تم حفظ إذن فهم الشاشة المحلي؛ تحكم الوكيل سيظل يحتاج المهارة المفعّلة.'
         if enabled else 'تم إيقاف إذن فهم الشاشة المحلي.'
-    )
+    ))
 
 
 def settings_theme_changed(_index):
@@ -342,16 +342,16 @@ def settings_virtual_props_changed(enabled):
             ev_avatar.clear_virtual_prop()
         except Exception:
             pass
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         'تم تفعيل الأشياء الافتراضية، وأوامر الإمساك تحتاج تأكيدًا.'
         if enabled else 'تم إيقاف الأشياء الافتراضية.'
-    )
+    ))
 
 
 def settings_voice_choice_changed(_index=None):
     PARTIAL_FEATURES.state['voice_name'] = str(voice_selector.currentData() or DEFAULT_VOICE)
     PARTIAL_FEATURES._save()
-    settings_audio_status.setText('تم حفظ صوت LUNA للاستخدام في الردود القادمة.')
+    settings_audio_status.setText(_tr('تم حفظ صوت LUNA للاستخدام في الردود القادمة.'))
 
 
 def settings_voice_reply_changed(enabled):
@@ -366,14 +366,14 @@ def settings_wake_changed(enabled):
 def _save_persona_calibration():
     PARTIAL_FEATURES._save()
     refresh_system_prompt()
-    settings_persona_status.setText('تم حفظ أسلوب شخصية LUNA وتطبيقه على المحادثات القادمة.')
+    settings_persona_status.setText(_tr('تم حفظ أسلوب شخصية LUNA وتطبيقه على المحادثات القادمة.'))
 
 
 def reset_luna_personality():
     for key, value in PERSONA_DEFAULT.items():
         _persona_sliders[key].setValue(value)
     PARTIAL_FEATURES.state['persona'] = dict(PERSONA_DEFAULT)
-    settings_persona_status.setText('تمت إعادة القيم الافتراضية؛ جارٍ حفظها...')
+    settings_persona_status.setText(_tr('تمت إعادة القيم الافتراضية؛ جارٍ حفظها...'))
     persona_save_timer.start()
 
 
@@ -413,27 +413,27 @@ def choose_voicetut_model_folder():
         return
     status = voicetut_checkpoint_status(selected)
     if not status['ready']:
-        settings_audio_status.setText(status['reason'])
-        voice_pack_status_label.setText(status['reason'])
+        settings_audio_status.setText(_tr(status['reason']))
+        voice_pack_status_label.setText(_tr(status['reason']))
         return
     PARTIAL_FEATURES.state['voicetut_model_path'] = selected
     PARTIAL_FEATURES._save()
     os.environ['LOKY_VOICETUT_MODEL_PATH'] = selected
-    voice_pack_status_label.setText('حزمة VoiceTuT جاهزة محليًا: ' + selected)
-    settings_audio_status.setText('تم حفظ مجلد النموذج. لم يتم تنزيل أو رفع أي ملف.')
+    voice_pack_status_label.setText(_tr('حزمة VoiceTuT جاهزة محليًا: ' + selected))
+    settings_audio_status.setText(_tr('تم حفظ مجلد النموذج. لم يتم تنزيل أو رفع أي ملف.'))
     _sync_voice_page_status()
 
 
 def preview_luna_voice():
     if LOK.emergency_stopped or not CAPABILITIES.enabled('voice_output'):
-        settings_audio_status.setText('الرد الصوتي غير متاح حاليًا؛ راجع المهارة وإيقاف الطوارئ.')
+        settings_audio_status.setText(_tr('الرد الصوتي غير متاح حاليًا؛ راجع المهارة وإيقاف الطوارئ.'))
         return
     status = voicetut_checkpoint_status()
-    voice_pack_status_label.setText(status['reason'])
+    voice_pack_status_label.setText(_tr(status['reason']))
     if not status['ready']:
-        settings_audio_status.setText('المعاينة غير متاحة؛ اختر مجلد نموذج VoiceTuT محليًا أولًا.')
+        settings_audio_status.setText(_tr('المعاينة غير متاحة؛ اختر مجلد نموذج VoiceTuT محليًا أولًا.'))
         return
-    settings_audio_status.setText('جارٍ تجهيز جملة معايرة قصيرة بالصوت المختار...')
+    settings_audio_status.setText(_tr('جارٍ تجهيز جملة معايرة قصيرة بالصوت المختار...'))
     speak_text('مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.', force=True)
 
 
