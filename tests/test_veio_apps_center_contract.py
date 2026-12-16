@@ -308,3 +308,17 @@ def test_connection_activity_ledger_never_serializes_account_or_token_values():
     assert "ConnectionActivityEvent" in source
     assert "previous_digest" in source
     assert "event_digest" in source
+
+
+def test_activity_audit_projection_drops_personal_and_unknown_fields():
+    assert "def project_connection_activity_payload(payload):" in MAIN
+    assert "allowed = {" in MAIN
+    helper = _block(
+        MAIN,
+        "def project_connection_activity_payload(",
+        "def _audit_connection_activity(",
+    )
+    for field in ("'provider'", "'action'", "'status'", "'decision'", "'reason_code'"):
+        assert field in helper
+    for field in ("'account'", "'email'", "'access_token'", "'refresh_token'", "'payload'"):
+        assert field not in helper
