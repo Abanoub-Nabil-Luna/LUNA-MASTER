@@ -11,6 +11,8 @@ from modules.ui.accessibility import (
     AccessibilityError,
     AccessibilityIssue,
     apply_accessibility_contract,
+    apply_fallback_accessibility,
+    infer_accessible_name,
     audit_widget_tree,
     normalize_shortcut,
     summarize_issues,
@@ -308,3 +310,36 @@ def test_shortcut_registry_rejects_duplicates_and_supports_safe_replacement(monk
     assert unregister_shortcut(owner, "Ctrl+K") is True
     assert second.shortcut.enabled is False and second.shortcut.deleted is True
     assert unregister_shortcut(owner, "Ctrl+K") is False
+
+
+
+def test_fallback_name_prefers_visible_text_then_tooltip_then_object_name():
+    button = FakeWidget("sendButton")
+    button.text = lambda: "إرسال الرسالة"
+    button.toolTip = lambda: "إرسال"
+    assert infer_accessible_name(button) == "إرسال الرسالة"
+    del button.text
+    assert infer_accessible_name(button) == "إرسال"
+    del button.toolTip
+    assert infer_accessible_name(button) == "send Button"
+    assert infer_accessible_name(FakeWidget("button")) == ""
+
+
+def test_fallback_accessibility_never_overwrites_explicit_names():
+    explicit = FakeWidget("saveButton")
+    explicit.values["name"] = "حفظ التغييرات"
+    assert apply_fallback_accessibility(explicit) is False
+    assert explicit.accessibleName() == "حفظ التغييرات"
+
+    fallback = FakeWidget("searchField")
+    fallback.placeholderText = lambda: "ابحث هنا"
+    fallback.toolTip = lambda: "البحث في المحادثات"
+    assert apply_fallback_accessibility(fallback) is True
+    assert fallback.accessibleName() == "ابحث هنا"
+    assert fallback.accessibleDescription() == "البحث في المحادثات"
+
+
+def test_main_installs_dynamic_accessibility_labeler_before_showing_window():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "install_accessibility_autolabeler, register_shortcut" in source
+    assert "_accessibility_labeler = install_accessibility_autolabeler(window)" in source
