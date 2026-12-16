@@ -1180,7 +1180,14 @@ if not _VEIO_ICON.isNull():
 window.resize(1480, 920)
 window.setMinimumSize(1040, 700)
 
-# الثيم والمظهر — نظام تصميم مركزي (luna_design) مع حفظ اختيار المستخدم.
+# الثيم والمظهر — تفعيل واجهة Violet Glass الجديدة مرة واحدة، مع حفظ الاختيار السابق للرجوع إليه.
+if not PARTIAL_FEATURES.state.get('glass_ui_migrated'):
+    PARTIAL_FEATURES.state['theme_before_glass_ui'] = PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
+    PARTIAL_FEATURES.state['accent_before_glass_ui'] = PARTIAL_FEATURES.state.get('accent', UI.DEFAULT_ACCENT)
+    PARTIAL_FEATURES.state['theme'] = 'violet_glass'
+    PARTIAL_FEATURES.state['accent'] = 'periwinkle'
+    PARTIAL_FEATURES.state['glass_ui_migrated'] = True
+    PARTIAL_FEATURES._save()
 _INITIAL_THEME = PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
 _INITIAL_ACCENT = PARTIAL_FEATURES.state.get(
     'accent', UI.THEME_DEFAULT_ACCENT.get(_INITIAL_THEME, UI.DEFAULT_ACCENT)
@@ -1190,7 +1197,7 @@ UI.set_theme(_INITIAL_THEME, _INITIAL_ACCENT,
 app.setStyleSheet(UI.WINDOW_QSS)
 
 # Frosted Glass — acrylic/blur حقيقي على Windows (يتوقف بـ VEIO_GLASS=0؛ LUNA_GLASS اسم قديم مدعوم).
-GLASS_DARK = UI.theme_name() != 'light'
+GLASS_DARK = UI.theme_name() not in ('light', 'frost', 'sky_glass', 'glass_light')
 GLASS_MODE = _glass.apply(window, GLASS_DARK, UI.palette()['bg'])
 if GLASS_MODE:
     window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], GLASS_DARK))
@@ -1208,19 +1215,27 @@ audio_output.setVolume(VOICE_VOLUME / 100.0)
 root = QVBoxLayout(window)
 root.setContentsMargins(0, 0, 0, 0)
 root.setSpacing(0)
-# شريط علوي نحيف كما في تطبيقات الذكاء الاصطناعي: زر السجل + الاسم + النموذج ... الحالة + القائمة.
+# Frosted holder keeps the top bar floating without changing the page stack.
+topbar_holder = QWidget(); topbar_holder.setObjectName('topbarHolder')
+topbar_holder_layout = QHBoxLayout(topbar_holder)
+topbar_holder_layout.setContentsMargins(12, 8, 12, 0); topbar_holder_layout.setSpacing(0)
+# شريط علوي نحيف كما في تطبيقات الذكاء الاصطناعي: السجل + الهوية + النموذج + البحث.
 topbar = QFrame(); topbar.setObjectName('topbar')
 header = QHBoxLayout(topbar)
+topbar_holder_layout.addWidget(topbar)
 topbar.setFixedHeight(48)  # Stitch: h-12
 header.setContentsMargins(12, 0, 14, 0); header.setSpacing(10)
-sidebar_toggle = QPushButton('☰'); sidebar_toggle.setObjectName('topIcon')
+sidebar_toggle = QPushButton(''); sidebar_toggle.setObjectName('topIcon')
 sidebar_toggle.setToolTip('إظهار / إخفاء سجل المحادثات'); sidebar_toggle.setCursor(Qt.PointingHandCursor)
+_veio_line_icons.apply_icon(sidebar_toggle, 'history', UI.palette()['text_secondary'], 18)
 title = QLabel('VEIO'); title.setObjectName('brand')
 model_chip = QLabel(str(MODEL).split('/')[-1]); model_chip.setObjectName('modelChip')
 model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
+chat_title_label = QLabel(UI.EMPTY_TITLE); chat_title_label.setObjectName('chatTitle')
+chat_title_label.setMaximumWidth(220); chat_title_label.setToolTip(UI.EMPTY_TITLE)
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
-ev_state = QLabel('SYSTEM ONLINE  •  READY TO ASSIST'); ev_state.setObjectName('status')
-header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(model_chip)
+ev_state = QLabel(''); ev_state.setObjectName('status'); ev_state.hide()
+header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(model_chip); header.addWidget(chat_title_label)
 luna_status = LunaStatusPill()
 header_new_chat = QPushButton('＋'); header_new_chat.setObjectName('topIcon')
 header_new_chat.setFixedSize(34, 34); header_new_chat.setToolTip('محادثة جديدة')
@@ -1228,14 +1243,23 @@ header_new_chat.setAccessibleName('محادثة جديدة'); header_new_chat.se
 header_share = QPushButton(''); header_share.setObjectName('topIcon')
 header_share.setFixedSize(34, 34); header_share.setToolTip('مشاركة المحادثة — نسخ النص')
 header_share.setAccessibleName('مشاركة المحادثة'); header_share.setCursor(Qt.PointingHandCursor)
+header_extensions = QPushButton(''); header_extensions.setObjectName('topIcon')
+header_extensions.setFixedSize(34, 34); header_extensions.setToolTip('الإضافات والتكاملات')
+header_extensions.setAccessibleName('الإضافات والتكاملات'); header_extensions.setCursor(Qt.PointingHandCursor)
+header_settings = QPushButton(''); header_settings.setObjectName('topIcon')
+header_settings.setFixedSize(34, 34); header_settings.setToolTip('الإعدادات')
+header_settings.setAccessibleName('الإعدادات'); header_settings.setCursor(Qt.PointingHandCursor)
 _veio_line_icons.apply_icon(header_new_chat, 'plus', UI.palette()['text_secondary'], 18)
 _veio_line_icons.apply_icon(header_share, 'share', UI.palette()['text_secondary'], 18)
-header.addWidget(header_new_chat); header.addWidget(header_share); header.addWidget(luna_status)
+_veio_line_icons.apply_icon(header_extensions, 'link', UI.palette()['text_secondary'], 18)
+_veio_line_icons.apply_icon(header_settings, 'settings', UI.palette()['text_secondary'], 18)
+header.addWidget(header_new_chat); header.addWidget(header_share)
+header.addWidget(header_extensions); header.addWidget(header_settings); header.addWidget(luna_status)
 
 # AYO Frost top bar: long search field wired to the real chat search.
 search_field = QLineEdit(); search_field.setObjectName('searchField')
 search_field.setPlaceholderText('ابحث أو اسأل LUNA…  (Enter)')
-search_field.setFixedWidth(320); search_field.setClearButtonEnabled(True)
+search_field.setFixedWidth(220); search_field.setClearButtonEnabled(True)
 search_field.setToolTip('يبحث في محادثاتك الحقيقية — Enter ينقل إلى خانة بحث المحادثة')
 
 search_field.returnPressed.connect(_top_search_submitted)
@@ -1265,9 +1289,11 @@ nav_voice_button = make_header_nav_button('الصوت', 'الصوت والمحا
 nav_files_button = make_header_nav_button('الملفات', 'الملفات والمرفقات')
 nav_settings_button = make_header_nav_button('الإعدادات', 'الإعدادات')
 header.addWidget(header_nav)
+header_nav.hide()  # التنقل الأساسي في الشريط الجانبي؛ لا نكرر صفحتين للتنقل.
 header.addStretch(1)
-bell_button = QPushButton('🔔'); bell_button.setObjectName('topIcon')
+bell_button = QPushButton(''); bell_button.setObjectName('topIcon')
 bell_button.setToolTip('اقتراحات وتحسينات VEIO'); bell_button.setCursor(Qt.PointingHandCursor)
+_veio_line_icons.apply_icon(bell_button, 'bell', UI.palette()['text_secondary'], 18)
 bell_button.clicked.connect(lambda: open_settings_section('improve'))
 header.addWidget(bell_button)
 header.addWidget(subtitle); header.addWidget(ev_state)
@@ -1461,6 +1487,8 @@ def apply_luna_theme(mode=None, accent=None):
             'continuous_button': 'infinity', 'send_button': 'send',
             'plus_button': 'plus', 'rail_toggle': 'collapse',
             'header_new_chat': 'plus', 'header_share': 'share',
+            'header_extensions': 'link', 'header_settings': 'settings',
+            'sidebar_toggle': 'history', 'bell_button': 'bell',
         }
         for _name, _icon_name in _control_icons.items():
             _button = globals().get(_name)
@@ -1477,10 +1505,13 @@ def apply_luna_theme(mode=None, accent=None):
             _rail_controller.apply_style()
         if '_plus_menu' in globals():
             _plus_menu.refresh_icons(UI.palette()['text_secondary'])
+        if 'attachment_chips' in globals():
+            attachment_chips.icon_color = UI.palette()['text_secondary']
+            _refresh_attachment_chips()
     except Exception:
         pass
     if GLASS_MODE:
-        _glass_dark = UI.theme_name() not in ('light', 'frost')
+        _glass_dark = UI.theme_name() not in ('light', 'frost', 'sky_glass', 'glass_light')
         window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
         _glass.refresh(window, _glass_dark, UI.palette()['bg'])
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
@@ -1535,20 +1566,23 @@ header.addWidget(hamburger_button)
 
 # AYO Frost: real window controls (minimize / maximize-restore / close).
 
-_min_button = QPushButton('—'); _min_button.setObjectName('windowButton')
+_min_button = QPushButton(''); _min_button.setObjectName('windowButton')
+_veio_line_icons.apply_icon(_min_button, 'minimize', UI.palette()['text_secondary'], 14)
 _min_button.setToolTip('تصغير'); _min_button.setCursor(Qt.PointingHandCursor)
 _min_button.setFixedSize(30, 26)
 _min_button.clicked.connect(window.showMinimized)
-_max_button = QPushButton('▢'); _max_button.setObjectName('windowButton')
+_max_button = QPushButton(''); _max_button.setObjectName('windowButton')
+_veio_line_icons.apply_icon(_max_button, 'maximize', UI.palette()['text_secondary'], 14)
 _max_button.setToolTip('تكبير / استعادة'); _max_button.setCursor(Qt.PointingHandCursor)
 _max_button.setFixedSize(30, 26)
 _max_button.clicked.connect(_toggle_window_maximized)
-_close_button = QPushButton('✕'); _close_button.setObjectName('windowCloseButton')
+_close_button = QPushButton(''); _close_button.setObjectName('windowCloseButton')
+_veio_line_icons.apply_icon(_close_button, 'close', UI.palette()['text_secondary'], 14)
 _close_button.setToolTip('إخفاء VEIO وإظهار LUNA عائمة فوق سطح المكتب'); _close_button.setCursor(Qt.PointingHandCursor)
 _close_button.setFixedSize(30, 26)
 _close_button.clicked.connect(window.close)
 header.addWidget(_min_button); header.addWidget(_max_button); header.addWidget(_close_button)
-root.addWidget(topbar)
+root.addWidget(topbar_holder)
 
 # الأزرار القديمة تظل موجودة داخليًا حتى لا تنكسر الاتصالات والوظائف، لكنها لم تعد تشغل مساحة في الشريط العلوي.
 for _control in (features_button, learning_toggle, emergency_button, brain_button):
@@ -2318,8 +2352,9 @@ _veio_line_icons.apply_icon(plus_button, 'plus', UI.palette()['text_secondary'],
 for _legacy in (attach_button, study_tools_button):
     _legacy.setParent(input_frame)
     _legacy.hide()
+header.insertWidget(header.indexOf(model_chip) + 1, provider_selector)
 input_row.addWidget(plus_button, 0, Qt.AlignBottom); input_row.addWidget(message_input, 1)
-input_row.addWidget(mic_button, 0, Qt.AlignBottom); input_row.addWidget(continuous_button, 0, Qt.AlignBottom); input_row.addWidget(provider_selector, 0, Qt.AlignBottom); input_row.addWidget(send_button, 0, Qt.AlignBottom)
+input_row.addWidget(mic_button, 0, Qt.AlignBottom); input_row.addWidget(continuous_button, 0, Qt.AlignBottom); input_row.addWidget(send_button, 0, Qt.AlignBottom)
 
 
 def refresh_provider_selector():
@@ -2615,6 +2650,12 @@ def render_message_html(sender, message, index=None, can_regen=False):
     return UI.render_message_html(sender, message, index, can_regen)
 
 
+def sync_chat_title():
+    title_text = str(active_session().get('title') or UI.EMPTY_TITLE)
+    chat_title_label.setText(title_text if len(title_text) <= 34 else title_text[:33] + '…')
+    chat_title_label.setToolTip(title_text)
+
+
 _reply_reveal = ReplyReveal(
     chat,
     lambda partial, _final: render_message_html("LOKY", partial, None, can_regen=False),
@@ -2624,6 +2665,7 @@ _reply_reveal = ReplyReveal(
 
 def update_empty_state():
     """صفحة الترحيب والاقتراحات عند عدم وجود رسائل، وإلا تظهر المحادثة."""
+    sync_chat_title()
     has_messages = bool(active_session().get('messages'))
     conversation_stack.setCurrentWidget(chat if has_messages else empty_page)
     if not has_messages:
@@ -3934,6 +3976,8 @@ def _share_conversation():
 
 header_new_chat.clicked.connect(lambda: (pages.setCurrentWidget(chat_page), new_chat()))
 header_share.clicked.connect(_share_conversation)
+header_extensions.clicked.connect(lambda: open_settings_section('plugins'))
+header_settings.clicked.connect(lambda: open_settings_section('manage'))
 
 
 def notify_if_background(title, message, category=None):
