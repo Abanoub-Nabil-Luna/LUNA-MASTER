@@ -1799,49 +1799,52 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             if pending_preview["closed"]:
                 return
             pending_preview["value"] = preview
+            language = active_language()
+            label = lambda value: translate_text(value, language)
             if hasattr(preview, "skills") and hasattr(preview, "commands_converted"):
                 rows = [
-                    f"إضافة Claude: {preview.name}",
-                    f"الوصف: {preview.description}",
-                    f"الإصدار: {preview.version or 'غير محدد'} · المطوّر: {preview.author or 'غير محدد'}",
-                    f"المصدر: {preview.source_url}",
-                    f"الفرع/الإصدار: {preview.revision} · Commit: {preview.commit_sha or 'غير متاح'}",
-                    f"Skills أصلية: {sum(1 for item in preview.skills if item.source_kind == 'claude_skill')}",
-                    f"Commands تحولت إلى إرشادات Skills: {preview.commands_converted}",
-                    f"Agents تحولت إلى إرشادات Skills: {preview.agents_converted}",
+                    label("إضافة Claude: ") + str(preview.name),
+                    label("الوصف: ") + str(preview.description),
+                    label("الإصدار: ") + str(preview.version or "غير محدد")
+                    + " · " + label("المطوّر: ") + str(preview.author or "غير محدد"),
+                    label("المصدر: ") + str(preview.source_url),
+                    label("الفرع/الإصدار: ") + str(preview.revision)
+                    + " · Commit: " + str(preview.commit_sha or "غير متاح"),
+                    label("Skills أصلية: ") + str(sum(1 for item in preview.skills if item.source_kind == "claude_skill")),
+                    label("Commands تحولت إلى إرشادات Skills: ") + str(preview.commands_converted),
+                    label("Agents تحولت إلى إرشادات Skills: ") + str(preview.agents_converted),
                     "",
-                    "المهارات التي ستُضاف بعد موافقتك:",
+                    label("المهارات التي ستُضاف بعد موافقتك:"),
                 ]
                 for item in preview.skills:
                     rows.append(
                         f"- {item.name} [{item.source_kind}] — {item.description} "
-                        f"(الفحص: {item.audit.get('risk_level', 'unknown')})"
+                        f"({label('الفحص: ')}{item.audit.get('risk_level', 'unknown')})"
                     )
                 rows.append("")
                 if preview.mcp_servers:
-                    rows.append("خوادم MCP التي تم التعرف عليها (معاينة فقط):")
+                    rows.append(label("خوادم MCP التي تم التعرف عليها (معاينة فقط):"))
                     for server in preview.mcp_servers:
                         endpoint = server.get("endpoint") or (
-                            "يتطلب أمرًا محليًا" if server.get("requires_local_command") else "العنوان غير محدد"
+                            label("يتطلب أمرًا محليًا") if server.get("requires_local_command")
+                            else label("العنوان غير محدد")
                         )
-                        env_names = ", ".join(server.get("environment_variables", [])) or "لا توجد أسماء متغيرات"
+                        env_names = ", ".join(server.get("environment_variables", [])) or label("لا توجد أسماء متغيرات")
                         rows.append(f"- {server.get('name')} · {server.get('type')} · {endpoint} · {env_names}")
                 if preview.hook_events:
-                    rows.append("Hooks المكتشفة (لن تعمل في VEIO): " + ", ".join(preview.hook_events))
+                    rows.append(label("Hooks المكتشفة (لن تعمل في VEIO): ") + ", ".join(preview.hook_events))
                 if preview.unsupported_components:
-                    rows.append("")
-                    rows.append("حدود التحويل:")
+                    rows.extend(["", label("حدود التحويل:")])
                     rows.extend(f"- {item}" for item in preview.unsupported_components)
                 rows.extend([
                     "",
-                    "لن يتم تشغيل أي Hook أو أمر أو خادم MCP. تثبيت الحزمة سيضيف مهارات الإرشاد فقط.",
+                    label("لن يتم تشغيل أي Hook أو أمر أو خادم MCP. تثبيت الحزمة سيضيف مهارات الإرشاد فقط."),
                 ])
-                summary = "\n".join(rows)
                 risk_levels = [str(item.audit.get("risk_level", "unknown")) for item in preview.skills]
                 install_allowed = bool(preview.skills) and not any(
                     level in {"critical", "unknown"} for level in risk_levels
                 )
-                install_button.setText("تثبيت المهارات المحوّلة")
+                install_button.setText(label("تثبيت المهارات المحوّلة"))
                 install_button.setEnabled(install_allowed)
             else:
                 source_label = (
@@ -1849,18 +1852,22 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                     if preview.source_kind == "local"
                     else f"{preview.owner}/{preview.repository} @ {preview.revision}"
                 )
-                summary = (
-                    f"المهارة: {preview.name}\n"
-                    f"الوصف: {preview.description}\n"
-                    f"المصدر: {source_label}\n"
-                    f"الملفات المختارة: {len(preview.files)} | الملفات المتروكة: {len(preview.skipped_files)}\n\n"
-                    f"{manager.format_audit(preview.audit)}\n\n"
-                    "لم يتم تثبيت أي ملف بعد. راجع النتيجة ثم اضغط زر التثبيت."
-                )
+                rows = [
+                    label("المهارة: ") + str(preview.name),
+                    label("الوصف: ") + str(preview.description),
+                    label("المصدر: ") + source_label,
+                    label("الملفات المختارة: ") + str(len(preview.files))
+                    + " | " + label("الملفات المتروكة: ") + str(len(preview.skipped_files)),
+                    "",
+                    manager.format_audit(preview.audit),
+                    "",
+                    label("لم يتم تثبيت أي ملف بعد. راجع النتيجة ثم اضغط زر التثبيت."),
+                ]
                 risk = str(preview.audit.get("risk_level", "unknown"))
-                install_button.setText("تثبيت المهارة بعد المراجعة")
+                install_button.setText(label("تثبيت المهارة بعد المراجعة"))
                 install_button.setEnabled(risk not in {"critical", "unknown"})
-            preview_text.setPlainText(_tr(summary))
+            # Names, descriptions, URLs, hashes, endpoints, scopes and audit payloads stay verbatim.
+            preview_text.setPlainText("\n".join(rows))
             preview_button.setEnabled(True)
             browse_skill_zip_button.setEnabled(True)
             browse_skill_folder_button.setEnabled(True)
