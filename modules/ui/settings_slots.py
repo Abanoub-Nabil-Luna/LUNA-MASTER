@@ -8,6 +8,8 @@
 """
 from __future__ import annotations
 
+from modules.ui.i18n import active_language, translate_block
+
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
     QFileDialog
@@ -69,6 +71,10 @@ REQUIRED = (
     'window',
 )
 _bound: dict = {}
+
+
+def _tr(value):
+    return translate_block(value, active_language())
 
 CAPABILITIES = None
 FONT_SCALE_STEPS = None
@@ -173,15 +179,15 @@ class _DeepSeekProbeController(QObject):
                 context_tokens = row.get("context_window_tokens")
                 output_tokens = row.get("max_output_tokens")
                 if isinstance(context_tokens, int):
-                    details.append(f"سياق {context_tokens:,}")
+                    details.append(_tr(f"سياق {context_tokens:,}"))
                 if isinstance(output_tokens, int):
-                    details.append(f"إخراج {output_tokens:,}")
+                    details.append(_tr(f"إخراج {output_tokens:,}"))
                 input_modalities = row.get("input_modalities")
                 output_modalities = row.get("output_modalities")
                 if input_modalities:
-                    details.append("إدخال " + "/".join(map(str, input_modalities)))
+                    details.append(_tr("إدخال " + "/".join(map(str, input_modalities))))
                 if output_modalities:
-                    details.append("إخراج " + "/".join(map(str, output_modalities)))
+                    details.append(_tr("إخراج " + "/".join(map(str, output_modalities))))
                 if row.get("supported_effort_levels"):
                     details.append(
                         "Thinking " + "/".join(map(str, row["supported_effort_levels"]))
@@ -192,9 +198,9 @@ class _DeepSeekProbeController(QObject):
                     flags = capability_record.get("capabilities") or {}
                     labels = [
                         label for key, label in (
-                            ("image_input", "صور"),
-                            ("native_tool_calls", "أدوات"),
-                            ("streaming", "بث"),
+                            ("image_input", _tr("صور")),
+                            ("native_tool_calls", _tr("أدوات")),
+                            ("streaming", _tr("بث")),
                             ("structured_output", "JSON-object"),
                         )
                         if flags.get(key)
@@ -202,9 +208,9 @@ class _DeepSeekProbeController(QObject):
                     if labels:
                         details.append("VEIO: " + "/".join(labels))
                     if capability_record.get("evidence") == EVIDENCE_ADAPTER:
-                        details.append("محول VEIO منفّذ")
+                        details.append(_tr("محول VEIO منفّذ"))
                     elif capability_record.get("evidence"):
-                        details.append("موثق من المزود؛ غير مختبر حيًا")
+                        details.append(_tr("موثق من المزود؛ غير مختبر حيًا"))
                 model_lines.append(
                     label + (f" — {'؛ '.join(details)}" if details else "")
                 )
@@ -224,7 +230,7 @@ class _DeepSeekProbeController(QObject):
             lines.append(state + (": " + " / ".join(totals) if totals else ""))
         else:
             lines.append("حالة الرصيد غير متاحة")
-        settings_deepseek_probe_status.setText(" · ".join(lines))
+        settings_deepseek_probe_status.setText(" · ".join(_tr(line) for line in lines))
 
     @Slot(str)
     def failed(self, error):
@@ -232,7 +238,7 @@ class _DeepSeekProbeController(QObject):
         if settings_deepseek_probe_button is not None:
             settings_deepseek_probe_button.setEnabled(True)
         if settings_deepseek_probe_status is not None:
-            settings_deepseek_probe_status.setText("فشل فحص DeepSeek: " + str(error)[:240])
+            settings_deepseek_probe_status.setText(_tr("فشل فحص DeepSeek: " + str(error)[:240]))
 
 
 _ACTIVE_DEEPSEEK_PROBE_WORKERS = []
@@ -244,7 +250,7 @@ def settings_deepseek_probe_clicked():
     if settings_deepseek_probe_button is None or settings_deepseek_probe_status is None:
         return
     settings_deepseek_probe_button.setEnabled(False)
-    settings_deepseek_probe_status.setText("جارٍ فحص المفتاح وقائمة النماذج والرصيد...")
+    settings_deepseek_probe_status.setText(_tr("جارٍ فحص المفتاح وقائمة النماذج والرصيد..."))
     worker = _DeepSeekProbeWorker()
     _ACTIVE_DEEPSEEK_PROBE_WORKERS.append(worker)
     worker.signals.finished.connect(_DEEPSEEK_PROBE_CONTROLLER.finished)
@@ -259,10 +265,10 @@ def settings_accent_changed(_index):
 def settings_arabic_align_changed(enabled):
     PARTIAL_FEATURES.state['arabic_tts_alignment_enabled'] = bool(enabled)
     PARTIAL_FEATURES._save()
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         'تم تفعيل المحاذاة العربية الاختيارية؛ ستستخدم النموذج المحلي المخزّن فقط.'
         if enabled else 'تم إيقاف المحاذاة العربية؛ سيظل WordBoundary مستخدمًا.'
-    )
+    ))
 
 
 def settings_avatar_performance_changed(_index=None):
@@ -278,10 +284,10 @@ def settings_avatar_performance_changed(_index=None):
     profile = resolve_profile(None if mode == 'auto' else mode, total_ram_gb=ram_gb)
     applied = ev_avatar.apply_performance_profile(profile)
     mode_label = {'low': 'اقتصادي', 'balanced': 'متوازن', 'high': 'أعلى جودة'}.get(profile.name, 'متوازن')
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         f"تم تطبيق وضع أداء الأفاتار: {mode_label} · حد التحديث {applied['renderer_fps_cap']} إطار/ث."
         + (' (تلقائي)' if mode == 'auto' else '')
-    )
+    ))
 
 
 def settings_font_changed(_index):
@@ -292,10 +298,10 @@ def settings_font_changed(_index):
 def settings_memory_auto_changed(enabled):
     PARTIAL_FEATURES.state['memory_auto_consent'] = bool(enabled)
     PARTIAL_FEATURES._save()
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         'تم تفعيل الحفظ والاسترجاع التلقائيين للذاكرة الدلالية.'
         if enabled else 'تم إيقاف الحفظ والاسترجاع التلقائيين؛ لم تُحذف الذكريات القديمة.'
-    )
+    ))
 
 
 def settings_privacy_changed(_index):
@@ -303,7 +309,7 @@ def settings_privacy_changed(_index):
     command = {'normal': 'عادي', 'balanced': 'متوازن', 'private': 'خاص'}.get(mode, 'عادي')
     message_input.setPlainText('الخصوصية ' + command)
     send_message()
-    QTimer.singleShot(250, lambda: settings_feedback.setText('وضع الخصوصية الحالي: ' + str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal'))))
+    QTimer.singleShot(250, lambda: settings_feedback.setText(_tr('وضع الخصوصية الحالي: ' + str(PARTIAL_FEATURES.state.get('privacy_mode', 'normal')))))
 
 
 def settings_provider_changed(_index):
@@ -315,10 +321,10 @@ def settings_provider_changed(_index):
 def settings_screen_local_changed(enabled):
     PARTIAL_FEATURES.state['screen_local_view_enabled'] = bool(enabled)
     PARTIAL_FEATURES._save()
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         'تم حفظ إذن فهم الشاشة المحلي؛ تحكم الوكيل سيظل يحتاج المهارة المفعّلة.'
         if enabled else 'تم إيقاف إذن فهم الشاشة المحلي.'
-    )
+    ))
 
 
 def settings_theme_changed(_index):
@@ -336,16 +342,16 @@ def settings_virtual_props_changed(enabled):
             ev_avatar.clear_virtual_prop()
         except Exception:
             pass
-    settings_feedback.setText(
+    settings_feedback.setText(_tr(
         'تم تفعيل الأشياء الافتراضية، وأوامر الإمساك تحتاج تأكيدًا.'
         if enabled else 'تم إيقاف الأشياء الافتراضية.'
-    )
+    ))
 
 
 def settings_voice_choice_changed(_index=None):
     PARTIAL_FEATURES.state['voice_name'] = str(voice_selector.currentData() or DEFAULT_VOICE)
     PARTIAL_FEATURES._save()
-    settings_audio_status.setText('تم حفظ صوت LUNA للاستخدام في الردود القادمة.')
+    settings_audio_status.setText(_tr('تم حفظ صوت LUNA للاستخدام في الردود القادمة.'))
 
 
 def settings_voice_reply_changed(enabled):
@@ -360,14 +366,14 @@ def settings_wake_changed(enabled):
 def _save_persona_calibration():
     PARTIAL_FEATURES._save()
     refresh_system_prompt()
-    settings_persona_status.setText('تم حفظ أسلوب شخصية LUNA وتطبيقه على المحادثات القادمة.')
+    settings_persona_status.setText(_tr('تم حفظ أسلوب شخصية LUNA وتطبيقه على المحادثات القادمة.'))
 
 
 def reset_luna_personality():
     for key, value in PERSONA_DEFAULT.items():
         _persona_sliders[key].setValue(value)
     PARTIAL_FEATURES.state['persona'] = dict(PERSONA_DEFAULT)
-    settings_persona_status.setText('تمت إعادة القيم الافتراضية؛ جارٍ حفظها...')
+    settings_persona_status.setText(_tr('تمت إعادة القيم الافتراضية؛ جارٍ حفظها...'))
     persona_save_timer.start()
 
 
@@ -407,27 +413,27 @@ def choose_voicetut_model_folder():
         return
     status = voicetut_checkpoint_status(selected)
     if not status['ready']:
-        settings_audio_status.setText(status['reason'])
-        voice_pack_status_label.setText(status['reason'])
+        settings_audio_status.setText(_tr(status['reason']))
+        voice_pack_status_label.setText(_tr(status['reason']))
         return
     PARTIAL_FEATURES.state['voicetut_model_path'] = selected
     PARTIAL_FEATURES._save()
     os.environ['LOKY_VOICETUT_MODEL_PATH'] = selected
-    voice_pack_status_label.setText('حزمة VoiceTuT جاهزة محليًا: ' + selected)
-    settings_audio_status.setText('تم حفظ مجلد النموذج. لم يتم تنزيل أو رفع أي ملف.')
+    voice_pack_status_label.setText(_tr('حزمة VoiceTuT جاهزة محليًا: ' + selected))
+    settings_audio_status.setText(_tr('تم حفظ مجلد النموذج. لم يتم تنزيل أو رفع أي ملف.'))
     _sync_voice_page_status()
 
 
 def preview_luna_voice():
     if LOK.emergency_stopped or not CAPABILITIES.enabled('voice_output'):
-        settings_audio_status.setText('الرد الصوتي غير متاح حاليًا؛ راجع المهارة وإيقاف الطوارئ.')
+        settings_audio_status.setText(_tr('الرد الصوتي غير متاح حاليًا؛ راجع المهارة وإيقاف الطوارئ.'))
         return
     status = voicetut_checkpoint_status()
-    voice_pack_status_label.setText(status['reason'])
+    voice_pack_status_label.setText(_tr(status['reason']))
     if not status['ready']:
-        settings_audio_status.setText('المعاينة غير متاحة؛ اختر مجلد نموذج VoiceTuT محليًا أولًا.')
+        settings_audio_status.setText(_tr('المعاينة غير متاحة؛ اختر مجلد نموذج VoiceTuT محليًا أولًا.'))
         return
-    settings_audio_status.setText('جارٍ تجهيز جملة معايرة قصيرة بالصوت المختار...')
+    settings_audio_status.setText(_tr('جارٍ تجهيز جملة معايرة قصيرة بالصوت المختار...'))
     speak_text('مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.', force=True)
 
 
