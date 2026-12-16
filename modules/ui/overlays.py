@@ -6,13 +6,14 @@ they never perform or authorize the underlying operation themselves.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from time import monotonic
 from enum import Enum
-from typing import Any, Callable
+from typing import Any
 
 from PySide6.QtCore import Qt, QTimer, Signal, QObject, QEvent
 from PySide6.QtWidgets import (
     QCheckBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
-    QLineEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
 from .accessibility import AccessibilityContract, apply_accessibility_contract
@@ -34,7 +35,7 @@ class ToastMessage:
     level: ToastLevel = ToastLevel.INFO
     duration_ms: int = 4200
     action_label: str = ""
-    created_at: float = field(default=0.0, compare=False)
+    created_at: float = field(default_factory=monotonic, compare=False)
 
 
 class ToastCard(QFrame):
@@ -213,9 +214,7 @@ class ToastCenter(QWidget):
 
     def _trim_queue(self) -> None:
         while len(self._messages) > self._max_queue:
-            candidate = next((key for key in self._queue if key not in self._cards), None)
-            if candidate is None:
-                candidate = next(iter(self._cards), None)
+            candidate = next(iter(self._messages), None)
             if candidate is None:
                 return
             self.dismiss(candidate)
@@ -280,7 +279,6 @@ class ConfirmDialog(QDialog):
         if destructive:
             self.confirm_button.setProperty("destructive", True)
         self.confirm_button.clicked.connect(self._confirm)
-        self.cancel_button.clicked.connect(self.reject)
         self.buttons.rejected.connect(self.reject)
         layout.addWidget(self.buttons)
         apply_accessibility_contract(
@@ -379,6 +377,8 @@ class BusyOverlay(QFrame):
         self.setObjectName("veioBusyOverlay")
         self.setProperty("blockInput", bool(block_input))
         self._block_input = bool(block_input)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, not self._block_input)
         self.label = QLabel(str(message), self)
         self.label.setObjectName("veioBusyOverlayMessage")
         self.progress = ProgressMeter("", self)
@@ -404,6 +404,14 @@ class BusyOverlay(QFrame):
         self._place_over_parent()
         self.show()
         self.raise_()
+        if self._block_input:
+            self.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def keyPressEvent(self, event) -> None:
+        if self._block_input:
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def hide_overlay(self) -> None:
         self.hide()
@@ -446,8 +454,10 @@ class ModalCoordinator(QObject):
             raise RuntimeError("maximum number of open dialogs reached")
         self._dialogs[identity] = dialog
         callback = lambda _result=0, item=identity: self._forget(item)
+        destroyed = lambda _obj=None, item=identity: self._forget(item)
         dialog.finished.connect(callback)
-        self._connections[identity] = callback
+        dialog.destroyed.connect(destroyed)
+        self._connections[identity] = (callback, destroyed)
         self.dialog_opened.emit(identity)
         dialog.open()
         return dialog
