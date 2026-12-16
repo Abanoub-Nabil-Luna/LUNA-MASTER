@@ -15,6 +15,7 @@ from modules.ui.accessibility import (
     AccessibilityIssue,
     apply_accessibility_contract,
     apply_fallback_accessibility,
+    apply_label_buddy_accessibility,
     infer_accessible_name,
     audit_widget_tree,
     normalize_shortcut,
@@ -355,3 +356,25 @@ def test_fallback_never_uses_private_text_entered_in_line_edits():
     editor.placeholderText = lambda: "البريد الإلكتروني"
     assert infer_accessible_name(editor) == "البريد الإلكتروني"
     assert "private@example.com" not in infer_accessible_name(editor)
+
+
+
+def test_form_label_buddy_supplies_field_accessible_name_without_reading_value():
+    field = QLineEdit("emailInput")
+    field.text = lambda: "private@example.com"
+    label = QLabel("emailLabel")
+    label.text = lambda: "البريد الإلكتروني"
+    label.buddy = lambda: field
+    assert apply_label_buddy_accessibility(label) is True
+    assert field.accessibleName() == "البريد الإلكتروني"
+    assert "private@example.com" not in field.accessibleName()
+
+
+def test_form_label_buddy_does_not_overwrite_explicit_field_name():
+    field = QLineEdit("emailInput")
+    field.values["name"] = "عنوان البريد"
+    label = QLabel("emailLabel")
+    label.text = lambda: "البريد الإلكتروني"
+    label.buddy = lambda: field
+    assert apply_label_buddy_accessibility(label) is False
+    assert field.accessibleName() == "عنوان البريد"
