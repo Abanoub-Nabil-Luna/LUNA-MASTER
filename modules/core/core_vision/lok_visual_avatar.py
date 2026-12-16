@@ -970,6 +970,7 @@ class VisualAvatar(QWidget):
         self._behavior_frame = self._behavior.step(0.0)
         self.last_motion_decision = None
         self.last_motion_decision_sequence = 0
+        self._persona_profile = {"expression": 1.0, "head": 1.0, "hands": 1.0}
         self._pose = Pose()
         self._follow_cursor = True
         self._manual_attention = False
@@ -1082,6 +1083,21 @@ class VisualAvatar(QWidget):
         """Compatibility alias used by the TalkingHead host."""
         self.set_external_rendering(enabled)
 
+    def set_persona_profile(self, profile: dict | None) -> None:
+        """Apply explicit user sliders to the lightweight avatar's presentation only."""
+        raw = profile if isinstance(profile, dict) else {}
+        normalized = {}
+        for channel in ("expression", "head", "hands"):
+            try:
+                value = float(raw.get(channel, 1.0))
+            except (TypeError, ValueError, OverflowError):
+                value = 1.0
+            if not math.isfinite(value):
+                value = 1.0
+            normalized[channel] = max(0.65, min(1.2, value))
+        self._persona_profile = normalized
+        self.update()
+
     def set_emotion(self, emotion: str, intensity: float = 0.55, confidence: float = 1.0,
                     duration: float = 3.5) -> bool:
         """Apply a contextual expression cue without diagnosing the user."""
@@ -1114,7 +1130,7 @@ class VisualAvatar(QWidget):
             expression_duration = 1.15 if expression_name.startswith("one_brow_") else 3.4
             self.set_emotion(
                 fallback["emotion"],
-                intensity=0.48,
+                intensity=max(0.0, min(1.0, 0.48 * self._persona_profile["expression"])),
                 confidence=fallback["confidence"],
                 duration=expression_duration,
             )
