@@ -96,7 +96,7 @@ def format_group_compare(result: dict[str, Any]) -> str:
         )
     if result.get("truncated"):
         lines.append(_tr("تنبيه: العينة اقتُطعت عند السقف الآمن (5000 صف)."))
-    lines.append(str(result.get("privacy", "")))
+    lines.append(_tr(str(result.get("privacy", ""))))
     return "\n".join(lines)
 
 
