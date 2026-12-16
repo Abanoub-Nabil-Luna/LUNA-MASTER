@@ -211,6 +211,9 @@ jobs:
           modules/core/memory/loky_archive_index.py
           modules/core/core_foundation/lok_capabilities.py
           modules/core/features/loky_group13.py
+          modules/core/features/loky_group1.py
+          tests/test_model_router.py
+          tests/test_glass_ui_merge.py
           tests/test_loky_archive_index.py
           tests/test_group_thirteen.py
           modules/ui/smart_archive_page.py
