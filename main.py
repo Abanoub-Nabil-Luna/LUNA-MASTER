@@ -1489,6 +1489,7 @@ def apply_luna_theme(mode=None, accent=None):
             'header_new_chat': 'plus', 'header_share': 'share',
             'header_extensions': 'link', 'header_settings': 'settings',
             'sidebar_toggle': 'history', 'bell_button': 'bell',
+            '_min_button': 'minimize', '_max_button': 'maximize', '_close_button': 'close',
         }
         for _name, _icon_name in _control_icons.items():
             _button = globals().get(_name)
@@ -1710,6 +1711,8 @@ _rail_controller = RailController(
 _rail_controller.backdrop_style = lambda: (UI.palette()['bg_elevated'], UI.palette()['border'])
 rail_toggle.clicked.connect(_rail_controller.toggle)
 _veio_line_icons.apply_icon(rail_toggle, 'collapse', UI.palette()['text_secondary'], 18)
+rail_shortcut = QShortcut(QKeySequence('Ctrl+B'), window)
+rail_shortcut.activated.connect(_rail_controller.toggle)
 home_nav_button.setChecked(True)
 
 # One persistent rail is shared by every page, like a desktop workspace shell.
@@ -2977,7 +2980,7 @@ def attach_paths(paths):
         attachments_ref().append({'path': path, 'name': Path(path).name, 'content': content, 'kind': kind})
         added.append(Path(path).name)
     attachment_label.setText('📎 المرفقات: ' + '، '.join(x['name'] for x in attachments_ref()))
-    attachment_label.setVisible(bool(attachments_ref()))
+    attachment_label.hide()
     if '_refresh_attachment_chips' in globals():
         _refresh_attachment_chips()
     if 'sync_composer_action' in globals():
@@ -3025,12 +3028,13 @@ def _remove_attachment(item):
     except ValueError:
         pass
     attachment_label.setText('📎 المرفقات: ' + '، '.join(x['name'] for x in attachments_ref()))
-    attachment_label.setVisible(bool(attachments_ref()))
+    attachment_label.hide()
     _refresh_attachment_chips()
     sync_composer_action()
 
 
 attachment_chips = AttachmentChips(_remove_attachment)
+attachment_label.hide()  # AttachmentChips هو عرض المرفقات الوحيد؛ نحتفظ بالـQLabel القديم للتوافق فقط.
 column_layout.insertWidget(max(0, column_layout.indexOf(input_frame)), attachment_chips)
 
 
@@ -3822,7 +3826,7 @@ def toggle_emergency_stop():
     else:
         LOK.resume()
         emergency_button.setText('⛔ إيقاف طوارئ')
-        ev_state.setText('SYSTEM ONLINE  •  READY TO ASSIST')
+        ev_state.setText('')
         ev_state.setProperty('state', ''); _repolish(ev_state)  # يعود لتنسيق الشريط العلوي
         ev_avatar.set_state('ready')
         emergency_button.setToolTip('إيقاف الإجراءات الخارجية والتعلم والصوت مؤقتًا')
@@ -4107,7 +4111,7 @@ def on_ai_error(error):
     ev_state.setText('CONNECTION ERROR')
     add_chat_message('خطأ', 'تعذر إكمال الطلب: ' + str(error), '#ff7777')
     notify_if_background('VEIO — تعذر إكمال المهمة', str(error))
-    QTimer.singleShot(2500, lambda: (ev_avatar.set_state('ready'), ev_state.setText('SYSTEM ONLINE  •  READY TO ASSIST')))
+    QTimer.singleShot(2500, lambda: (ev_avatar.set_state('ready'), ev_state.setText('')))
 
 
 # مؤقت محلي غير حاجب لواجهة LOKY؛ يعمل حتى أثناء استخدام المحادثة.
@@ -7775,7 +7779,7 @@ def remove_file_from_page():
     path = item.data(Qt.UserRole)
     attachments_ref()[:] = [entry for entry in attachments_ref() if entry.get('path') != path]
     attachment_label.setText('📎 المرفقات: ' + '، '.join(x['name'] for x in attachments_ref()))
-    attachment_label.setVisible(bool(attachments_ref()))
+    attachment_label.hide()
     refresh_files_page()
 
 def submit_files_to_chat():
