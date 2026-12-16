@@ -54,6 +54,7 @@ from .search import (
     SearchProviderSpec, SearchQuery, SearchResult, SearchResultRow,
     SearchResultsWidget,
 )
+from .runtime import UiInteractionRuntime, UiRuntimeClosedError
 from .workspace import (
     WorkspaceController, WorkspaceError, WorkspaceHeader,
     WorkspaceLayoutState, WorkspaceLayoutStore, WorkspaceShell,
@@ -92,6 +93,7 @@ __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "SearchProviderError", "SearchProviderFailure", "SearchProviderRegistry",
            "SearchProviderSpec", "SearchQuery", "SearchResult", "SearchResultRow",
            "SearchResultsWidget",
+           "UiInteractionRuntime", "UiRuntimeClosedError",
            "WorkspaceController", "WorkspaceError", "WorkspaceHeader",
            "WorkspaceLayoutState", "WorkspaceLayoutStore", "WorkspaceShell",
            "WorkspaceSidebar", "WorkspaceStatusBar", "WorkspaceTab",
