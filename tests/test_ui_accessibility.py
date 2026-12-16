@@ -1,0 +1,220 @@
+"""Headless regression coverage for the VEIO desktop accessibility layer."""
+from __future__ import annotations
+
+import pytest
+
+from modules.ui.accessibility import (
+    AccessibilityContract,
+    AccessibilityError,
+    AccessibilityIssue,
+    apply_accessibility_contract,
+    audit_widget_tree,
+    normalize_shortcut,
+    summarize_issues,
+    validate_contract,
+    widget_metadata,
+)
+
+
+class FakeMeta:
+    def __init__(self, name, parent=None):
+        self._name = name
+        self._parent = parent
+
+    def className(self):
+        return self._name
+
+    def superClass(self):
+        return self._parent
+
+
+class FakeGeometry:
+    def __init__(self, width=40, height=40):
+        self._width = width
+        self._height = height
+
+    def width(self):
+        return self._width
+
+    def height(self):
+        return self._height
+
+
+class FakeWidget:
+    def __init__(self, name="", width=40, height=40, children=None):
+        self._name = name
+        self._width = width
+        self._height = height
+        self._children = list(children or [])
+        self.values = {}
+        self._meta = FakeMeta(type(self).__name__, FakeMeta("QWidget"))
+
+    def metaObject(self):
+        return self._meta
+
+    def children(self):
+        return list(self._children)
+
+    def objectName(self):
+        return self._name
+
+    def accessibleName(self):
+        return self.values.get("name", "")
+
+    def accessibleDescription(self):
+        return self.values.get("description", "")
+
+    def toolTip(self):
+        return self.values.get("tooltip", "")
+
+    def statusTip(self):
+        return self.values.get("status", "")
+
+    def isVisible(self):
+        return True
+
+    def isEnabled(self):
+        return True
+
+    def geometry(self):
+        return FakeGeometry(self._width, self._height)
+
+    def setAccessibleName(self, value):
+        self.values["name"] = value
+
+    def setAccessibleDescription(self, value):
+        self.values["description"] = value
+
+    def setToolTip(self, value):
+        self.values["tooltip"] = value
+
+    def setStatusTip(self, value):
+        self.values["status"] = value
+
+    def setFocusPolicy(self, value):
+        self.values["focus"] = value
+
+    def setMinimumSize(self, width, height):
+        self.values["minimum"] = (width, height)
+
+
+class QPushButton(FakeWidget):
+    pass
+
+
+class QLineEdit(FakeWidget):
+    pass
+
+
+class QLabel(FakeWidget):
+    pass
+
+
+def test_contract_normalizes_and_validates_user_facing_metadata():
+    contract = AccessibilityContract(
+        name="  Send message  ",
+        description="Send the current message",
+        tooltip="Send",
+        shortcut="Ctrl+Return",
+        tags=("chat", "chat", "composer"),
+    )
+    assert contract.name == "Send message"
+    assert contract.tags == ("chat", "composer")
+    assert validate_contract({"name": "Open", "role": "navigation"}).role == "navigation"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"name": ""},
+        {"name": "x" * 161},
+        {"name": "Open", "unknown": True},
+        {"name": "Open", "minimum_width": -1},
+        {"name": "Open", "role": "Invalid Role"},
+        {"name": "Open", "tags": ["x" * 41]},
+    ],
+)
+def test_invalid_contracts_fail_closed(payload):
+    with pytest.raises(AccessibilityError):
+        validate_contract(payload)
+
+
+def test_apply_contract_sets_metadata_without_changing_visible_text():
+    widget = QPushButton("send", width=20, height=20)
+    contract = AccessibilityContract(
+        name="Send message",
+        description="Sends the current message",
+        tooltip="Send",
+        status_tip="Send the current message",
+        minimum_width=44,
+        minimum_height=44,
+    )
+    assert apply_accessibility_contract(widget, contract) is widget
+    assert widget.values["name"] == "Send message"
+    assert widget.values["description"] == "Sends the current message"
+    assert widget.values["tooltip"] == "Send"
+    assert widget.values["status"] == "Send the current message"
+    assert widget.values["minimum"] == (44, 44)
+    assert widget.values["focus"] == "strong"
+
+
+def test_widget_metadata_never_reads_visible_text_or_editor_values():
+    widget = QLineEdit("emailInput")
+    widget.secret_text = "private@example.com"
+    widget.values["name"] = "Email address"
+    data = widget_metadata(widget)
+    assert data["accessible_name"] == "Email address"
+    assert "secret_text" not in data
+    assert "private@example.com" not in repr(data)
+
+
+def test_audit_walks_nested_widgets_and_flags_missing_name_help_and_small_target():
+    button = QPushButton("iconAction", width=20, height=24)
+    editor = QLineEdit("searchField", width=220, height=36)
+    editor.values["name"] = "Search"
+    editor.values["tooltip"] = "Search conversations"
+    label = QLabel("decorativeLabel")
+    root = FakeWidget("root", children=[FakeWidget("container", children=[button, editor, label])])
+    issues = audit_widget_tree(root)
+    codes = [issue.code for issue in issues]
+    assert codes.count("missing_accessible_name") == 1
+    assert codes.count("missing_help_text") == 1
+    assert codes.count("small_target") == 1
+    assert all(issue.widget != "decorativeLabel" for issue in issues)
+
+
+def test_audit_rejects_invalid_target_threshold_and_handles_missing_root():
+    assert audit_widget_tree(None)[0].code == "missing_root"
+    with pytest.raises(AccessibilityError):
+        audit_widget_tree(FakeWidget(), minimum_target=201)
+
+
+def test_issue_summary_is_stable_and_json_ready():
+    issues = [
+        AccessibilityIssue("missing_name", "warning", "saveButton", "No name"),
+        AccessibilityIssue("missing_help", "info", "searchField", "No help"),
+    ]
+    report = summarize_issues(issues)
+    assert report["schema_version"] == 1
+    assert report["issue_count"] == 2
+    assert report["counts_by_severity"] == {"info": 1, "warning": 1}
+    assert report["issues"][0]["code"] == "missing_name"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (" Ctrl + K ", "Ctrl + K"),
+        ("Alt+Shift+P", "Alt+Shift+P"),
+        ("Ctrl+Return", "Ctrl+Return"),
+    ],
+)
+def test_shortcut_normalization_preserves_platform_key_tokens(raw, expected):
+    assert normalize_shortcut(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["", "  ", "x" * 65, "Ctrl+\nK"])
+def test_invalid_shortcuts_are_rejected(raw):
+    with pytest.raises(AccessibilityError):
+        normalize_shortcut(raw)
