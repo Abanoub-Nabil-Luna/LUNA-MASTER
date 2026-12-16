@@ -152,3 +152,41 @@ def test_rail_hover_disable_closes_overlay_and_glass_sliders_refresh_it():
     assert "def _refresh_backdrop(self)" in glass
     assert glass.count("self._refresh_backdrop()") >= 2
     assert "self._backdrop.deleteLater()" in glass
+
+
+
+def test_topbar_model_selector_uses_the_existing_model_catalog_and_router():
+    main = _source("main.py")
+    assert "from modules.ui.veio_apps_center import MODEL_CATALOG, open_apps_center" in main
+    assert "model_chip = QToolButton()" in main
+    assert "model_menu = QMenu(model_chip)" in main
+    assert "def populate_model_selector():" in main
+    assert "for _item in entries:" in main
+    assert "select_chat_provider(p, m)" in main
+    assert "def refresh_model_selector():" in main
+    assert "populate_model_selector()" in main
+
+
+def test_settings_routes_follow_the_actual_nested_tab_order():
+    main = _source("main.py")
+    assert "settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')" in main
+    assert "settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')" in main
+    assert "settings_manage_tabs.addTab(agent_page, 'الوكلاء')" in main
+    assert "settings_manage_tabs.addTab(memory_page, 'الذاكرة')" in main
+    route_start = main.index("def open_settings_section(")
+    route_end = main.index("def open_settings_feature_group(", route_start)
+    route = main[route_start:route_end]
+    assert "elif normalized_section in ('plugins', 'apps'):\n        settings_manage_tabs.setCurrentIndex(1)" in route
+    assert "elif normalized_section == 'integrations':\n        settings_manage_tabs.setCurrentIndex(2)" in route
+    assert "elif normalized_section == 'agents':\n        settings_manage_tabs.setCurrentIndex(4)" in route
+    assert "elif normalized_section == 'memory':\n        settings_manage_tabs.setCurrentIndex(5)" in route
+    assert "pages.removeWidget(agent_page)" in main
+
+
+def test_layout_direction_reaches_search_composer_menus_and_projects():
+    main = _source("main.py")
+    assert "for _widget_name in ('search_field', 'chat_search', 'message_input')" in main
+    assert "for _menu_name in ('hamburger_menu', 'nav_more_menu', 'provider_menu', 'model_menu')" in main
+    assert "rtl=lambda: _active_layout_direction() == 'rtl'" in main
+    assert "chat_search.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)" in main
+    assert "message_input.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)" in main
