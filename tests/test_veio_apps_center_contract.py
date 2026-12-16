@@ -348,3 +348,27 @@ def test_provider_lifecycle_never_auto_promotes_user_defined_manifest_during_ins
     assert "trust=ProviderTrust.USER_DEFINED" in install
     assert "enabled=False" in install
     assert "prepare_review" in source
+
+
+def test_connection_diagnostics_service_is_exposed_by_control_plane():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionDiagnostics(" in source
+    assert "def run_diagnostics(" in source
+    assert "def compare_diagnostics(" in source
+    assert "def export_diagnostics(" in source
+
+
+def test_diagnostics_are_read_only_and_do_not_invoke_provider_probes():
+    source = (ROOT / "modules" / "integration" / "connection_diagnostics.py").read_text(encoding="utf-8")
+    assert "def run(" in source
+    assert "health_check(" not in source
+    assert "connect_mcp_oauth(" not in source
+    assert "revoke(" not in source
+    assert "token_ref" not in source
+
+
+def test_diagnostic_report_filters_out_personal_account_fields():
+    source = (ROOT / "modules" / "integration" / "connection_diagnostics.py").read_text(encoding="utf-8")
+    assert "_fingerprint(" in source
+    assert "resource_fingerprint" in source
+    assert "account" not in source[source.index("class DiagnosticFinding"):source.index("class DiagnosticSummary")]
