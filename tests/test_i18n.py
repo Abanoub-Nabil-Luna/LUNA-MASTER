@@ -650,3 +650,19 @@ def test_windows_uia_machine_json_keys_remain_stable_in_english_ui():
     assert "'نوع النافذة': str(row.get('control_type', ''))[:40]" in source
     assert "translate_text('العنوان', active_language())" not in source
     assert "translate_text('نوع النافذة', active_language())" not in source
+
+
+
+def test_feature_center_group_five_and_governance_descriptions_are_bilingual():
+    feature_source = (
+        Path(__file__).resolve().parents[1] / "modules" / "ui" / "feature_centers.py"
+    ).read_text(encoding="utf-8")
+    required_copy = (
+        "المجموعة الخامسة: المرونة والقياس — 8 ميزات",
+        "المجموعة السادسة: الحوكمة والتعلم — 16 ميزة",
+        "خدمات حوكمة وتعلّم محلية: الحماية الحرارية، التعلّم من التصحيحات، أسباب القرارات، علاقات الملفات، جلسات العمل، التوثيق التلقائي، التنبؤ بالأوامر، الأهداف طويلة المدى، التطور بالنتائج، كشف التهديدات، حارس سلسلة التوريد، حوكمة الخصوصية، مدرّب المهارات، كاشف التراجع، الاختبار العدائي، وتفسير الأداء. كل شيء داخل مجلد المشروع وبدون تنفيذ تلقائي.",
+        "المجموعات الأولى والثانية والثالثة والرابعة والخامسة والسادسة والسابعة والثامنة والتاسعة والعاشرة والقدرات الإضافية مدمجة في مركز واحد. يمكنك إيقاف أي مجموعة أو كل ميزة على حدة؛ إيقاف مجموعة لا يحذف إعداداتها أو بياناتها.",
+    )
+    for value in required_copy:
+        assert value in feature_source
+        assert translate_text(value, "en") != value
