@@ -133,6 +133,7 @@ except ImportError:  # direct-module import used by the application bootstrap
 
 try:
     from .loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
+from loky_link_storage import LinkAttachmentStore
                                      required_pc_scope, scope_categories)
 except ImportError:  # direct-module import used by the application bootstrap
     from loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
@@ -193,6 +194,13 @@ class LinkManager:
         self._pair = None            # {"code","expires"}
         self._fails, self._locked_until = 0, 0.0
         self.security = LinkSecurity()   # توقيع الطلبات + الحماية من الإعادة
+        # نظام #21: مخزن مرفقات/صوت آمن المسار (بلا شبكة) + معالج افتراضي للرسائل
+        # الصوتية يُسجَّل فقط إن لم يمرّر التطبيق معالجه الخاص؛ المسار يبقى
+        # مقفولًا بنطاق voice:send وfail-closed كالسابق.
+        self.attachments = LinkAttachmentStore(Path(str(getattr(self, "dir", ""))) / "attachments")
+        if "voice_note" not in handlers:
+            self.h = dict(self.h)
+            self.h["voice_note"] = self._default_voice_note_save
         self.settings = {"enabled": False, "pc_control": False}
         self._pc = None
         self._control_lock = control_lock
@@ -525,6 +533,13 @@ class LinkManager:
         self._append_history(device["id"], "user", ("[صورة] " if images else "") + text)
         self._append_history(device["id"], "assistant", answer)
         return answer
+
+    def _default_voice_note_save(self, payload):
+        """نظام #21: المعالج الافتراضي للرسائل الصوتية عند غياب معالج التطبيق.
+        يحفظ الصوت في مخزن المرفقات المحلي الآمن (بلا شبكة) ويعيد بياناته
+        الوصفية، وكل رفض يرفع استثناء برسالة عربية تصل الهاتف.
+        """
+        return self.attachments.save_voice_note(payload)
 
     # ---------- التحكم في الكمبيوتر من الموبايل (مقفول افتراضيًا) ----------
     # ---------- الرسائل الصوتية من الموبايل (مقفولة افتراضيًا بنطاق صريح) ----------
