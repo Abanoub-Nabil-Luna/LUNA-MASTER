@@ -4843,8 +4843,14 @@ try:
     _AGENT_JOB_STORE = _AgentJobStore(BASE_DIR / 'lok_data' / 'agent_jobs.sqlite3')
 except Exception:
     _AGENT_JOB_STORE = None
+_AGENT_JOB_JOURNAL = None
+try:
+    from veio_background_jobs import JobEventJournal as _AgentJobJournal
+    _AGENT_JOB_JOURNAL = _AgentJobJournal(BASE_DIR / 'lok_data' / 'agent_job_events.jsonl')
+except Exception:
+    _AGENT_JOB_JOURNAL = None
 AGENT_JOBS = AgentJobRegistry(max_workers=4, max_concurrent_per_owner=4, max_jobs=120,
-                              store=_AGENT_JOB_STORE)
+                              store=_AGENT_JOB_STORE, journal=_AGENT_JOB_JOURNAL)
 atexit.register(AGENT_JOBS.close)
 atexit.register(getattr(_AGENT_JOB_STORE, 'close', lambda: None))
 # Predictive Core: يقرأ دورة حياة المهام وسجل الأخطاء ويقترح تنبيهات — لا ينفذ أي إجراء بنفسه.
