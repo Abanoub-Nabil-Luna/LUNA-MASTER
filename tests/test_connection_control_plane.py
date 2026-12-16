@@ -594,3 +594,179 @@ def test_in_memory_usage_mode_remains_available_for_unit_test_callers():
     plane = ConnectionControlPlane(_manager())
     assert isinstance(plane.usage, ConnectionUsageLedger)
     assert not isinstance(plane.usage, PersistentConnectionUsageLedger)
+
+
+def _lifecycle_provider():
+    from modules.integration.provider_registry import (
+        EndpointKind, ProviderAuthMode, ProviderEndpoint, ProviderFeature,
+        ProviderManifest, ProviderRisk, ProviderTrust,
+    )
+    return ProviderManifest(
+        provider_id="custom_docs",
+        display_name="Custom Docs",
+        category="productivity",
+        auth_mode=ProviderAuthMode.MCP_OAUTH,
+        trust=ProviderTrust.USER_DEFINED,
+        risk=ProviderRisk.MEDIUM,
+        endpoints=(ProviderEndpoint(
+            key="mcp",
+            url="https://docs.example.org/mcp",
+            kind=EndpointKind.MCP,
+        ),),
+        features=(ProviderFeature.MCP, ProviderFeature.READ),
+        description="User-installed documentation connector.",
+        documentation_url="https://docs.example.org/",
+        homepage_url="https://example.org/",
+        enabled=True,
+        requires_explicit_consent=True,
+    )
+
+
+def test_control_plane_pkce_flow_creates_pending_authorization_attempt():
+    plane = ConnectionControlPlane(_manager())
+    attempt, authorization_url = plane.begin_oauth_flow(
+        provider="google",
+        account_fingerprint="a" * 32,
+        client_id="veio-desktop",
+        authorization_endpoint="https://accounts.example.org/oauth/authorize",
+        redirect_uri="http://127.0.0.1:8765/oauth/callback",
+        scopes=(GMAIL_READ,),
+    )
+    from urllib.parse import parse_qs, urlsplit
+    query = parse_qs(urlsplit(authorization_url).query)
+    assert query["code_challenge_method"] == ["S256"]
+    assert query["state"][0]
+    assert plane.list_pending_oauth_flows() == (attempt,)
+
+
+def test_control_plane_oauth_guard_blocks_admin_scopes_before_authorization():
+    plane = ConnectionControlPlane(_manager())
+    with pytest.raises(ControlPlaneError, match="denied"):
+        plane.begin_oauth_flow(
+            provider="google",
+            account_fingerprint="a" * 32,
+            client_id="veio-desktop",
+            authorization_endpoint="https://accounts.example.org/oauth/authorize",
+            redirect_uri="http://127.0.0.1:8765/oauth/callback",
+            scopes=("https://www.googleapis.com/auth/drive",),
+        )
+    assert plane.list_pending_oauth_flows() == ()
+
+
+def test_control_plane_oauth_callback_is_single_use():
+    from urllib.parse import parse_qs, urlsplit
+
+    plane = ConnectionControlPlane(_manager())
+    attempt, authorization_url = plane.begin_oauth_flow(
+        provider="google",
+        account_fingerprint="a" * 32,
+        client_id="veio-desktop",
+        authorization_endpoint="https://accounts.example.org/oauth/authorize",
+        redirect_uri="http://127.0.0.1:8765/oauth/callback",
+        scopes=(GMAIL_READ,),
+    )
+    state = parse_qs(urlsplit(authorization_url).query)["state"][0]
+    callback = "http://127.0.0.1:8765/oauth/callback?code=one-time-code&state=" + state
+    first = plane.validate_oauth_callback(attempt.attempt_id, callback)
+    assert first.status.value == "accepted"
+    assert first.grant is not None
+    second = plane.validate_oauth_callback(attempt.attempt_id, callback)
+    assert second.reason_code == "callback_replayed"
+    assert second.grant is None
+
+
+def test_control_plane_can_cancel_oauth_flow():
+    plane = ConnectionControlPlane(_manager())
+    attempt, _url = plane.begin_oauth_flow(
+        provider="google",
+        account_fingerprint="a" * 32,
+        client_id="veio-desktop",
+        authorization_endpoint="https://accounts.example.org/oauth/authorize",
+        redirect_uri="http://127.0.0.1:8765/oauth/callback",
+        scopes=(GMAIL_READ,),
+    )
+    assert plane.cancel_oauth_flow(attempt.attempt_id) is True
+    assert plane.list_pending_oauth_flows() == ()
+
+
+def test_control_plane_provider_lifecycle_installs_only_untrusted_disabled_manifest():
+    plane = ConnectionControlPlane(_manager())
+    plan = plane.prepare_provider_install(_lifecycle_provider())
+    assert plan.candidate_manifest.trust.value == "user_defined"
+    assert plan.candidate_manifest.enabled is False
+    result = plane.apply_provider_mutation(plan, confirm_digest=plan.plan_digest)
+    assert result.applied is True
+    installed = plane.provider_registry.resolve("custom_docs")
+    assert installed is not None
+    assert installed.enabled is False
+    assert installed.trust.value == "user_defined"
+
+
+def test_control_plane_persists_provider_lifecycle_mutations_with_compare_and_swap(tmp_path):
+    from modules.integration.provider_catalog import build_builtin_provider_registry
+    from modules.integration.provider_registry_store import ProviderRegistryStore
+
+    path = tmp_path / "providers.json"
+    store = ProviderRegistryStore(path)
+    store.load_or_create(build_builtin_provider_registry())
+    registry = store.load()
+    plane = ConnectionControlPlane(
+        _manager(),
+        provider_registry=registry,
+        provider_registry_store=store,
+    )
+    plan = plane.prepare_provider_install(_lifecycle_provider())
+    plane.apply_provider_mutation(plan, confirm_digest=plan.plan_digest)
+    assert ProviderRegistryStore(path).load().resolve("custom_docs") is not None
+
+
+def test_control_plane_rejects_external_provider_store_drift_before_mutation(tmp_path):
+    from modules.integration.provider_catalog import build_builtin_provider_registry
+    from modules.integration.provider_registry import (
+        ProviderAuthMode, ProviderManifest, ProviderRisk, ProviderTrust,
+    )
+    from modules.integration.provider_registry_store import ProviderRegistryStore
+
+    path = tmp_path / "providers.json"
+    store = ProviderRegistryStore(path)
+    original = build_builtin_provider_registry()
+    store.save(original)
+    registry = store.load()
+    plane = ConnectionControlPlane(
+        _manager(), provider_registry=registry, provider_registry_store=store
+    )
+    plan = plane.prepare_provider_install(_lifecycle_provider())
+    external = store.load()
+    external.register(ProviderManifest(
+        provider_id="external_change",
+        display_name="External",
+        category="tools",
+        auth_mode=ProviderAuthMode.CUSTOM,
+        trust=ProviderTrust.USER_DEFINED,
+        risk=ProviderRisk.LOW,
+        endpoints=(),
+    ))
+    store.save(external, expected_digest=original.snapshot().digest)
+    with pytest.raises(ControlPlaneError, match="changed outside"):
+        plane.apply_provider_mutation(plan, confirm_digest=plan.plan_digest)
+    assert registry.resolve("custom_docs") is None
+
+
+def test_control_plane_requires_explicit_revocation_before_provider_removal():
+    manager = ConnectionManager()
+    manager.connect(
+        provider="custom_docs", account="workspace", scopes=(), token_ref=""
+    )
+    from modules.integration.provider_registry import ProviderRegistry
+
+    registry = ProviderRegistry((_lifecycle_provider(),))
+    plane = ConnectionControlPlane(manager, provider_registry=registry)
+    plan = plane.prepare_provider_remove("custom_docs")
+    with pytest.raises(ControlPlaneError, match="Provider mutation failed"):
+        plane.apply_provider_mutation(plan, confirm_digest=plan.plan_digest)
+    result = plane.apply_provider_mutation(
+        plan, confirm_digest=plan.plan_digest, revoke_connections=True
+    )
+    assert result.revoked_connections == 1
+    assert registry.resolve("custom_docs") is None
+    assert manager.list("custom_docs")[0]["status"] == "revoked"
