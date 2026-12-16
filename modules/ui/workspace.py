@@ -361,7 +361,7 @@ class WorkspaceSidebar(QFrame):
         if self._collapsed:
             item.setText(str(item.property("workspaceIconText")))
             item.setToolTip(title)
-            item.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+            item.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         return item
 
     def set_active(self, route_id: str) -> None:
@@ -574,14 +574,29 @@ class WorkspaceShell(QWidget):
             self.navigation.navigate(route_id)
 
     def _on_tab_close(self, route_id: str) -> None:
+        tab = self.tabs_model.get(route_id)
+        if tab is None:
+            return
         was_current = route_id == self.navigation.current_route
+        if not tab.closable or (tab.dirty and not self.tabs_model.can_close_dirty(tab)):
+            self.tabs_model.close_rejected.emit(route_id, "tab cannot be closed")
+            return
         if was_current and len(self.tabs_model.tabs()) <= 1:
             self.status_bar.set_status("warning", "تبويب مطلوب", "لا يمكن إغلاق آخر صفحة مفتوحة")
             return
-        if not self.tabs_model.close(route_id):
+        if was_current:
+            target = next(
+                (item.tab_id for item in reversed(self.tabs_model.tabs()) if item.tab_id != route_id),
+                "",
+            )
+            if not target:
+                return
+            try:
+                self.navigation.navigate(target, record=True)
+            except Exception:
+                return
+        if not self.tabs_model.close(route_id, force=True):
             return
-        if was_current and self.tabs_model.selected_id:
-            self.navigation.navigate(self.tabs_model.selected_id, record=True)
         self.navigation.evict(route_id)
         self._save_layout()
 
