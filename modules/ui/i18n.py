@@ -3034,6 +3034,10 @@ _AR_TO_EN = {
     "انشر مشروع iceener/spotify-streamable-mcp-server في Cloudflare Workers (مفضل لتخفيف الحمل على جهازك) أو شغّله مع Bun 1.4+ وNode.js 22.18+. أنشئ Spotify Developer App واضبط SPOTIFY_CLIENT_ID وSPOTIFY_CLIENT_SECRET وRS_TOKENS_ENC_KEY وMCP_PUBLIC_URL وAUTH_MODE=oauth وOAUTH_ISSUER_URL وOAUTH_AUTHORIZATION_URL وOAUTH_TOKEN_URL وOAUTH_REGISTRATION_URL. أضف Redirect URI https://your-host/oauth/callback في Spotify Developer Dashboard. اضبط MCP_LEGACY_MODE=stateless لقبول عملاء MCP إصدار 2025، ثم أدخل عنوان MCP المنشور الذي ينتهي بـ/mcp في VEIO واضغط إضافة الخادم.": "Deploy iceener/spotify-streamable-mcp-server to Cloudflare Workers (recommended to reduce load on your device) or run it with Bun 1.4+ and Node.js 22.18+. Create a Spotify Developer App and configure SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, RS_TOKENS_ENC_KEY, MCP_PUBLIC_URL, AUTH_MODE=oauth, OAUTH_ISSUER_URL, OAUTH_AUTHORIZATION_URL, OAUTH_TOKEN_URL and OAUTH_REGISTRATION_URL. Add the Redirect URI https://your-host/oauth/callback in the Spotify Developer Dashboard. Set MCP_LEGACY_MODE=stateless to accept MCP 2025 clients, then enter the published MCP endpoint ending in /mcp in VEIO and select Add server.",
     "في n8n افتح Settings ثم Instance-level MCP، واجعل MCP status = Enabled، ثم Connect your client واختر API key وانسخ Access token. أبقِ n8n محليًا على 127.0.0.1:5678 أو استخدم نطاق HTTPS موثوقًا. احفظ التوكن في متغير البيئة VEIO_N8N_MCP_TOKEN ثم اضغط إضافة الخادم. فعّل فقط Workflows الاختبارية التي تريد إتاحتها للمساعد.": "In n8n, open Settings, then Instance-level MCP. Set MCP status = Enabled, choose Connect your client, select API key and copy the Access token. Keep n8n local on 127.0.0.1:5678 or use a trusted HTTPS domain. Save the token in the VEIO_N8N_MCP_TOKEN environment variable, then select Add server. Enable only the test workflows you want to expose to the assistant.",
     "توكن Instance-level MCP يمنح وصولًا إلى الـworkflows التي تعرضها. لا تضع التوكن في integrations.json ولا تعرض واجهة n8n للإنترنت من دون حماية. تغييرات الـworkflow دائمة وقد تؤثر على عمليات حقيقية؛ استخدم نسخة staging وراجع التغييرات قبل تشغيلها.": "An Instance-level MCP token grants access to the workflows you expose. Do not put the token in integrations.json or expose the n8n interface to the internet without protection. Workflow changes are persistent and may affect real operations; use a staging instance and review changes before running them.",
+    # OAuth confirmation dialog and template status labels.
+    "لاكتشاف الأدوات وبدء OAuth 2.1.": "to discover tools and start OAuth 2.1.",
+    " فقط. لم يتم حفظها أو الاتصال بالخادم.": " only. Nothing has been saved or connected to the server.",
+    "، ثم راجع العنوان واضغط «إضافة الخادم». ": "; review the endpoint and select Add server. ",
 }
 
 _ACTIVE_LANGUAGE = "ar"
@@ -3207,6 +3211,8 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:", "Redirect URL to register in the developer app:"),
     ("قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق ", "Before opening the sign-in page, VEIO will make an HTTPS request to the app server "),
     ("سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.", "VEIO will connect to the MCP server to discover its tools."),
+    ("تم ملء بيانات ", "Configuration for "),
+    ("شغّل الخادم أولًا وفق متطلباته، وضع السر في متغير البيئة المحلي ", "Start the server according to its requirements and place the secret in the local environment variable "),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
@@ -3248,6 +3254,10 @@ _DYNAMIC_SEGMENT_TRANSLATIONS = (
     (" عنصرًا من ", " items from "),
     (" محادثة: ", " conversations: "),
     (" أداة. سيظل كل استخدام للأداة خاضعًا لبوابة موافقات VEIO.", " tools. Every tool use remains subject to VEIO approval."),
+    ("لاكتشاف الأدوات وبدء OAuth 2.1.", "to discover tools and start OAuth 2.1."),
+    (" فقط. لم يتم حفظها أو الاتصال بالخادم.", " only. Nothing has been saved or connected to the server."),
+    ("، ثم راجع العنوان واضغط «إضافة الخادم». ", "; review the endpoint and select Add server. "),
+    ("اختبار الاتصال واستخدام الأدوات سيظلان خاضعين لموافقات VEIO.", "Connection tests and tool use remain subject to VEIO approval."),
 )
 _DYNAMIC_SEGMENT_PREFIXES = (
     "Provider: ", "المزود: ", "Theme ", "الثيم ",
@@ -3396,12 +3406,12 @@ _DYNAMIC_SEGMENT_PREFIXES = (
     "ربط ",
     "تم تسجيل الدخول. الخادم أعلن ",
     "Signed in. The server reported ",
-    ("قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق ", undefined),
-    ("Before opening the sign-in page, VEIO will make an HTTPS request to the app server ", undefined),
-    ("سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.", undefined),
-    ("VEIO will connect to the MCP server to discover its tools.", undefined),
-    ("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:", undefined),
-    ("Redirect URL to register in the developer app:", undefined),
+    "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق ",
+    "Before opening the sign-in page, VEIO will make an HTTPS request to the app server ",
+    "سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.",
+    "VEIO will connect to the MCP server to discover its tools.",
+    "عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:",
+    "Redirect URL to register in the developer app:",
 )
 def translate_block(value: object, language: str = "ar") -> str:
     """Translate system-generated multi-line status text line by line.
