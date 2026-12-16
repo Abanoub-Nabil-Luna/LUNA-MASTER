@@ -10,6 +10,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ast
+import io
 import json
 import tokenize
 from collections import Counter
@@ -49,10 +51,11 @@ def iter_ui_sources(root: Path) -> Iterable[Path]:
 def count_source(path: Path, root: Path) -> dict:
     """Count source lines without importing or executing application code."""
     source = path.read_text(encoding="utf-8")
+    ast.parse(source, filename=str(path))
     lines = source.splitlines()
     comment_token_lines: set[int] = set()
     try:
-        for token in tokenize.generate_tokens(iter(source.splitlines(keepends=True)).__next__):
+        for token in tokenize.generate_tokens(io.StringIO(source).readline:
             if token.type == tokenize.COMMENT:
                 comment_token_lines.add(token.start[0])
     except (tokenize.TokenError, IndentationError) as error:
