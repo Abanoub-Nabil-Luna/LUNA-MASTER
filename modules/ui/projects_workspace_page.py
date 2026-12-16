@@ -1,7 +1,6 @@
 """First-class Projects workspace page built on the existing ProjectWorkspaceStore."""
 from __future__ import annotations
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -13,26 +12,12 @@ from PySide6.QtWidgets import (
 
 from . import line_icons
 from .accessibility import AccessibilityContract, apply_accessibility_contract
-from .form_validation import FieldRule, FormSchema, FormState, bind_combo_field, bind_text_field
+from .form_validation import FieldRule, FormSchema, FormState, bind_combo_field, bind_text_field, validate_http_url
 from .projects_model import (
     FILTERS, FILTER_LABELS_AR, STATUS_LABELS_AR, card_model,
     filter_projects, grid_columns, parse_tags,
 )
 
-
-def _validate_project_link(value):
-    try:
-        parsed = urlsplit(str(value).strip())
-        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-            return "أدخل رابطًا كاملًا يبدأ بـ http:// أو https://."
-        if parsed.username or parsed.password:
-            return "لا تضع بيانات تسجيل الدخول داخل الرابط."
-        _ = parsed.port  # يرفض المنافذ غير الرقمية أو الخارجة عن النطاق.
-        if any(char.isspace() for char in str(value)):
-            return "الرابط لا يمكن أن يحتوي على مسافات."
-        return None
-    except Exception:
-        return "صيغة الرابط غير صالحة."
 
 
 class _NewProjectDialog(QDialog):
@@ -450,7 +435,7 @@ class ProjectsWorkspacePage(QWidget):
             "status": FieldRule(required=True, choices=("active", "paused", "archived"), label="حالة المشروع"),
         }))
         self._link_state = FormState(FormSchema({
-            "link": FieldRule(max_length=2048, validator=_validate_project_link, label="رابط المشروع"),
+            "link": FieldRule(max_length=2048, validator=validate_http_url, label="رابط المشروع"),
         }))
         self._detail_bindings = [
             bind_text_field(self.f_name, self._detail_form_state, "name"),
