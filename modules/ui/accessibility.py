@@ -381,7 +381,19 @@ def infer_accessible_name(widget: Any) -> str:
     existing = str(_safe_call(widget, "accessibleName", "") or "").strip()
     if existing:
         return existing[:160]
-    for method_name in ("text", "toolTip", "placeholderText", "statusTip"):
+    classes = _class_chain(widget)
+    # text() is safe only for controls whose text is their visible label.
+    # Never call it on QLineEdit/QTextEdit/QPlainTextEdit or combo boxes:
+    # those methods can return private user-entered content.
+    label_classes = {
+        "QAbstractButton", "QAction", "QCheckBox", "QGroupBox",
+        "QPushButton", "QRadioButton", "QToolButton",
+    }
+    if classes.intersection(label_classes):
+        candidate = str(_safe_call(widget, "text", "") or "").strip()
+        if candidate:
+            return candidate[:160]
+    for method_name in ("placeholderText", "toolTip", "statusTip"):
         candidate = str(_safe_call(widget, method_name, "") or "").strip()
         if candidate:
             return candidate[:160]
