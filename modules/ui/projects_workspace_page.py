@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 
 from . import line_icons
 from .accessibility import AccessibilityContract, apply_accessibility_contract
+from .form_validation import FieldRule, FormSchema, FormState, bind_text_field
 from .projects_model import (
     FILTERS, FILTER_LABELS_AR, STATUS_LABELS_AR, card_model,
     filter_projects, grid_columns, parse_tags, validate_name,
@@ -43,6 +44,14 @@ class _NewProjectDialog(QDialog):
             name="وسوم المشروع", description="أدخل الوسوم وافصل بينها بفواصل", role="input"
         ))
         self.error = QLabel("")
+        self._form_state = FormState(FormSchema({
+            "name": FieldRule(required=True, min_length=1, max_length=120, label="اسم المشروع"),
+            "description": FieldRule(max_length=500, label="وصف المشروع"),
+            "tags": FieldRule(max_length=500, label="وسوم المشروع"),
+        }))
+        bind_text_field(self.name, self._form_state, "name")
+        bind_text_field(self.description, self._form_state, "description")
+        bind_text_field(self.tags, self._form_state, "tags")
         self.error.setObjectName("projectError")
         form.addRow("الاسم", self.name)
         form.addRow("الوصف", self.description)
@@ -62,18 +71,29 @@ class _NewProjectDialog(QDialog):
         form.addRow(buttons)
 
     def _accept(self):
-        error = validate_name(self.name.text())
-        if error:
-            self.error.setText(error)
-            self.name.setFocus()
+        self._form_state.update("name", self.name.text())
+        self._form_state.update("description", self.description.toPlainText())
+        self._form_state.update("tags", self.tags.text())
+        issues = self._form_state.validate_all()
+        if issues:
+            issue = issues[0]
+            self.error.setText(issue.message)
+            field = {
+                "name": self.name,
+                "description": self.description,
+                "tags": self.tags,
+            }.get(issue.field, self.name)
+            field.setFocus()
             return
+        self.error.clear()
         self.accept()
 
     def values(self):
+        normalized = self._form_state.values(normalized=True)
         return {
-            "name": self.name.text().strip(),
-            "description": self.description.toPlainText().strip(),
-            "tags": parse_tags(self.tags.text()),
+            "name": normalized["name"],
+            "description": normalized["description"],
+            "tags": parse_tags(normalized["tags"]),
         }
 
 
