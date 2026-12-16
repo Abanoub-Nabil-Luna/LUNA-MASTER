@@ -80,6 +80,7 @@ from self_improvement import SelfImprovementEngine
 from lok_core import LOKCore
 from lok_assistant_profiles import AssistantProfileManager
 from luna_avatar_display import LunaAvatarDisplay
+from luna_persona_profile import build_avatar_persona_profile
 from luna_avatar_presentation import parse_avatar_presentation_text
 from luna_avatar_companion import LunaAvatarCompanionController
 from luna_avatar_behavior import (
@@ -2234,6 +2235,18 @@ empty_layout.setContentsMargins(0, 0, 0, 0); empty_layout.setSpacing(8)
 empty_layout.addStretch(2)
 # الشخصية المرئية: رسم Qt محلي خفيف، بلا صور أو موديلات خارجية.
 ev_avatar = LunaAvatarDisplay(BASE_DIR)
+
+def _sync_luna_avatar_persona():
+    """Keep avatar presentation strength in sync with the explicit saved sliders."""
+    try:
+        ev_avatar.set_persona_profile(build_avatar_persona_profile(PARTIAL_FEATURES.state))
+    except (AttributeError, RuntimeError, TypeError, ValueError):
+        # Avatar presentation is optional and must never block chat startup or sending.
+        return False
+    return True
+
+
+_sync_luna_avatar_persona()
 try:
     _avatar_ram_gb = psutil.virtual_memory().total / (1024 ** 3)
 except Exception:
@@ -6394,6 +6407,7 @@ def send_message():
         if persona_changed:
             PARTIAL_FEATURES._save()
             refresh_system_prompt()
+            _sync_luna_avatar_persona()
         add_chat_message('LOKY', persona_reply, '#00d9ff'); finish_attached_files(); return
     identity_answer = PERSONALITY_ENGINE.handle_command(
         message, facts_getter=lambda: MEMORY.get('facts', []))
@@ -8319,6 +8333,7 @@ def settings_persona_value_changed(key, value):
     values = dict(persona_values(PARTIAL_FEATURES.state))
     values[key] = max(0, min(100, int(value)))
     PARTIAL_FEATURES.state['persona'] = values
+    _sync_luna_avatar_persona()
     _persona_value_labels[key].setText(f'{values[key]}%')
     settings_persona_status.setText('تغيير الشخصية جاهز للحفظ...')
     persona_save_timer.start()
@@ -8329,7 +8344,12 @@ for _persona_key, _persona_slider in _persona_sliders.items():
     )
 
 
-settings_persona_reset_button.clicked.connect(reset_luna_personality)
+def _reset_luna_personality_and_sync(_checked=False):
+    reset_luna_personality()
+    _sync_luna_avatar_persona()
+
+
+settings_persona_reset_button.clicked.connect(_reset_luna_personality_and_sync)
 settings_voice_preview_button.clicked.connect(preview_luna_voice)
 settings_voicetut_model_button.clicked.connect(choose_voicetut_model_folder)
 settings_voice_speed_combo.currentIndexChanged.connect(settings_voice_speed_changed)
