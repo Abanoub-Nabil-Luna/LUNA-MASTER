@@ -248,3 +248,10 @@ def test_unsubmitted_required_fields_still_make_form_invalid():
     snapshot = state.snapshot()
     assert snapshot["valid"] is False
     assert snapshot["issues"][0]["code"] == "required"
+
+
+
+def test_form_schema_rules_cannot_be_mutated_after_creation():
+    schema = project_schema()
+    with pytest.raises(TypeError):
+        schema.fields["name"] = FieldRule()
