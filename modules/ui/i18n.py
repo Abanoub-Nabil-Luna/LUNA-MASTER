@@ -3260,6 +3260,13 @@ _AR_TO_EN.update({
     "توجد معرفات خطوات مكررة": "Duplicate step IDs were found.",
 })
 
+_AR_TO_EN.update({
+    "الخطوة ": "Step ",
+    " تشير لخطوة غير موجودة: ": " points to a missing step: ",
+    " يجب أن تكون كائنًا.": " must be an object.",
+    " يجب أن تكون نصية.": " must be text.",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
@@ -3448,7 +3455,6 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("معرّف خطة مكرر: ", "Duplicate plan ID: "),
     ("مشغّل غير معروف: ", "Unknown trigger: "),
     ("فعل غير مسموح في الخطوة ", "Disallowed action in step "),
-    ("الخطوة ", "Step "),
     ("حلقة في الخطة تمر بالخطوة ", "The plan contains a loop through step "),
     ("معاملات الخطوة ", "Parameters for step "),
 )
