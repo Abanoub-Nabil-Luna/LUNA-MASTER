@@ -514,6 +514,13 @@ def test_long_github_and_google_setup_instructions_are_localized():
     assert "integrations.json" in rendered
     assert translate_text(rendered, "ar") == github_copy
 
+    from modules.ui.i18n import translate_block
+    rendered_block = translate_block(github_copy, "en")
+    assert "read-only native GitHub client" in rendered_block
+    assert "GITHUB_TOKEN" in rendered_block
+    assert "integrations.json" in rendered_block
+    assert translate_block(rendered_block, "ar") == github_copy
+
 
 
 def test_dynamic_segment_prefix_contract_contains_only_strings():
