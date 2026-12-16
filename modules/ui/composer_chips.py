@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLayout
 
 from composer_chip_state import ComposerChipState
+from modules.ui.i18n import active_language, translate_block
 
 REQUIRED = ("state",)
 
@@ -124,7 +125,7 @@ def update_memory_panel(panel: QFrame, payload: dict) -> None:
         return
     body = panel.findChild(QLabel, "memoryPanelBody")
     if body is not None:
-        body.setText(ComposerChipState.format_memory_summary(payload or {}))
+        body.setText(translate_block(ComposerChipState.format_memory_summary(payload or {}), active_language()))
 
 
 def update_team_panel(panel: QFrame, team_status: dict) -> None:
@@ -132,7 +133,7 @@ def update_team_panel(panel: QFrame, team_status: dict) -> None:
         return
     body = panel.findChild(QLabel, "teamPanelBody")
     if body is not None:
-        body.setText(ComposerChipState.format_team_summary(team_status or {}))
+        body.setText(translate_block(ComposerChipState.format_team_summary(team_status or {}), active_language()))
 
 
 def update_team_providers(panel: QFrame, availability: dict) -> None:
@@ -143,7 +144,7 @@ def update_team_providers(panel: QFrame, availability: dict) -> None:
         return
     text = ComposerChipState.format_providers(availability or {})
     current = body.text()
-    body.setText((current + "\n\n" if current else "") + text)
+    body.setText(translate_block((current + "\n\n" if current else "") + text, active_language()))
 
 
 __all__ = ["build_composer_chips", "build_memory_panel", "build_team_panel",
