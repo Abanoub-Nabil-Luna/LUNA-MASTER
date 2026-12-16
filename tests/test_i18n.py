@@ -48,7 +48,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     pytest.importorskip("PySide6")
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (
-        QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPushButton, QToolButton,
+        QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPlainTextEdit, QPushButton, QToolButton,
         QTabWidget, QVBoxLayout, QWidget,
     )
 
@@ -61,6 +61,8 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     label = QLabel("نظرة سريعة", body)
     button = QPushButton("محادثة جديدة", body)
     button.setToolTip("إدارة النماذج")
+    command_editor = QPlainTextEdit(body)
+    command_editor.setPlainText("درّسني: جسم كتلته 3 كجم")
     protected_button = QToolButton(body)
     protected_button.setText("محادثة جديدة")
     protected_button.setToolTip("LUNA-notes.pdf — اضغط للإزالة")
@@ -73,7 +75,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     tabs.addTab(QWidget(), "التطبيقات")
     menu = QMenu("القائمة الرئيسية والخيارات", root)
     action = menu.addAction("إظهار / إخفاء سجل المحادثات")
-    for widget in (label, button, protected_button, protected_label, combo, tabs):
+    for widget in (label, button, command_editor, protected_button, protected_label, combo, tabs):
         layout.addWidget(widget)
 
     manager = InterfaceLanguageManager(app, root, language="en")
@@ -85,6 +87,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert protected_label.text() == "مشروع جديد"
     assert protected_button.text() == "محادثة جديدة"
     assert protected_button.toolTip() == "LUNA-notes.pdf — click to remove"
+    assert command_editor.toPlainText() == "درّسني: جسم كتلته 3 كجم"
     assert button.toolTip() == "Manage models"
     assert combo.itemText(0) == "All apps"
     assert tabs.tabText(0) == "Apps"
@@ -121,6 +124,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert protected_label.text() == "مشروع جديد"
     assert protected_button.text() == "محادثة جديدة"
     assert protected_button.toolTip() == "LUNA-notes.pdf — اضغط للإزالة"
+    assert command_editor.toPlainText() == "درّسني: جسم كتلته 3 كجم"
     assert combo.itemText(0) == "كل التطبيقات"
     assert tabs.tabText(0) == "التطبيقات"
     assert combo.itemText(1) == "مؤرشف"
@@ -296,6 +300,7 @@ def test_study_archive_integrations_focus_and_composer_static_strings_are_transl
         "صورة.jpg",
         "أرشيف/صورة.jpg",
         "مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.",
+        "تم",
     }
     for relative_path in relative_paths:
         path = root / relative_path
@@ -461,3 +466,48 @@ def test_study_commands_and_tts_calibration_phrase_are_not_rewritten():
         "مرحبًا، أنا لونا. خلّينا نجرّب وضوح الصوت وسرعة الكلام، ونشوف حركة الفم مع الجملة دي.",
     ):
         assert translate_text(value, "en") == value
+
+
+
+def test_extension_previews_translate_labels_but_never_rewrite_source_code():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "ui" / "veio_extensions_center.py").read_text(encoding="utf-8")
+    assert "rendered_prefix = _tr(preview_prefix + preview_marker + " in source
+    assert "plugin_preview_text.setPlainText(rendered_prefix + source_preview" in source
+    assert "_tr(" in source
+    assert "plugin_preview_text.setPlainText(_tr(summary))" in source
+
+
+def test_oauth_and_mcp_dynamic_prompts_translate_labels_and_preserve_identifiers():
+    consent = translate_block(
+        "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق لاكتشاف الأدوات وبدء OAuth 2.1.\n"
+        "التطبيق: slack-prod\n"
+        "الخادم: https://mcp.example.test\n"
+        "الصلاحيات المعلنة: channels:history\n"
+        "بعد تسجيل الدخول، ستظل كل أداة تحتاج موافقة VEIO المركزية عند استخدامها.",
+        "en",
+    )
+    assert consent.splitlines()[0].startswith("Before opening the sign-in page")
+    assert consent.splitlines()[1] == "Application: slack-prod"
+    assert consent.splitlines()[2] == "Server: https://mcp.example.test"
+    assert consent.splitlines()[3] == "Declared permissions: channels:history"
+    assert consent.splitlines()[4] == "After sign-in, every tool will still require central VEIO approval when used."
+    assert "slack-prod" in consent
+    assert "https://mcp.example.test" in consent
+    assert "channels:history" in consent
+
+
+def test_long_github_and_google_setup_instructions_are_localized():
+    github_copy = (
+        "VEIO يحتوي بالفعل على عميل GitHub أصلي للقراءة فقط: معلومات المستودعات، قضايا وPull Requests، "
+        "استعراض المجلدات وقراءة الملفات النصية.\n\n"
+        "للتفعيل، أنشئ Fine-grained Personal Access Token بصلاحيات قراءة فقط "
+        "(Metadata وContents وIssues وPull requests)، ثم احفظه باسم GITHUB_TOKEN "
+        "في ملف .env قبل تشغيل VEIO. لا تضع المفتاح هنا أو داخل integrations.json.\n\n"
+        "هل تفتح صفحة إنشاء Fine-grained token؟"
+    )
+    rendered = translate_text(github_copy, "en")
+    assert "read-only native GitHub client" in rendered
+    assert "GITHUB_TOKEN" in rendered
+    assert "integrations.json" in rendered
+    assert translate_text(rendered, "ar") == github_copy
