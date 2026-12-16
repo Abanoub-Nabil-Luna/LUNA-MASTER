@@ -58,6 +58,18 @@ def test_veio_night_is_the_default_brand_theme():
         'QFrame#extensionStoreCard',
         'QPushButton#extensionPrimaryAction',
         'QDialog#veioSkillCreatorDialog',
+        'QDialog#studyCenterDialog',
+        'QTextEdit#studySectionOutput',
+        'QPushButton#studyCenterNext',
+        'QDialog#personalSystemsCenterDialog',
+        'QTextBrowser#personalSystemsOutput',
+        'QPushButton#personalSystemsAction',
+        'QDialog#archiveCenterDialog',
+        'QListWidget#veioArchiveItems',
+        'QLabel#archiveUnprotectedLegacyContentNotice',
+        'QListWidget#semanticMemoryItems',
+        'QDialog#integrationsCenter',
+        'QWidget#windowsAutomationSettingsPage',
     ):
         assert selector in night_qss
         assert selector not in classic_qss
