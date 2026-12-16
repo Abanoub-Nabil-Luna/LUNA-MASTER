@@ -389,3 +389,20 @@ def test_profile_policy_keeps_execution_gate_as_a_separate_requirement():
     assert "require_approval_for_write" in source
     assert "require_approval_for_destructive" in source
     assert "begin_action(" not in source
+
+
+def test_named_policy_profiles_are_available_on_the_control_plane():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionPolicyProfileManager(" in source
+    assert "def active_policy_profile(" in source
+    assert "def prepare_policy_profile_activation(" in source
+    assert "def apply_policy_profile_change(" in source
+    assert "def evaluate_action_with_profile(" in source
+
+
+def test_policy_profile_evaluation_does_not_replace_scope_or_execution_guards():
+    source = (ROOT / "modules" / "integration" / "integration_policy_profiles.py").read_text(encoding="utf-8")
+    assert "advisory preflight" in source
+    assert "require_central_approval" in source
+    assert "require_approval_for_destructive" in source
+    assert "ConnectionScopePolicy" in source
