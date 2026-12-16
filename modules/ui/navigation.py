@@ -369,11 +369,18 @@ class NavigationController(QObject):
             self.navigation_blocked.emit(key, "navigation guard rejected transition")
             raise RouteBlockedError(key)
         self._navigating = True
+        previous_route = self._current_route
+        previous_page = self.stack.currentWidget()
         try:
             page = self._page_for(route)
             if self.stack.indexOf(page) < 0:
                 self.stack.addWidget(page)
             self.stack.setCurrentWidget(page)
+            if previous_page is not None and previous_page is not page and previous_route:
+                previous_spec = self.registry.get(previous_route)
+                if previous_spec.cache_policy is PageCachePolicy.RECREATE:
+                    self.stack.removeWidget(previous_page)
+                    previous_page.deleteLater()
             self._current_route = key
             if record:
                 self.history.push(key)
@@ -426,7 +433,7 @@ class NavigationController(QObject):
     def evict(self, route_id: str) -> bool:
         key = str(route_id)
         route = self.registry.get(key)
-        if route.cache_policy is PageCachePolicy.SINGLETON:
+        if key == self._current_route or route.cache_policy is PageCachePolicy.SINGLETON:
             return False
         page = self.cache.remove(key)
         if page is None:
@@ -473,8 +480,7 @@ class NavigationRailItem(QToolButton):
         self.route_id = str(route_id)
         self.setObjectName("veioNavigationRailItem")
         self.setText(str(title))
-        if icon_text:
-            self.setIconText(str(icon_text))
+        self.setText(f"{icon_text}  {title}" if icon_text else str(title))
         self.setCheckable(True)
         self.setAutoRaise(True)
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -569,6 +575,7 @@ class NavigationGroup(QFrame):
         self.header.setCheckable(True)
         self.header.setChecked(bool(expanded))
         self.header.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.header.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)
         self.header.toggled.connect(self.set_expanded)
         self.body = QWidget(self)
         self.body.setObjectName("veioNavigationGroupBody")
