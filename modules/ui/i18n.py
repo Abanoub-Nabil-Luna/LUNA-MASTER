@@ -2385,6 +2385,7 @@ _AR_TO_EN = {
     "استيراد إضافة Python موقّعة": "Import signed Python extension",
 
     "فشل التحقق أو التثبيت: ": "Verification or installation failed: ",
+    "خدمات مرونة وقياس محلية: التنبؤ بالمخاطر، الوعي بالنشاط، الإيماءات، الأرشيف الذكي، مجلس الخبراء، التوأم الرقمي، البحث الطبيعي، وحارس جودة الكود. كل شيء داخل مجلد المشروع وبدون تنفيذ تلقائي.": "Local resilience and measurement services: risk prediction, activity awareness, gestures, smart archive, expert council, digital twin, natural-language search and code-quality guard. Everything stays inside the project folder and nothing runs automatically.",
     # Shared dialogs and status messages
     "تأكيد": "Confirm",
     "موافق": "OK",
