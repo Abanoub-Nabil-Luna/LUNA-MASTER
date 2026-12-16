@@ -416,3 +416,55 @@ def test_diagnostics_report_digest_is_stable_for_exported_content(tmp_path):
     exported = plane.export_diagnostics(report)
     assert exported["digest"] == report.digest
     assert plane.diagnostics.verify_report(report) is True
+
+
+def test_diagnostics_detects_external_policy_profile_store_drift(tmp_path):
+    from modules.integration.integration_policy_profile_store import ConnectionPolicyProfileStore
+    from modules.integration.integration_policy_profiles import ConnectionPolicyProfileManager
+
+    path = tmp_path / "profiles.json"
+    store = ConnectionPolicyProfileStore(path)
+    initial = ConnectionPolicyProfileManager()
+    store.load_or_create(initial)
+    plane = _plane(tmp_path)
+    # Rebuild a control plane bound to the persistent profile catalog.
+    manager = ConnectionManager()
+    manager.connect(provider="google", account=ACCOUNT, scopes=(GMAIL_READ,), token_ref="")
+    from modules.integration.connection_activity import ConnectionActivityLedger
+    from modules.integration.provider_catalog import build_builtin_provider_registry
+    from modules.integration.provider_registry_store import ProviderRegistryStore
+    provider_store = ProviderRegistryStore(tmp_path / "providers.json")
+    provider_store.load_or_create(build_builtin_provider_registry())
+    plane = ConnectionControlPlane(
+        manager,
+        provider_registry=provider_store.load(),
+        provider_registry_store=provider_store,
+        policy_profile_store=store,
+        require_policy_profile_persistence=True,
+        activity_ledger=ConnectionActivityLedger(tmp_path / "activity-profiles.json"),
+        usage_store_path=str(tmp_path / "usage-profiles.sqlite3"),
+        wall_clock=lambda: NOW,
+    )
+
+    external = ConnectionPolicyProfileManager()
+    store.load_into(external)
+    plan = external.prepare_activate("strict")
+    external.apply(plan, confirm_digest=plan.plan_digest)
+    store.save(external, expected_digest=store.digest())
+
+    report = plane.run_diagnostics()
+    assert any(
+        item.code == "policy_profile_memory_disk_drift"
+        and item.severity is DiagnosticSeverity.CRITICAL
+        for item in report.findings
+    )
+
+
+def test_diagnostics_warns_when_policy_profile_store_is_not_configured(tmp_path):
+    plane = _plane(tmp_path, provider_store=False)
+    report = plane.run_diagnostics()
+    assert any(
+        item.code == "policy_profile_store_not_configured"
+        and item.severity is DiagnosticSeverity.WARNING
+        for item in report.findings
+    )
