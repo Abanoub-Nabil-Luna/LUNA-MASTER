@@ -3320,9 +3320,11 @@ _DYNAMIC_SEGMENT_TRANSLATIONS = (
     (" فقط. لم يتم حفظها أو الاتصال بالخادم.", " only. Nothing has been saved or connected to the server."),
     ("، ثم راجع العنوان واضغط «إضافة الخادم». ", "; review the endpoint and select Add server. "),
     ("اختبار الاتصال واستخدام الأدوات سيظلان خاضعين لموافقات VEIO.", "Connection tests and tool use remain subject to VEIO approval."),
+    ("Client ID وClient Secret", "Client ID and Client Secret"),
 )
 _DYNAMIC_SEGMENT_PREFIXES = (
     "Provider: ", "المزود: ", "Theme ", "الثيم ",
+    "Enter ",
     "Pending: ", "معلّقة: ", "Live local sources", "مصادر محلية مباشرة",
     "Displayed memories: ", "عدد الذكريات المعروضة: ",
     "Ready attachments: ", "عدد المرفقات الجاهزة: ",
