@@ -337,3 +337,45 @@ def test_apps_and_extensions_centers_translate_all_static_ui_copy():
             assert translate_text(value, "en") != value, (
                 f"Missing English UI translation in {relative_path}: {value!r}"
             )
+
+
+
+def test_main_shell_settings_copy_and_dynamic_status_segments_are_reversible():
+    exact_examples = (
+        ("المهارات  ◫", "Skills  ◫"),
+        ("المشروعات", "Projects"),
+        ("مصادر بحث الإنترنت الفعلية المستخدمة في هذه المحادثة فقط", "Actual web-search sources used in this conversation only"),
+        ("إخفاء هامش المصادر", "Hide source panel"),
+        ("راجع اقتراحات VEIO وقرر ما الذي تريد تطويره.", "Review VEIO suggestions and choose what you want to improve."),
+        ("تعذر تغيير النموذج", "Could not change model"),
+        ("تأكيد حذف الذاكرة", "Confirm memory deletion"),
+        ("الشاشة التي ستراها LUNA", "Screen LUNA will see"),
+        ("الصوت المستخدم — VoiceTuT المصري", "Voice in use — Egyptian VoiceTuT"),
+        ("إدارة VEIO في مكان واحد: التطبيقات وتسجيل الدخول، نماذج الذكاء الاصطناعي، المهارات والإضافات، التكاملات، وغرفة التحكم ورفيقة سطح المكتب LUNA.", "Manage VEIO in one place: apps and sign-in, AI models, skills and extensions, integrations, the control room and the LUNA desktop companion."),
+    )
+    for arabic, english in exact_examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+    dynamic_examples = (
+        (
+            "المزود: gemini | نموذج المحادثة الحالي: gemini-3.8-flash — اضغط لتغيير الموديل",
+            "Provider: gemini | Current chat model: gemini-3.8-flash — click to change model",
+        ),
+        ("الثيم violet_glass · زجاج مفعّل", "Theme violet_glass · Glass enabled"),
+        ("3 محادثة محفوظة", "3 saved conversations"),
+        ("تم تصدير 4 ذكرى إلى الملف الذي اخترته.", "Exported 4 memories to the file you selected."),
+        ("لهذه الرسالة: ويب، فريق", "For this message: ويب، فريق"),
+        ("📎 المرفقات: CV.pdf، invoice.pdf", "📎 Attachments: CV.pdf، invoice.pdf"),
+        ("معلّقة: 1 | مقبولة: 2 | مرفوضة: 0", "Pending: 1 | Accepted: 2 | Rejected: 0"),
+        ("مصادر محلية مباشرة · استدعاءات الموديل: 2", "Live local sources · Model calls: 2"),
+        ("تعذر تغيير النموذج: deepseek", "Could not change model: deepseek"),
+        ("تعذرت الأرشفة: permission denied", "Could not archive: permission denied"),
+    )
+    for arabic, english in dynamic_examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+    for literal in ("gemini-3.8-flash", "deepseek", "CV.pdf", "invoice.pdf", "violet_glass"):
+        assert translate_text(literal, "en") == literal
+        assert translate_text(literal, "ar") == literal
