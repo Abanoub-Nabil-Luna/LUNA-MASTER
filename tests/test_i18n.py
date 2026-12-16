@@ -954,3 +954,157 @@ def test_feature_center_group_five_and_six_titles_and_status_notes_are_bilingual
     ) == (
         "3 features\nالتفعيل يحفظ اختيارك؛ المهارات التي تحتاج مكونات خارجية لن تعمل قبل تثبيتها وإعدادها."
     )
+
+
+
+def test_new_csv_and_local_plugin_reports_translate_labels_not_user_values(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QWidget
+    from modules.ui.local_data_analysis_ui import (
+        format_correlations,
+        format_distribution,
+        format_group_compare,
+    )
+    from modules.ui.local_plugin_discovery import format_discovery
+    from modules.ui.last_call_display import format_last_call
+
+    app = QApplication.instance() or QApplication([])
+    root = QWidget()
+    manager = InterfaceLanguageManager(app, root, language="en")
+
+    distribution = format_distribution({
+        "column": "الوصف: Revenue (USD)",
+        "n": 4,
+        "min": 1,
+        "max": 8,
+        "mean": 4.5,
+        "median": 4.0,
+        "quantiles": {"Q1": 2, "Q2": 4, "Q3": 7},
+        "histogram": [{"bin": "1–4", "count": 2}, {"bin": "5–8", "count": 2}],
+        "truncated": True,
+        "privacy": "تجميعات فقط؛ لا صفوف مصدر تُرجَع.",
+    })
+    assert "Column: الوصف: Revenue (USD) — Numeric values: 4" in distribution
+    assert "Min: 1 · Max: 8 · Mean: 4.5 · Median: 4.0" in distribution
+    assert "Quartiles: Q1=2 · Q2=4 · Q3=7" in distribution
+    assert "Note: the sample was truncated" in distribution
+    assert "Aggregates only; no source rows are returned." in distribution
+
+    correlations = format_correlations({
+        "file": "مبيعات.csv",
+        "rows_analyzed": 20,
+        "pairs": [{
+            "a": "customer_age",
+            "b": "Revenue",
+            "pearson_r": 0.82,
+            "strength": "strong",
+            "n": 20,
+        }],
+        "note": "الارتباط لا يعني السببية؛ القيم الحقيقية فقط دخلت الحساب.",
+    })
+    assert "File: مبيعات.csv — Rows analyzed: 20" in correlations
+    assert "(Strong)" in correlations
+    assert "Correlation does not imply causation" in correlations
+
+    groups = format_group_compare({
+        "group_column": "Region",
+        "value_column": "Revenue",
+        "rows_analyzed": 2,
+        "groups": [{
+            "group": "المنطقة أ",
+            "count": 2,
+            "mean": 4,
+            "median": 4,
+            "min": 1,
+            "max": 7,
+        }],
+        "privacy": "إحصاءات المجموعات فقط؛ لا قيم صفوف فردية تُرجَع.",
+    })
+    assert "Groups by “Region” on “Revenue” — Rows: 2" in groups
+    assert "المنطقة أ: Count=2 · Mean=4 · Median=4 · Range=[1, 7]" in groups
+    assert "Group statistics only; no individual row values are returned." in groups
+
+    discovery = format_discovery({
+        "discovered": [{
+            "id": "local-plugin-01",
+            "name": "إضافة محلية",
+            "version": "1.2",
+            "path": r"C:\\plugins\\local",
+        }],
+        "skipped": [{
+            "path": r"C:\\plugins\\blocked",
+            "reason": "مجلد غير موثوق",
+        }],
+    })
+    assert "local-plugin-01 — إضافة محلية version 1.2" in discovery
+    assert r"C:\\plugins\\local" in discovery
+    assert "Skipped " in discovery and "مجلد غير موثوق" in discovery
+    assert "The preview does not install" in discovery
+
+    last_call = format_last_call(
+        {"provider": "DeepSeek", "model": "deepseek-chat", "total_seconds": 2.5, "fallback_used": False},
+        {"status": "ok", "cost_usd": 0.0012, "approximate": True},
+    )
+    assert "Last call: DeepSeek/deepseek-chat" in last_call
+    assert "2.5s" in last_call
+    assert "Estimated cost ≈0.0012$ (Approximate)" in last_call
+
+    manager.set_language("ar")
+    root.close()
+    app.processEvents()
+
+
+def test_new_observability_and_workflow_builder_ui_is_bilingual(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QLabel, QWidget
+    from modules.core.loky_automation_planner import TRIGGER_MANUAL
+    from modules.ui.observability_panel import ObservabilityCard
+    from modules.ui.workflow_builder import WorkflowBuilderPanel, format_preview
+
+    app = QApplication.instance() or QApplication([])
+    root = QWidget()
+    manager = InterfaceLanguageManager(app, root, language="en")
+
+    card = ObservabilityCard(root)
+    card.set_snapshot({
+        "boot_seconds": 2.5,
+        "page_events_total": 2,
+        "slowest_page": {"page": "chat", "seconds": 4.0},
+        "resources": {
+            "available": True,
+            "health": {
+                "cpu_percent": 15.0,
+                "memory": {"used_bytes": 1024 * 1024, "total_bytes": 4 * 1024 * 1024, "percent": 25.0},
+            },
+        },
+        "anomalies": [],
+    })
+    assert card.findChild(QLabel, "cardTitle").text() == "Monitoring and system status"
+    assert card.boot_label.text() == "Uptime: 2.5 s"
+    assert card.cpu_label.text() == "CPU: 15.0%"
+    assert card.ram_label.text().startswith("Memory: 1.0 MB / 4.0 MB")
+    assert card.pages_label.text() == "Pages: 2 loads — slowest: chat 4.0 s"
+    assert card.no_anomaly_label.text() == "No anomalies detected currently."
+
+    preview = format_preview({
+        "ok": True,
+        "trigger": TRIGGER_MANUAL,
+        "name": "User plan",
+        "preview": [{"step": "step_1", "action": "log", "params": {"message": "keep this"}}],
+    })
+    assert "Trigger: Manual — run by user command — Plan: User plan" in preview
+    assert "log" in preview and '"message": "keep this"' in preview
+
+    panel = WorkflowBuilderPanel(object(), ["log"], root)
+    assert panel.name_edit.placeholderText() == "Plan name (required)"
+    assert panel.trigger_combo.itemText(0) == "Manual — run by user command"
+    assert panel.preview_button.text() == "▶ Preview before execution"
+    panel.add_step({"step_id": "step_1", "action": "log", "params": {}})
+    assert "Added step “step_1”" in panel.status_label.text()
+    assert "0 params)" in panel.steps_list.item(0).text()
+
+    manager.set_language("ar")
+    root.close()
+    app.processEvents()
