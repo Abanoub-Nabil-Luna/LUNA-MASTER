@@ -3303,7 +3303,7 @@ _DYNAMIC_SEGMENT_TRANSLATIONS = (
     (" | نموذج المحادثة الحالي: ", " | Current chat model: "),
     ("  ·  النموذج: ", "  ·  Model: "),
     ("  ·  يحتاج ", "  ·  Needs "),
-    ("تشغيل Ollama محليًا", "run Ollama locally"),
+    ("تشغيل Ollama محليًا", "Ollama running locally"),
     (" | مقبولة: ", " | Accepted: "),
     ("ويب", "Web"),
     ("فريق", "Team"),
