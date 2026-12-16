@@ -798,6 +798,21 @@ def _audit_connection_activity(event_name, payload):
         pass
 
 
+# Persist user-selected integration policy profiles separately from provider manifests.
+try:
+    from modules.integration.integration_policy_profile_store import ConnectionPolicyProfileStore
+    APP_POLICY_PROFILE_STORE = ConnectionPolicyProfileStore(
+        _USER_SKILLS_ROOT.parent / 'integration_policy_profiles.json'
+    )
+except Exception as _policy_profile_store_error:
+    APP_POLICY_PROFILE_STORE = None
+    try:
+        LOK.audit('policy_profile_store_init_failed', {
+            'error': type(_policy_profile_store_error).__name__
+        })
+    except Exception:
+        pass
+
 # Unified local connection control plane: no startup network calls or token ownership.
 try:
     from modules.integration.connection_control_plane import ConnectionControlPlane
@@ -811,6 +826,8 @@ try:
             audit=_audit_connection_activity,
             activity_ledger=APP_CONNECTION_ACTIVITY,
             usage_store_path=_USER_SKILLS_ROOT.parent / 'connection_usage.sqlite3',
+            policy_profile_store=APP_POLICY_PROFILE_STORE,
+            require_policy_profile_persistence=True,
         )
         if APP_CONNECTIONS is not None else None
     )
