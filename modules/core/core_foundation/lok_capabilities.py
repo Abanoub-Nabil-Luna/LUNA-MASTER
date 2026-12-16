@@ -20,6 +20,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 from loky_office_package import OfficePackageInspectionError, inspect_office_package
+from modules.foundation.path_safety import has_reparse_component
 
 
 FEATURES: dict[str, dict[str, str]] = {
@@ -392,6 +393,8 @@ class BackupManager:
         self.backup_dir = self.project_dir / "backups"
 
     def create_backup(self, label: str = "manual") -> Path:
+        if has_reparse_component(self.backup_dir):
+            raise OSError("Refusing redirected backup directory (symlink or reparse point).")
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         safe_label = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(label))[:30] or "manual"
@@ -412,6 +415,8 @@ class BackupManager:
 
     def create_daily_backup(self, retention_days: int = 10) -> Path:
         """نسخة يومية واحدة (بدون .env/مفاتيح)، وتمسح اليومية الأقدم من retention_days؛ النسخ اليدوية ما بتتلمسش."""
+        if has_reparse_component(self.backup_dir):
+            raise OSError("Refusing redirected backup directory (symlink or reparse point).")
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         today = datetime.now().strftime("%Y%m%d")
         existing = sorted(self.backup_dir.glob(f"LOK_backup_{today}_*_daily.zip"))
@@ -431,6 +436,8 @@ class BackupManager:
     def restore_backup(self, archive_path: str | Path, confirm: bool = False) -> str:
         if not confirm:
             raise PermissionError("الاستعادة تستبدل ملفات المشروع؛ يلزم تأكيد صريح.")
+        if has_reparse_component(Path(archive_path)):
+            raise OSError("Refusing redirected backup archive (symlink or reparse point).")
         archive = Path(archive_path).resolve()
         with zipfile.ZipFile(archive, "r") as zf:
             for member in zf.infolist():
@@ -687,13 +694,13 @@ class LocalKnowledgeBase:
             dirs[:] = [
                 name for name in dirs
                 if name.casefold() not in ignored_names
-                and not (current_path / name).is_symlink()
+                and not has_reparse_component(current_path / name)
             ]
             for name in sorted(files, key=str.casefold):
                 path = current_path / name
                 if path.suffix.casefold() not in self.SUPPORTED:
                     continue
-                if path.is_symlink() or self._is_sensitive_file(path):
+                if has_reparse_component(path) or self._is_sensitive_file(path):
                     continue
                 try:
                     stat = path.stat()
