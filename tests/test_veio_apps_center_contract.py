@@ -406,3 +406,22 @@ def test_policy_profile_evaluation_does_not_replace_scope_or_execution_guards():
     assert "require_central_approval" in source
     assert "require_approval_for_destructive" in source
     assert "ConnectionScopePolicy" in source
+
+
+def test_policy_profile_store_is_wired_into_desktop_control_plane():
+    assert "ConnectionPolicyProfileStore(" in MAIN
+    assert "integration_policy_profiles.json" in MAIN
+    assert "policy_profile_store=APP_POLICY_PROFILE_STORE" in MAIN
+    assert "require_policy_profile_persistence=True" in MAIN
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionPolicyProfileStore" in source
+    assert "self.policy_profile_store.load_or_create" in source
+
+
+def test_policy_profile_persistence_is_atomic_and_stale_writes_are_rejected():
+    source = (ROOT / "modules" / "integration" / "integration_policy_profile_store.py").read_text(encoding="utf-8")
+    assert "os.replace" in source
+    assert "path_lock" in source
+    assert "expected_digest" in source
+    assert "has_reparse_component" in source
+    assert "changed since it was read" in source
