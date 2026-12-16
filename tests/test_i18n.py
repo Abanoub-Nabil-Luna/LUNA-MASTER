@@ -1058,7 +1058,12 @@ def test_new_csv_and_local_plugin_reports_translate_labels_not_user_values(monke
 def test_new_observability_and_workflow_builder_ui_is_bilingual(monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     pytest.importorskip("PySide6")
+    import sys
+    from pathlib import Path
     from PySide6.QtWidgets import QApplication, QLabel, QWidget
+    core_path = str(Path(__file__).resolve().parents[1] / "modules" / "core")
+    if core_path not in sys.path:
+        sys.path.insert(0, core_path)
     from modules.ui.observability_panel import ObservabilityCard
     from modules.ui.workflow_builder import TRIGGER_MANUAL, WorkflowBuilderPanel, format_preview
 
