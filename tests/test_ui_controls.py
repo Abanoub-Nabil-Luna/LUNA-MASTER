@@ -214,7 +214,7 @@ def test_disclosure_card_tracks_expanded_state(app):
     assert card.expanded() is False
     card.set_expanded(True)
     assert card.expanded() is True
-    assert card.body.isVisible()
+    assert not card.body.isHidden()
     assert events == [True]
 
 
@@ -222,7 +222,7 @@ def test_field_row_announces_validation_without_losing_hint(app):
     field = QWidget()
     row = FieldRow("البريد", field, hint="أدخل بريدك", required=True)
     row.set_error("صيغة غير صحيحة")
-    assert row.error_label.isVisible()
+    assert not row.error_label.isHidden()
     assert field.property("invalid") is True
     assert "أدخل بريدك" in field.accessibleDescription()
     assert "صيغة غير صحيحة" in field.accessibleDescription()
