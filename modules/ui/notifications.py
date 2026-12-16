@@ -6,7 +6,7 @@ through its existing data layer; this module never creates a second database.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone, date
+from datetime import datetime, timezone
 from enum import Enum
 from threading import RLock
 from types import MappingProxyType
@@ -438,6 +438,7 @@ class NotificationCenterWidget(QWidget):
         layout.addWidget(self.empty)
         layout.addWidget(self.scroll, 1)
         self._subscription = store.subscribe(lambda _event: self.changed.emit())
+        self.destroyed.connect(lambda *_args: store.unsubscribe(self._subscription))
         self.changed.connect(self.refresh)
         self.set_filter(NotificationFilter.ALL, emit=False)
         self.refresh()
@@ -478,9 +479,8 @@ class NotificationCenterWidget(QWidget):
     def mark_all_read(self) -> int:
         return self.store.mark_all_read()
 
-    def close(self) -> bool:
+    def dispose(self) -> None:
         self.store.unsubscribe(self._subscription)
-        return super().close()
 
     def _mark_all(self) -> None:
         self.mark_all_read()
@@ -497,6 +497,7 @@ class NotificationController(QObject):
 
     unread_changed = Signal(int)
     action_failed = Signal(str, str)
+    store_changed = Signal()
 
     def __init__(
         self, store: NotificationStore, bell: NotificationBellButton | None = None,
@@ -507,7 +508,8 @@ class NotificationController(QObject):
         self.bell = bell
         self.handlers = dict(handlers or {})
         self._subscription = store.subscribe(self._on_store_event)
-        self._on_store_event(NotificationEvent("initial", revision=store.revision))
+        self.store_changed.connect(self._refresh_unread)
+        self._refresh_unread()
 
     def register_handler(self, action_id: str, callback: Callable[[Notification], Any]) -> None:
         key = str(action_id).strip()
@@ -536,6 +538,11 @@ class NotificationController(QObject):
         self.store.unsubscribe(self._subscription)
 
     def _on_store_event(self, _event: NotificationEvent) -> None:
+        # Store mutations may originate in workers; let Qt marshal this signal
+        # to the controller's GUI thread before touching widgets.
+        self.store_changed.emit()
+
+    def _refresh_unread(self) -> None:
         count = self.store.unread_count()
         if self.bell is not None:
             self.bell.set_count(count)
