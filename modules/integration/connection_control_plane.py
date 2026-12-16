@@ -307,6 +307,81 @@ class ConnectionControlPlane:
                 f"Connection preflight failed ({type(exc).__name__})."
             ) from None
 
+    def begin_profiled_action(
+        self,
+        request: ConnectionActionRequest,
+        *,
+        payload: object = None,
+        central_approval_confirmed: bool = False,
+        units: int = 1,
+        profile_id: str | None = None,
+    ) -> ActionReservation:
+        """Enforce the active profile before the existing scope/approval/quota path.
+
+        Profile policy can narrow access but never replaces the saved OAuth
+        scope guard or VEIO's central permission decision. A REVIEW result
+        requires the caller to confirm that the central gate has approved it.
+        """
+        try:
+            manifest = self.provider_registry.resolve(request.provider)
+        except Exception:
+            manifest = None
+        access = self.evaluate_action(request, payload)
+        if manifest is None:
+            return ActionReservation(
+                False,
+                AccessDecision.DENY,
+                "provider_manifest_missing",
+                "The provider has no reviewed manifest in the active catalog.",
+                access,
+                None,
+                None,
+                False,
+            )
+        try:
+            profile = self.policy_profiles.evaluate_action(
+                request,
+                manifest,
+                profile_id=profile_id,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile preflight failed ({type(exc).__name__})."
+            ) from None
+        if profile.decision.value == "deny":
+            return ActionReservation(
+                False,
+                AccessDecision.DENY,
+                "profile_policy_denied",
+                "The active integration policy profile denied this action.",
+                access,
+                None,
+                None,
+                False,
+            )
+        requires_approval = (
+            profile.central_approval_required
+            or profile.decision.value == "review"
+            or access.central_approval_required
+        )
+        if requires_approval and not central_approval_confirmed:
+            return ActionReservation(
+                False,
+                AccessDecision.NEEDS_APPROVAL,
+                "profile_policy_review_required",
+                "The active policy profile requires separate approval through VEIO.",
+                access,
+                None,
+                None,
+                True,
+            )
+        return self.begin_action(
+            request,
+            payload=payload,
+            central_approval_confirmed=central_approval_confirmed,
+            units=units,
+        )
+
     def begin_action(
         self,
         request: ConnectionActionRequest,
@@ -487,6 +562,15 @@ class ConnectionControlPlane:
     ) -> tuple[OAuthAuthorizationAttempt, str]:
         """Create a PKCE S256 OAuth request without performing network I/O."""
         assessment = self.assess_oauth_scopes(provider, scopes)
+        profile_assessment = self.evaluate_oauth_scopes_with_profile(
+            provider,
+            scopes,
+            provider_is_trusted=self._is_trusted(provider),
+        )
+        if profile_assessment.decision.value == "deny":
+            raise ControlPlaneError("OAuth scope request was denied by the active policy profile.")
+        if profile_assessment.decision.value == "review":
+            raise ControlPlaneError("OAuth scope request requires separate policy-profile review.")
         if assessment.decision.value == "deny":
             raise ControlPlaneError("OAuth scope request was denied by VEIO policy.")
         if assessment.decision.value == "review":
