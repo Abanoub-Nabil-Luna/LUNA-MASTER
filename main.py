@@ -1242,7 +1242,7 @@ sidebar_toggle.setToolTip('إظهار / إخفاء سجل المحادثات'); 
 _veio_line_icons.apply_icon(sidebar_toggle, 'history', UI.palette()['text_secondary'], 18)
 title = QLabel('VEIO'); title.setObjectName('brand')
 model_chip = QToolButton(); model_chip.setObjectName('modelChip')
-model_chip.setText(str(MODEL).split('/')[-1])
+model_chip.setText(str(MODEL).split('/')[-1] + '  ▾')
 model_chip.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
 model_chip.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
 model_chip.setCursor(Qt.PointingHandCursor)
@@ -2467,7 +2467,7 @@ def refresh_model_selector():
     """Keep the topbar model picker synchronized with the single active router."""
     current_provider = str(MODEL_ROUTER.provider)
     current_model = str(MODEL_ROUTER.model)
-    model_chip.setText(current_model.split('/')[-1])
+    model_chip.setText(current_model.split('/')[-1] + '  ▾')
     model_chip.setToolTip(
         f"المزود: {MODEL_ROUTER.PROVIDER_LABELS.get(current_provider, current_provider)} | "
         f"الموديل الحالي: {current_model} — اضغط لتغيير الموديل"
@@ -3483,7 +3483,7 @@ def open_group_one_center(embedded=False):
                            'متغير المفتاح': MODEL_ROUTER.api_key_env or 'لا يحتاج مفتاحًا',
                            'المفتاح متاح': _luna_model_is_ready(),
                            'ملاحظة': 'لم يتم حفظ أي قيمة سرية داخل ملفات المشروع.'})
-                model_chip.setText(str(MODEL).split('/')[-1]); model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
+                refresh_model_selector()
                 WEB.llm = web_llm if _luna_model_is_ready('research') else None
                 refresh_system_prompt()
             except Exception as e: QMessageBox.warning(dialog, 'تعذر تفعيل الموديل', str(e))
@@ -8347,6 +8347,7 @@ def open_settings_section(section='general'):
     target = {
         'general': 0, 'audio': 1, 'improve': 2,
         'manage': 3, 'features': 3, 'integrations': 3, 'plugins': 3,
+        'apps': 3, 'runtime': 3, 'control_room': 3, 'agents': 3, 'memory': 3,
         'windows': 4, 'focus': 5,
     }.get(normalized_section, 0)
     settings_tabs.setCurrentIndex(target)
@@ -8607,7 +8608,7 @@ pages.addWidget(settings_page)
 # Capabilities are accessed through LUNA; only the chat and agent remain in the main navigation.
 # Their legacy widgets and services stay registered in memory for compatibility, but are not destinations.
 for _legacy_nav_button in (
-    agent_nav_button, memory_nav_button,
+    agent_nav_button, memory_nav_button, nav_agent_button, nav_memory_button,
     nav_study_button, nav_voice_button, nav_files_button,
     voice_nav_button, vision_nav_button, study_nav_button, files_nav_button,
     features_nav_button, learning_nav_button,
