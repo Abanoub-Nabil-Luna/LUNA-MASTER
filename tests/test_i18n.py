@@ -963,6 +963,7 @@ def test_new_csv_and_local_plugin_reports_translate_labels_not_user_values(monke
     from PySide6.QtWidgets import QApplication, QWidget
     from modules.ui.local_data_analysis_ui import (
         format_correlations,
+        format_data_analysis_error,
         format_distribution,
         format_group_compare,
     )
@@ -1024,6 +1025,12 @@ def test_new_csv_and_local_plugin_reports_translate_labels_not_user_values(monke
     assert "Groups by “Region” on “Revenue” — Rows: 2" in groups
     assert "المنطقة أ: Count=2 · Mean=4 · Median=4 · Range=[1, 7]" in groups
     assert "Group statistics only; no individual row values are returned." in groups
+
+    assert format_data_analysis_error("العمود غير موجود: Revenue") == "Column not found: Revenue"
+    assert format_data_analysis_error("العمود يحتاج 5 قيم رقمية على الأقل للتوزيع.") == (
+        "The column needs at least 5 numeric values for distribution."
+    )
+    assert format_data_analysis_error("خطأ غير معروف من المحلل") == "خطأ غير معروف من المحلل"
 
     discovery = format_discovery({
         "discovered": [{
