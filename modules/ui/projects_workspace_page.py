@@ -13,6 +13,8 @@ from PySide6.QtWidgets import (
 from . import line_icons
 from .accessibility import AccessibilityContract, apply_accessibility_contract
 from .form_validation import FieldRule, FormSchema, FormState, bind_combo_field, bind_text_field, validate_http_url
+from .controls import ActionButton, SearchField
+from .interaction_core import ActionPhase
 from .projects_model import (
     FILTERS, FILTER_LABELS_AR, STATUS_LABELS_AR, card_model,
     filter_projects, grid_columns, parse_tags,
@@ -217,18 +219,20 @@ class ProjectsWorkspacePage(QWidget):
         titles.addWidget(self.subtitle)
         head.addLayout(titles)
         head.addStretch(1)
-        self.search = QLineEdit()
+        self.search = SearchField(
+            "ابحث بالاسم أو الوصف أو الوسم…", self, delay_ms=180,
+            accessible_name="البحث في المشاريع",
+            description="ابحث باسم المشروع أو وصفه أو وسومه",
+        )
         self.search.setObjectName("projectsSearch")
-        self.search.setPlaceholderText("ابحث بالاسم أو الوصف أو الوسم…")
-        self.search.setClearButtonEnabled(True)
         self.search.setMinimumWidth(190)
         self.search.setMaximumWidth(330)
         apply_accessibility_contract(self.search, AccessibilityContract(
             name="البحث في المشاريع", description="ابحث باسم المشروع أو وصفه أو وسومه",
             tooltip="البحث في المشاريع", role="search",
         ))
-        self.search.textChanged.connect(lambda _text: self._rebuild_cards())
-        self.new_button = QPushButton("  مشروع جديد")
+        self.search.query_changed.connect(lambda _text: self._rebuild_cards())
+        self.new_button = ActionButton("  مشروع جديد", self, accessible_name="مشروع جديد", description="إنشاء مساحة مشروع جديدة")
         self.new_button.setObjectName("projectsNew")
         self.new_button.setCursor(Qt.PointingHandCursor)
         apply_accessibility_contract(self.new_button, AccessibilityContract(
@@ -303,7 +307,7 @@ class ProjectsWorkspacePage(QWidget):
             name="حذف المشروع", description="حذف المشروع بعد تأكيد العملية", role="destructive_action"
         ))
         self.delete_button.clicked.connect(self._delete)
-        self.save_button = QPushButton("حفظ التعديلات")
+        self.save_button = ActionButton("حفظ التعديلات", self, accessible_name="حفظ تعديلات المشروع", description="حفظ بيانات المشروع الحالية")
         self.save_button.setObjectName("projectsNew")
         apply_accessibility_contract(self.save_button, AccessibilityContract(
             name="حفظ تعديلات المشروع", description="حفظ بيانات المشروع الحالية", role="action"
@@ -593,6 +597,7 @@ class ProjectsWorkspacePage(QWidget):
         if not self._allowed("حفظ تعديلات المشروع " + self._current_name()):
             return
         values = self._detail_form_state.values(normalized=True)
+        self.save_button.set_busy(True)
         try:
             project = self._store.update_project(
                 self._current_id,
@@ -603,8 +608,10 @@ class ProjectsWorkspacePage(QWidget):
                 status=values["status"],
             )
         except Exception as error:
+            self.save_button.set_phase(ActionPhase.FAILED)
             QMessageBox.warning(self, "حفظ المشروع", f"تعذّر الحفظ:\n{error}")
             return
+        self.save_button.set_phase(ActionPhase.SUCCEEDED)
         self._fill(project)
         self._changed("تم حفظ المشروع")
 
