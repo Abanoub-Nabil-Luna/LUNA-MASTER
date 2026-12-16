@@ -236,3 +236,33 @@ def test_topbar_model_picker_includes_registered_models_without_saving_secrets()
     assert "registered_model_id" in restore
     assert "_saved_registered_model.get('endpoint')" in restore
     assert "_saved_registered_model.get('api_key_env')" in restore
+
+
+
+def test_registered_model_manager_updates_and_deletion_keep_the_topbar_picker_consistent():
+    main = _source("main.py")
+    start = main.index("    def add_model():")
+    end = main.index("    # 2 — compound task runner", start)
+    manager = main[start:end]
+    assert "GROUP_ONE.add_model(" in manager
+    assert "populate_model_selector()" in manager
+    assert "selected_id == str(item.get('id') or '')" in manager
+    assert "was_active = bool(item.get('active')) or selected_id" in manager
+    assert "GROUP_ONE.remove_model(item['id'])" in manager
+    assert "select_chat_provider(str(item.get('provider') or MODEL_ROUTER.provider))" in manager
+    assert "def activate_selected_model():" in manager
+    assert "select_chat_provider(" in manager
+    assert "registered_model_id" in main
+
+
+def test_selecting_a_catalog_model_clears_the_custom_active_record():
+    main = _source("main.py")
+    start = main.index("def select_chat_provider(")
+    end = main.index("def refresh_model_selector(", start)
+    selector = main[start:end]
+    assert "GROUP_ONE.clear_active_model()" in selector
+    assert "registered_model_id" in selector
+    assert "endpoint=endpoint or None" in selector
+    assert "api_key_env=api_key_env or None" in selector
+    assert "WEB.llm = web_llm if _luna_model_is_ready('research') else None" in selector
+    assert "refresh_system_prompt()" in selector
