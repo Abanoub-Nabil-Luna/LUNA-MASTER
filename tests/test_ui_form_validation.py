@@ -177,6 +177,7 @@ class FakeErrorLabel:
 def test_text_field_binding_updates_state_and_inline_error():
     state = FormState(FormSchema({"name": FieldRule(required=True)}))
     widget = FakeField()
+    widget.setAccessibleDescription("اسم المشروع المستخدم في مساحة العمل")
     error = FakeErrorLabel()
     binding = bind_text_field(widget, state, "name", error)
     widget.value = ""
@@ -188,6 +189,7 @@ def test_text_field_binding_updates_state_and_inline_error():
     widget.textChanged.emit("VEIO")
     assert widget.properties["invalid"] is False
     assert error.visible is False
+    assert widget.description == "اسم المشروع المستخدم في مساحة العمل"
     assert state.value("name") == "VEIO"
     assert binding.signal is widget.textChanged
 
