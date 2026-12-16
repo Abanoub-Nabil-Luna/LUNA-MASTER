@@ -149,6 +149,27 @@ def _http_get_json(url: str, headers: dict, timeout: float = 10.0) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
+class _RejectDeepSeekRedirects(urllib.request.HTTPRedirectHandler):
+    """Never follow redirects while sending a DeepSeek account credential."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            code,
+            "DeepSeek account endpoint redirects are disabled to protect the API key.",
+            headers,
+            fp,
+        )
+
+
+def _http_get_json_no_redirect(url: str, headers: dict, timeout: float = 10.0) -> dict:
+    """GET JSON without following HTTP redirects or forwarding Authorization."""
+    request = urllib.request.Request(url, headers={**headers, "Accept": "application/json"}, method="GET")
+    opener = urllib.request.build_opener(_RejectDeepSeekRedirects())
+    with opener.open(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
 def _strip_key(value: Any, secrets: list[str] | None = None) -> str:
     text = scrub_text(str(value or ""))
     for secret in secrets or []:
@@ -340,7 +361,9 @@ def probe_deepseek_account(
         raise ValueError("عنوان فحص حساب DeepSeek يجب أن يكون HTTPS على api.deepseek.com.")
 
     fetch = transport or (
-        lambda url, headers: _http_get_json(url, headers, timeout=max(1.0, float(timeout)))
+        lambda url, headers: _http_get_json_no_redirect(
+            url, headers, timeout=max(1.0, float(timeout))
+        )
     )
     headers = {"Authorization": f"Bearer {secret}"}
     checked_at = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
