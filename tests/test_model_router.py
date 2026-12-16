@@ -6,8 +6,11 @@ from unittest.mock import patch
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "modules" / "core"))
 from lok_model_router import ModelRouter, ModelRouterError
+from modules.core.features.loky_group1 import GroupOneServices
 
 
 def test_default_is_gemini_registry_model_with_local_first_fallback(monkeypatch):
@@ -1261,3 +1264,29 @@ def _deepseek_test_png():
     header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
     pixels = zlib.compress(b"\x00\x00\x00\x00\x00")
     return signature + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+
+
+
+def test_group_one_model_manager_uses_the_shared_provider_registry(tmp_path):
+    manager = GroupOneServices(
+        tmp_path,
+        foundation=None,
+        backup_manager=None,
+        profile_manager=None,
+    )
+    for provider in ModelRouter.PROVIDER_REGISTRY:
+        record = manager.add_model(
+            provider,
+            f"custom-{provider}",
+            endpoint="https://custom.example/v1",
+            api_key_env="CUSTOM_PROVIDER_API_KEY",
+        )
+        selected = manager.activate_model(record["id"])
+        assert selected["provider"] == provider
+        assert selected["endpoint"] == "https://custom.example/v1"
+        assert selected["api_key_env"] == "CUSTOM_PROVIDER_API_KEY"
+        assert [row for row in manager.list_models() if row.get("active")] == [selected]
+
+    assert manager.clear_active_model() is True
+    assert not any(row.get("active") for row in manager.list_models())
+    assert manager.clear_active_model() is False
