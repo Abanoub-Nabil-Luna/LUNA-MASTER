@@ -141,13 +141,11 @@ class FormState:
 
     @property
     def valid(self) -> bool:
-        return not any(self._issues.values())
+        _normalized, issues = self.schema.validate(self._values)
+        return not issues
 
     @property
     def can_submit(self) -> bool:
-        if not self._submitted:
-            _normalized, issues = self.schema.validate(self._values)
-            return not issues
         return self.valid
 
     def value(self, name: str, default: Any = None) -> Any:
@@ -219,6 +217,10 @@ class FormState:
 
     def snapshot(self, *, include_values: bool = False) -> dict[str, Any]:
         """Return diagnostics; user-entered values are excluded unless requested."""
+        if self._submitted:
+            visible_issues = self.issues()
+        else:
+            _normalized, visible_issues = self.schema.validate(self._values)
         result = {
             "revision": self._revision,
             "submitted": self._submitted,
@@ -226,7 +228,7 @@ class FormState:
             "can_submit": self.can_submit,
             "touched": sorted(self._touched),
             "dirty": sorted(self._dirty),
-            "issues": [issue.as_dict() for issue in self.issues()],
+            "issues": [issue.as_dict() for issue in visible_issues],
         }
         if include_values:
             result["values"] = self.values()
