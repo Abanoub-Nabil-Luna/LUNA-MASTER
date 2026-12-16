@@ -5,10 +5,11 @@ from dataclasses import dataclass, field
 from threading import RLock
 from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping
+import math
 from uuid import uuid4
 
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 
 from .command_palette import normalize_query
 from .controls import EmptyState, ErrorState, ListRow, LoadingState, SearchField, StatusBadge
@@ -79,13 +80,16 @@ class SearchResult:
         object.__setattr__(self, "snippet", str(self.snippet or ""))
         object.__setattr__(self, "source", str(self.source or ""))
         object.__setattr__(self, "kind", str(self.kind or "item"))
-        object.__setattr__(self, "score", float(self.score))
+        score = float(self.score)
+        if not math.isfinite(score):
+            raise ValueError("search result score must be finite")
+        object.__setattr__(self, "score", score)
         object.__setattr__(self, "url", str(self.url or ""))
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata or {})))
 
     @property
     def dedupe_key(self) -> str:
-        return self.url.casefold() if self.url else f"{self.source.casefold()}:{self.result_id}"
+        return self.url.casefold() if self.url else f"{self.source.casefold()}:{self.kind.casefold()}:{self.result_id}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,9 +145,11 @@ class SearchProviderRegistry:
             return self._revision
 
     def register(self, provider: SearchProviderSpec, *, replace_existing: bool = False) -> None:
-        if provider.provider_id in self._providers and not replace_existing:
-            raise ValueError("search provider already registered")
+        if not isinstance(provider, SearchProviderSpec):
+            raise TypeError("register expects SearchProviderSpec")
         with self._lock:
+            if provider.provider_id in self._providers and not replace_existing:
+                raise ValueError("search provider already registered")
             self._providers[provider.provider_id] = provider
             self._revision += 1
 
@@ -271,6 +277,9 @@ class SearchEngine:
                         unique[row.dedupe_key] = row
                 counts[provider.provider_id] = count
             except Exception as error:
+                from modules.ui.interaction_core import TaskCancelled
+                if isinstance(error, TaskCancelled):
+                    raise
                 failures.append(SearchProviderFailure(
                     provider.provider_id, type(error).__name__, str(error),
                 ))
@@ -333,7 +342,13 @@ class SearchController(QObject):
         self.history.add(item)
         self._tasks[task_id] = (generation, item)
         self.started.emit(item)
-        self.runner.submit(self.engine.search, item, task_id=task_id)
+        try:
+            self.runner.submit(self.engine.search, item, task_id=task_id)
+        except Exception as error:
+            self._tasks.pop(task_id, None)
+            self._active_task = ""
+            self.failed.emit(type(error).__name__, str(error))
+            raise
         return generation
 
     def retry(self) -> int | None:
@@ -346,7 +361,10 @@ class SearchController(QObject):
             return False
         self._gate.invalidate()
         task_id, self._active_task = self._active_task, ""
-        return self.runner.cancel(task_id, "search cancelled")
+        cancelled = self.runner.cancel(task_id, "search cancelled")
+        if cancelled:
+            self.cancelled.emit()
+        return cancelled
 
     def clear(self) -> None:
         if self._active_task:
@@ -368,7 +386,13 @@ class SearchController(QObject):
         generation, _query = identity
         if self._gate.is_current(generation):
             self._active_task = ""
-            self.results_ready.emit(value)
+            if isinstance(value, SearchBatch) and value.failures and not value.results:
+                summary = "; ".join(
+                    f"{item.provider_id}: {item.message}" for item in value.failures
+                )
+                self.failed.emit("SearchProviderError", summary)
+            else:
+                self.results_ready.emit(value)
 
     def _on_failure(self, task_id: str, error_type: str, message: str) -> None:
         identity = self._tasks.pop(str(task_id), None)
@@ -432,7 +456,7 @@ class SearchResultsWidget(QWidget):
         self.scroll.setWidget(self.list_host)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.count_badge = StatusBadge("0 نتيجة", self)
-        self.stack = __import__("PySide6.QtWidgets", fromlist=["QStackedWidget"]).QStackedWidget(self)
+        self.stack = QStackedWidget(self)
         self.stack.addWidget(self.loading)
         self.stack.addWidget(self.empty)
         self.stack.addWidget(self.error)
