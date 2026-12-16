@@ -23,7 +23,7 @@ def format_last_call(summary: Any, cost: Any) -> str:
         return ""
     parts: list[str] = [
         _tr("آخر نداء: ") + f"{summary.get('provider')}/{summary.get('model')}",
-        f"{float(summary.get('total_seconds') or 0):.1f}" + _tr("ث"),
+        f"{float(summary.get('total_seconds') or 0):.1f} " + ("s" if active_language() == "en" else "ث"),
     ]
     if summary.get("fallback_used"):
         parts.append("fallback")
