@@ -3114,8 +3114,6 @@ _AR_TO_EN.update({
 })
 
 _AR_TO_EN.update({
-    "المجموعة الخامسة: المرونة والقياس — 8 ميزات": "Group Five: Flexibility and Measurement — 8 features",
-    "المجموعة السادسة: الحوكمة والتعلم — 16 ميزة": "Group Six: Governance and Learning — 16 features",
 })
 
 _ACTIVE_LANGUAGE = "ar"
