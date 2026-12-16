@@ -1773,7 +1773,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             else:
                 configured = "متغير البيئة غير مضبوط"
             row = QListWidgetItem(
-                f"{item.get('label')} [{item.get('name')}] — {_tr(configured)}\\n{item.get('url')}"
+                f"{item.get('label')} [{item.get('name')}] — {_tr(configured)}\n{item.get('url')}"
             )
             row.setData(Qt.UserRole, item.get("name"))
             mcp_servers.addItem(row)
