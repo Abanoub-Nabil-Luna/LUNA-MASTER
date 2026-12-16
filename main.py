@@ -369,7 +369,7 @@ from modules.services.voice_runtime import (bind as _bind_voice_runtime_services
                                           on_audio_status_changed)
 from modules.ui.widgets import _WorkspaceParts
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
-from modules.ui.veio_apps_center import open_apps_center  # متجر التطبيقات وتسجيل الدخول الموحد
+from modules.ui.veio_apps_center import MODEL_CATALOG, open_apps_center  # متجر التطبيقات والنماذج وتسجيل الدخول الموحد
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
 from luna_holographic_control_room import HolographicControlRoom
 from luna_avatar_performance import resolve_profile
@@ -1241,8 +1241,17 @@ sidebar_toggle = QPushButton(''); sidebar_toggle.setObjectName('topIcon')
 sidebar_toggle.setToolTip('إظهار / إخفاء سجل المحادثات'); sidebar_toggle.setCursor(Qt.PointingHandCursor)
 _veio_line_icons.apply_icon(sidebar_toggle, 'history', UI.palette()['text_secondary'], 18)
 title = QLabel('VEIO'); title.setObjectName('brand')
-model_chip = QLabel(str(MODEL).split('/')[-1]); model_chip.setObjectName('modelChip')
-model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
+model_chip = QToolButton(); model_chip.setObjectName('modelChip')
+model_chip.setText(str(MODEL).split('/')[-1] + '  ▾')
+model_chip.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+model_chip.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+model_chip.setCursor(Qt.PointingHandCursor)
+model_chip.setAccessibleName('اختيار نموذج الذكاء الاصطناعي')
+model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL} — اضغط لتغيير الموديل')
+model_menu = QMenu(model_chip)
+model_menu.setLayoutDirection(Qt.RightToLeft if PARTIAL_FEATURES.state.get('layout_direction', 'rtl') == 'rtl' else Qt.LeftToRight)
+model_menu.setStyleSheet(UI.MENU_QSS)
+model_chip.setMenu(model_menu)
 chat_title_label = QLabel(UI.EMPTY_TITLE); chat_title_label.setObjectName('chatTitle')
 chat_title_label.setMaximumWidth(220); chat_title_label.setToolTip(UI.EMPTY_TITLE)
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
@@ -1417,7 +1426,10 @@ def apply_font_scale(value):
     PARTIAL_FEATURES._save()
     UI.set_theme(_resolve_theme_name(), _active_accent_name(), scale)
     app.setStyleSheet(UI.WINDOW_QSS)
-    hamburger_menu.setStyleSheet(UI.MENU_QSS)
+    for _menu_name in ('hamburger_menu', 'model_menu', 'provider_menu', 'nav_more_menu'):
+        _menu = globals().get(_menu_name)
+        if _menu is not None:
+            _menu.setStyleSheet(UI.MENU_QSS)
     input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
     hero_orb_button.update()
     if 'render_active_session' in globals():
@@ -1562,9 +1574,24 @@ def apply_layout_direction(direction=None):
     direction = direction or ('ltr' if _active_layout_direction() == 'rtl' else 'rtl')
     PARTIAL_FEATURES.state['layout_direction'] = direction
     PARTIAL_FEATURES._save()
-    app.setLayoutDirection(Qt.RightToLeft if direction == 'rtl' else Qt.LeftToRight)
+    _direction_flag = Qt.RightToLeft if direction == 'rtl' else Qt.LeftToRight
+    app.setLayoutDirection(_direction_flag)
     UI.set_layout_direction(direction)
     app.setStyleSheet(UI.WINDOW_QSS)
+    for _widget_name in ('search_field', 'chat_search', 'message_input'):
+        _widget = globals().get(_widget_name)
+        if _widget is not None:
+            _widget.setLayoutDirection(_direction_flag)
+    for _menu_name in ('hamburger_menu', 'nav_more_menu', 'provider_menu', 'model_menu'):
+        _menu = globals().get(_menu_name)
+        if _menu is not None:
+            _menu.setLayoutDirection(_direction_flag)
+    _plus_menu_ref = globals().get('_plus_menu')
+    if _plus_menu_ref is not None:
+        _plus_menu_ref.menu.setLayoutDirection(_direction_flag)
+    _projects_page_ref = globals().get('_projects_workspace_page')
+    if _projects_page_ref is not None:
+        _projects_page_ref.refresh()
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
     if 'luna_status' in globals():
         luna_status.set_rtl(direction == 'rtl')
@@ -1872,7 +1899,7 @@ quick_cards_row.addWidget(_build_quick_card(
     lambda: (new_chat() if 'new_chat' in globals() else None, pages.setCurrentWidget(chat_page))))
 quick_cards_row.addWidget(_build_quick_card(
     '\u2318', 'استكشف الوكلاء', 'مركز الوكيل وتنفيذ المهام.',
-    lambda: pages.setCurrentWidget(agent_page)))
+    lambda: open_settings_section('agents')))
 quick_cards_row.addWidget(_build_quick_card(
     '\u25a4', 'اسأل LUNA عن دراستك', 'ابحثي في مصادرك أو تابعي كورساتك من المحادثة.',
     lambda: (pages.setCurrentWidget(chat_page), message_input.setPlainText('ساعديني أتابع مذاكرتي من مصادري، أو افتحي منصة الدراسة إذا طلبت منك.'), message_input.setFocus())))
@@ -2041,7 +2068,7 @@ new_chat_button = QPushButton('＋  محادثة جديدة'); new_chat_button.s
 new_chat_button.setCursor(Qt.PointingHandCursor)
 side_layout.addWidget(new_chat_button)
 chat_search = QLineEdit(); chat_search.setObjectName('chatSearch'); chat_search.setClearButtonEnabled(True)
-chat_search.setPlaceholderText('🔍  بحث في المحادثات'); chat_search.setLayoutDirection(Qt.RightToLeft)
+chat_search.setPlaceholderText('🔍  بحث في المحادثات'); chat_search.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)
 side_layout.addWidget(chat_search)
 chat_list = QListWidget(); chat_list.setObjectName('chatList')
 chat_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); chat_list.setTextElideMode(Qt.ElideRight)
@@ -2204,7 +2231,7 @@ try:
     _projects_workspace_page = ProjectsWorkspacePage(
         PROJECT_WORKSPACES,
         authorize=_authorize_project_metadata_write,
-        rtl=lambda: True,
+        rtl=lambda: _active_layout_direction() == 'rtl',
         icon_color=lambda: UI.palette()["accent"],
         notify=lambda message: QMessageBox.information(window, "المشاريع", str(message)),
         after_change=_after_project_page_change,
@@ -2357,7 +2384,7 @@ message_input = MessageInput(); message_input.setObjectName('composerInput')
 message_input.setPlaceholderText('اكتب لـ LUNA أو الصق صورة...  (Enter إرسال • Shift+Enter سطر جديد • ↑ رسالتك السابقة)')
 message_input.setMinimumHeight(40); message_input.setMaximumHeight(168)
 message_input.adjust_input_height()
-message_input.setLayoutDirection(Qt.RightToLeft)
+message_input.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)
 attach_button = QPushButton('📎'); attach_button.setFixedSize(36, 36); attach_button.setToolTip('إرفاق ملفات')
 study_tools_button = QPushButton('📚'); study_tools_button.setFixedSize(36, 36); study_tools_button.setToolTip('اختيار أداة دراسة ومذاكرة')
 mic_button = QPushButton('🎙'); mic_button.setFixedSize(36, 36); mic_button.setToolTip('التحدث إلى LUNA')
@@ -2383,6 +2410,8 @@ provider_selector.setCursor(Qt.PointingHandCursor)
 provider_selector.setMinimumHeight(36)
 provider_selector.setToolTip('اختيار نموذج الذكاء الاصطناعي')
 provider_menu = QMenu(provider_selector)
+provider_menu.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)
+provider_menu.setStyleSheet(UI.MENU_QSS)
 provider_selector.setMenu(provider_menu)
 plus_button = QPushButton('+'); plus_button.setObjectName('composerPlus')
 plus_button.setFixedSize(38, 38); plus_button.setToolTip('إضافة ملفات وصور وأدوات ورسالة بحث')
@@ -2418,8 +2447,7 @@ def select_chat_provider(provider, model=None):
         temp_path.replace(PROVIDER_SELECTION_PATH)
         refresh_provider_selector()
         sync_overview_panel()
-        model_chip.setText(str(MODEL).split('/')[-1])
-        model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
+        refresh_model_selector()
         if 'settings_provider_combo' in globals():
             _was_blocked = settings_provider_combo.blockSignals(True)
             settings_provider_combo.setCurrentIndex(
@@ -2438,12 +2466,71 @@ def select_chat_provider(provider, model=None):
         return False
 
 
+def refresh_model_selector():
+    """Keep the topbar model picker synchronized with the single active router."""
+    current_provider = str(MODEL_ROUTER.provider)
+    current_model = str(MODEL_ROUTER.model)
+    model_chip.setText(current_model.split('/')[-1] + '  ▾')
+    model_chip.setToolTip(
+        f"المزود: {MODEL_ROUTER.PROVIDER_LABELS.get(current_provider, current_provider)} | "
+        f"الموديل الحالي: {current_model} — اضغط لتغيير الموديل"
+    )
+    for _action in model_menu.actions():
+        _action.setChecked(
+            _action.property('provider_id') == current_provider
+            and _action.property('model_id') == current_model
+        )
+
+
+def populate_model_selector():
+    """Expose only models already listed in VEIO's shared model catalogue."""
+    model_menu.clear()
+    entries = [dict(item) for item in MODEL_CATALOG]
+    ollama_default = MODEL_ROUTER.DEFAULTS.get('ollama', ('llama3.2', ''))[0]
+    entries.append({
+        'id': 'ollama-local', 'name': 'Ollama محلي', 'provider': 'ollama',
+        'model': ollama_default,
+    })
+    if not any(
+        item.get('provider') == MODEL_ROUTER.provider
+        and item.get('model') == MODEL_ROUTER.model
+        for item in entries
+    ):
+        entries.append({
+            'id': 'active-custom-model', 'name': 'الموديل المخصص الحالي',
+            'provider': MODEL_ROUTER.provider, 'model': MODEL_ROUTER.model,
+        })
+    seen = set()
+    for _item in entries:
+        _provider_id = str(_item.get('provider') or '')
+        _model_id = str(_item.get('model') or '')
+        if not _provider_id or not _model_id or (_provider_id, _model_id) in seen:
+            continue
+        seen.add((_provider_id, _model_id))
+        _provider_label = MODEL_ROUTER.PROVIDER_LABELS.get(_provider_id, _provider_id)
+        _name = str(_item.get('name') or _model_id)
+        _action = QAction(f"{_name}  ·  {_model_id}", model_menu)
+        _action.setCheckable(True)
+        _action.setProperty('provider_id', _provider_id)
+        _action.setProperty('model_id', _model_id)
+        _action.setToolTip(f"{_provider_label} — {_model_id}")
+        _action.triggered.connect(
+            lambda checked=False, p=_provider_id, m=_model_id: select_chat_provider(p, m)
+        )
+        model_menu.addAction(_action)
+    model_menu.setLayoutDirection(
+        Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight
+    )
+    refresh_model_selector()
+
+
 provider_menu.clear()
 for _provider, _label in MODEL_ROUTER.PROVIDER_LABELS.items():
     _action = QAction(_label, provider_menu)
     _action.triggered.connect(lambda checked=False, p=_provider: select_chat_provider(p))
     provider_menu.addAction(_action)
 refresh_provider_selector()
+populate_model_selector()
 
 
 column_layout.addWidget(input_frame)
@@ -3399,7 +3486,7 @@ def open_group_one_center(embedded=False):
                            'متغير المفتاح': MODEL_ROUTER.api_key_env or 'لا يحتاج مفتاحًا',
                            'المفتاح متاح': _luna_model_is_ready(),
                            'ملاحظة': 'لم يتم حفظ أي قيمة سرية داخل ملفات المشروع.'})
-                model_chip.setText(str(MODEL).split('/')[-1]); model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL}')
+                refresh_model_selector()
                 WEB.llm = web_llm if _luna_model_is_ready('research') else None
                 refresh_system_prompt()
             except Exception as e: QMessageBox.warning(dialog, 'تعذر تفعيل الموديل', str(e))
@@ -7103,13 +7190,13 @@ projects_nav_button.clicked.connect(
 study_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 features_nav_button.clicked.connect(lambda: open_settings_section('manage'))
 learning_nav_button.clicked.connect(lambda: open_settings_section('improve'))
-memory_nav_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
+memory_nav_button.clicked.connect(lambda: open_settings_section('memory'))
 settings_nav_button.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else (dashboard_menu_button.click() if pages.currentWidget() is dashboard_page else hamburger_button.click()))
 open_suggestions_button.clicked.connect(lambda: open_settings_section('improve'))
 # Stitch: header navigation targets the same real pages as the rail — nothing removed.
 nav_chat_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
-nav_agent_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page) if 'agent_page' in globals() else None)
-nav_memory_button.clicked.connect(lambda: pages.setCurrentWidget(memory_page) if 'memory_page' in globals() else None)
+nav_agent_button.clicked.connect(lambda: open_settings_section('agents'))
+nav_memory_button.clicked.connect(lambda: open_settings_section('memory'))
 nav_study_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 nav_voice_button.clicked.connect(lambda: open_settings_section('audio'))
 nav_files_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
@@ -7136,7 +7223,7 @@ def _open_personal_systems_workspace():
 
 
 nav_more_menu = QMenu(window)
-nav_more_menu.setLayoutDirection(Qt.RightToLeft)
+nav_more_menu.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)
 nav_more_menu.setStyleSheet(UI.MENU_QSS)
 nav_more_menu.addAction('الرئيسية', lambda: pages.setCurrentWidget(dashboard_page))
 nav_more_menu.addAction('مركز التطوير الذاتي', lambda: brain_button.click())
@@ -8230,6 +8317,22 @@ settings_manage_luna_button = _workspace_button('إظهار LUNA العائمة'
 settings_manage_luna_card_layout.addWidget(settings_manage_luna_button)
 settings_manage_runtime_layout.addStretch(1)
 settings_manage_tabs.addTab(settings_manage_runtime_page, 'غرفة التحكم وLUNA')
+# Agents and Memory belong to Settings; do not leave the Memory widget orphaned outside the page stack.
+pages.removeWidget(agent_page)
+settings_manage_tabs.addTab(agent_page, 'الوكلاء')
+settings_manage_tabs.addTab(memory_page, 'الذاكرة')
+def _refresh_settings_management_tab(index):
+    if index == 4:
+        sync_agent_state_badge()
+    elif index == 5:
+        try:
+            refresh_memory_page()
+            refresh_semantic_memory_page()
+        except Exception as error:
+            LOK.audit('memory_settings_refresh_failed', {'error_type': type(error).__name__})
+
+
+settings_manage_tabs.currentChanged.connect(_refresh_settings_management_tab)
 settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
 
 
@@ -8258,15 +8361,22 @@ def open_settings_section(section='general'):
     target = {
         'general': 0, 'audio': 1, 'improve': 2,
         'manage': 3, 'features': 3, 'integrations': 3, 'plugins': 3,
+        'apps': 3, 'runtime': 3, 'control_room': 3, 'agents': 3, 'memory': 3,
         'windows': 4, 'focus': 5,
     }.get(normalized_section, 0)
     settings_tabs.setCurrentIndex(target)
     if normalized_section == 'features':
         settings_manage_tabs.setCurrentIndex(0)
-    elif normalized_section == 'integrations':
+    elif normalized_section in ('plugins', 'apps'):
         settings_manage_tabs.setCurrentIndex(1)
-    elif normalized_section == 'plugins':
+    elif normalized_section == 'integrations':
         settings_manage_tabs.setCurrentIndex(2)
+    elif normalized_section in ('runtime', 'control_room'):
+        settings_manage_tabs.setCurrentIndex(3)
+    elif normalized_section == 'agents':
+        settings_manage_tabs.setCurrentIndex(4)
+    elif normalized_section == 'memory':
+        settings_manage_tabs.setCurrentIndex(5)
     if target == 2:
         refresh_suggestions()
     window.show()
@@ -8448,7 +8558,7 @@ def open_control_room():
         actions = {
             'chat': lambda: _control_room_open_page(chat_page),
             'vision': lambda: _control_room_open_page(chat_page),
-            'agent': lambda: _control_room_open_page(agent_page),
+            'agent': lambda: open_settings_section('agents'),
             'settings': lambda: _control_room_open_page(settings_page),
             'companion': lambda: companion_controller.show_floating(hide_main=False),
             'skills': lambda: open_settings_section('features'),
@@ -8512,6 +8622,7 @@ pages.addWidget(settings_page)
 # Capabilities are accessed through LUNA; only the chat and agent remain in the main navigation.
 # Their legacy widgets and services stay registered in memory for compatibility, but are not destinations.
 for _legacy_nav_button in (
+    agent_nav_button, memory_nav_button, nav_agent_button, nav_memory_button,
     nav_study_button, nav_voice_button, nav_files_button,
     voice_nav_button, vision_nav_button, study_nav_button, files_nav_button,
     features_nav_button, learning_nav_button,
@@ -8524,7 +8635,7 @@ for _legacy_nav_button in (
 # Register first-class navigation for pages that had no destination in the legacy rail.
 voice_nav_button.clicked.connect(lambda: open_settings_section('audio'))
 vision_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
-agent_nav_button.clicked.connect(lambda: pages.setCurrentWidget(agent_page))
+agent_nav_button.clicked.connect(lambda: open_settings_section('agents'))
 files_nav_button.clicked.connect(lambda: pages.setCurrentWidget(chat_page))
 # Study, Memory, and Settings keep their single legacy-safe connections above.
 
@@ -8581,8 +8692,8 @@ def _build_palette_commands():
         dict(section='الإعدادات', label='مركز التطوير الذاتي',
              run=lambda: open_settings_section('improve')),
         dict(section='الإعدادات', label='إعدادات الصوت', run=lambda: open_settings_section('audio')),
-        dict(section='التنقل', label='الذاكرة', run=lambda: pages.setCurrentWidget(memory_page)),
-                dict(section='التنقل', label='الوكيل والمهام', run=lambda: pages.setCurrentWidget(agent_page)),
+        dict(section='الإعدادات', label='الذاكرة', run=lambda: open_settings_section('memory')),
+        dict(section='الإعدادات', label='الوكيل والمهام', run=lambda: open_settings_section('agents')),
                         dict(section='التنقل', label='الإعدادات', hint='Ctrl+,', run=lambda: pages.setCurrentWidget(settings_page)),
         dict(section='النظام', label='غرفة التحكم الهولوجرافية', hint='Ctrl+Shift+H', run=open_control_room),
         dict(section='أوامر', label='محادثة جديدة', hint='Ctrl+N', run=new_chat),
