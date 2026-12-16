@@ -714,9 +714,243 @@ def test_taskboard_snapshot_localizes_headings_and_escapes_dynamic_values(monkey
 
 
 def test_taskboard_source_setup_states_are_localized_without_changing_source_ids():
-    assert translate_text("يحتاج إعدادًا", "en") == "Needs setup"
+    assert translate_text("يحتاج إعدادًا", "en") == "Setup required"
     assert translate_text("لم يُستقصأ بعد", "en") == "Not polled yet"
     assert translate_text("جاهز", "en") == "Ready"
     assert translate_text("خطأ", "en") == "Error"
     assert translate_text("failed", "en") == "Failed"
     assert translate_text("github-main", "en") == "github-main"
+
+
+
+def test_dynamic_ui_counters_translate_with_correct_singular_plural_and_reverse():
+    assert translate_text("١ محادثة محفوظة", "en") == "1 saved conversation"
+    assert translate_text("٣ محادثة محفوظة", "en") == "3 saved conversations"
+    assert translate_text("1 saved conversation", "ar") == "١ محادثة محفوظة"
+    assert translate_text("3 saved conversations", "ar") == "٣ محادثة محفوظة"
+
+    assert translate_text("١ مشروع", "en") == "1 project"
+    assert translate_text("٣ مشروع", "en") == "3 projects"
+    assert translate_text("1 project", "ar") == "١ مشروع"
+    assert translate_text("3 projects", "ar") == "٣ مشروع"
+
+    assert translate_text("تم حفظ 1 حالة تقييم.", "en") == "Saved 1 evaluation case."
+    assert translate_text("تم حفظ 4 حالة تقييم.", "en") == "Saved 4 evaluation cases."
+    assert translate_text("Saved 1 evaluation case.", "ar") == "تم حفظ 1 حالة تقييم."
+    assert translate_text("Saved 4 evaluation cases.", "ar") == "تم حفظ 4 حالة تقييم."
+
+    assert translate_text("1 مهارة متاحة في سجل LUNA.", "en") == "1 skill available in the LUNA registry."
+    assert translate_text("3 مهارة متاحة في سجل LUNA.", "en") == "3 skills available in the LUNA registry."
+    assert translate_text("1 skill available in the LUNA registry.", "ar") == "1 مهارة متاحة في سجل LUNA."
+    assert translate_text("3 skills available in the LUNA registry.", "ar") == "3 مهارة متاحة في سجل LUNA."
+
+    assert translate_text(
+        "1 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا.", "en"
+    ) == "1 saved server; this does not mean it is currently connected."
+    assert translate_text(
+        "5 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا.", "en"
+    ) == "5 saved servers; this does not mean it is currently connected."
+    assert translate_text(
+        "5 saved servers; this does not mean it is currently connected.", "ar"
+    ) == "5 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا."
+
+    assert translate_text(
+        "1 saved server; this does not mean it is currently connected.", "ar"
+    ) == "1 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا."
+
+
+def test_dynamic_error_copy_translates_prefix_and_suffix_without_touching_identifiers():
+    cases = (
+        ("تعذّر إنشاء المشروع:\nPermissionError", "Could not create project:\nPermissionError"),
+        ("تعذّر الحفظ:\nOSError", "Could not save:\nOSError"),
+        ("تعذّرت إضافة بعض الملفات:\nPermissionError", "Could not add some files:\nPermissionError"),
+        (
+            "الرابط غير صالح أو تعذرت إضافته:\nValueError",
+            "The link is invalid or could not be added:\nValueError",
+        ),
+        ("لم يُحذف المشروع:\nPermissionError", "Project was not deleted:\nPermissionError"),
+        (
+            "تعذر تحميل متجر المهارات والإضافات (ImportError).",
+            "Could not load the skills and extensions store (ImportError).",
+        ),
+        (
+            "تعذر تنفيذ العملية: RuntimeError",
+            "Could not perform the operation: RuntimeError",
+        ),
+        (
+            "تعذر تحديث قائمة النواتج: TypeError",
+            "Could not refresh the artifact list: TypeError",
+        ),
+        (
+            "تعذر تجهيز المعاينة المعزولة: QtWebEngine",
+            "Could not prepare the isolated preview: QtWebEngine",
+        ),
+        (
+            "تم حفظ المفتاح مشفرًا واختيار deepseek-chat. لم يتم تنفيذ طلب API تلقائي.",
+            "The key was saved encrypted and the selected model is deepseek-chat. No API request was made automatically.",
+        ),
+        (
+            "أدخل Client ID وClient Secret أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.",
+            "Enter Client ID and Client Secret the first time. If these values are already saved, they do not need to be entered again.",
+        ),
+        (
+            "Notes: الخدمة غير متاحة في جلسة التشغيل الحالية.",
+            "Notes: service is unavailable in the current runtime session.",
+        ),
+        (
+            "الخطوة التالية: أكمل مراجعة الفيزياء",
+            "Next step: أكمل مراجعة الفيزياء",
+        ),
+        (
+            "أدخل عنوانًا عشوائيًا لهذا الحوار",
+            "أدخل عنوانًا عشوائيًا لهذا الحوار",
+        ),
+    )
+    for arabic, english in cases:
+        assert translate_text(arabic, "en") == english
+
+    assert translate_text(
+        "The key was saved encrypted and the selected model is deepseek-chat. No API request was made automatically.",
+        "ar",
+    ) == "تم حفظ المفتاح مشفرًا واختيار deepseek-chat. لم يتم تنفيذ طلب API تلقائي."
+    assert translate_text(
+        "Enter Client ID and Client Secret the first time. If these values are already saved, they do not need to be entered again.",
+        "ar",
+    ) == "أدخل Client ID وClient Secret أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا."
+
+
+def test_remaining_static_labels_in_apps_projects_and_taskboard_are_bilingual():
+    examples = (
+        ("يجب أن تكون المدخلات كائن JSON يبدأ بـ {}.", "The input must be a JSON object beginning with {}."),
+        ("إخفاء لوحة المهام", "Hide task board"),
+        ("مرآة عرض فقط — القرار والموافقة عبر البوابة المركزية", "Read-only mirror — decisions and approvals go through the central gate"),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+
+
+def test_main_shell_dialog_and_vision_copy_are_bilingual():
+    examples = (
+        ("انتظر انتهاء الرد الحالي قبل تغيير المشروع.", "Wait for the current response to finish before changing projects."),
+        ("إعادة تسمية", "Rename"),
+        ("اسم المحادثة:", "Conversation name:"),
+        ("اختيار صورة لتحليلها", "Choose an image to analyze"),
+        (
+            "الصور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)",
+            "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)",
+        ),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+
+def test_main_provider_status_translates_labels_without_touching_provider_or_model_ids():
+    status = (
+        "المزود: DeepSeek  ·  النموذج: deepseek-chat  ·  يحتاج DEEPSEEK_API_KEY"
+    )
+    assert translate_text(status, "en") == (
+        "Provider: DeepSeek  ·  Model: deepseek-chat  ·  Needs DEEPSEEK_API_KEY"
+    )
+    assert translate_text(
+        "المزود: Ollama  ·  النموذج: llama3.2  ·  يحتاج تشغيل Ollama محليًا", "en"
+    ) == "Provider: Ollama  ·  Model: llama3.2  ·  Needs Ollama running locally"
+
+
+
+def test_remaining_main_settings_explanations_are_bilingual_and_reversible():
+    examples = (
+        (
+            "خطة متعددة الخطوات اختيارية — كل سطر: اسم الخطوة | الإجراء | نص البحث\nالإجراءات: system.status, runtime.snapshot, memory.search, knowledge.search",
+            "Optional multi-step plan — one line per step: step name | action | search text\nActions: system.status, runtime.snapshot, memory.search, knowledge.search",
+        ),
+        (
+            "خيار متقدم وثقيل نسبيًا: يحاذي صوت VoiceTuT المحلي مع النص باستخدام WhisperX ونموذج العربية الموجود في الكاش فقط، دون تنزيل تلقائي. يلزم توفر ملفات Punkt محليًا. المسار الاختياري: LOKY_WHISPERX_ALIGN_MODEL_DIR.",
+            "Advanced and relatively resource-intensive option: aligns local VoiceTuT audio with text using WhisperX and the Arabic model already in the cache only; no automatic download is performed. Local Punkt files are required. Optional path: LOKY_WHISPERX_ALIGN_MODEL_DIR.",
+        ),
+        (
+            "ستة مجسمات Procedural محلية خفيفة في عارض TalkingHead فقط: هاتف، تابلت، كوب، قلم، مؤشر ليزر وكارت عرض. يلزم تفعيل الميزة، وكل إمساك أو نقل لليد يحتاج موافقة مستقلة. القبضة والـIK يحتاجان معايرة بصرية على موديل LUNA النهائي.",
+            "Six lightweight local procedural props in the TalkingHead viewer only: phone, tablet, cup, pen, laser pointer and presentation card. The feature must be enabled, and every grasp or hand transfer requires separate approval. Grip and IK still need visual calibration on the final LUNA model.",
+        ),
+        (
+            "تُقرأ عناصر الواجهة محليًا دون التقاط صور. لكن النص المستخرج قد يدخل في طلب النموذج لدى مزوّد الذكاء الاصطناعي المختار عند تنفيذ المهمة. يلزم تفعيل مهارة «فهم الشاشة» أيضًا. أفعال النقر والكتابة تحتاج تأكيدًا وبوابة app_control.",
+            "UI elements are read locally without taking screenshots. However, extracted text may be included in a request to the selected AI provider when a task is run. The Screen Understanding skill must also be enabled. Click and typing actions require confirmation and the app_control gate.",
+        ),
+        (
+            "متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.",
+            "Disabled by default. When enabled, your messages are saved to the semantic memory configured inside VEIO and context is retrieved automatically. Disabling it stops automatic saving and retrieval but does not delete existing memories. Explicit saving by saying “save to memory...” remains separate.",
+        ),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+
+
+def test_feature_groups_nine_to_thirteen_and_voice_tut_notes_are_bilingual():
+    examples = (
+        (
+            "أنوية محلية صريحة لميزات مؤجلة كان يُظن أنها تحتاج LLM: التفكير متعدد الطبقات ببوابة مراجعة، الوعي المعرفي مع تخفيض الصدق، فهم السياق الخفي، مولّد الفرضيات، كاشف الفجوات المعرفية، استخراج المعرفة بفهرس محلي، مختبر قياس ذكي بقواعد حتمية، محاكاة طويلة المدى، تقييم المهارات بالمعايرة، ونواة تنفيذ المهام مع المحاولات والتعويض. كل شيء محلي وبلا شبكة ولا كود خارجي.",
+            "Explicit local cores for deferred features previously thought to require an LLM: multi-layer reasoning with a review gate, epistemic awareness with truthfulness attenuation, hidden-context understanding, a hypothesis generator, a knowledge-gap detector, knowledge extraction with a local index, a smart measurement lab using deterministic rules, long-horizon simulation, calibrated skill assessment, and a task-execution core with retries and compensation. Everything runs locally with no network or external code.",
+        ),
+        (
+            "مختبرات وخطط محلية صادقة لميزات كانت تحتاج جهازًا أو نماذج: منشئ أتمتة غير دائري، مسجّل جلسات مع خطة إعادة تشغيل، مخطط نوافذ وشاشات، مولّد واجهات قوالبية، تعاون محلي بخطة مزامنة، دمج حواس موزون، استوديو صوت كخطة مونتاج، حساب جودة نطق نصي، سرد صوتي كخطة توقيت، مؤثرات صوتية كخطط متحقّقة، تحقيق رقمي على السجلات المُمرَّرة، مدير حياة رقمية بموافقة بشرية، محفظة مشاريع، مختبر إضافات بلا تحميل كود، ومساحة عمل مشتركة. كل شيء داخلي وبلا شبكة ولا كود خارجي.",
+            "Honest local labs and plans for features that previously needed devices or models: a non-circular automation builder, a session recorder with a replay plan, a window and screen planner, a template-based interface generator, local collaboration with a sync plan, weighted sensor fusion, an audio studio as an editing plan, text-based pronunciation-quality calculation, audio narration as a timing plan, verified sound-effect plans, digital forensics on supplied logs, a human-approved digital-life manager, a project portfolio, an extension lab that does not load code, and a shared workspace. Everything stays internal with no network or external code.",
+        ),
+        (
+            "طبقة الربط التي تجمع خدمات لونا المستقلة في عقل واحد قابل للاستخدام من هنا: مقياس ثقة للأدلّة، تعلّم تصحيحات، سجل قرارات بنتائجها، حوار حسب الموقف، فروع تجارب، ذاكرة علاقات ملفات، كشف اعتماديات خفية، مركز إشعارات بساعات هدوء، حلول متوازية منسّقة، مدير إصدارات ببوابة جاهزية، تقييم مهارات، وإدراك زمني لتوقيت الخطوات. كل شيء داخلي وبلا شبكة وبلا كود خارجي، والمكوّنات تتعاون مع بعضها في حزم جاهزة.",
+            "A connection layer that brings LUNA's independent services into one usable system: evidence confidence scoring, learning from corrections, a decision log with outcomes, context-aware dialogue, experiment branches, file-relationship memory, hidden-dependency detection, a notification center with quiet hours, coordinated parallel solutions, a release manager with a readiness gate, skill assessment, and temporal awareness for step timing. Everything stays internal with no network or external code, and components work together in ready-made bundles.",
+        ),
+        (
+            "نوى محلية حقيقية تعمل على بيانات جهازك (اللابتوب): تقطيع طاقة المايك وقواعد أوامر صوتية، فهم أخطاء نص الشاشة، إدارة الأجهزة الطرفية بتتفاوض صريح، شبكة إشغال للغرفة من قراءات المسافة ومسارات آمنة، دمج إشارات الكاميرا مع الكلام في نية واحدة، وحاسبات إلكترونية حتمية. كل شيء داخلي وبلا شبكة، والتشغيل الفعلي على العتاد يبقى خطة صادقة تنتظر طبقة التنفيذ على جهازك.",
+            "Real local cores that operate on your laptop's device data: microphone-energy segmentation and voice-command rules, screen-text error understanding, explicit negotiation for peripheral-device management, a room-occupancy grid built from distance readings and safe routes, camera-and-speech signal fusion into one intent, and deterministic electronic calculators. Everything stays local without network access; actual hardware operation remains a plan pending the device-side execution layer.",
+        ),
+        (
+            "نوى محلية صادقة مكملة لقدرات لونا الحالية (بدون تكرار أي قدرة موجودة): دفتر تراجع واستعادة ملفات بلقطات آمنة، مخطط يوم بالموعد النهائي والأولوية وكتل تركيز، تشخيص سببي على رسم أسباب ثابت، وتنبؤ مخاطر باتجاه خطي على قراءات جهازك. كل شيء داخلي وبلا شبكة، والتنفيذ الفعلي على الملفات يبقى داخل مجلد مسموح تمرّره أنت.",
+            "Honest local cores that complement LUNA's existing capabilities without duplication: a file rollback and recovery notebook with safe snapshots, a daily planner using deadlines, priorities and focus blocks, causal diagnosis on a fixed cause graph, and linear risk prediction from your device readings. Everything stays internal without network access; actual file operations remain within a folder you explicitly allow.",
+        ),
+        (
+            "نوى محلية صادقة مكملة لقدرات لونا الحالية (بدون تكرار أي قدرة موجودة): أرشفة ذكية بوسوم وبصمات SHA-256 واكتشاف التكرارات، إدارة حقوق مصادر التعلم (اقتباس/تضمين/إعادة نشر)، دفتر إثبات إنجاز المهام بالأدلة، استقلالية تدريجية آمنة ترتفع بالنجاح وتنخفض بالأخطاء، استنتاج عبر حالات الخبرة المتشابهة، ومختبر قياس قدرات بخط أساس محلي. كل شيء داخلي وبلا شبكة.",
+            "Honest local cores that complement LUNA's current capabilities without duplication: smart archiving with tags, SHA-256 hashes and duplicate detection; learning-source rights management (quote, embed, republish); an evidence-based task-completion ledger; safe gradual autonomy that increases with success and decreases with errors; inference through similar experience cases; and a capability measurement lab with a local baseline. Everything stays internal and network-free.",
+        ),
+        (
+            "VoiceTuT هو محرك اللهجة المصرية محليًا. الأوزان المنشورة حوالي 2.47GB، ولا يتم تنزيلها تلقائيًا. اختر مجلد checkpoint موجودًا يحتوي model.safetensors وreference_speakers/references.json. على الأجهزة محدودة الذاكرة قد يكون توليد الصوت بطيئًا أو غير متاح.",
+            "VoiceTuT is the local Egyptian-Arabic voice engine. Published weights are about 2.47 GB and are not downloaded automatically. Choose an existing checkpoint folder containing model.safetensors and reference_speakers/references.json. On memory-limited devices, speech generation may be slow or unavailable.",
+        ),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+
+
+def test_feature_center_group_five_and_six_titles_and_status_notes_are_bilingual():
+    assert translate_text("المجموعة الخامسة: المرونة والقياس — 8 ميزات", "en") == (
+        "Group 5: Resilience and measurement — 8 features"
+    )
+    assert translate_text("المجموعة السادسة: الحوكمة والتعلم — 16 ميزة", "en") == (
+        "Group 6: Governance and learning — 16 features"
+    )
+    assert translate_text(
+        "Group 5: Resilience and measurement — 8 features", "ar"
+    ) == "المجموعة الخامسة: المرونة والقياس — 8 ميزات"
+    assert translate_text(
+        "Group 6: Governance and learning — 16 features", "ar"
+    ) == "المجموعة السادسة: الحوكمة والتعلم — 16 ميزة"
+
+    assert translate_text(
+        "3 features\nالتفعيل يحفظ اختيارك؛ المهارات التي تحتاج مكونات خارجية لن تعمل قبل تثبيتها وإعدادها.",
+        "en",
+    ) == (
+        "3 features\nEnabling saves your choice; skills that require external components "
+        "will not work until those components are installed and configured."
+    )
+    assert translate_text(
+        "3 features\nEnabling saves your choice; skills that require external components "
+        "will not work until those components are installed and configured.",
+        "ar",
+    ) == (
+        "3 features\nالتفعيل يحفظ اختيارك؛ المهارات التي تحتاج مكونات خارجية لن تعمل قبل تثبيتها وإعدادها."
+    )
