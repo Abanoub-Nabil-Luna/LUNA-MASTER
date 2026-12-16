@@ -50,6 +50,12 @@ jobs:
       - name: UI control audit regression tests
         run: python -m pytest tests/test_ui_control_audit.py -q
 
+      - name: UI source line inventory
+        run: python scripts/audit_ui_loc.py --root . --output artifacts/ui-loc-audit.json
+
+      - name: UI source line inventory regression tests
+        run: python -m pytest tests/test_ui_loc_audit.py -q
+
       - name: Architecture, secrets and traceability tests
         run: |
           python -m pytest tests/test_architecture_guards.py \
@@ -120,5 +126,14 @@ jobs:
         with:
           name: ui-control-inventory
           path: artifacts/ui-control-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload UI source line inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-source-line-inventory
+          path: artifacts/ui-loc-audit.json
           if-no-files-found: ignore
           retention-days: 7
