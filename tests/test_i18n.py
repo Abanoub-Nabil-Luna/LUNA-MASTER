@@ -41,13 +41,15 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     label = QLabel("نظرة سريعة", body)
     button = QPushButton("محادثة جديدة", body)
     button.setToolTip("إدارة النماذج")
+    protected_label = QLabel("مشروع جديد", body)
+    protected_label.setProperty("veioI18nSkip", True)
     combo = QComboBox(body)
     combo.addItem("كل التطبيقات", "all")
     tabs = QTabWidget(body)
     tabs.addTab(QWidget(), "التطبيقات")
     menu = QMenu("القائمة الرئيسية والخيارات", root)
     action = menu.addAction("إظهار / إخفاء سجل المحادثات")
-    for widget in (label, button, combo, tabs):
+    for widget in (label, button, protected_label, combo, tabs):
         layout.addWidget(widget)
 
     manager = InterfaceLanguageManager(app, root, language="en")
@@ -55,6 +57,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
 
     assert label.text() == "Quick overview"
     assert button.text() == "New chat"
+    assert protected_label.text() == "مشروع جديد"
     assert button.toolTip() == "Manage models"
     assert combo.itemText(0) == "All apps"
     assert tabs.tabText(0) == "Apps"
@@ -87,6 +90,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     manager.set_language("ar")
     assert label.text() == "نظرة سريعة"
     assert button.text() == "مشروع جديد"
+    assert protected_label.text() == "مشروع جديد"
     assert combo.itemText(0) == "كل التطبيقات"
     assert tabs.tabText(0) == "التطبيقات"
     assert combo.itemText(1) == "مؤرشف"
