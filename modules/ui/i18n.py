@@ -3042,6 +3042,9 @@ _AR_TO_EN = {
     "مسار ": "Path: ",
     " جاهز باستخدام مهارة البحث المدمجة.": " is ready using the built-in research skill.",
     "(لا يحتاج VEIO إلى ترويسة سر)": "(VEIO does not need a secret header)",
+    # File-picker filters and short status fragments.
+    "كل الملفات (*);;مستندات (*.pdf *.docx *.xlsx *.xlsm *.pptx);;صور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif);;ملفات نصية وبرمجية (*.txt *.md *.py *.js *.json *.html *.css *.csv *.log *.sql)": "All files (*);;Documents (*.pdf *.docx *.xlsx *.xlsm *.pptx);;Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif);;Text and code files (*.txt *.md *.py *.js *.json *.html *.css *.csv *.log *.sql)",
+    "تم": "Done",
 }
 
 _ACTIVE_LANGUAGE = "ar"
