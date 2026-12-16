@@ -116,6 +116,35 @@ class VeioApiClient(
         return json.optString("reply").ifBlank { "وصل الرد بدون نص." }
     }
 
+    /**
+     * إرسال رسالة صوتية عبر نقطة /v1/voice المحلية. المسار مقفول افتراضيًا على
+     * الخادم: يحتاج نطاق "voice:send" الممنوح من المالك ومعالجًا مسجلًا على
+     * الكمبيوتر، وإلا فشل fail-closed (403 أو 503).
+     */
+    fun sendVoiceNote(
+        baseUrl: String,
+        token: String,
+        mime: String,
+        bytes: ByteArray,
+        durationMs: Int
+    ): String {
+        val prepared = AttachmentUploadChecks.prepareVoice(mime, bytes, durationMs)
+        val voice = JSONObject()
+            .put("mime", prepared.mime)
+            .put("data", prepared.base64Data)
+            .put("duration_ms", prepared.durationMs)
+        val json = request(
+            baseUrl, AttachmentUploadPolicy.VOICE_PATH, "POST",
+            JSONObject().put("voice", voice),
+            token
+        )
+        return if (json.optBoolean("ok")) {
+            "وصلت الرسالة الصوتية إلى الكمبيوتر."
+        } else {
+            "أرسل VEIO استجابة بدون وصف."
+        }
+    }
+
     private fun request(
         baseUrl: String,
         path: String,

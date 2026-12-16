@@ -31,6 +31,23 @@ object AttachmentUploadPolicy {
         "image/webp",
         "application/pdf"
     )
+
+    /** مسار نقطة الرسائل الصوتية المحلية (مقفولة بنطاق voice:send على الخادم). */
+    const val VOICE_PATH = "/v1/voice"
+
+    /** أنواع الصوت المسموحة (مطابقة لـ _VOICE_MIMES في الخادم). */
+    val ALLOWED_VOICE_MIMES: Set<String> = setOf(
+        "audio/ogg",
+        "audio/mp4",
+        "audio/mpeg",
+        "audio/webm"
+    )
+
+    /** نفس MAX_VOICE_B64 في الخادم (عدد أحرف base64). */
+    const val MAX_VOICE_B64_CHARS = 4 * 1024 * 1024
+
+    /** أقصى مدة رسالة صوتية بالمللي ثانية (مطابقة للخادم). */
+    const val MAX_VOICE_DURATION_MS = 600_000
 }
 
 /** مرفق خام من الجهاز: اسم للعرض المحلي فقط + نوع MIME + بايتات الملف. */
@@ -90,5 +107,38 @@ object AttachmentUploadChecks {
             "عدد المرفقات أكبر من الحد المسموح."
         }
         return attachments.map { prepare(it) }
+    }
+
+    /** رسالة صوتية جاهزة للإرسال بعد التحقق والترميز. */
+    class PreparedVoice(val mime: String, val base64Data: String, val durationMs: Int)
+
+    /** قبول صيغ الصوت المدعومة في الخادم فقط. */
+    fun validateVoiceMime(raw: String) {
+        val value = raw.trim().lowercase()
+        require(value in AttachmentUploadPolicy.ALLOWED_VOICE_MIMES) {
+            "صيغة الصوت غير مدعومة (OGG أو M4A أو MP3 أو WebM فقط)."
+        }
+    }
+
+    /** ترميز بايتات الصوت إلى base64 بحد الخادم نفسه. */
+    fun encodeVoice(bytes: ByteArray, rawMime: String): String {
+        require(bytes.isNotEmpty()) { "الرسالة الصوتية فارغة." }
+        val encoded = java.util.Base64.getEncoder().encodeToString(bytes)
+        require(encoded.length <= AttachmentUploadPolicy.MAX_VOICE_B64_CHARS) {
+            "الرسالة الصوتية أكبر من الحد المسموح."
+        }
+        return encoded
+    }
+
+    /** تحقق كامل من رسالة صوتية: النوع، الحجم، المدة (القيم غير الصالحة تُصفَّر). */
+    fun prepareVoice(rawMime: String, bytes: ByteArray, rawDurationMs: Int): PreparedVoice {
+        validateVoiceMime(rawMime)
+        val mime = rawMime.trim().lowercase()
+        val durationMs = if (rawDurationMs in 0..AttachmentUploadPolicy.MAX_VOICE_DURATION_MS) {
+            rawDurationMs
+        } else {
+            0
+        }
+        return PreparedVoice(mime, encodeVoice(bytes, mime), durationMs)
     }
 }

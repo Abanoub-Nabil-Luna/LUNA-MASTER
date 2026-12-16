@@ -111,4 +111,44 @@ class AttachmentUploadPolicyTest {
             AttachmentUploadChecks.prepareAll(emptyList())
         }
     }
+
+    @Test
+    fun voicePathMatchesNewServerRoute() {
+        assertEquals("/v1/voice", AttachmentUploadPolicy.VOICE_PATH)
+    }
+
+    @Test
+    fun preparesValidVoiceNote() {
+        val prepared = AttachmentUploadChecks.prepareVoice("AUDIO/OGG", byteArrayOf(1, 2, 3), 1500)
+        assertEquals("audio/ogg", prepared.mime)
+        assertEquals(1500, prepared.durationMs)
+        assertEquals("AQID", prepared.base64Data)
+    }
+
+    @Test
+    fun rejectsUnsupportedVoiceMime() {
+        assertThrows(IllegalArgumentException::class.java) {
+            AttachmentUploadChecks.prepareVoice("audio/flac", byteArrayOf(1), 0)
+        }
+    }
+
+    @Test
+    fun rejectsOversizedVoiceNote() {
+        val big = ByteArray(AttachmentUploadPolicy.MAX_VOICE_B64_CHARS) { 1 }
+        assertThrows(IllegalArgumentException::class.java) {
+            AttachmentUploadChecks.encodeVoice(big, "audio/ogg")
+        }
+    }
+
+    @Test
+    fun clampsInvalidVoiceDurationToZero() {
+        val negative = AttachmentUploadChecks.prepareVoice("audio/ogg", byteArrayOf(1), -5)
+        assertEquals(0, negative.durationMs)
+        val tooLong = AttachmentUploadChecks.prepareVoice(
+            "audio/ogg",
+            byteArrayOf(1),
+            AttachmentUploadPolicy.MAX_VOICE_DURATION_MS + 1
+        )
+        assertEquals(0, tooLong.durationMs)
+    }
 }
