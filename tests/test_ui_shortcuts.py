@@ -32,8 +32,8 @@ def spec(key, sequence, callback=None, **kwargs):
 
 def test_shortcut_spec_normalizes_sequence_and_scope():
     item = spec("chat.new", " Ctrl + N ", scope=ShortcutScope.WINDOW)
-    assert item.sequence == "Ctrl + N"
-    assert item.default_sequence == "Ctrl + N"
+    assert item.sequence == "Ctrl+N"
+    assert item.default_sequence == "Ctrl+N"
     assert item.scope is ShortcutScope.WINDOW
     with pytest.raises(ValueError):
         ShortcutSpec("", "New chat", "Ctrl+N", lambda: None)
