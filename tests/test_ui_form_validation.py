@@ -273,6 +273,8 @@ def test_project_detail_uses_separate_link_validation_state():
     source = (ROOT / "modules" / "ui" / "projects_workspace_page.py").read_text(encoding="utf-8")
     assert "def _validate_project_link(value):" in source
     assert 'parsed.scheme not in {"http", "https"}' in source
+    assert "parsed.username or parsed.password" in source
+    assert "_ = parsed.port" in source
     assert 'self._link_state = FormState(FormSchema({' in source
     assert 'self._link_binding = bind_text_field(self.f_link, self._link_state, "link")' in source
     assert 'self._link_state.validate_field("link")' in source
