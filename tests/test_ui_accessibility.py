@@ -13,6 +13,9 @@ from modules.ui.accessibility import (
     summarize_issues,
     validate_contract,
     widget_metadata,
+    register_shortcut,
+    shortcut_snapshot,
+    unregister_shortcut,
 )
 
 
@@ -245,3 +248,60 @@ def test_main_uses_one_shortcut_registry_for_global_window_actions():
     assert "window, 'Ctrl+Shift+H', open_control_room" in source
     assert "window, key, callback, context=Qt.WindowShortcut" in source
     assert "QShortcut(QKeySequence(key), window)" not in source
+
+
+
+def test_shortcut_registry_rejects_duplicates_and_supports_safe_replacement(monkeypatch):
+    class FakeSignal:
+        def __init__(self):
+            self.callbacks = []
+
+        def connect(self, callback):
+            self.callbacks.append(callback)
+
+    class FakeShortcut:
+        def __init__(self, sequence, owner):
+            self.sequence = sequence.value
+            self.owner = owner
+            self.activated = FakeSignal()
+            self.enabled = True
+            self.deleted = False
+
+        def setContext(self, context):
+            self.context = context
+
+        def setEnabled(self, value):
+            self.enabled = bool(value)
+
+        def deleteLater(self):
+            self.deleted = True
+
+    class FakeKeySequence:
+        def __init__(self, value):
+            self.value = value
+
+    core = types.ModuleType("PySide6.QtCore")
+    core.Qt = types.SimpleNamespace(ShortcutContext=types.SimpleNamespace(WindowShortcut="window"))
+    gui = types.ModuleType("PySide6.QtGui")
+    gui.QKeySequence = FakeKeySequence
+    gui.QShortcut = FakeShortcut
+    package = types.ModuleType("PySide6")
+    package.__path__ = []
+    monkeypatch.setitem(sys.modules, "PySide6", package)
+    monkeypatch.setitem(sys.modules, "PySide6.QtCore", core)
+    monkeypatch.setitem(sys.modules, "PySide6.QtGui", gui)
+
+    owner = FakeWidget("mainWindow")
+    first_callback = lambda: "first"
+    second_callback = lambda: "second"
+    first = register_shortcut(owner, "Ctrl+K", first_callback)
+    assert first.shortcut.activated.callbacks == [first_callback]
+    with pytest.raises(AccessibilityError, match="already registered"):
+        register_shortcut(owner, "Ctrl+K", second_callback)
+    second = register_shortcut(owner, "Ctrl+K", second_callback, replace=True)
+    assert first.shortcut.enabled is False and first.shortcut.deleted is True
+    assert second.shortcut.activated.callbacks == [second_callback]
+    assert shortcut_snapshot(owner) == [{"sequence": "Ctrl+K", "callback": "<lambda>"}]
+    assert unregister_shortcut(owner, "Ctrl+K") is True
+    assert second.shortcut.enabled is False and second.shortcut.deleted is True
+    assert unregister_shortcut(owner, "Ctrl+K") is False
