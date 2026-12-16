@@ -14,6 +14,19 @@
 
 - تم تنفيذ Streaming/SSE للنص الظاهر في محادثات VEIO العادية عبر DeepSeek Chat Completions. سجل القدرات يعلن `streaming=true` الآن؛ لا يُنفذ `tool_calls` أثناء stream العادي، وتظل استدعاءات الأدوات ضمن مسار ToolAgent غير المتدفق والمُتحقق منه.
 - تم توصيل JSON-object mode عبر `response_format={"type":"json_object"}` في Chat Completions، مع طلب كلمة `JSON` في رسائل النظام/المستخدم قبل الاتصال، والتحقق محليًا من صلاحية JSON وكونه كائنًا أعلى المستوى. لا يزال JSON Schema الصارم وDeepSeek Responses API غير موصولين؛ لذلك القدرة المسجلة تعني JSON-object mode فقط ولا تدّعي مطابقة Schema. ويرفض المسار أيضًا الرد الفارغ، ومخرجات JSON غير الكائنية، ومحاولات إرجاع tool_calls بدل كائن JSON.
+مثال استخدام من الكود:
+```python
+from modules.core.providers.lok_model_router import ModelRouter
+
+router = ModelRouter.from_env()
+reply = router.complete(
+    [{"role": "user", "content": "Return JSON with answer and count."}],
+    response_format={"type": "json_object"},
+)
+```
+
+يجب أن يحتوي نص system أو user على كلمة `JSON`؛ ويعيد الراوتر كائن JSON صالحًا فقط، وإلا يرفع `ModelRouterError`. وضع JSON-object منفصل عن native tool calls في الطلب نفسه.
+
 - لم يُجر اختبار اتصال حي باستخدام مفتاح DeepSeek حقيقي.
 - مسار الصور الموثق هنا خاص بـ`deepseek-flash`; لا يُفعّل تلقائيًا لنموذج Pro.
 - لا يمنح native tool calling أي صلاحية جديدة: الأداة لا تُنفذ إلا بعد فحص المخطط والبوابات الحالية.
