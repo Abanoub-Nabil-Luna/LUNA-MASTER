@@ -74,6 +74,31 @@ def test_veio_night_is_the_default_brand_theme():
         assert selector in night_qss
         assert selector not in classic_qss
 
+
+def test_veio_night_secondary_centers_share_native_control_styles():
+    night = D.window_qss('veio_night')
+    classic = D.window_qss('dark')
+    required = (
+        'QDialogButtonBox QPushButton',
+        'QTextBrowser {',
+        'QSlider::groove:horizontal',
+        'QSlider::handle:horizontal',
+        'QSpinBox, QDoubleSpinBox',
+        'QDateEdit, QTimeEdit, QDateTimeEdit',
+        'QTableView, QTableWidget, QTreeView, QTreeWidget',
+        'QHeaderView::section',
+        'QProgressBar::chunk',
+        'QStatusBar',
+        'QToolButton:hover',
+        'QComboBox::drop-down',
+    )
+    for selector in required:
+        assert selector in night, f'missing VEIO Night secondary-control style: {selector}'
+        assert selector not in classic, f'VEIO-only style leaked into classic theme: {selector}'
+    assert 'QTextBrowser#messageBody' in night
+    assert 'QFrame#projectCard:hover' in night
+
+
 def test_light_theme_is_designed_not_inverted():
     dark, light = D.build_theme('dark'), D.build_theme('light')
     assert dark['bg'] != light['bg']
