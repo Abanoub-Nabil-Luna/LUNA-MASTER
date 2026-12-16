@@ -20,6 +20,16 @@ from .overlays import (
     BusyOverlay, ConfirmDialog, ModalCoordinator, OverlayRegistry,
     ProgressDialog, ToastCard, ToastCenter, ToastLevel, ToastMessage,
 )
+from .navigation import (
+    BreadcrumbBar, NavigationController, NavigationError, NavigationGroup,
+    NavigationHistory, NavigationRailItem, NavigationRegistry, PageCache,
+    PageCachePolicy, RouteBlockedError, RouteSpec, UnknownRouteError,
+)
+from .notifications import (
+    Notification, NotificationCard, NotificationController, NotificationEvent,
+    NotificationFilter, NotificationLevel, NotificationBellButton,
+    NotificationCenterWidget, NotificationStore,
+)
 
 __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "StateBanner", "bind", "bound", "ActionButton", "CopyableValue",
@@ -32,6 +42,12 @@ __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "OperationLedger", "TaskHandle", "TaskProgress", "UiTaskRunner",
            "BusyOverlay", "ConfirmDialog", "ModalCoordinator", "OverlayRegistry",
            "ProgressDialog", "ToastCard", "ToastCenter", "ToastLevel", "ToastMessage",
+           "BreadcrumbBar", "NavigationController", "NavigationError", "NavigationGroup",
+           "NavigationHistory", "NavigationRailItem", "NavigationRegistry", "PageCache",
+           "PageCachePolicy", "RouteBlockedError", "RouteSpec", "UnknownRouteError",
+           "Notification", "NotificationCard", "NotificationController", "NotificationEvent",
+           "NotificationFilter", "NotificationLevel", "NotificationBellButton",
+           "NotificationCenterWidget", "NotificationStore",
            "_AgentJobCompletionBridge", "_IntegrationTestBridge",
            "_ReminderDeliveryBridge", "_SourcesVisibilityFilter",
            "bind_bridges"]
