@@ -905,3 +905,68 @@ def test_control_plane_rejects_policy_profile_store_drift_before_mutation(tmp_pa
     with pytest.raises(ControlPlaneError, match="changed outside VEIO"):
         plane.apply_policy_profile_change(plan, confirm_digest=plan.plan_digest)
     assert plane.active_policy_profile().profile_id == "balanced"
+
+
+def test_profiled_action_requires_active_profile_approval_before_quota_reservation():
+    plane = ConnectionControlPlane(_manager())
+    result = plane.begin_profiled_action(
+        _request(),
+        central_approval_confirmed=False,
+    )
+    assert result.allowed is False
+    assert result.decision is AccessDecision.NEEDS_APPROVAL
+    assert result.reason_code == "profile_policy_review_required"
+    assert result.lease is None
+    assert plane.snapshot().pending_usage_reservations == 0
+
+
+def test_profiled_read_action_passes_profile_then_existing_scope_and_usage_guards():
+    plane = ConnectionControlPlane(_manager())
+    result = plane.begin_profiled_action(
+        _request(),
+        central_approval_confirmed=True,
+    )
+    assert result.allowed is True
+    assert result.lease is not None
+    assert plane.settle_action(result.lease, success=True) is True
+
+
+def test_profiled_write_action_is_denied_by_balanced_profile_before_quota():
+    plane = ConnectionControlPlane(_manager())
+    write = _request(action="mail.send")
+    result = plane.begin_profiled_action(
+        write,
+        central_approval_confirmed=True,
+    )
+    assert result.allowed is False
+    assert result.decision is AccessDecision.DENY
+    assert result.reason_code == "profile_policy_denied"
+    assert result.lease is None
+    assert plane.snapshot().pending_usage_reservations == 0
+
+
+def test_strict_profile_denies_high_risk_provider_before_scope_execution():
+    plane = ConnectionControlPlane(_manager())
+    activate = plane.prepare_policy_profile_activation("strict")
+    plane.apply_policy_profile_change(activate, confirm_digest=activate.plan_digest)
+    result = plane.begin_profiled_action(
+        _request(),
+        central_approval_confirmed=True,
+    )
+    assert result.allowed is False
+    assert result.reason_code == "profile_policy_denied"
+    assert result.lease is None
+
+
+def test_profiled_oauth_flow_denies_write_scope_before_creating_attempt():
+    plane = ConnectionControlPlane(_manager())
+    with pytest.raises(ControlPlaneError, match="active policy profile"):
+        plane.begin_oauth_flow(
+            provider="google",
+            account_fingerprint="a" * 32,
+            client_id="veio-desktop",
+            authorization_endpoint="https://accounts.example.org/oauth/authorize",
+            redirect_uri="http://127.0.0.1:8765/oauth/callback",
+            scopes=("https://www.googleapis.com/auth/gmail.send",),
+        )
+    assert plane.list_pending_oauth_flows() == ()
