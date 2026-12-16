@@ -632,8 +632,7 @@ class DynamicFormWidget(QWidget):
         if isinstance(widget, (QLineEdit, QPlainTextEdit)):
             binding = bind_text_field(widget, self.controller.state, name, row.error_label)
             self._bindings.append(binding)
-            signal = widget.textChanged
-            signal.connect(lambda value=None, key=name: self._sync_from_widget(key))
+            widget.textChanged.connect(lambda _value=None, key=name: self._sync_from_widget(key))
         elif isinstance(widget, QComboBox):
             binding = bind_combo_field(widget, self.controller.state, name, row.error_label)
             self._bindings.append(binding)
@@ -651,6 +650,8 @@ class DynamicFormWidget(QWidget):
         spec = self.definition.fields[name]
         value = FormWidgetFactory.read(self.fields[name], spec)
         self.controller.update(name, value)
+        issues = self.controller.state.validate_field(name)
+        self.rows[name].set_error(issues[0].message if issues else "")
         self.values_changed.emit(name, value)
 
     def _on_controller_change(self, _name: str, _value: Any) -> None:
