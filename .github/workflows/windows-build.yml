@@ -124,6 +124,7 @@ jobs:
           modules/core/loky_computer_agent.py
           modules/core/loky_memory_plus.py
           modules/core/luna_holographic_control_room.py
+          modules/core/ui_support/luna_holographic_control_room.py
           modules/foundation/outbound_guard.py
           modules/foundation/path_safety.py
           modules/services/json_store.py
