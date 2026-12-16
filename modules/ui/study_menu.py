@@ -8,6 +8,8 @@
 """
 from __future__ import annotations
 
+from modules.ui.i18n import active_language, translate_text
+
 import re
 
 from PySide6.QtCore import Qt, QTimer
@@ -35,6 +37,10 @@ stop_focus_session = None
 study_tools_button = None
 study_tools_page_button = None
 window = None
+
+def _tr(value):
+    return translate_text(value, active_language())
+
 
 def bind(**services) -> None:
     """يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed)."""
@@ -286,7 +292,7 @@ def show_study_tools_menu():
 def show_study_focus_timer(minutes=25):
     """A small Pomodoro timer; records elapsed focus time locally."""
     dialog = QDialog(window)
-    dialog.setWindowTitle('مؤقت التركيز — VEIO')
+    dialog.setWindowTitle(_tr('مؤقت التركيز — VEIO'))
     dialog.setMinimumWidth(330)
     layout = QVBoxLayout(dialog)
     title = QLabel('وقت تركيز بدون مقاطعة')
@@ -317,11 +323,11 @@ def show_study_focus_timer(minutes=25):
         nonlocal remaining, elapsed, recorded
         remaining = max(0, remaining - 1); elapsed += 1; render()
         if remaining == 0:
-            timer.stop(); stop_focus_session(); start_btn.setEnabled(False); status.setText('انتهت جلسة التركيز! خذ استراحة قصيرة.')
+            timer.stop(); stop_focus_session(); start_btn.setEnabled(False); status.setText(_tr('انتهت جلسة التركيز! خذ استراحة قصيرة.'))
             try:
                 STUDY_SUITE.record_study_session('جلسة تركيز', max(1, elapsed // 60), 'اكتملت جلسة المؤقت'); recorded = True
             except Exception: pass
-            QMessageBox.information(dialog, 'انتهى وقت التركيز', 'أحسنت! تم تسجيل جلسة المذاكرة.')
+            QMessageBox.information(dialog, _tr('انتهى وقت التركيز'), _tr('أحسنت! تم تسجيل جلسة المذاكرة.'))
 
     def toggle():
         nonlocal paused
@@ -331,10 +337,10 @@ def show_study_focus_timer(minutes=25):
             except ValueError as error:
                 QMessageBox.warning(dialog, 'تعذر بدء التركيز', str(error))
                 return
-            paused = False; timer.start(); start_btn.setText('إيقاف مؤقت'); status.setText('ركز في المهمة الحالية. إشعارات VEIO مكتومة.')
+            paused = False; timer.start(); start_btn.setText(_tr('إيقاف مؤقت')); status.setText(_tr('ركز في المهمة الحالية. إشعارات VEIO مكتومة.'))
         else:
             paused = True; timer.stop(); stop_focus_session()
-            start_btn.setText('متابعة'); status.setText('المؤقت متوقف مؤقتًا؛ أُعيدت إشعارات VEIO.')
+            start_btn.setText(_tr('متابعة')); status.setText(_tr('المؤقت متوقف مؤقتًا؛ أُعيدت إشعارات VEIO.'))
 
     def flush_partial():
         # Closing or resetting early still counts the whole minutes already focused.
@@ -347,7 +353,7 @@ def show_study_focus_timer(minutes=25):
     def reset():
         nonlocal remaining, elapsed, paused, recorded
         timer.stop(); stop_focus_session(); flush_partial(); recorded = False; remaining = max(1, min(int(minutes), 180)) * 60; elapsed = 0; paused = True
-        start_btn.setEnabled(True); start_btn.setText('بدء'); status.setText('تمت إعادة ضبط المؤقت.'); render()
+        start_btn.setEnabled(True); start_btn.setText(_tr('بدء')); status.setText(_tr('تمت إعادة ضبط المؤقت.')); render()
 
     start_btn.clicked.connect(toggle); reset_btn.clicked.connect(reset); close_btn.clicked.connect(dialog.accept)
     timer.timeout.connect(tick)
