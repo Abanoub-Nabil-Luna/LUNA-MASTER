@@ -69,6 +69,8 @@ def run_study_center(base_dir, scenario):
         def __init__(self, *a, **k):
             self.text_value = ""
             ctx.line_inputs.append(self)
+        def setObjectName(self, n):
+            self.name = str(n)
         def setPlaceholderText(self, t):
             pass
         def text(self):

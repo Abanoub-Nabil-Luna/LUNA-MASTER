@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('memory.loky_data_control')
+_impl = importlib.import_module('modules.core.memory.loky_data_control')
+sys.modules['memory.loky_data_control'] = _impl
 sys.modules[__name__] = _impl

@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('memory.loky_experience_reasoning')
+_impl = importlib.import_module('modules.core.memory.loky_experience_reasoning')
+sys.modules['memory.loky_experience_reasoning'] = _impl
 sys.modules[__name__] = _impl

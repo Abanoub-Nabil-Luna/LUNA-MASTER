@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('providers.loky_eval')
+_impl = importlib.import_module('modules.core.providers.loky_eval')
+sys.modules['providers.loky_eval'] = _impl
 sys.modules[__name__] = _impl

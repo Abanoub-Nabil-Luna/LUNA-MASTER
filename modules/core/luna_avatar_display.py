@@ -11,5 +11,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_vision.luna_avatar_display')
+_impl = importlib.import_module('modules.core.core_vision.luna_avatar_display')
+sys.modules['core_vision.luna_avatar_display'] = _impl
 sys.modules[__name__] = _impl

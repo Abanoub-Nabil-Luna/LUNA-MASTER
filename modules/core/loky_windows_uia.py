@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.loky_windows_uia')
+_impl = importlib.import_module('modules.core.agents.loky_windows_uia')
+sys.modules['agents.loky_windows_uia'] = _impl
 sys.modules[__name__] = _impl

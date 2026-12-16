@@ -27,6 +27,13 @@ _MAX_DEPTH = 24
 _MAX_TEXT_CHARS = 128_000
 
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = TOKEN_PATTERNS
+# Mapping keys are identifiers: a credential embedded after an underscore
+# ("settings_ghp_...") must still be detected, so key scans drop the leading
+# word-boundary that prose scanning relies on.
+_KEY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (label, re.compile(pattern.pattern[2:] if pattern.pattern.startswith("\\b") else pattern.pattern))
+    for label, pattern in TOKEN_PATTERNS
+)
 _PLACEHOLDER = re.compile(
     r"^(?:YOUR_[A-Z0-9_]+|\$[A-Z_][A-Z0-9_]*|\[REDACTED[^]]*\]|DO_NOT_PERSIST)$",
     re.IGNORECASE,
@@ -103,10 +110,17 @@ def find_outbound_secrets(payload: Any) -> tuple[str, ...]:
         if value == "__LUNA_SCAN_LIMIT_EXCEEDED__":
             found.add("scan_limit_exceeded")
             break
+        is_mapping_key = field_path.endswith(".__key__")
+        scan_patterns = _KEY_PATTERNS if is_mapping_key else _PATTERNS
         field_name = field_path.rsplit(".", 1)[-1].split("[", 1)[0]
-        if is_sensitive_log_key(field_name) and value.strip() and not _PLACEHOLDER.fullmatch(value.strip()):
+        if (
+            not is_mapping_key
+            and is_sensitive_log_key(field_name)
+            and value.strip()
+            and not _PLACEHOLDER.fullmatch(value.strip())
+        ):
             found.add("credential_field")
-        for label, pattern in _PATTERNS:
+        for label, pattern in scan_patterns:
             if pattern.search(value):
                 found.add(label)
         for match in SECRET_ASSIGNMENT_PATTERN.finditer(value):

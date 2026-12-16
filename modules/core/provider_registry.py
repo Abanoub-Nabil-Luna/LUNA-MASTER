@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('providers.provider_registry')
+_impl = importlib.import_module('modules.core.providers.provider_registry')
+sys.modules['providers.provider_registry'] = _impl
 sys.modules[__name__] = _impl

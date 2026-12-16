@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_foundation.loky_focus_mode')
+_impl = importlib.import_module('modules.core.core_foundation.loky_focus_mode')
+sys.modules['core_foundation.loky_focus_mode'] = _impl
 sys.modules[__name__] = _impl

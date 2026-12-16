@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('quality.loky_task_evidence')
+_impl = importlib.import_module('modules.core.quality.loky_task_evidence')
+sys.modules['quality.loky_task_evidence'] = _impl
 sys.modules[__name__] = _impl

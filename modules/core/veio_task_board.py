@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_task_board')
+_impl = importlib.import_module('modules.core.features.veio_task_board')
+sys.modules['features.veio_task_board'] = _impl
 sys.modules[__name__] = _impl

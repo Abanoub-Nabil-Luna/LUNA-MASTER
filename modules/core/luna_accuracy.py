@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('quality.luna_accuracy')
+_impl = importlib.import_module('modules.core.quality.luna_accuracy')
+sys.modules['quality.luna_accuracy'] = _impl
 sys.modules[__name__] = _impl

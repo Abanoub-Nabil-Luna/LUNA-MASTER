@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_group3')
+_impl = importlib.import_module('modules.core.features.loky_group3')
+sys.modules['features.loky_group3'] = _impl
 sys.modules[__name__] = _impl

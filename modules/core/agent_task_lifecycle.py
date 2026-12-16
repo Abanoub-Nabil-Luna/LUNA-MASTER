@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.agent_task_lifecycle')
+_impl = importlib.import_module('modules.core.agents.agent_task_lifecycle')
+sys.modules['agents.agent_task_lifecycle'] = _impl
 sys.modules[__name__] = _impl

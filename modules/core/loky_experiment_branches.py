@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_experiment_branches')
+_impl = importlib.import_module('modules.core.features.loky_experiment_branches')
+sys.modules['features.loky_experiment_branches'] = _impl
 sys.modules[__name__] = _impl

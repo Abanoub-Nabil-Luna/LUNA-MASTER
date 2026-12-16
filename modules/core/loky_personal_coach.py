@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_personal_coach')
+_impl = importlib.import_module('modules.core.features.loky_personal_coach')
+sys.modules['features.loky_personal_coach'] = _impl
 sys.modules[__name__] = _impl

@@ -11,5 +11,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_vision.lok_visual_avatar')
+_impl = importlib.import_module('modules.core.core_vision.lok_visual_avatar')
+sys.modules['core_vision.lok_visual_avatar'] = _impl
 sys.modules[__name__] = _impl

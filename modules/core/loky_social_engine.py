@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('ui_support.loky_social_engine')
+_impl = importlib.import_module('modules.core.ui_support.loky_social_engine')
+sys.modules['ui_support.loky_social_engine'] = _impl
 sys.modules[__name__] = _impl

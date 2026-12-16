@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_project_portfolio')
+_impl = importlib.import_module('modules.core.features.loky_project_portfolio')
+sys.modules['features.loky_project_portfolio'] = _impl
 sys.modules[__name__] = _impl

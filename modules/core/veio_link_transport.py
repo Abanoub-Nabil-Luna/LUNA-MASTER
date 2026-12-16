@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('integrations.veio_link_transport')
+_impl = importlib.import_module('modules.core.integrations.veio_link_transport')
+sys.modules['integrations.veio_link_transport'] = _impl
 sys.modules[__name__] = _impl

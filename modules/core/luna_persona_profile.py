@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('ui_support.luna_persona_profile')
+_impl = importlib.import_module('modules.core.ui_support.luna_persona_profile')
+sys.modules['ui_support.luna_persona_profile'] = _impl
 sys.modules[__name__] = _impl

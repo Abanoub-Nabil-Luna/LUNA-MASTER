@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('providers.loky_deepeval')
+_impl = importlib.import_module('modules.core.providers.loky_deepeval')
+sys.modules['providers.loky_deepeval'] = _impl
 sys.modules[__name__] = _impl

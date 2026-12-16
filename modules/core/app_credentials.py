@@ -7,5 +7,6 @@ that public import stable while the implementation remains in integrations.
 import importlib
 import sys
 
-_impl = importlib.import_module("integrations.app_credentials")
+_impl = importlib.import_module("modules.core.integrations.app_credentials")
+sys.modules["integrations.app_credentials"] = _impl
 sys.modules[__name__] = _impl

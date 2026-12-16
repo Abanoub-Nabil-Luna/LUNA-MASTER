@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.loky_work_sessions')
+_impl = importlib.import_module('modules.core.agents.loky_work_sessions')
+sys.modules['agents.loky_work_sessions'] = _impl
 sys.modules[__name__] = _impl

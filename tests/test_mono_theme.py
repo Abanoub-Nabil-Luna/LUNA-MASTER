@@ -17,7 +17,7 @@ def test_mono_themes_expose_all_roles():
 
 
 def test_mono_themes_are_default_and_listed():
-    assert D.DEFAULT_THEME == 'mono_dark'
+    assert D.DEFAULT_THEME == 'veio_night'
     assert 'mono_light' in D.THEME_NAMES and 'mono_dark' in D.THEME_NAMES
     assert D.THEME_LABELS['mono_light'] and D.THEME_LABELS['mono_dark']
 

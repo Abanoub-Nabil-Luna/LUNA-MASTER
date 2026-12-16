@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('integrations.luna_integrations')
+_impl = importlib.import_module('modules.core.integrations.luna_integrations')
+sys.modules['integrations.luna_integrations'] = _impl
 sys.modules[__name__] = _impl

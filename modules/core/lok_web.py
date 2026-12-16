@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('providers.lok_web')
+_impl = importlib.import_module('modules.core.providers.lok_web')
+sys.modules['providers.lok_web'] = _impl
 sys.modules[__name__] = _impl

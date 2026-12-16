@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.veio_windows_tree')
+_impl = importlib.import_module('modules.core.agents.veio_windows_tree')
+sys.modules['agents.veio_windows_tree'] = _impl
 sys.modules[__name__] = _impl

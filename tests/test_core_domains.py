@@ -308,12 +308,12 @@ def test_domain_shims_reexport_impl_with_identity():
             except ImportError as error:
                 missing = getattr(error, 'name', '') or ''
                 message = str(error)
+                if _is_known_qt_graphics_import_error(domain, name, error):
+                    env_skipped.append(f'{domain}/{name}: known Qt graphics dependency')
+                    continue
                 if missing.split('.')[0] in ENV_UNAVAILABLE_DEPS or any(
                         dep in message for dep in ENV_UNAVAILABLE_DEPS):
                     env_skipped.append(f'{domain}/{name}: {missing or "ImportError"}')
-                    continue
-                if _is_known_qt_graphics_import_error(domain, name, error):
-                    env_skipped.append(f'{domain}/{name}: known Qt graphics dependency')
                     continue
                 raise
             public = [n for n in dir(impl) if not n.startswith('_')]
@@ -371,6 +371,9 @@ QT_GRAPHICS_MODULES = {
     ('ui_support', 'luna_avatar_host'),
     ('ui_support', 'luna_holographic_control_room'),
     ('ui_support', 'luna_vrm_renderer'),
+    ('core_vision', 'lok_visual_avatar'),
+    ('core_vision', 'luna_avatar_display'),
+    ('core_voice', 'lok_wake_word'),
 }
 QT_GRAPHICS_SHARED_LIBRARIES = ('libglib-2.0.so.0', 'libGL.so.1')
 

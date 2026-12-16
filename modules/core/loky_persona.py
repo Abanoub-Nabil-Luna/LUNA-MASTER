@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('ui_support.loky_persona')
+_impl = importlib.import_module('modules.core.ui_support.loky_persona')
+sys.modules['ui_support.loky_persona'] = _impl
 sys.modules[__name__] = _impl

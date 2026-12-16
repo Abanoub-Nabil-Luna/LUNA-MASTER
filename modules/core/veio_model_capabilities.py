@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_model_capabilities')
+_impl = importlib.import_module('modules.core.features.veio_model_capabilities')
+sys.modules['features.veio_model_capabilities'] = _impl
 sys.modules[__name__] = _impl

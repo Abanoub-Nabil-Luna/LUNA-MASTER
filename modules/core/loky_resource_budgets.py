@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.loky_resource_budgets')
+_impl = importlib.import_module('modules.core.safety.loky_resource_budgets')
+sys.modules['safety.loky_resource_budgets'] = _impl
 sys.modules[__name__] = _impl

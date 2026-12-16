@@ -549,7 +549,12 @@ def test_tool_agent_native_function_names_stay_within_provider_limit():
     schema = agent._native_tool_schemas()[0]["function"]
     assert len(schema["name"]) <= 64
     assert schema["name"].replace("_", "").isalnum()
-    assert agent._native_tool_name_map[schema["name"]] == long_name
+    registry_name = agent.tool_registry.get_all(agent.tool_scope)[0].name
+    assert agent._native_tool_name_map[schema["name"]] == registry_name
+    normalized = json.loads(
+        agent._normalize_native_tool_reply(json.dumps({"tool": schema["name"]}))
+    )
+    assert normalized["tool"] == registry_name
 
 
 def test_tool_agent_executes_native_tool_batches_through_existing_gates():

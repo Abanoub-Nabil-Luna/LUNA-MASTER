@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('quality.loky_hypothesis_lab')
+_impl = importlib.import_module('modules.core.quality.loky_hypothesis_lab')
+sys.modules['quality.loky_hypothesis_lab'] = _impl
 sys.modules[__name__] = _impl

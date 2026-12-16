@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('providers.loky_mode_router')
+_impl = importlib.import_module('modules.core.providers.loky_mode_router')
+sys.modules['providers.loky_mode_router'] = _impl
 sys.modules[__name__] = _impl

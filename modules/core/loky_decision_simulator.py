@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_decision_simulator')
+_impl = importlib.import_module('modules.core.features.loky_decision_simulator')
+sys.modules['features.loky_decision_simulator'] = _impl
 sys.modules[__name__] = _impl

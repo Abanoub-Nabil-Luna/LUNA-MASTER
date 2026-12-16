@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.veio_command_risk')
+_impl = importlib.import_module('modules.core.safety.veio_command_risk')
+sys.modules['safety.veio_command_risk'] = _impl
 sys.modules[__name__] = _impl

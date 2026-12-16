@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_extra_hub')
+_impl = importlib.import_module('modules.core.features.loky_extra_hub')
+sys.modules['features.loky_extra_hub'] = _impl
 sys.modules[__name__] = _impl

@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.luna_agent_teams')
+_impl = importlib.import_module('modules.core.agents.luna_agent_teams')
+sys.modules['agents.luna_agent_teams'] = _impl
 sys.modules[__name__] = _impl

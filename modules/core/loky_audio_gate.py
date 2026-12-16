@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.loky_audio_gate')
+_impl = importlib.import_module('modules.core.safety.loky_audio_gate')
+sys.modules['safety.loky_audio_gate'] = _impl
 sys.modules[__name__] = _impl

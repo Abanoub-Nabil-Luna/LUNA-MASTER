@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_foundation.veio_session_event_store')
+_impl = importlib.import_module('modules.core.core_foundation.veio_session_event_store')
+sys.modules['core_foundation.veio_session_event_store'] = _impl
 sys.modules[__name__] = _impl

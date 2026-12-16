@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.loky_browser_agent')
+_impl = importlib.import_module('modules.core.agents.loky_browser_agent')
+sys.modules['agents.loky_browser_agent'] = _impl
 sys.modules[__name__] = _impl

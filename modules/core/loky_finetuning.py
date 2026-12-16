@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_finetuning')
+_impl = importlib.import_module('modules.core.features.loky_finetuning')
+sys.modules['features.loky_finetuning'] = _impl
 sys.modules[__name__] = _impl

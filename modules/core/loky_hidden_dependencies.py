@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('quality.loky_hidden_dependencies')
+_impl = importlib.import_module('modules.core.quality.loky_hidden_dependencies')
+sys.modules['quality.loky_hidden_dependencies'] = _impl
 sys.modules[__name__] = _impl

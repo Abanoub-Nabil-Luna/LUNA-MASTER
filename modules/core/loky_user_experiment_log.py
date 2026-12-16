@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_user_experiment_log')
+_impl = importlib.import_module('modules.core.features.loky_user_experiment_log')
+sys.modules['features.loky_user_experiment_log'] = _impl
 sys.modules[__name__] = _impl

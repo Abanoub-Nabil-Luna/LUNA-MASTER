@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('memory.loky_decision_journal')
+_impl = importlib.import_module('modules.core.memory.loky_decision_journal')
+sys.modules['memory.loky_decision_journal'] = _impl
 sys.modules[__name__] = _impl

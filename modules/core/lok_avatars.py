@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('ui_support.lok_avatars')
+_impl = importlib.import_module('modules.core.ui_support.lok_avatars')
+sys.modules['ui_support.lok_avatars'] = _impl
 sys.modules[__name__] = _impl

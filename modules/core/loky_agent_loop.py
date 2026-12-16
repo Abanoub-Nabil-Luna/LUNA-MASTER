@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.loky_agent_loop')
+_impl = importlib.import_module('modules.core.agents.loky_agent_loop')
+sys.modules['agents.loky_agent_loop'] = _impl
 sys.modules[__name__] = _impl

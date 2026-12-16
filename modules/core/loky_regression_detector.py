@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('quality.loky_regression_detector')
+_impl = importlib.import_module('modules.core.quality.loky_regression_detector')
+sys.modules['quality.loky_regression_detector'] = _impl
 sys.modules[__name__] = _impl
