@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from typing import Any, Dict, Iterable, List
 
@@ -24,6 +25,29 @@ from loky_automation_planner import (AutomationPlan, AutomationStep,
 
 def _tr(value: str) -> str:
     return translate_text(value, active_language())
+
+
+def _translate_planner_error(value: Any) -> str:
+    """Translate known planner validation templates without rewriting IDs/actions."""
+    text = str(value or "")
+    if text.startswith("خطة غير صالحة: "):
+        rest = text[len("خطة غير صالحة: "):]
+        parts = [_translate_planner_error(part.strip()) for part in rest.split("؛ ")]
+        separator = "; " if active_language() == "en" else "؛ "
+        return _tr("خطة غير صالحة: ") + separator.join(parts)
+    patterns = (
+        (r"^الخطوة (.+?) تشير لخطوة غير موجودة: (.+)$",
+         lambda m: _tr("الخطوة ") + m.group(1) + _tr(" تشير لخطوة غير موجودة: ") + m.group(2)),
+        (r"^الخطوة (.+?) يجب أن تكون كائنًا\.$",
+         lambda m: _tr("الخطوة ") + m.group(1) + _tr(" يجب أن تكون كائنًا.")),
+        (r"^معاملات الخطوة (.+?) يجب أن تكون نصية\.$",
+         lambda m: _tr("معاملات الخطوة ") + m.group(1) + _tr(" يجب أن تكون نصية.")),
+    )
+    for pattern, render in patterns:
+        match = re.fullmatch(pattern, text)
+        if match:
+            return render(match)
+    return _tr(text)
 
 
 TRIGGER_LABELS = [
@@ -61,8 +85,8 @@ def format_preview(result: Any) -> str:
     if not isinstance(result, dict):
         return _tr('لا نتيجة معاينة.')
     if not result.get("ok"):
-        errors = result.get("errors") or [_tr("خطأ غير معروف.")]
-        return _tr('❌ فشل التحقق:\n') + '\n'.join('- ' + str(e) for e in errors)
+        errors = result.get("errors") or ["خطأ غير معروف."]
+        return _tr('❌ فشل التحقق:\n') + '\n'.join('- ' + _translate_planner_error(e) for e in errors)
     trigger_value = str(result.get("trigger", "manual"))
     trigger_label = next((label for value, label in TRIGGER_LABELS if value == trigger_value), trigger_value)
     header = (_tr("المشغّل: ") + _tr(trigger_label)
@@ -339,7 +363,7 @@ class WorkflowBuilderPanel(QWidget):
         try:
             self._planner.create_plan(plan)
         except Exception as exc:
-            self.status_label.setText(_tr("تعذّر حفظ الخطة: ") + str(exc))
+            self.status_label.setText(_tr("تعذّر حفظ الخطة: ") + _translate_planner_error(exc))
             return ''
         self.dry_run_button.setEnabled(True)
         self.save_button.setEnabled(False)
@@ -354,7 +378,7 @@ class WorkflowBuilderPanel(QWidget):
         try:
             seq = self._planner.dry_run(plan_id)
         except Exception as exc:
-            self.status_label.setText(_tr("تعذّر dry-run: ") + str(exc))
+            self.status_label.setText(_tr("تعذّر dry-run: ") + _translate_planner_error(exc))
             return []
         self.preview_text.setPlainText(format_preview({
             "ok": True, "name": self._last_result.get("name"),
