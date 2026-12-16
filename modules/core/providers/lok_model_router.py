@@ -1294,7 +1294,15 @@ class ModelRouter:
                 raise ModelRouterError(f"{provider} لم يُرجع أي اختيار صالح. تحقق من استجابة API وسجل الاستخدام.")
             choice = choices[0]
             message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
+            json_object_mode = (
+                provider == "deepseek"
+                and bool(getattr(self._tls, "deepseek_response_format", None))
+            )
             if provider == "deepseek" and message.get("tool_calls"):
+                if json_object_mode:
+                    raise ModelRouterError(
+                        "DeepSeek JSON Output unexpectedly returned tool calls instead of a JSON object."
+                    )
                 return self._deepseek_tool_call_text(message)
             content = message.get("content")
             if isinstance(content, list):
@@ -1303,21 +1311,31 @@ class ModelRouter:
                     str(part.get("text", "")) for part in content
                     if isinstance(part, dict) and part.get("type", "text") == "text"
                 )
+            if json_object_mode:
+                if not isinstance(content, str) or not content.strip():
+                    finish_reason = str(choice.get("finish_reason") or "unknown")
+                    detail = (
+                        "output was truncated by the token limit"
+                        if finish_reason == "length"
+                        else "the provider returned no JSON content"
+                    )
+                    raise ModelRouterError(
+                        f"DeepSeek JSON Output returned empty content ({detail}). "
+                        "Include the word JSON in the prompt and allow enough output tokens."
+                    )
+                try:
+                    parsed_json = json.loads(content.strip())
+                except (TypeError, ValueError):
+                    raise ModelRouterError(
+                        "DeepSeek JSON Output returned invalid JSON. Include the word JSON in the prompt and allow enough output tokens."
+                    ) from None
+                if type(parsed_json) is not dict:
+                    raise ModelRouterError(
+                        "DeepSeek JSON Output must return a top-level JSON object."
+                    )
+                return json.dumps(parsed_json, ensure_ascii=False, separators=(",", ":"))
             if isinstance(content, str) and content.strip():
-                visible_text = content.strip()
-                if provider == "deepseek" and getattr(self._tls, "deepseek_response_format", None):
-                    try:
-                        parsed_json = json.loads(visible_text)
-                    except (TypeError, ValueError):
-                        raise ModelRouterError(
-                            "DeepSeek JSON Output returned invalid JSON. Include the word JSON in the prompt and allow enough output tokens."
-                        ) from None
-                    if type(parsed_json) is not dict:
-                        raise ModelRouterError(
-                            "DeepSeek JSON Output must return a top-level JSON object."
-                        )
-                    return json.dumps(parsed_json, ensure_ascii=False, separators=(",", ":"))
-                return visible_text
+                return content.strip()
             refusal = message.get("refusal")
             if isinstance(refusal, str) and refusal.strip():
                 return refusal.strip()
