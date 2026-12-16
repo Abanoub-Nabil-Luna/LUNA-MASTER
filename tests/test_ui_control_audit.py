@@ -83,3 +83,43 @@ class Window:
         self.save_button.clicked.connect(self.save)
 ''')
     assert rows[0]["signal_status"] == "signal_connection_seen"
+
+
+
+def test_inventories_richer_input_navigation_and_dialog_controls():
+    source = '''
+class ProjectDialog:
+    def build(self):
+        self.description = QPlainTextEdit()
+        self.pages = QTabWidget()
+        self.buttons = QDialogButtonBox()
+        self.buttons.accepted.connect(self.accept)
+        self.description.textChanged.connect(self.validate)
+'''
+    rows = audit_source(source, "project_dialog.py")
+    by_name = {row["symbol"]: row for row in rows}
+    assert by_name["self.description"]["widget"] == "QPlainTextEdit"
+    assert by_name["self.description"]["signal_status"] == "signal_connection_seen"
+    assert by_name["self.pages"]["widget"] == "QTabWidget"
+    assert by_name["self.buttons"]["signal_status"] == "signal_connection_seen"
+
+
+def test_inventory_scope_includes_shared_ui_kit_and_first_party_modules_only(tmp_path):
+    (tmp_path / "main.py").write_text('button = QPushButton("Main")\\n', encoding="utf-8")
+    (tmp_path / "lok_ui_kit.py").write_text('button = QToolButton()\\n', encoding="utf-8")
+    (tmp_path / "modules" / "ui").mkdir(parents=True)
+    (tmp_path / "modules" / "ui" / "page.py").write_text('field = QLineEdit()\\n', encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_page.py").write_text('button = QPushButton()\\n', encoding="utf-8")
+    (tmp_path / "third_party").mkdir()
+    (tmp_path / "third_party" / "vendor.py").write_text('button = QPushButton()\\n', encoding="utf-8")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "example.py").write_text('button = QPushButton()\\n', encoding="utf-8")
+
+    report = build_report(tmp_path)
+    assert report["scanned_files"] == 3
+    assert report["control_count"] == 3
+    assert report["counts_by_widget"] == {
+        "QLineEdit": 1, "QPushButton": 1, "QToolButton": 1
+    }
+    assert "lok_ui_kit.py" in report["scope"]
