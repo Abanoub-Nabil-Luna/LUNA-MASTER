@@ -14,6 +14,8 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import Qt
+from modules.ui.i18n import active_language, translate_text
+
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
     QPushButton, QVBoxLayout,
@@ -71,8 +73,12 @@ class ProjectsPageController:
         for row in rows:
             state = STATE_LABELS.get(str(row.get("status", "")), str(row.get("status", "")))
             opened = str(row.get("last_opened_at") or "")[:16] or "لم يُفتح"
-            lines.append("• " + str(row.get("name", "?")) + " (" + state + ") — محادثات: "
-                         + str(len(row.get("conversation_ids") or [])) + " — آخر فتح: " + opened)
+            rendered_state = translate_text(state, active_language())
+            conversations_label = translate_text("محادثات: ", active_language())
+            last_opened_label = translate_text("آخر فتح: ", active_language())
+            lines.append("• " + str(row.get("name", "?")) + " (" + rendered_state + ") — "
+                         + conversations_label + str(len(row.get("conversation_ids") or []))
+                         + " — " + last_opened_label + opened)
         return "\n".join(lines)
 
     @staticmethod
@@ -80,22 +86,24 @@ class ProjectsPageController:
         if not detail:
             return "لا يوجد مشروع محدد."
         state = STATE_LABELS.get(str(detail.get("status", "")), str(detail.get("status", "")))
-        lines = [str(detail.get("name", "?")) + " (" + state + ")"]
+        language = active_language()
+        label = lambda value: translate_text(value, language)
+        lines = [str(detail.get("name", "?")) + " (" + label(state) + ")"]
         description = str(detail.get("description") or "")
         if description:
-            lines.append("الوصف: " + description[:300])
+            lines.append(label("الوصف: ") + description[:300])
         instructions = str(detail.get("instructions") or "")
         if instructions:
-            lines.append("التعليمات: " + instructions[:500])
+            lines.append(label("التعليمات: ") + instructions[:500])
         conversations = detail.get("conversation_ids") or []
-        lines.append("المحادثات المرتبطة: " + str(len(conversations)))
+        lines.append(label("المحادثات المرتبطة: ") + str(len(conversations)))
         attachments = detail.get("attachments") or []
-        lines.append("المرفقات: " + str(len(attachments)))
+        lines.append(label("المرفقات: ") + str(len(attachments)))
         links = detail.get("links") or []
-        lines.append("المراجع: " + str(len(links)))
+        lines.append(label("المراجع: ") + str(len(links)))
         updated = str(detail.get("updated_at") or "")[:16]
         if updated:
-            lines.append("آخر تحديث: " + updated)
+            lines.append(label("آخر تحديث: ") + updated)
         return "\n".join(lines)
 
 
@@ -111,7 +119,7 @@ def build_projects_panel(parent=None) -> QFrame:
     project_row = QHBoxLayout()
     project_combo = QComboBox(panel)
     project_combo.setObjectName("activeProjectCombo")
-    project_combo.addItem("محادثة عامة", "")
+    project_combo.addItem(translate_text("محادثة عامة", active_language()), "")
     create_button = QPushButton("＋ مشروع", panel)
     create_button.setObjectName("createProjectButton")
     project_row.addWidget(project_combo, 1)
@@ -148,27 +156,28 @@ def refresh_projects_panel(
     projects_list.clear()
     project_combo.blockSignals(True)
     project_combo.clear()
-    project_combo.addItem("محادثة عامة", "")
+    project_combo.addItem(translate_text("محادثة عامة", active_language()), "")
     try:
         rows = controller.list(include_archived=include_archived)
     except Exception as error:
-        projects_list.addItem("تعذر قراءة المشاريع: " + type(error).__name__)
+        projects_list.addItem(translate_text("تعذر قراءة المشاريع: " + type(error).__name__, active_language()))
         project_combo.blockSignals(False)
         return
     for row in rows:
         if row.get("status") != "archived":
-            project_combo.addItem(str(row.get("name", "مشروع بلا اسم")), str(row.get("id", "")))
+            project_combo.addItem(str(row.get("name", translate_text("مشروع بلا اسم", active_language()))), str(row.get("id", "")))
     selected_index = project_combo.findData(str(selected_project_id or ""))
     project_combo.setCurrentIndex(selected_index if selected_index >= 0 else 0)
     project_combo.blockSignals(False)
 
     if not rows:
-        projects_list.addItem("لا مشاريع بعد — أنشئ مشروعك الأول.")
+        projects_list.addItem(translate_text("لا مشاريع بعد — أنشئ مشروعك الأول.", active_language()))
         return
     for row in rows:
-        state = STATE_LABELS.get(str(row.get("status", "")), str(row.get("status", "")))
+        state = translate_text(STATE_LABELS.get(str(row.get("status", "")), str(row.get("status", ""))), active_language())
+        conversations_label = translate_text("محادثات: ", active_language())
         item = QListWidgetItem(
-            str(row.get("name", "?")) + "  (" + state + ")  ·  محادثات: "
+            str(row.get("name", "?")) + "  (" + state + ")  ·  " + conversations_label
             + str(len(row.get("conversation_ids") or []))
         )
         item.setData(Qt.UserRole, str(row.get("id", "")))
