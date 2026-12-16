@@ -1585,9 +1585,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             preview_marker = "معاينة الكود غير المنفذ (حتى 8000 حرف):"
             preview_prefix, separator, _ = summary.partition(preview_marker)
             if separator:
-                rendered_prefix = _tr(preview_prefix + preview_marker + "\\n")
+                rendered_prefix = _tr(preview_prefix + preview_marker + "\n")
                 truncation_note = _tr("[المعاينة مقتطعة؛ تمت مراجعة الحجم والبصمة فقط.]") if info.get("source_preview_truncated") else ""
-                plugin_preview_text.setPlainText(rendered_prefix + source_preview + ("\\n" + truncation_note if truncation_note else ""))
+                plugin_preview_text.setPlainText(rendered_prefix + source_preview + ("\n" + truncation_note if truncation_note else ""))
             else:
                 plugin_preview_text.setPlainText(_tr(summary))
             install_plugin_button.setEnabled(True)
