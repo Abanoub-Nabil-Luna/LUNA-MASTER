@@ -3009,6 +3009,10 @@ _AR_TO_EN = {
     # Remaining labels used in structured extension and agent previews.
     "الفحص: ": "Scan: ",
     "المطوّر: ": "Developer: ",
+    # Exact multi-line UI status and empty-state copy.
+    "الذاكرة مفعّلة — لا معلومات سابقة ذات صلة واضحة بهذه الرسالة.": "Memory is enabled — there is no clearly relevant prior information for this message.",
+    "انتهت عملية قبول الكل.\n": "Accept-all operation completed.\n",
+    "غير محدد": "Not specified",
 }
 
 _ACTIVE_LANGUAGE = "ar"
@@ -3180,6 +3184,8 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("ربط ", "Connect "),
     ("تم تسجيل الدخول. الخادم أعلن ", "Signed in. The server reported "),
     ("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:", "Redirect URL to register in the developer app:"),
+    ("قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق ", "Before opening the sign-in page, VEIO will make an HTTPS request to the app server "),
+    ("سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.", "VEIO will connect to the MCP server to discover its tools."),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
@@ -3369,6 +3375,12 @@ _DYNAMIC_SEGMENT_PREFIXES = (
     "ربط ",
     "تم تسجيل الدخول. الخادم أعلن ",
     "Signed in. The server reported ",
+    ("قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق ", undefined),
+    ("Before opening the sign-in page, VEIO will make an HTTPS request to the app server ", undefined),
+    ("سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.", undefined),
+    ("VEIO will connect to the MCP server to discover its tools.", undefined),
+    ("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:", undefined),
+    ("Redirect URL to register in the developer app:", undefined),
 )
 def translate_block(value: object, language: str = "ar") -> str:
     """Translate system-generated multi-line status text line by line.
