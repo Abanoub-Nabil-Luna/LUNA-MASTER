@@ -60,7 +60,7 @@ _AR_TO_EN = {
     "مركز الإضافات / المتجر": "Extensions center / store",
     "إعدادات الصوت": "Audio settings",
     "إظهار LUNA العائمة فوق سطح المكتب": "Show floating LUNA on the desktop",
-    "إظهار LUNA العائمة فوق سطح المكتب": "Show floating LUNA on the desktop",
+
     "إدارة النماذج": "Manage models",
     "تغيير النموذج": "Change model",
     "المظهر": "Appearance",
@@ -82,7 +82,7 @@ _AR_TO_EN = {
     # Dashboard
     "الخطة": "Plan",
     "محلية بالكامل — بلا اشتراك": "Fully local — no subscription",
-    "إدارة النماذج": "Manage models",
+
     "API CONFIGURED": "API CONFIGURED",
     "SETUP NEEDED": "SETUP NEEDED",
     "مفتاح مزوّد الذكاء مضبوط؛ الاتصال الفعلي يحتاج إنترنت.": "AI provider key is configured; a real connection still needs internet access.",
@@ -123,7 +123,7 @@ _AR_TO_EN = {
     "حالة النظام": "System status",
     "بريفينج الصباح": "Morning briefing",
     "ملخص مصادرك المحلية — بدون موديل": "Summary of your local sources — no model required",
-    "محادثة جديدة": "New chat",
+
     # Chat and composer
     "المحادثات": "Conversations",
     "🔍  بحث في المحادثات": "🔍  Search conversations",
@@ -144,7 +144,7 @@ _AR_TO_EN = {
     "إضافة ملفات وصور وأدوات ورسالة بحث": "Add files, images, tools or a search request",
     "إضافة": "Add",
     "المزود الحالي: {current_label} — اضغط للتغيير": "Current provider: {current_label} — click to change",
-    "تغيير النموذج": "Change model",
+
     "استخدام الذاكرة": "Use memory",
     "إرفاق صور": "Attach images",
     "رفع صور": "Upload images",
@@ -194,7 +194,7 @@ _AR_TO_EN = {
     "وصف المشروع": "Project description",
     "تعليمات المشروع": "Project instructions",
     "تُحفظ كنص مرجعي لهذا المشروع، ولا تُنفَّذ تلقائيًا.": "Saved as reference text for this project; it is not executed automatically.",
-    "الملفات": "Files",
+
     "إضافة ملفات": "Add files",
     "إزالة المحدد": "Remove selected",
     "الروابط": "Links",
@@ -211,9 +211,9 @@ _AR_TO_EN = {
     "حفظ المشروع": "Save project",
     "إزالة ملف": "Remove file",
     "تمت إزالة الملف": "File removed",
-    "إضافة ملفات": "Add files",
-    "إضافة رابط": "Add link",
-    "حذف المشروع": "Delete project",
+
+
+
     # Apps and integrations center
     "التطبيقات والاتصالات": "Apps and connections",
     "تحديث الحالة": "Refresh status",
@@ -239,8 +239,8 @@ _AR_TO_EN = {
     "عام": "General",
     "إدارة VEIO": "VEIO management",
     "Windows": "Windows",
-    "التركيز": "Focus",
-    "الصوت": "Audio",
+
+
     "التحسين الذاتي": "Self-improvement",
     "الميزات": "Features",
     "التطبيقات وSkills": "Apps and skills",
@@ -266,7 +266,7 @@ _AR_TO_EN = {
     "وضع الأداء": "Performance mode",
     "تلقائي حسب الجهاز": "Automatic for this device",
     "اقتصادي": "Power saving",
-    "متوازن": "Balanced",
+
     "أعلى جودة": "Highest quality",
     "شخصية LUNA": "LUNA personality",
     "إرجاع الشخصية للوضع الافتراضي": "Restore default personality",
@@ -296,7 +296,7 @@ _AR_TO_EN = {
     "يرجع إلى الثيم واللون اللذين كانا مستخدمين قبل تفعيل Violet Glass.": "Restore the theme and accent used before Violet Glass was enabled.",
     "مزود الذكاء الاصطناعي": "AI provider",
     "اختر المزوّد؛ تُحفظ المفاتيح محليًا في .env ولا تُعرض داخل الواجهة.": "Choose a provider; keys are stored locally in .env and are not displayed in the interface.",
-    "المزود": "Provider",
+
     "الموديل": "Model",
     "مستوى الخصوصية": "Privacy level",
     "الوضع الخاص يوقف إرسال المحادثات والمرفقات إلى الخدمات السحابية، ويوقف الاستماع والرد الصوتي والتعلم السحابي.": "Private mode stops sending conversations and attachments to cloud services, and disables listening, voice replies and cloud learning.",
@@ -323,14 +323,14 @@ _AR_TO_EN = {
     "مؤرشف": "Archived",
     "اليوم": "Today",
     "أمس": "Yesterday",
-    "ملف": "File",
+
     "رابط": "Link",
     "محفوظة": "Saved",
     "المرفقات الحالية": "Current attachments",
     "المرفقات لا تُحلل إلا بعد إرسال طلب من المستخدم.": "Attachments are analyzed only after the user sends a request.",
     "بحث في المرفقات الحالية...": "Search current attachments...",
     "＋ إضافة ملفات": "＋ Add files",
-    "إزالة المحدد": "Remove selected",
+
     "تحليل المرفقات في الشات": "Analyze attachments in chat",
     "أرشفة المحدد": "Archive selected",
     "فتح الأرشيف الذكي": "Open smart archive",
@@ -338,16 +338,16 @@ _AR_TO_EN = {
     "أضف ملفًا واحدًا على الأقل.": "Add at least one file.",
     "تحليل الملفات المرفقة، ولخص محتواها وأجب عن أهم الأسئلة المتعلقة بها.": "Analyze the attached files, summarize their contents and answer the most important questions about them.",
     "إعدادات": "Settings",
-    "المظهر": "Appearance",
+
     "الوضع ولون التمييز يُحفظان تلقائياً.": "Theme and accent are saved automatically.",
-    "الوضع": "Theme",
-    "حجم الخط": "Font size",
-    "فحص الحساب اختياري؛ يتطلب DEEPSEEK_API_KEY في ملف .env.": "Account check is optional; DEEPSEEK_API_KEY is required in the .env file.",
+
+
+
     "فحص مفتاح DeepSeek محليًا، والنماذج المتاحة، وحالة الرصيد. لا يعرض المفتاح.": "Checks the local DeepSeek key, available models and account balance. The key is never shown.",
     "قائمة المحادثات": "Conversation list",
     "صفحة الترحيب والاقتراحات عند عدم وجود رسائل، وإلا تظهر المحادثة.": "Welcome page and suggestions when there are no messages; otherwise the conversation is shown.",
-    "المحادثات محفوظة على جهازك": "Conversations are saved on your device",
-    "بحث في المحادثات": "Search conversations",
+
+
     # Shared dialogs and status messages
     "تأكيد": "Confirm",
     "موافق": "OK",
@@ -360,7 +360,7 @@ _AR_TO_EN = {
     "غير معروف": "Unknown",
     "تم الحفظ": "Saved",
     "تعذر حفظ المفتاح": "Could not save the key",
-    "تم الحفظ": "Saved",
+
 }
 
 _EN_TO_AR = {english: arabic for arabic, english in _AR_TO_EN.items()}
