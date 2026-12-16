@@ -267,7 +267,7 @@ class AttachmentChips(QWidget):
             apply_accessibility_contract(
                 button,
                 AccessibilityContract(
-                    name=f"إزالة المرفق: {name}",
+                    name=f"إزالة المرفق: {name[:140]}",
                     description="إزالة هذا الملف من الرسالة الحالية",
                     tooltip=f"{name} — اضغط للإزالة",
                     role="attachment",
