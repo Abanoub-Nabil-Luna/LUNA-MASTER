@@ -60,6 +60,12 @@ class _NewProjectDialog(QDialog):
             name="وسوم المشروع", description="أدخل الوسوم وافصل بينها بفواصل", role="input"
         ))
         self.error = QLabel("")
+        apply_accessibility_contract(self.error, AccessibilityContract(
+            name="رسالة التحقق من بيانات المشروع",
+            description="تظهر هنا الأخطاء التي تحتاج إلى تصحيح قبل إنشاء المشروع",
+            role="status",
+            focusable=False,
+        ))
         self._form_state = FormState(FormSchema({
             "name": FieldRule(required=True, min_length=1, max_length=120, label="اسم المشروع"),
             "description": FieldRule(max_length=500, label="وصف المشروع"),
@@ -94,6 +100,7 @@ class _NewProjectDialog(QDialog):
         if issues:
             issue = issues[0]
             self.error.setText(issue.message)
+            self.error.setAccessibleDescription(issue.message)
             field = {
                 "name": self.name,
                 "description": self.description,
