@@ -51,7 +51,7 @@ def format_distribution(result: dict[str, Any]) -> str:
         lines.append(f"{row.get('bin', '')} — {count} {'| ' + _bar(count, max_count) if count else ''}")
     if result.get("truncated"):
         lines.append(_tr("تنبيه: العينة اقتُطعت عند السقف الآمن (5000 صف)."))
-    lines.append(str(result.get("privacy", "")))
+    lines.append(_tr(str(result.get("privacy", ""))))
     return "\n".join(lines)
 
 
@@ -71,9 +71,9 @@ def format_correlations(result: dict[str, Any]) -> str:
     if not pairs:
         lines.append(_tr("لا توجد أعمدة رقمية كافية (يلزم 3 قيم على الأقل لكل عمود)."))
     lines.append("")
-    lines.append(str(result.get("note", "")))
+    lines.append(_tr(str(result.get("note", ""))))
     if result.get("truncated"):
-        lines.append("تنبيه: العينة اقتُطعت عند السقف الآمن (5000 صف).")
+        lines.append(_tr("تنبيه: العينة اقتُطعت عند السقف الآمن (5000 صف)."))
     return "\n".join(lines)
 
 
