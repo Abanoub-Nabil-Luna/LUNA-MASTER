@@ -195,8 +195,8 @@ class PageStateStore:
     @staticmethod
     def _validate_id(page_id: str) -> str:
         key = str(page_id or "").strip()
-        if not key or len(key) > 120:
-            raise ValueError("page id must contain 1..120 characters")
+        if not key or len(key) > 120 or any(ord(char) < 32 for char in key):
+            raise ValueError("page id must contain 1..120 printable characters")
         return key
 
     @staticmethod
