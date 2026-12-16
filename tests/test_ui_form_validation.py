@@ -12,6 +12,7 @@ from modules.ui.form_validation import (
     FormState,
     bind_combo_field,
     bind_text_field,
+    validate_http_url,
 )
 
 
@@ -271,10 +272,26 @@ def test_normalizer_failure_becomes_a_validation_issue():
 
 def test_project_detail_uses_separate_link_validation_state():
     source = (ROOT / "modules" / "ui" / "projects_workspace_page.py").read_text(encoding="utf-8")
-    assert "def _validate_project_link(value):" in source
-    assert 'parsed.scheme not in {"http", "https"}' in source
-    assert "parsed.username or parsed.password" in source
-    assert "_ = parsed.port" in source
+    assert "validate_http_url" in source
+    assert 'validator=validate_http_url' in source
     assert 'self._link_state = FormState(FormSchema({' in source
     assert 'self._link_binding = bind_text_field(self.f_link, self._link_state, "link")' in source
     assert 'self._link_state.validate_field("link")' in source
+
+
+
+@pytest.mark.parametrize(
+    ("url", "valid"),
+    [
+        ("https://example.com/path", True),
+        ("http://localhost:8080", True),
+        ("ftp://example.com/file", False),
+        ("javascript:alert(1)", False),
+        ("https://user:password@example.com", False),
+        ("https://example.com:invalid", False),
+        ("https://example.com/path with spaces", False),
+        ("", False),
+    ],
+)
+def test_safe_http_url_validator(url, valid):
+    assert (validate_http_url(url) is None) is valid
