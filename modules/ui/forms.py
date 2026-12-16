@@ -14,7 +14,7 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 from PySide6.QtCore import Qt, Signal, QObject
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDateEdit, QDateTimeEdit, QDialog, QDialogButtonBox,
-    QDoubleSpinBox, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QLabel,
+    QDoubleSpinBox, QFrame, QGroupBox, QHBoxLayout, QLabel,
     QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox,
     QTimeEdit, QVBoxLayout, QWidget,
 )
@@ -23,7 +23,7 @@ from .accessibility import AccessibilityContract, apply_accessibility_contract
 from .controls import ActionButton, FieldRow, StatusBadge
 from .form_validation import (
     FieldRule, FormSchema, FormState, ValidationIssue,
-    bind_combo_field, bind_text_field,
+    bind_combo_field, bind_text_field, validate_http_url,
 )
 
 
@@ -49,6 +49,16 @@ class FormKind(str, Enum):
 VisibilityRule = Callable[[Mapping[str, Any]], bool]
 ValueNormalizer = Callable[[Any], Any]
 FieldValidator = Callable[[Any], str | None]
+
+
+def _validate_email(value: Any) -> str | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    import re
+    if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", text):
+        return "أدخل عنوان بريد إلكتروني صالحًا."
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +97,10 @@ class FormFieldSpec:
         object.__setattr__(self, "label", str(self.label).strip())
         object.__setattr__(self, "kind", FormKind(self.kind))
         object.__setattr__(self, "depends_on", tuple(str(x) for x in self.depends_on))
-        object.__setattr__(self, "choices", tuple((value, str(label)) for value, label in self.choices))
+        choices = tuple((value, str(label)) for value, label in self.choices)
+        if len({value for value, _label in choices}) != len(choices):
+            raise ValueError(f"duplicate choices for field: {key}")
+        object.__setattr__(self, "choices", choices)
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata or {})))
         if self.min_length < 0:
             raise ValueError("min_length cannot be negative")
@@ -156,7 +169,11 @@ class FormDefinition:
                 pattern=item.pattern,
                 choices=tuple(value for value, _label in item.choices),
                 normalizer=item.normalizer,
-                validator=item.validator,
+                validator=(
+                    item.validator
+                    or (validate_http_url if item.kind is FormKind.URL else None)
+                    or (_validate_email if item.kind is FormKind.EMAIL else None)
+                ),
                 label=item.label,
             )
             for item in items
@@ -228,7 +245,11 @@ class FormDraft:
     def __init__(self, definition: FormDefinition, initial: Mapping[str, Any] | None = None) -> None:
         self.definition = definition
         self._original = definition.defaults()
-        self._original.update(dict(initial or {}))
+        supplied = dict(initial or {})
+        unknown = set(supplied).difference(definition.fields)
+        if unknown and definition.strict_unknown:
+            raise ValueError("unknown initial form fields: " + ", ".join(sorted(unknown)))
+        self._original.update({key: value for key, value in supplied.items() if key in definition.fields})
         self._values = dict(self._original)
         self._revision = 0
         self._touched: set[str] = set()
@@ -273,7 +294,14 @@ class FormDraft:
         return tuple(name for name in self.definition.field_order() if name in self._touched)
 
     def reset(self, values: Mapping[str, Any] | None = None) -> None:
-        self._values = dict(self._original if values is None else values)
+        if values is None:
+            self._values = dict(self._original)
+        else:
+            self._values = self.definition.defaults()
+            self._values.update({
+                key: value for key, value in dict(values).items()
+                if key in self.definition.fields
+            })
         self._revision += 1
         self._touched.clear()
 
@@ -427,9 +455,9 @@ class FormWidgetFactory:
         else:
             raise ValueError(f"unsupported form field kind: {kind}")
         widget.setObjectName("veioFormField_" + spec.name)
-        if spec.read_only and hasattr(widget, "setReadOnly"):
-            widget.setReadOnly(True)
-        if spec.read_only and isinstance(widget, QCheckBox):
+        if spec.read_only:
+            if hasattr(widget, "setReadOnly"):
+                widget.setReadOnly(True)
             widget.setEnabled(False)
         apply_accessibility_contract(
             widget,
@@ -485,6 +513,10 @@ class DynamicFormWidget(QWidget):
         self.rows: dict[str, FieldRow] = {}
         self._bindings: list[Any] = []
         self._explicit_fields = set(visible_fields) if visible_fields is not None else None
+        if self._explicit_fields is not None:
+            unknown = self._explicit_fields.difference(definition.fields)
+            if unknown:
+                raise KeyError(", ".join(sorted(unknown)))
         self._section_layouts: dict[str, QVBoxLayout] = {}
         self._root = QVBoxLayout(self)
         self._root.setContentsMargins(0, 0, 0, 0)
@@ -508,7 +540,7 @@ class DynamicFormWidget(QWidget):
         return self.controller.draft.is_dirty()
 
     def validate(self) -> list[ValidationIssue]:
-        values, issues = self.definition.validate(self.values())
+        _values, issues = self.definition.validate(self.values())
         for name, row in self.rows.items():
             issue = next((item for item in issues if item.field == name), None)
             row.set_error(issue.message if issue else "")
@@ -533,7 +565,9 @@ class DynamicFormWidget(QWidget):
         self.controller.reset(values)
         for name, widget in self.fields.items():
             spec = self.definition.fields[name]
+            widget.blockSignals(True)
             self._set_widget_value(widget, spec, self.controller.draft.value(name))
+            widget.blockSignals(False)
             self.rows[name].set_error("")
         self._sync_conditions()
 
@@ -729,7 +763,6 @@ class FormWizard(QDialog):
         self.title_label = QLabel("", self)
         self.title_label.setObjectName("veioWizardStepTitle")
         self.counter = StatusBadge("", self)
-        self.stack = QVBoxLayout()
         self.step_host = QWidget(self)
         self.step_layout = QVBoxLayout(self.step_host)
         self.step_layout.setContentsMargins(0, 0, 0, 0)
@@ -754,7 +787,11 @@ class FormWizard(QDialog):
 
     def _build_steps(self) -> None:
         for _label, definition in self._steps:
-            form = DynamicFormWidget(definition, self.step_host, initial=self._values)
+            initial = {
+                key: value for key, value in self._values.items()
+                if key in definition.fields
+            }
+            form = DynamicFormWidget(definition, self.step_host, initial=initial)
             self._forms.append(form)
 
     def current_form(self) -> DynamicFormWidget:
@@ -787,12 +824,17 @@ class FormWizard(QDialog):
         return True
 
     def _show_step(self) -> None:
+        form = self.current_form()
+        step_values = {
+            key: value for key, value in self._values.items()
+            if key in form.definition.fields
+        }
+        form.reset(step_values)
         while self.step_layout.count():
             item = self.step_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
                 widget.setParent(None)
-        form = self.current_form()
         self.step_layout.addWidget(form)
         label = self._steps[self._index][0]
         self.title_label.setText(label)
