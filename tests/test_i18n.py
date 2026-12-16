@@ -556,6 +556,7 @@ def test_dynamic_status_prefixes_translate_in_both_directions():
 def test_projects_and_memory_panels_translate_labels_not_user_owned_text(monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     pytest.importorskip("PySide6")
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QFrame, QLabel
     from modules.ui.projects_page import ProjectsPageController
     from modules.ui.composer_chips import update_memory_panel, update_team_panel
