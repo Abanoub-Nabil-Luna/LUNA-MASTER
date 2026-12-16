@@ -720,3 +720,98 @@ def test_taskboard_source_setup_states_are_localized_without_changing_source_ids
     assert translate_text("خطأ", "en") == "Error"
     assert translate_text("failed", "en") == "Failed"
     assert translate_text("github-main", "en") == "github-main"
+
+
+
+def test_dynamic_ui_counters_translate_with_correct_singular_plural_and_reverse():
+    assert translate_text("١ مشروع", "en") == "1 project"
+    assert translate_text("٣ مشروع", "en") == "3 projects"
+    assert translate_text("1 project", "ar") == "١ مشروع"
+    assert translate_text("3 projects", "ar") == "٣ مشروع"
+
+    assert translate_text("تم حفظ 1 حالة تقييم.", "en") == "Saved 1 evaluation case."
+    assert translate_text("تم حفظ 4 حالة تقييم.", "en") == "Saved 4 evaluation cases."
+    assert translate_text("Saved 1 evaluation case.", "ar") == "تم حفظ 1 حالة تقييم."
+    assert translate_text("Saved 4 evaluation cases.", "ar") == "تم حفظ 4 حالة تقييم."
+
+    assert translate_text("1 مهارة متاحة في سجل LUNA.", "en") == "1 skill available in the LUNA registry."
+    assert translate_text("3 مهارة متاحة في سجل LUNA.", "en") == "3 skills available in the LUNA registry."
+    assert translate_text("1 skill available in the LUNA registry.", "ar") == "1 مهارة متاحة في سجل LUNA."
+    assert translate_text("3 skills available in the LUNA registry.", "ar") == "3 مهارة متاحة في سجل LUNA."
+
+    assert translate_text(
+        "1 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا.", "en"
+    ) == "1 saved server; this does not mean it is currently connected."
+    assert translate_text(
+        "5 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا.", "en"
+    ) == "5 saved servers; this does not mean it is currently connected."
+    assert translate_text(
+        "5 saved servers; this does not mean it is currently connected.", "ar"
+    ) == "5 خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا."
+
+
+def test_dynamic_error_copy_translates_prefix_and_suffix_without_touching_identifiers():
+    cases = (
+        ("تعذّر إنشاء المشروع:\nPermissionError", "Could not create project:\nPermissionError"),
+        ("تعذّر الحفظ:\nOSError", "Could not save:\nOSError"),
+        ("تعذّرت إضافة بعض الملفات:\nPermissionError", "Could not add some files:\nPermissionError"),
+        (
+            "الرابط غير صالح أو تعذرت إضافته:\nValueError",
+            "The link is invalid or could not be added:\nValueError",
+        ),
+        ("لم يُحذف المشروع:\nPermissionError", "Project was not deleted:\nPermissionError"),
+        (
+            "تعذر تحميل متجر المهارات والإضافات (ImportError).",
+            "Could not load the skills and extensions store (ImportError).",
+        ),
+        (
+            "تعذر تنفيذ العملية: RuntimeError",
+            "Could not perform the operation: RuntimeError",
+        ),
+        (
+            "تعذر تحديث قائمة النواتج: TypeError",
+            "Could not refresh the artifact list: TypeError",
+        ),
+        (
+            "تعذر تجهيز المعاينة المعزولة: QtWebEngine",
+            "Could not prepare the isolated preview: QtWebEngine",
+        ),
+        (
+            "تم حفظ المفتاح مشفرًا واختيار deepseek-chat. لم يتم تنفيذ طلب API تلقائي.",
+            "The key was saved encrypted and the selected model is deepseek-chat. No API request was made automatically.",
+        ),
+        (
+            "أدخل Client ID وClient Secret أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.",
+            "Enter Client ID and Client Secret the first time. If these values are already saved, they do not need to be entered again.",
+        ),
+        (
+            "Notes: الخدمة غير متاحة في جلسة التشغيل الحالية.",
+            "Notes: service is unavailable in the current runtime session.",
+        ),
+        (
+            "الخطوة التالية: أكمل مراجعة الفيزياء",
+            "Next step: أكمل مراجعة الفيزياء",
+        ),
+    )
+    for arabic, english in cases:
+        assert translate_text(arabic, "en") == english
+
+    assert translate_text(
+        "The key was saved encrypted and the selected model is deepseek-chat. No API request was made automatically.",
+        "ar",
+    ) == "تم حفظ المفتاح مشفرًا واختيار deepseek-chat. لم يتم تنفيذ طلب API تلقائي."
+    assert translate_text(
+        "Enter Client ID and Client Secret the first time. If these values are already saved, they do not need to be entered again.",
+        "ar",
+    ) == "أدخل Client ID وClient Secret أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا."
+
+
+def test_remaining_static_labels_in_apps_projects_and_taskboard_are_bilingual():
+    examples = (
+        ("يجب أن تكون المدخلات كائن JSON يبدأ بـ {}.", "The input must be a JSON object beginning with {}."),
+        ("إخفاء لوحة المهام", "Hide task board"),
+        ("مرآة عرض فقط — القرار والموافقة عبر البوابة المركزية", "Read-only mirror — decisions and approvals go through the central gate"),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
