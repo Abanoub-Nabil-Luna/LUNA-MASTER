@@ -59,6 +59,39 @@ _MODEL_RECORDS: tuple[ModelCapabilityRecord, ...] = (
         capabilities={"image_input": False, "audio_input": False},
         note="النموذج النصي المحلي الافتراضي — الوسائط تتطلب نماذج رؤية منفصلة لا تُفعَّل تلقائيًا.",
     ),
+    ModelCapabilityRecord(
+        provider_id="deepseek",
+        model="deepseek-flash",
+        capabilities={
+            "image_input": True,
+            "native_tool_calls": True,
+            "streaming": True,
+            "structured_output": True,
+        },
+        context_window=1_048_576,
+        evidence=EVIDENCE_ADAPTER,
+        note=(
+            "DeepSeek Flash هو الموديل الحالي متعدد الوسائط؛ يعلن /models النص والصورة. "
+            "الأدوات في non-thinking mode عبر ToolAgent، وJSON-object mode والبث النصي "
+            "موصولان في محول VEIO."
+        ),
+    ),
+    ModelCapabilityRecord(
+        provider_id="deepseek",
+        model="deepseek-v4-pro",
+        capabilities={
+            "image_input": False,
+            "native_tool_calls": True,
+            "streaming": True,
+            "structured_output": True,
+        },
+        context_window=1_048_576,
+        evidence=EVIDENCE_DOCUMENTED,
+        note=(
+            "DeepSeek V4 Pro موديل نصي بحسب قائمة /models الحالية؛ لا يرث دعم الصور "
+            "من Flash. السياق والقدرات المعلنة تحتاج فحصًا حيًا بمفتاح الحساب."
+        ),
+    ),
 )
 
 _RECORDS_BY_KEY = {

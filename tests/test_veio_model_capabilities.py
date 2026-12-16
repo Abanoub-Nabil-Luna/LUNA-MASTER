@@ -3,6 +3,7 @@
 import pytest
 
 from modules.core.features.veio_model_capabilities import (
+    EVIDENCE_ADAPTER,
     EVIDENCE_DOCUMENTED,
     EVIDENCE_INHERITED,
     capability_note,
@@ -83,3 +84,21 @@ def test_note_never_claims_unverified_as_verified():
     for row in capability_report():
         if row['evidence'] == EVIDENCE_INHERITED:
             assert 'متحقق' not in row['note']
+
+
+def test_deepseek_flash_has_adapter_verified_capabilities():
+    info = capabilities_for("deepseek", "deepseek-flash")
+    assert info["evidence"] == EVIDENCE_ADAPTER
+    assert info["context_window"] == 1_048_576
+    for feature in ("image_input", "native_tool_calls", "streaming", "structured_output"):
+        assert info["capabilities"][feature] is True
+
+
+def test_deepseek_pro_does_not_inherit_flash_image_support():
+    info = capabilities_for("deepseek", "deepseek-v4-pro")
+    assert info["evidence"] == EVIDENCE_DOCUMENTED
+    assert info["context_window"] == 1_048_576
+    assert info["capabilities"]["image_input"] is False
+    assert info["capabilities"]["native_tool_calls"] is True
+    assert info["capabilities"]["streaming"] is True
+    assert info["capabilities"]["structured_output"] is True
