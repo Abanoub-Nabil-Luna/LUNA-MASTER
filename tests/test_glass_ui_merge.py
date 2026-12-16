@@ -162,7 +162,7 @@ def test_topbar_model_selector_uses_the_existing_model_catalog_and_router():
     assert "model_menu = QMenu(model_chip)" in main
     assert "def populate_model_selector():" in main
     assert "for _item in entries:" in main
-    assert "select_chat_provider(p, m)" in main
+    assert "select_chat_provider(p, m, e, k, r or None)" in main
     assert "def refresh_model_selector():" in main
     assert "populate_model_selector()" in main
 
@@ -176,7 +176,11 @@ def test_settings_routes_follow_the_actual_nested_tab_order():
     route_start = main.index("def open_settings_section(")
     route_end = main.index("def open_settings_feature_group(", route_start)
     route = main[route_start:route_end]
-    assert "elif normalized_section in ('plugins', 'apps'):\n        settings_manage_tabs.setCurrentIndex(1)" in route
+    assert "elif normalized_section in ('plugins', 'apps', 'models', 'skills'):" in route
+    assert "settings_manage_tabs.setCurrentIndex(1)" in route
+    assert "findChild(QTabWidget, 'appsCenterTabs')" in route
+    assert "_apps_tab_index = 2 if normalized_section in ('plugins', 'skills')" in route
+    assert "else 1 if normalized_section == 'models' else 0" in route
     assert "elif normalized_section == 'integrations':\n        settings_manage_tabs.setCurrentIndex(2)" in route
     assert "elif normalized_section == 'agents':\n        settings_manage_tabs.setCurrentIndex(4)" in route
     assert "elif normalized_section == 'memory':\n        settings_manage_tabs.setCurrentIndex(5)" in route
@@ -190,3 +194,78 @@ def test_layout_direction_reaches_search_composer_menus_and_projects():
     assert "rtl=lambda: _active_layout_direction() == 'rtl'" in main
     assert "chat_search.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)" in main
     assert "message_input.setLayoutDirection(Qt.RightToLeft if _active_layout_direction() == 'rtl' else Qt.LeftToRight)" in main
+
+
+
+def test_apps_center_exposes_apps_models_and_skills_tabs_to_navigation():
+    apps = _source("modules/ui/veio_apps_center.py")
+    assert 'tabs.setObjectName("appsCenterTabs")' in apps
+    assert 'tabs.addTab(apps_page, "التطبيقات")' in apps
+    assert 'tabs.addTab(models_page, "نماذج الذكاء")' in apps
+    assert 'tabs.addTab(skills_page, "Skills وPlugins")' in apps
+
+
+def test_extension_shortcut_opens_the_skills_and_plugins_subtab():
+    main = _source("main.py")
+    assert "header_extensions.clicked.connect(lambda: open_settings_section('plugins'))" in main
+    route_start = main.index("def open_settings_section(")
+    route_end = main.index("def open_settings_feature_group(", route_start)
+    route = main[route_start:route_end]
+    assert "_apps_tab_index = 2 if normalized_section in ('plugins', 'skills')" in route
+
+
+
+def test_topbar_model_picker_includes_registered_models_without_saving_secrets():
+    main = _source("main.py")
+    group_one = _source("modules/core/features/loky_group1.py")
+    assert "for _record in GROUP_ONE.list_models():" in main
+    assert "'registered_model_id': str(_record.get('id') or '')" in main
+    assert "select_chat_provider(p, m, e, k, r or None)" in main
+    assert "endpoint=endpoint or None" in main
+    assert "api_key_env=api_key_env or None" in main
+    assert "'registered_model_id': _registered_model_id" in main
+    assert "clear_active_model()" in main
+    assert "if not isinstance(saved_selection, dict):" in main
+    assert "_matches_current_router = bool(" in main
+    assert "or _matches_current_router" in main
+    assert "def clear_active_model(self)" in group_one
+    assert "normalize_provider(" in group_one
+    assert "from modules.core.providers.provider_registry import (" in group_one
+    assert "    PROVIDER_LABELS," in group_one
+    assert "    normalize_provider," in group_one
+    restore_start = main.index("_saved_registered_model_id =")
+    restore_end = main.index("MODEL = MODEL_ROUTER.model", restore_start)
+    restore = main[restore_start:restore_end]
+    assert "registered_model_id" in restore
+    assert "_saved_registered_model.get('endpoint')" in restore
+    assert "_saved_registered_model.get('api_key_env')" in restore
+
+
+
+def test_registered_model_manager_updates_and_deletion_keep_the_topbar_picker_consistent():
+    main = _source("main.py")
+    start = main.index("    def add_model():")
+    end = main.index("    # 2 — compound task runner", start)
+    manager = main[start:end]
+    assert "GROUP_ONE.add_model(" in manager
+    assert "populate_model_selector()" in manager
+    assert "selected_id == str(item.get('id') or '')" in manager
+    assert "was_active = bool(item.get('active')) or selected_id" in manager
+    assert "GROUP_ONE.remove_model(item['id'])" in manager
+    assert "select_chat_provider(str(item.get('provider') or MODEL_ROUTER.provider))" in manager
+    assert "def activate_selected_model():" in manager
+    assert "select_chat_provider(" in manager
+    assert "registered_model_id" in main
+
+
+def test_selecting_a_catalog_model_clears_the_custom_active_record():
+    main = _source("main.py")
+    start = main.index("def select_chat_provider(")
+    end = main.index("def refresh_model_selector(", start)
+    selector = main[start:end]
+    assert "GROUP_ONE.clear_active_model()" in selector
+    assert "registered_model_id" in selector
+    assert "endpoint=endpoint or None" in selector
+    assert "api_key_env=api_key_env or None" in selector
+    assert "WEB.llm = web_llm if _luna_model_is_ready('research') else None" in selector
+    assert "refresh_system_prompt()" in selector

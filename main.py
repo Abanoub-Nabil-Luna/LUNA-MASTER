@@ -942,9 +942,57 @@ try:
         _saved_provider = str(_saved_provider_selection.get('provider') or '').strip()
         if _saved_provider:
             _saved_provider = MODEL_ROUTER.normalize_provider(_saved_provider)
+            _saved_model_name = str(_saved_provider_selection.get('model') or '').strip()
+            _saved_registered_model_id = str(
+                _saved_provider_selection.get('registered_model_id') or ''
+            ).strip()
+            _saved_registered_model = next(
+                (
+                    item for item in GROUP_ONE.list_models()
+                    if str(item.get('id') or '') == _saved_registered_model_id
+                ),
+                None,
+            ) if _saved_registered_model_id else None
+            if _saved_registered_model:
+                try:
+                    _record_provider = MODEL_ROUTER.normalize_provider(
+                        str(_saved_registered_model.get('provider') or '')
+                    )
+                    if (
+                        _record_provider != _saved_provider
+                        or str(_saved_registered_model.get('model') or '') != _saved_model_name
+                    ):
+                        _saved_registered_model = None
+                except (TypeError, ValueError):
+                    _saved_registered_model = None
+            elif not _saved_registered_model_id:
+                # Backward compatibility with selections created before the model ID was persisted.
+                for _legacy_model in GROUP_ONE.list_models():
+                    if not _legacy_model.get('active'):
+                        continue
+                    try:
+                        _legacy_provider = MODEL_ROUTER.normalize_provider(
+                            str(_legacy_model.get('provider') or '')
+                        )
+                    except (TypeError, ValueError):
+                        continue
+                    if (
+                        _legacy_provider == _saved_provider
+                        and str(_legacy_model.get('model') or '') == _saved_model_name
+                    ):
+                        _saved_registered_model = _legacy_model
+                        break
             MODEL_ROUTER.configure(
                 _saved_provider,
-                _saved_provider_selection.get('model') or None,
+                _saved_model_name or (
+                    _saved_registered_model.get('model') if _saved_registered_model else None
+                ),
+                endpoint=(
+                    (_saved_registered_model or {}).get('endpoint') or None
+                ),
+                api_key_env=(
+                    (_saved_registered_model or {}).get('api_key_env') or None
+                ),
             )
             MODEL = MODEL_ROUTER.model
 except Exception as _provider_selection_error:
@@ -2437,14 +2485,41 @@ def refresh_provider_selector():
     sync_dashboard_api_status()
 
 
-def select_chat_provider(provider, model=None):
-    global MODEL
+def select_chat_provider(
+    provider, model=None, endpoint=None, api_key_env=None, registered_model_id=None
+):
+    global MODEL, API_KEY
     try:
+        _registered_model_id = str(registered_model_id or '').strip()
+        if _registered_model_id:
+            _registered_model = GROUP_ONE.activate_model(_registered_model_id)
+            provider = _registered_model.get('provider', provider)
+            model = _registered_model.get('model', model)
+            endpoint = _registered_model.get('endpoint') or None
+            api_key_env = _registered_model.get('api_key_env') or None
+        else:
+            try:
+                GROUP_ONE.clear_active_model()
+            except Exception as _model_state_error:
+                LOK.audit(
+                    'model_picker_clear_custom_state_failed',
+                    {'error_type': type(_model_state_error).__name__},
+                )
         provider = MODEL_ROUTER.normalize_provider(provider)
-        MODEL_ROUTER.configure(provider, model=model)
+        MODEL_ROUTER.configure(
+            provider, model=model, endpoint=endpoint or None,
+            api_key_env=api_key_env or None,
+        )
         MODEL = MODEL_ROUTER.model
+        if MODEL_ROUTER.provider == 'groq':
+            API_KEY = MODEL_ROUTER.api_key()
+        WEB.llm = web_llm if _luna_model_is_ready('research') else None
+        refresh_system_prompt()
+        _selection = {'provider': provider, 'model': MODEL_ROUTER.model}
+        if _registered_model_id:
+            _selection['registered_model_id'] = _registered_model_id
         temp_path = PROVIDER_SELECTION_PATH.with_suffix('.tmp')
-        temp_path.write_text(json.dumps({'provider': provider, 'model': MODEL_ROUTER.model}, ensure_ascii=False, indent=2), encoding='utf-8')
+        temp_path.write_text(json.dumps(_selection, ensure_ascii=False, indent=2), encoding='utf-8')
         temp_path.replace(PROVIDER_SELECTION_PATH)
         refresh_provider_selector()
         sync_overview_panel()
@@ -2471,6 +2546,8 @@ def refresh_model_selector():
     """Keep the topbar model picker synchronized with the single active router."""
     current_provider = str(MODEL_ROUTER.provider)
     current_model = str(MODEL_ROUTER.model)
+    current_endpoint = str(MODEL_ROUTER.endpoint or '')
+    current_key_env = str(MODEL_ROUTER.api_key_env or '')
     model_chip.setText(current_model.split('/')[-1] + '  ▾')
     model_chip.setToolTip(
         f"المزود: {MODEL_ROUTER.PROVIDER_LABELS.get(current_provider, current_provider)} | "
@@ -2480,11 +2557,13 @@ def refresh_model_selector():
         _action.setChecked(
             _action.property('provider_id') == current_provider
             and _action.property('model_id') == current_model
+            and str(_action.property('endpoint') or '') == current_endpoint
+            and str(_action.property('api_key_env') or '') == current_key_env
         )
 
 
 def populate_model_selector():
-    """Expose only models already listed in VEIO's shared model catalogue."""
+    """Expose built-in and locally registered models without exposing credentials."""
     model_menu.clear()
     entries = [dict(item) for item in MODEL_CATALOG]
     ollama_default = MODEL_ROUTER.DEFAULTS.get('ollama', ('llama3.2', ''))[0]
@@ -2492,31 +2571,91 @@ def populate_model_selector():
         'id': 'ollama-local', 'name': 'Ollama محلي', 'provider': 'ollama',
         'model': ollama_default,
     })
-    if not any(
-        item.get('provider') == MODEL_ROUTER.provider
-        and item.get('model') == MODEL_ROUTER.model
-        for item in entries
-    ):
-        entries.append({
-            'id': 'active-custom-model', 'name': 'الموديل المخصص الحالي',
-            'provider': MODEL_ROUTER.provider, 'model': MODEL_ROUTER.model,
-        })
+
+    try:
+        for _record in GROUP_ONE.list_models():
+            if not isinstance(_record, dict) or _record.get('enabled') is False:
+                continue
+            try:
+                _registered_provider = MODEL_ROUTER.normalize_provider(
+                    str(_record.get('provider') or '')
+                )
+            except (TypeError, ValueError):
+                continue
+            _registered_model = str(_record.get('model') or '').strip()
+            if not _registered_model:
+                continue
+            _registered_entry = dict(_record)
+            _registered_entry.update({
+                'provider': _registered_provider,
+                'name': f"{MODEL_ROUTER.PROVIDER_LABELS.get(_registered_provider, _registered_provider)} · موديل مضاف",
+                'registered_model_id': str(_record.get('id') or ''),
+            })
+            entries.append(_registered_entry)
+    except Exception as _registered_models_error:
+        LOK.audit(
+            'model_picker_registered_models_unavailable',
+            {'error_type': type(_registered_models_error).__name__},
+        )
+
+    def _resolved_entry(item):
+        provider_id = MODEL_ROUTER.normalize_provider(str(item.get('provider') or ''))
+        default_endpoint = MODEL_ROUTER.DEFAULTS[provider_id][1]
+        endpoint_value = str(item.get('endpoint') or default_endpoint).rstrip('/')
+        key_env_value = str(item.get('api_key_env') or MODEL_ROUTER.KEY_ENVS.get(provider_id, ''))
+        model_value = str(item.get('model') or '').strip()
+        return provider_id, model_value, endpoint_value, key_env_value
+
+    try:
+        _current_key = (
+            MODEL_ROUTER.provider, MODEL_ROUTER.model,
+            MODEL_ROUTER.endpoint, MODEL_ROUTER.api_key_env or '',
+        )
+        _known_keys = {
+            _resolved_entry(item)
+            for item in entries
+            if str(item.get('model') or '').strip()
+            and str(item.get('provider') or '').strip()
+        }
+        if _current_key not in _known_keys:
+            entries.append({
+                'id': 'active-custom-model',
+                'name': 'الموديل المخصص الحالي',
+                'provider': MODEL_ROUTER.provider,
+                'model': MODEL_ROUTER.model,
+                'endpoint': MODEL_ROUTER.endpoint,
+                'api_key_env': MODEL_ROUTER.api_key_env or '',
+            })
+    except (KeyError, TypeError, ValueError):
+        pass
+
     seen = set()
     for _item in entries:
-        _provider_id = str(_item.get('provider') or '')
-        _model_id = str(_item.get('model') or '')
-        if not _provider_id or not _model_id or (_provider_id, _model_id) in seen:
+        try:
+            _provider_id, _model_id, _endpoint, _key_env = _resolved_entry(_item)
+        except (KeyError, TypeError, ValueError):
             continue
-        seen.add((_provider_id, _model_id))
+        if not _model_id:
+            continue
+        _selection_key = (_provider_id, _model_id, _endpoint, _key_env)
+        if _selection_key in seen:
+            continue
+        seen.add(_selection_key)
         _provider_label = MODEL_ROUTER.PROVIDER_LABELS.get(_provider_id, _provider_id)
         _name = str(_item.get('name') or _model_id)
+        _registered_id = str(_item.get('registered_model_id') or '')
         _action = QAction(f"{_name}  ·  {_model_id}", model_menu)
         _action.setCheckable(True)
         _action.setProperty('provider_id', _provider_id)
         _action.setProperty('model_id', _model_id)
+        _action.setProperty('endpoint', _endpoint)
+        _action.setProperty('api_key_env', _key_env)
+        _action.setProperty('registered_model_id', _registered_id)
         _action.setToolTip(f"{_provider_label} — {_model_id}")
         _action.triggered.connect(
-            lambda checked=False, p=_provider_id, m=_model_id: select_chat_provider(p, m)
+            lambda checked=False, p=_provider_id, m=_model_id, e=_endpoint,
+                   k=_key_env, r=_registered_id:
+                select_chat_provider(p, m, e, k, r or None)
         )
         model_menu.addAction(_action)
     model_menu.setLayoutDirection(
@@ -3453,44 +3592,94 @@ def open_group_one_center(embedded=False):
             item = GROUP_ONE.add_model(provider.text(), model.text(), endpoint.text(), keyenv.text())
             show(box, {"تم التسجيل": item, "تنبيه": "لم يتم حفظ مفتاح سري؛ يتم قراءة المفتاح من متغير البيئة عند الحاجة."})
             refresh_models()
+            populate_model_selector()
         except Exception as e: QMessageBox.warning(dialog, 'تعذر إضافة الموديل', str(e))
     def remove_model():
         rows = GROUP_ONE.list_models()
-        if not rows: return
+        if not rows:
+            return
         labels = [f"{x['provider']} / {x['model']}" for x in rows]
         choice, ok = QInputDialog.getItem(dialog, 'حذف موديل', 'اختر الموديل:', labels, 0, False)
-        if ok:
-            item = rows[labels.index(choice)]; GROUP_ONE.remove_model(item['id']); refresh_models()
+        if not ok:
+            return
+        item = rows[labels.index(choice)]
+        selected_id = ""
+        try:
+            saved_selection = json.loads(
+                PROVIDER_SELECTION_PATH.read_text(encoding='utf-8')
+            ) if PROVIDER_SELECTION_PATH.is_file() else {}
+            if not isinstance(saved_selection, dict):
+                saved_selection = {}
+            selected_id = str(saved_selection.get('registered_model_id') or '')
+        except (OSError, ValueError, TypeError):
+            saved_selection = {}
+            selected_id = ""
+        _item_provider = ""
+        try:
+            _item_provider = MODEL_ROUTER.normalize_provider(
+                str(item.get('provider') or '')
+            )
+        except (TypeError, ValueError):
+            pass
+        _item_endpoint = str(
+            item.get('endpoint')
+            or MODEL_ROUTER.DEFAULTS.get(_item_provider, ('', ''))[1]
+        ).rstrip('/')
+        _item_key_env = str(
+            item.get('api_key_env')
+            or MODEL_ROUTER.KEY_ENVS.get(_item_provider, '')
+        )
+        _matches_current_router = bool(
+            _item_provider
+            and MODEL_ROUTER.provider == _item_provider
+            and MODEL_ROUTER.model == str(item.get('model') or '')
+            and MODEL_ROUTER.endpoint == _item_endpoint
+            and (MODEL_ROUTER.api_key_env or '') == _item_key_env
+        )
+        was_active = bool(item.get('active')) or selected_id == str(item.get('id') or '') or _matches_current_router
+        if not GROUP_ONE.remove_model(item['id']):
+            QMessageBox.information(dialog, 'حذف موديل', 'الموديل لم يعد موجودًا في السجل.')
+            refresh_models()
+            populate_model_selector()
+            return
+        if was_active:
+            # Removing the active custom adapter must not leave a dangling selection ID.
+            if not select_chat_provider(str(item.get('provider') or MODEL_ROUTER.provider)):
+                QMessageBox.warning(
+                    dialog, 'حذف موديل',
+                    'تم حذف السجل، لكن تعذر إعادة الموجّه إلى الإعداد الافتراضي. راجع اختيار المزود.',
+                )
+        populate_model_selector()
+        refresh_models()
     def activate_selected_model():
         rows = GROUP_ONE.list_models()
-        if not rows: return
+        if not rows:
+            return
         labels = [f"{x['provider']} / {x['model']}" for x in rows]
         choice, ok = QInputDialog.getItem(dialog, 'تفعيل موديل', 'اختر الموديل والمزود:', labels, 0, False)
-        if ok:
-            try:
-                selected = GROUP_ONE.activate_model(rows[labels.index(choice)]['id'])
-                global MODEL, API_KEY
-                provider_name = selected.get('provider', 'groq')
-                env_name = selected.get('api_key_env') or None
-                MODEL_ROUTER.configure(provider_name, selected['model'], selected.get('endpoint') or None, env_name)
-                MODEL = MODEL_ROUTER.model
-                if MODEL_ROUTER.provider == 'groq':
-                    API_KEY = MODEL_ROUTER.api_key()
-                try:
-                    PROVIDER_SELECTION_PATH.write_text(
-                        json.dumps({'provider': MODEL_ROUTER.provider, 'model': MODEL_ROUTER.model},
-                                   ensure_ascii=False, indent=2), encoding='utf-8')
-                except Exception:
-                    pass
-                refresh_provider_selector()
-                show(box, {'المزود النشط': MODEL_ROUTER.provider, 'الموديل النشط': MODEL,
-                           'متغير المفتاح': MODEL_ROUTER.api_key_env or 'لا يحتاج مفتاحًا',
-                           'المفتاح متاح': _luna_model_is_ready(),
-                           'ملاحظة': 'لم يتم حفظ أي قيمة سرية داخل ملفات المشروع.'})
-                refresh_model_selector()
-                WEB.llm = web_llm if _luna_model_is_ready('research') else None
-                refresh_system_prompt()
-            except Exception as e: QMessageBox.warning(dialog, 'تعذر تفعيل الموديل', str(e))
+        if not ok:
+            return
+        try:
+            selected = rows[labels.index(choice)]
+            if not select_chat_provider(
+                selected.get('provider', 'groq'),
+                selected.get('model'),
+                selected.get('endpoint') or None,
+                selected.get('api_key_env') or None,
+                selected.get('id'),
+            ):
+                return
+            populate_model_selector()
+            refresh_models()
+            show(box, {
+                'المزود النشط': MODEL_ROUTER.provider,
+                'الموديل النشط': MODEL,
+                'متغير المفتاح': MODEL_ROUTER.api_key_env or 'لا يحتاج مفتاحًا',
+                'المفتاح متاح': _luna_model_is_ready(),
+                'ملاحظة': 'لم يتم حفظ أي قيمة سرية داخل ملفات المشروع.',
+            })
+        except Exception as error:
+            QMessageBox.warning(dialog, 'تعذر تفعيل الموديل', str(error))
     add.clicked.connect(add_model); refresh.clicked.connect(refresh_models); remove.clicked.connect(remove_model); activate.clicked.connect(activate_selected_model); refresh_models()
 
     # 2 — compound task runner
@@ -8362,14 +8551,18 @@ def open_settings_section(section='general'):
     target = {
         'general': 0, 'audio': 1, 'improve': 2,
         'manage': 3, 'features': 3, 'integrations': 3, 'plugins': 3,
-        'apps': 3, 'runtime': 3, 'control_room': 3, 'agents': 3, 'memory': 3,
+        'apps': 3, 'models': 3, 'skills': 3, 'runtime': 3, 'control_room': 3, 'agents': 3, 'memory': 3,
         'windows': 4, 'focus': 5,
     }.get(normalized_section, 0)
     settings_tabs.setCurrentIndex(target)
     if normalized_section == 'features':
         settings_manage_tabs.setCurrentIndex(0)
-    elif normalized_section in ('plugins', 'apps'):
+    elif normalized_section in ('plugins', 'apps', 'models', 'skills'):
         settings_manage_tabs.setCurrentIndex(1)
+        _apps_tabs = settings_manage_apps_page.findChild(QTabWidget, 'appsCenterTabs')
+        if _apps_tabs is not None:
+            _apps_tab_index = 2 if normalized_section in ('plugins', 'skills') else 1 if normalized_section == 'models' else 0
+            _apps_tabs.setCurrentIndex(_apps_tab_index)
     elif normalized_section == 'integrations':
         settings_manage_tabs.setCurrentIndex(2)
     elif normalized_section in ('runtime', 'control_room'):
