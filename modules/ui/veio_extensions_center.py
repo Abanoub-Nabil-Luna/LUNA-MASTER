@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from modules.ui.i18n import active_language, translate_block
+
 from PySide6.QtCore import QObject, QThread, Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
@@ -32,6 +34,10 @@ from PySide6.QtWidgets import (
 
 
 _ACTIVE_EXTENSION_WORKERS = set()
+
+
+def _tr(value):
+    return translate_block(value, active_language())
 
 
 def _reset_installed_skill_filters(search_input, category_filter, favorites_only):
@@ -1558,7 +1564,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         pending_plugin_preview["value"] = None
         install_plugin_button.setEnabled(False)
         preview_plugin_button.setEnabled(False)
-        plugin_preview_text.setPlainText("جارٍ فحص manifest وكود الإضافة...")
+        plugin_preview_text.setPlainText(_tr("جارٍ فحص manifest وكود الإضافة..."))
         try:
             info = plugin_runtime.preview_plugin_directory(folder)
             pending_plugin_preview["value"] = info
@@ -1575,10 +1581,18 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             )
             if info.get("source_preview_truncated"):
                 summary += "\n[المعاينة مقتطعة؛ تمت مراجعة الحجم والبصمة فقط.]"
-            plugin_preview_text.setPlainText(summary)
+            source_preview = str(info.get("source_preview") or "")
+            preview_marker = "معاينة الكود غير المنفذ (حتى 8000 حرف):"
+            preview_prefix, separator, _ = summary.partition(preview_marker)
+            if separator:
+                rendered_prefix = _tr(preview_prefix + preview_marker + "\\n")
+                truncation_note = _tr("[المعاينة مقتطعة؛ تمت مراجعة الحجم والبصمة فقط.]") if info.get("source_preview_truncated") else ""
+                plugin_preview_text.setPlainText(rendered_prefix + source_preview + ("\\n" + truncation_note if truncation_note else ""))
+            else:
+                plugin_preview_text.setPlainText(_tr(summary))
             install_plugin_button.setEnabled(True)
         except Exception as exc:
-            plugin_preview_text.setPlainText("تم رفض الحزمة أو تعذر فحصها:\n" + str(exc)[:1000])
+            plugin_preview_text.setPlainText(_tr("تم رفض الحزمة أو تعذر فحصها:\n" + str(exc)[:1000]))
         finally:
             preview_plugin_button.setEnabled(True)
 
@@ -1610,7 +1624,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 f"تم تثبيت {result['name']} بنجاح. لم يتم تشغيل الإضافة."
             )
         except Exception as exc:
-            plugin_output_text.setPlainText("تعذر تثبيت الإضافة:\n" + str(exc)[:1000])
+            plugin_output_text.setPlainText(_tr("تعذر تثبيت الإضافة:\n" + str(exc)[:1000]))
 
     def show_selected_plugin_source():
         plugin_id = selected_plugin_id()
@@ -1628,7 +1642,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 "معاينة كود غير منفذ:\n" + source
             )
         except Exception as exc:
-            plugin_preview_text.setPlainText("تعذر قراءة معاينة الإضافة: " + str(exc)[:700])
+            plugin_preview_text.setPlainText(_tr("تعذر قراءة معاينة الإضافة: " + str(exc)[:700]))
         remove_plugin_button.setEnabled(True)
         run_plugin_button.setEnabled(
             _plugin_runtime_is_available() and callable(authorize_plugin_execution)
@@ -1684,12 +1698,12 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             return
         authorize = authorize_plugin_execution(request, dialog)
         if not callable(authorize):
-            plugin_output_text.setPlainText("لم تتم الموافقة. لم يتم تشغيل الإضافة.")
+            plugin_output_text.setPlainText(_tr("لم تتم الموافقة. لم يتم تشغيل الإضافة."))
             return
 
         run_plugin_button.setEnabled(False)
         remove_plugin_button.setEnabled(False)
-        plugin_output_text.setPlainText("جارٍ تشغيل الإضافة داخل WebAssembly بحدود الموارد...")
+        plugin_output_text.setPlainText(_tr("جارٍ تشغيل الإضافة داخل WebAssembly بحدود الموارد..."))
         worker = _PluginExecutionWorker(plugin_runtime, plugin_id, payload, authorize)
         bridge = _PreviewBridge(dialog)
         bridges.append(bridge)
@@ -1704,7 +1718,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         def failed(message):
             if pending_plugin_preview.get("closed"):
                 return
-            plugin_output_text.setPlainText("فشل التنفيذ أو رُفض بواسطة بوابة الأمان:\n" + message)
+            plugin_output_text.setPlainText(_tr("فشل التنفيذ أو رُفض بواسطة بوابة الأمان:\n" + message))
             refresh_plugins()
 
         bridge.ready_callback = succeeded
@@ -1773,7 +1787,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         browse_claude_plugin_button.setEnabled(False)
         browse_claude_plugin_folder_button.setEnabled(False)
         claude_plugin_github_button.setEnabled(False)
-        preview_text.setPlainText("جارٍ قراءة المصدر والتحقق من بنية المهارة وفحص الملفات...")
+        preview_text.setPlainText(_tr("جارٍ قراءة المصدر والتحقق من بنية المهارة وفحص الملفات..."))
         worker = _SkillPreviewWorker(manager, source, source_kind=source_kind)
         bridge = _PreviewBridge(dialog)
         bridges.append(bridge)
@@ -1857,7 +1871,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             if pending_preview["closed"]:
                 return
             pending_preview["value"] = None
-            preview_text.setPlainText("فشل فحص المصدر:\n" + message)
+            preview_text.setPlainText(_tr("فشل فحص المصدر:\n" + message))
             install_button.setEnabled(False)
             preview_button.setEnabled(True)
             browse_skill_zip_button.setEnabled(True)
