@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from modules.core.providers.provider_registry import PROVIDER_LABELS, normalize_provider
+
 try:
     import psutil
 except Exception:
@@ -80,14 +82,27 @@ class GroupOneServices:
         selected = next((x for x in rows if x.get("id") == model_id), None)
         if not selected:
             raise ValueError("الموديل غير موجود.")
-        provider = str(selected.get("provider", "")).strip().casefold()
-        provider_aliases = {"groq", "openai", "anthropic", "claude", "gemini", "google", "ollama"}
-        if provider not in provider_aliases:
-            raise ValueError("المزود غير مدعوم. المتاح: Groq وOpenAI وAnthropic وGemini وOllama.")
+        try:
+            provider = normalize_provider(str(selected.get("provider", "")).strip())
+        except ValueError as error:
+            available = "، ".join(PROVIDER_LABELS.values())
+            raise ValueError(f"المزود غير مدعوم. المتاح: {available}.") from error
         for row in rows:
             row["active"] = row.get("id") == model_id
+            if row.get("id") == model_id:
+                row["provider"] = provider
         self._write(self.models_path, rows)
         return selected
+
+    def clear_active_model(self) -> bool:
+        """Clear the active custom model when the user selects a registry default."""
+        rows = self.list_models()
+        changed = any(bool(row.get("active")) for row in rows)
+        if changed:
+            for row in rows:
+                row["active"] = False
+            self._write(self.models_path, rows)
+        return changed
 
     def remove_model(self, model_id: str) -> bool:
         rows = self.list_models(); updated = [x for x in rows if x.get("id") != model_id]
