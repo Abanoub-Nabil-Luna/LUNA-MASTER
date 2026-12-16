@@ -1395,6 +1395,176 @@ _AR_TO_EN = {
     "عرض": "View",
     "أدوات المجموعة الثانية مضافة فوق المجموعة الأولى دون استبدالها. لكل ميزة مفتاح تشغيل مستقل. بعض الوظائف تعمل محليًا، وبعضها يوضح المتطلبات غير المتاحة بدل ادعاء تنفيذها.": "Group 2 tools extend Group 1 without replacing it. Each feature has its own switch. Some functions run locally; others explain unavailable requirements rather than claiming to execute.",
     "المجموعة الثالثة مضافة فوق المجموعتين السابقتين. كل ميزة لها مفتاح مستقل. الإجراءات التي تغيّر الملفات تعرض معاينة أو تحتاج تأكيدًا، والإضافات لا تشغّل كودًا خارجيًا.": "Group 3 extends the previous two groups. Every feature has its own switch. File-changing actions show a preview or require confirmation, and extensions do not run external code.",
+    # Composer menu and message chrome
+    "إرفاق ملفات": "Attach files",
+    "اختيار ملفات من الجهاز": "Choose files from this device",
+
+    "إرفاق صور للمحادثة": "Attach images to chat",
+    "إدراج أمر توليد صورة في مربع الكتابة": "Insert an image-generation prompt into the composer",
+    "ويب": "Web",
+    "فريق": "Team",
+    "بدون ذاكرة": "Memory off",
+    # Study center — tutor, planning and learning explanations
+    "— الجاهزية: لا تقييم بعد (اعمل امتحان تشخيصي)": "— Readiness: not assessed yet (take a diagnostic exam)",
+    "وسلسلة تثبيتك صفر — جرّب درس علاجي للموضوع ده.": "Your mastery streak is zero — try a remedial lesson for this topic.",
+    "مفيش أخطاء متكررة مسجلة — كمّل مذاكرة عادي.": "No recurring mistakes are recorded — keep studying as usual.",
+    "لربط متطلب سابق اكتب: اربط: الموضوع الأول قبل الموضوع الثاني.": "To link a prerequisite, type: link: topic one before topic two.",
+    "مفيش جلسة معلّم مفتوحة. اكتب مسألتك في الخانة واضغط «ابدأ الجلسة» — ": "No tutor session is open. Enter your problem and press “Start session” — ",
+    "المعلّم بشرح خطوة واحدة في كل مرة، والإجابة النهائية مش بتتقال قبل محاولتك.": "The tutor explains one step at a time and will not reveal the final answer before you try.",
+    "الإجابات المستقلة بس هي اللي تتحسب في ملف تعلمك؛ الكشف الصريح لا يُحتسب إتقانًا.": "Only independent answers count toward your learning profile; revealing the solution does not count as mastery.",
+    "صفحة المعلّم الذكي: مسألة → جلسة تفاعلية خطوة بخطوة داخل محادثة LOKY.": "AI tutor page: problem → an interactive step-by-step session inside the LOKY conversation.",
+    "#المعلّم الذكي": "#AI Tutor",
+    "مسألة جديدة (المعلّم يشرح خطوة واحدة في كل مرة):": "New problem (the tutor explains one step at a time):",
+    "مثل: جسم كتلته 3 كجم يتسارع 4 م/ث². ما القوة؟": "For example: an object with a mass of 3 kg accelerates at 4 m/s². What is the force?",
+
+
+
+
+
+
+    "الجلسة بتتكمل في محادثة LOKY، ولو قفلت التطبيق ترجع تلاقي الجلسة محفوظة.": "The session continues in the LOKY conversation. If you close the app, you can return to the saved session.",
+    "يفتح نافذة مركز الدراسة فوق بيانات study_data المحلية الحالية.": "Opens the Study Center window using the current local study_data.",
+
+
+
+
+
+
+
+
+
+
+
+
+
+    "اعمل اختبار تشخيصي": "Create a diagnostic test",
+
+    "اعمل امتحان سريع 5 سؤال": "Create a 5-question quick exam",
+
+
+    "حدّث خطتي": "Update my plan",
+
+
+    "دربني على أخطائي": "Train me on my mistakes",
+
+    "اعمل درس علاجي": "Create a remedial lesson",
+
+
+
+    "تقييم المستوايا": "Evaluate my level",
+
+
+
+    # Archive center and smart archive — local-only privacy and data lifecycle
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    "لن يُنسخ أي محتوى أو يُرفع إلى الإنترنت. أرشفة {len(paths)} ملفًا؟": "No file contents will be copied or uploaded. Index {len(paths)} file(s)?",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    "تمت فهرسة البيانات الوصفية، لكن لم يُستخرج نص صالح.": "File metadata was indexed, but no valid text was extracted.",
+    "لم أتمكن من استخراج نص": "Could not extract text",
+    "لم يتم العثور على نص": "No text was found",
+
+
+
+    "لا يوجد نص محفوظ أو أن حماية هذا الحساب غير متاحة.": "No text is saved, or protection is unavailable for this account.",
+
+
+
+
+
+
+    # Semantic memory
+
+
+
+    "المحرك الخارجي يدعم البحث، لكن لا يوفّر سردًا شاملًا أو حذفًا دقيقًا من هذه الواجهة.": "The external engine supports search, but it does not expose full listing or precise deletion from this interface.",
+    "المحرك الحالي لا يوفّر عرضًا شاملًا. اكتب عبارة بحث لاسترجاع النتائج المتاحة.": "The current engine does not support full listing. Enter a search phrase to retrieve available results.",
+    # Integrations center and focus settings
+
+    "حالة فعلية لتكاملات VEIO ومشروعات المقارنة. «مكيّف» يعني أن VEIO تستخدم تنفيذها الخاص، ": "Actual status of VEIO integrations and comparison projects. “Adapted” means VEIO uses its own implementation, ",
+    "وليس تشغيل إطار المصدر الأصلي. المراجع المحفوظة لا تُحسب كميزات فعالة.": "not the original source framework. Saved references do not count as active features.",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    "وضع الخصوصية الخاص يمنع اختبار اتصالات GitHub وGoogle Calendar وMCP.": "Private mode blocks tests of GitHub, Google Calendar and MCP connections.",
+
+    "UI Automation محلي للتحكم في النوافذ وعناصرها. ": "Local UI Automation for controlling windows and their elements. ",
+    "لا يتم تشغيل أوامر نظام حرة من هذه الصفحة.": "This page does not run arbitrary system commands.",
+    "فحص النوافذ المفتوحة": "Inspect open windows",
+    "إدارة مهارة فهم الشاشة": "Manage the screen-understanding skill",
+    "تظهر هنا أسماء النوافذ المرئية بعد طلب الفحص.": "Visible window names appear here after you request an inspection.",
+    "الفحص غير متاح. راجع الموافقة المحلية والمهارة ووضع الخصوصية.": "Inspection is unavailable. Review local consent, the skill and privacy mode.",
+    "وضع التركيز يكتم إشعارات VEIO أثناء جلسة محددة ويؤجل المبادرات. ": "Focus mode silences VEIO notifications during a timed session and defers proactive prompts. ",
+    "لا يغيّر إعدادات Windows دون اختيارك.": "It does not change Windows settings without your choice.",
+    "مدة الجلسة": "Session duration",
+    "السماح بالتذكيرات الصريحة أثناء التركيز": "Allow explicit reminders during focus",
+    "ابدأ التركيز": "Start focus",
+    "أوقف التركيز": "Stop focus",
+    "افتح إعدادات Focus Assist في Windows": "Open Focus Assist settings in Windows",
+    "التركيز داخل VEIO يكتم إشعارات التطبيق فقط. فتح Focus Assist يوصلك لإعدادات Windows؛ ": "VEIO focus mode only silences app notifications. Opening Focus Assist takes you to Windows settings; ",
+    "اختيار Priority only أو Alarms only أو إيقافه يظل بيدك.": "choosing Priority only, Alarms only or turning it off remains your choice.",
+    "الكود سيعمل داخل WebAssembly بمهلة 5 ثوانٍ وحد ذاكرة 128 MiB. ": "The code runs inside WebAssembly with a 5-second timeout and a 128 MiB memory limit. ",
+    "الموافقة لمرة واحدة لهذا الكود والمدخلات فقط. أي تعديل يتطلب موافقة جديدة.": "Approval applies once to this code and these inputs only. Any change requires new approval.",
+    "موافقة تشغيل إضافة غير موثوقة": "Approve execution of an untrusted extension",
     # Shared dialogs and status messages
     "تأكيد": "Confirm",
     "موافق": "OK",
