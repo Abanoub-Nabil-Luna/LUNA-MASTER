@@ -261,3 +261,13 @@ def test_deepseek_account_http_client_rejects_redirect_before_following_it(monke
     assert requested == ["https://api.deepseek.com/models"]
     assert redirect_location not in requested
     assert "test-secret" not in str(error.value)
+
+
+def test_deepseek_account_opener_replaces_urllib_default_redirect_handler():
+    opener = urllib.request.build_opener(mc._RejectDeepSeekRedirects())
+    handlers = [
+        handler for handler in opener.handlers
+        if isinstance(handler, urllib.request.HTTPRedirectHandler)
+    ]
+    assert len(handlers) == 1
+    assert type(handlers[0]) is mc._RejectDeepSeekRedirects
