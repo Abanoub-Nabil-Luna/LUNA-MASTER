@@ -38,6 +38,7 @@ from modules.ui.line_icons import icon_names, line_icon
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui.reveal import ReplyReveal
 from modules.ui.glass_chat import AttachmentChips, LunaStatusPill, PlusMenu, RailController
+from modules.ui.accessibility import widget_metadata
 
 
 def write_json(path: Path, data: dict) -> None:
@@ -87,6 +88,12 @@ def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushBu
     # LUNA status must represent real states and follow the current UI language.
     status_pill.set_rtl(True)
     status_pill.hint("searching")
+    status_metadata = widget_metadata(status_pill)
+    result["checks"]["luna_status_accessible_identity"] = (
+        status_metadata["accessible_name"].startswith("حالة LUNA:")
+        and bool(status_metadata["accessible_description"])
+    )
+    assert result["checks"]["luna_status_accessible_identity"], "LUNA status pill has no accessible identity."
     status_pill.busy(True)
     result["checks"]["luna_status_arabic_searching"] = (
         status_pill.state() == "searching" and "تبحث" in status_pill.text()
@@ -154,6 +161,9 @@ def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushBu
         chips.isVisible() and len(chip_buttons) == len(attachments) == 1
     )
     assert result["checks"]["attachment_chip_visible"], "Attachment chip was not displayed."
+    chip_accessible_name = chip_buttons[0].accessibleName()
+    result["checks"]["attachment_chip_accessible_name"] = "إزالة المرفق:" in chip_accessible_name
+    assert result["checks"]["attachment_chip_accessible_name"], "Attachment chip has no accessible removal name."
     status_pill.set_state("searching")
     component_path = save_window(window, screen, output, "08-violet-glass-controls.png")
     screenshots.append(component_path)
@@ -173,6 +183,11 @@ def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushBu
         not rail_controller.is_collapsed() and rail_controller.rail.width() == rail_controller.EXPANDED
     )
     assert result["checks"]["rail_expands"], "Glass rail did not expand."
+    nav_names = [button.accessibleName() for button, _glyph, _label in rail_controller.buttons]
+    result["checks"]["rail_navigation_accessible_names"] = (
+        bool(nav_names) and all(bool(name.strip()) for name in nav_names)
+    )
+    assert result["checks"]["rail_navigation_accessible_names"], "One or more rail actions have no accessible name."
 
     rail_controller.set_opacity(64)
     rail_controller.set_blur(72)

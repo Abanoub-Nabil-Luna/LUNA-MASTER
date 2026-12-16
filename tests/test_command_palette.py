@@ -122,3 +122,14 @@ def test_ui_kit_palette_wrapper_exposed():
     import lok_ui_kit as UI
     css = UI.command_palette_qss()
     assert 'QDialog#commandPalette' in css
+
+
+
+def test_command_palette_has_accessible_search_results_and_empty_state():
+    source = PALETTE.read_text(encoding='utf-8')
+    assert 'from .accessibility import AccessibilityContract, apply_accessibility_contract' in source
+    assert 'name="البحث عن أمر"' in source
+    assert 'name="نتائج لوحة الأوامر"' in source
+    assert 'name="لا توجد نتائج"' in source
+    assert 'item.setText(command_label)' in source
+    assert 'role="command"' in source
