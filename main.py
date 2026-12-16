@@ -1426,7 +1426,10 @@ def apply_font_scale(value):
     PARTIAL_FEATURES._save()
     UI.set_theme(_resolve_theme_name(), _active_accent_name(), scale)
     app.setStyleSheet(UI.WINDOW_QSS)
-    hamburger_menu.setStyleSheet(UI.MENU_QSS)
+    for _menu_name in ('hamburger_menu', 'model_menu', 'provider_menu', 'nav_more_menu'):
+        _menu = globals().get(_menu_name)
+        if _menu is not None:
+            _menu.setStyleSheet(UI.MENU_QSS)
     input_frame.setStyleSheet(UI.composer_qss(message_input.hasFocus()))
     hero_orb_button.update()
     if 'render_active_session' in globals():
@@ -8318,7 +8321,18 @@ settings_manage_tabs.addTab(settings_manage_runtime_page, 'غرفة التحكم
 pages.removeWidget(agent_page)
 settings_manage_tabs.addTab(agent_page, 'الوكلاء')
 settings_manage_tabs.addTab(memory_page, 'الذاكرة')
-settings_manage_tabs.currentChanged.connect(sync_agent_state_badge)
+def _refresh_settings_management_tab(index):
+    if index == 4:
+        sync_agent_state_badge()
+    elif index == 5:
+        try:
+            refresh_memory_page()
+            refresh_semantic_memory_page()
+        except Exception as error:
+            LOK.audit('memory_settings_refresh_failed', {'error_type': type(error).__name__})
+
+
+settings_manage_tabs.currentChanged.connect(_refresh_settings_management_tab)
 settings_tabs.addTab(settings_management_tab, 'إدارة VEIO')
 
 
