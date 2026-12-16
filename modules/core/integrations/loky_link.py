@@ -534,12 +534,16 @@ class LinkManager:
         self._append_history(device["id"], "assistant", answer)
         return answer
 
-    def _default_voice_note_save(self, payload):
+    def _default_voice_note_save(self, payload, device_id=""):
         """نظام #21: المعالج الافتراضي للرسائل الصوتية عند غياب معالج التطبيق.
         يحفظ الصوت في مخزن المرفقات المحلي الآمن (بلا شبكة) ويعيد بياناته
-        الوصفية، وكل رفض يرفع استثناء برسالة عربية تصل الهاتف.
+        الوصفية، وكل رفض يرفع استثناء برسالة عربية تصل الهاتف. توقيع المعاملين
+        مطابق لاستدعاء voice_note (payload=, device_id=)، ومعرف الجهاز الموثوق
+        من المصادقة يعلو على أي قيمة يرسلها الهاتف في الحمولة.
         """
-        return self.attachments.save_voice_note(payload)
+        data = dict(payload or {})
+        data["device_id"] = str(device_id or data.get("device_id") or "")
+        return self.attachments.save_voice_note(data)
 
     # ---------- التحكم في الكمبيوتر من الموبايل (مقفول افتراضيًا) ----------
     # ---------- الرسائل الصوتية من الموبايل (مقفولة افتراضيًا بنطاق صريح) ----------

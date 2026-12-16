@@ -219,6 +219,18 @@ def test_delete_guard_keeps_path_inside_base(tmp_path):
         store.delete(result["file_id"], device_id="device-1")
 
 
+# ---------- هوية الجهاز الموثوقة من الخادم ----------
+
+def test_server_device_id_overrides_payload(tmp_path):
+    """معرف الجهاز من المصادقة يعلو على أي قيمة يرسلها الهاتف."""
+    store = LinkAttachmentStore(tmp_path / "att")
+    fake = _FakeManager()
+    fake.attachments = store
+    result = loky_link.LinkManager._default_voice_note_save(fake, ogg_payload(device_id="spoofed"), "trusted-1")
+    assert "trusted-1" in result["rel_path"]
+    assert "spoofed" not in result["rel_path"]
+
+
 # ---------- التزامن ----------
 
 def test_concurrent_saves_all_indexed(tmp_path):
@@ -247,7 +259,7 @@ def test_default_voice_note_handler_delegates_to_store(tmp_path):
     store = LinkAttachmentStore(tmp_path / "att")
     fake = _FakeManager()
     fake.attachments = store
-    result = loky_link.LinkManager._default_voice_note_save(fake, ogg_payload())
+    result = loky_link.LinkManager._default_voice_note_save(fake, ogg_payload(), "trusted-1")
     assert result["stored"] is True
 
 
