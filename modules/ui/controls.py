@@ -9,10 +9,9 @@ from __future__ import annotations
 from typing import Any, Callable, Iterable, Sequence
 
 from PySide6.QtCore import Qt, QSize, Signal, QTimer
-from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (
-    QAbstractButton, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
-    QLineEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy,
+    QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
+    QLineEdit, QProgressBar, QPushButton, QScrollArea,
     QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -900,8 +899,11 @@ class ResponsiveGrid(QWidget):
         return True
 
     def clear_items(self, *, delete: bool = False) -> None:
-        for widget in self._items:
-            self._grid.removeWidget(widget)
+        while self._grid.count():
+            item = self._grid.takeAt(0)
+            widget = item.widget()
+            if widget is None:
+                continue
             if delete:
                 widget.deleteLater()
             else:
