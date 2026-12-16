@@ -211,6 +211,41 @@ def load(path: str | Path) -> PersonaProfile:
     )
 
 
+def build_avatar_persona_profile(state: object) -> dict[str, float]:
+    """Map explicit saved persona sliders to bounded avatar presentation strength.
+
+    This is presentation-only: it does not infer emotion, alter response text,
+    create memory, or change permissions. Both the live settings state and the
+    validated PersonaProfile object are accepted.
+    """
+    if isinstance(state, PersonaProfile):
+        raw = state.persona_sliders
+    elif isinstance(state, dict):
+        candidate = state.get("persona_sliders", state)
+        raw = candidate if isinstance(candidate, dict) else {}
+    else:
+        raw = {}
+
+    sliders = _normalize_sliders(raw)
+    humor = sliders["humor"] / 100.0
+    bluntness = sliders["bluntness"] / 100.0
+    detail = sliders["detail"] / 100.0
+    formality = sliders["formality"] / 100.0
+
+    # A lighter, more humorous style warms expressions; formality tempers them.
+    expression = 0.82 + 0.34 * humor - 0.12 * formality
+    # Bluntness gives head cues more definition without changing their choice.
+    head = 0.86 + 0.26 * bluntness - 0.10 * formality
+    # Detail controls explanatory hand intensity; formality restrains flourish.
+    hands = 0.82 + 0.34 * detail - 0.08 * formality
+
+    return {
+        "expression": round(max(0.65, min(1.2, expression)), 3),
+        "head": round(max(0.65, min(1.2, head)), 3),
+        "hands": round(max(0.65, min(1.2, hands)), 3),
+    }
+
+
 __all__ = [
     "MEMORY_KINDS",
     "DEFAULT_RETENTION",
@@ -220,4 +255,5 @@ __all__ = [
     "load",
     "save",
     "validate",
+    "build_avatar_persona_profile",
 ]
