@@ -886,3 +886,40 @@ def test_remaining_main_settings_explanations_are_bilingual_and_reversible():
     for arabic, english in examples:
         assert translate_text(arabic, "en") == english
         assert translate_text(english, "ar") == arabic
+
+
+
+def test_feature_groups_nine_to_thirteen_and_voice_tut_notes_are_bilingual():
+    examples = (
+        (
+            "أنوية محلية صريحة لميزات مؤجلة كان يُظن أنها تحتاج LLM: التفكير متعدد الطبقات ببوابة مراجعة، الوعي المعرفي مع تخفيض الصدق، فهم السياق الخفي، مولّد الفرضيات، كاشف الفجوات المعرفية، استخراج المعرفة بفهرس محلي، مختبر قياس ذكي بقواعد حتمية، محاكاة طويلة المدى، تقييم المهارات بالمعايرة، ونواة تنفيذ المهام مع المحاولات والتعويض. كل شيء محلي وبلا شبكة ولا كود خارجي.",
+            "Explicit local cores for deferred features previously thought to require an LLM: multi-layer reasoning with a review gate, epistemic awareness with truthfulness attenuation, hidden-context understanding, a hypothesis generator, a knowledge-gap detector, knowledge extraction with a local index, a smart measurement lab using deterministic rules, long-horizon simulation, calibrated skill assessment, and a task-execution core with retries and compensation. Everything runs locally with no network or external code.",
+        ),
+        (
+            "مختبرات وخطط محلية صادقة لميزات كانت تحتاج جهازًا أو نماذج: منشئ أتمتة غير دائري، مسجّل جلسات مع خطة إعادة تشغيل، مخطط نوافذ وشاشات، مولّد واجهات قوالبية، تعاون محلي بخطة مزامنة، دمج حواس موزون، استوديو صوت كخطة مونتاج، حساب جودة نطق نصي، سرد صوتي كخطة توقيت، مؤثرات صوتية كخطط متحقّقة، تحقيق رقمي على السجلات المُمرَّرة، مدير حياة رقمية بموافقة بشرية، محفظة مشاريع، مختبر إضافات بلا تحميل كود، ومساحة عمل مشتركة. كل شيء داخلي وبلا شبكة ولا كود خارجي.",
+            "Honest local labs and plans for features that previously needed devices or models: a non-circular automation builder, a session recorder with a replay plan, a window and screen planner, a template-based interface generator, local collaboration with a sync plan, weighted sensor fusion, an audio studio as an editing plan, text-based pronunciation-quality calculation, audio narration as a timing plan, verified sound-effect plans, digital forensics on supplied logs, a human-approved digital-life manager, a project portfolio, an extension lab that does not load code, and a shared workspace. Everything stays internal with no network or external code.",
+        ),
+        (
+            "طبقة الربط التي تجمع خدمات لونا المستقلة في عقل واحد قابل للاستخدام من هنا: مقياس ثقة للأدلّة، تعلّم تصحيحات، سجل قرارات بنتائجها، حوار حسب الموقف، فروع تجارب، ذاكرة علاقات ملفات، كشف اعتماديات خفية، مركز إشعارات بساعات هدوء، حلول متوازية منسّقة، مدير إصدارات ببوابة جاهزية، تقييم مهارات، وإدراك زمني لتوقيت الخطوات. كل شيء داخلي وبلا شبكة وبلا كود خارجي، والمكوّنات تتعاون مع بعضها في حزم جاهزة.",
+            "A connection layer that brings LUNA's independent services into one usable system: evidence confidence scoring, learning from corrections, a decision log with outcomes, context-aware dialogue, experiment branches, file-relationship memory, hidden-dependency detection, a notification center with quiet hours, coordinated parallel solutions, a release manager with a readiness gate, skill assessment, and temporal awareness for step timing. Everything stays internal with no network or external code, and components work together in ready-made bundles.",
+        ),
+        (
+            "نوى محلية حقيقية تعمل على بيانات جهازك (اللابتوب): تقطيع طاقة المايك وقواعد أوامر صوتية، فهم أخطاء نص الشاشة، إدارة الأجهزة الطرفية بتتفاوض صريح، شبكة إشغال للغرفة من قراءات المسافة ومسارات آمنة، دمج إشارات الكاميرا مع الكلام في نية واحدة، وحاسبات إلكترونية حتمية. كل شيء داخلي وبلا شبكة، والتشغيل الفعلي على العتاد يبقى خطة صادقة تنتظر طبقة التنفيذ على جهازك.",
+            "Real local cores that operate on your laptop's device data: microphone-energy segmentation and voice-command rules, screen-text error understanding, explicit negotiation for peripheral-device management, a room-occupancy grid built from distance readings and safe routes, camera-and-speech signal fusion into one intent, and deterministic electronic calculators. Everything stays local without network access; actual hardware operation remains a plan pending the device-side execution layer.",
+        ),
+        (
+            "نوى محلية صادقة مكملة لقدرات لونا الحالية (بدون تكرار أي قدرة موجودة): دفتر تراجع واستعادة ملفات بلقطات آمنة، مخطط يوم بالموعد النهائي والأولوية وكتل تركيز، تشخيص سببي على رسم أسباب ثابت، وتنبؤ مخاطر باتجاه خطي على قراءات جهازك. كل شيء داخلي وبلا شبكة، والتنفيذ الفعلي على الملفات يبقى داخل مجلد مسموح تمرّره أنت.",
+            "Honest local cores that complement LUNA's existing capabilities without duplication: a file rollback and recovery notebook with safe snapshots, a daily planner using deadlines, priorities and focus blocks, causal diagnosis on a fixed cause graph, and linear risk prediction from your device readings. Everything stays internal without network access; actual file operations remain within a folder you explicitly allow.",
+        ),
+        (
+            "نوى محلية صادقة مكملة لقدرات لونا الحالية (بدون تكرار أي قدرة موجودة): أرشفة ذكية بوسوم وبصمات SHA-256 واكتشاف التكرارات، إدارة حقوق مصادر التعلم (اقتباس/تضمين/إعادة نشر)، دفتر إثبات إنجاز المهام بالأدلة، استقلالية تدريجية آمنة ترتفع بالنجاح وتنخفض بالأخطاء، استنتاج عبر حالات الخبرة المتشابهة، ومختبر قياس قدرات بخط أساس محلي. كل شيء داخلي وبلا شبكة.",
+            "Honest local cores that complement LUNA's current capabilities without duplication: smart archiving with tags, SHA-256 hashes and duplicate detection; learning-source rights management (quote, embed, republish); an evidence-based task-completion ledger; safe gradual autonomy that increases with success and decreases with errors; inference through similar experience cases; and a capability measurement lab with a local baseline. Everything stays internal and network-free.",
+        ),
+        (
+            "VoiceTuT هو محرك اللهجة المصرية محليًا. الأوزان المنشورة حوالي 2.47GB، ولا يتم تنزيلها تلقائيًا. اختر مجلد checkpoint موجودًا يحتوي model.safetensors وreference_speakers/references.json. على الأجهزة محدودة الذاكرة قد يكون توليد الصوت بطيئًا أو غير متاح.",
+            "VoiceTuT is the local Egyptian-Arabic voice engine. Published weights are about 2.47 GB and are not downloaded automatically. Choose an existing checkpoint folder containing model.safetensors and reference_speakers/references.json. On memory-limited devices, speech generation may be slow or unavailable.",
+        ),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
