@@ -3515,20 +3515,20 @@ def _translate_counted_ui_text(value: str, use_english: bool) -> str | None:
             count = int(project_match.group(1).translate(arabic_to_ascii))
             return f"{count} project" if count == 1 else f"{count} projects"
 
-        evaluation_match = re.fullmatch(r"تم حفظ ([0-9]+) حالة تقييم\\.", value)
+        evaluation_match = re.fullmatch(r"تم حفظ ([0-9]+) حالة تقييم\.", value)
         if evaluation_match:
             count = int(evaluation_match.group(1))
             suffix = "case" if count == 1 else "cases"
             return f"Saved {count} evaluation {suffix}."
 
-        skill_match = re.fullmatch(r"([0-9]+) مهارة متاحة في سجل LUNA\\.", value)
+        skill_match = re.fullmatch(r"([0-9]+) مهارة متاحة في سجل LUNA\.", value)
         if skill_match:
             count = int(skill_match.group(1))
             suffix = "skill" if count == 1 else "skills"
             return f"{count} {suffix} available in the LUNA registry."
 
         server_match = re.fullmatch(
-            r"([0-9]+) خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا\\.", value
+            r"([0-9]+) خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا\.", value
         )
         if server_match:
             count = int(server_match.group(1))
@@ -3540,16 +3540,16 @@ def _translate_counted_ui_text(value: str, use_english: bool) -> str | None:
             count = int(project_match.group(1))
             return f"{count}".translate(ascii_to_arabic) + " مشروع"
 
-        evaluation_match = re.fullmatch(r"Saved ([0-9]+) evaluation cases?\\.", value)
+        evaluation_match = re.fullmatch(r"Saved ([0-9]+) evaluation cases?\.", value)
         if evaluation_match:
             return f"تم حفظ {evaluation_match.group(1)} حالة تقييم."
 
-        skill_match = re.fullmatch(r"([0-9]+) skills? available in the LUNA registry\\.", value)
+        skill_match = re.fullmatch(r"([0-9]+) skills? available in the LUNA registry\.", value)
         if skill_match:
             return f"{skill_match.group(1)} مهارة متاحة في سجل LUNA."
 
         server_match = re.fullmatch(
-            r"([0-9]+) saved servers?; this does not mean it is currently connected\\.", value
+            r"([0-9]+) saved servers?; this does not mean it is currently connected\.", value
         )
         if server_match:
             return f"{server_match.group(1)} خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا."
