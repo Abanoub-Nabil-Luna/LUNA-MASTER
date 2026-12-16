@@ -241,6 +241,7 @@ class AttachmentChips(QWidget):
             line_icons.apply_icon(button, icon_name, self.icon_color, 16)
             button.setObjectName("attachChip")
             button.setCursor(Qt.PointingHandCursor)
+            button.setProperty("veioI18nSkip", True)
             button.setToolTip(f"{name} — اضغط للإزالة")
             button.clicked.connect(lambda checked=False, item=attachment: self._on_remove(item))
             self._row.addWidget(button)
