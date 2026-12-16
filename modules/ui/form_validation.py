@@ -242,6 +242,7 @@ class FieldBinding:
     field: str
     error_label: Any = None
     signal: Any = None
+    base_description: str = ""
 
     def refresh(self, issues: Sequence[ValidationIssue] | None = None) -> None:
         current = tuple(issues if issues is not None else self.state.issues(self.field))
@@ -249,7 +250,7 @@ class FieldBinding:
         try:
             self.widget.setProperty("invalid", invalid)
             self.widget.setProperty("validationState", "invalid" if invalid else "valid")
-            description = current[0].message if current else ""
+            description = current[0].message if current else self.base_description
             self.widget.setAccessibleDescription(description)
             if self.error_label is not None:
                 self.error_label.setText(description)
@@ -269,7 +270,10 @@ def bind_text_field(widget: Any, state: FormState, field_name: str, error_label:
     connect = getattr(signal, "connect", None)
     if not callable(connect):
         raise TypeError("widget must expose a textChanged signal")
-    binding = FieldBinding(widget, state, field_name, error_label)
+    binding = FieldBinding(
+        widget, state, field_name, error_label,
+        base_description=str(getattr(widget, "accessibleDescription", lambda: "")() or ""),
+    )
 
     def changed(value: Any = None) -> None:
         if value is None:
@@ -290,7 +294,10 @@ def bind_combo_field(widget: Any, state: FormState, field_name: str, error_label
     connect = getattr(signal, "connect", None)
     if not callable(connect):
         raise TypeError("widget must expose currentIndexChanged")
-    binding = FieldBinding(widget, state, field_name, error_label)
+    binding = FieldBinding(
+        widget, state, field_name, error_label,
+        base_description=str(getattr(widget, "accessibleDescription", lambda: "")() or ""),
+    )
 
     def changed(*_args: Any) -> None:
         current_data = getattr(widget, "currentData", None)
