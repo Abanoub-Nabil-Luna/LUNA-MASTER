@@ -1,4 +1,4 @@
-"""Visible, real-Qt Windows smoke test for VEIO Projects, chat and native glass.
+"""Visible, real-Qt Windows smoke test for Violet Glass controls, Projects, chat and native blur.
 
 Run from the repository root:
     py -3.11 scripts/windows_ui_smoke.py --output artifacts/windows-ui-smoke --pause
@@ -520,7 +520,7 @@ def main() -> int:
 
     window = QWidget()
     window.setObjectName("veioWindowsUiSmoke")
-    window.setWindowTitle("VEIO — Windows UI / Projects / Chat / Frost Blur Smoke Test")
+    window.setWindowTitle("VEIO — Violet Glass / Projects / Chat / Windows Smoke Test")
     window.resize(1280, 720)
     window.setMinimumSize(1080, 620)
     window.setStyleSheet(window_qss("violet_glass", "periwinkle"))
@@ -545,7 +545,7 @@ def main() -> int:
         "stop:0 #152D48,stop:0.35 #624E93,stop:0.68 #167E91,stop:1 #25364A);"
         "border: 1px solid #526E8C; border-radius: 18px; }"
     )
-    stage_title = QLabel("FROST RAIL")
+    stage_title = QLabel("VIOLET GLASS RAIL")
     stage_title.setStyleSheet("color: white; background: transparent; font-weight: 700;")
     stage_title.setAlignment(Qt.AlignmentFlag.AlignHCenter)
     stage_layout = QVBoxLayout(glass_stage)
@@ -555,7 +555,7 @@ def main() -> int:
     rail_panel = QFrame(glass_stage)
     rail_panel.setObjectName("dashboardRail")
     rail_panel.setStyleSheet(
-        "QFrame#railBlurPreview { background-color: rgba(8, 20, 33, 146);"
+        "QFrame#dashboardRail { background-color: rgba(8, 20, 33, 146);"
         "border: 1px solid rgba(210,235,255,130); border-radius: 14px; }"
     )
     rail_layout = QVBoxLayout(rail_panel)
