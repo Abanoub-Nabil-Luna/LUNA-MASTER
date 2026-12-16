@@ -2954,6 +2954,21 @@ _AR_TO_EN = {
     "جلسة مؤقت أُنهيت قبل اكتمالها": "Timer session ended before completion",
     "تمت إعادة ضبط المؤقت.": "The timer has been reset.",
     "حوار عائم بلا إطار: بحث، أسهم، Enter للتنفيذ، Esc للإغلاق — فوري بلا حركة.": "Frameless floating dialog: search, arrow navigation, Enter to run, Esc to close; instant with no animation.",
+    # Labels for generated status and project-detail lines.
+    "فشل فحص DeepSeek: ": "DeepSeek check failed: ",
+    "حزمة VoiceTuT جاهزة محليًا: ": "VoiceTuT package is ready locally: ",
+    "محادثات: ": "Conversations: ",
+    "آخر فتح: ": "Last opened: ",
+    "سياق ": "Context ",
+    "VEIO: ": "VEIO: ",
+    "السماح المحلي: ": "Local permission: ",
+    "مهارة فهم الشاشة: ": "Screen understanding skill: ",
+    "الخصوصية: ": "Privacy: ",
+    "إيقاف الطوارئ: ": "Emergency stop: ",
+    "مفعّل": "Enabled",
+    "مفعّلة": "Enabled",
+    "تفعيل ": "Enable ",
+    "إيقاف ": "Disable ",
 }
 
 _ACTIVE_LANGUAGE = "ar"
