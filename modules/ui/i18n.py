@@ -3088,6 +3088,15 @@ _AR_TO_EN.update({
     "مرآة عرض فقط — القرار والموافقة عبر البوابة المركزية": "Read-only mirror — decisions and approvals go through the central gate",
 })
 
+_AR_TO_EN.update({
+    "انتظر انتهاء الرد الحالي قبل تغيير المشروع.": "Wait for the current response to finish before changing projects.",
+    "المشروعات": "Projects",
+    "إعادة تسمية": "Rename",
+    "اسم المحادثة:": "Conversation name:",
+    "اختيار صورة لتحليلها": "Choose an image to analyze",
+    "الصور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)": "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
@@ -3293,6 +3302,8 @@ _DYNAMIC_SUFFIX_TRANSLATIONS = (
 _DYNAMIC_SEGMENT_TRANSLATIONS = (
     (" | نموذج المحادثة الحالي: ", " | Current chat model: "),
     ("  ·  النموذج: ", "  ·  Model: "),
+    ("  ·  يحتاج ", "  ·  Needs "),
+    ("تشغيل Ollama محليًا", "run Ollama locally"),
     (" | مقبولة: ", " | Accepted: "),
     ("ويب", "Web"),
     ("فريق", "Team"),
@@ -3510,6 +3521,12 @@ def _translate_counted_ui_text(value: str, use_english: bool) -> str | None:
     ascii_to_arabic = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 
     if use_english:
+        conversation_match = re.fullmatch(r"([0-9٠-٩]+) محادثة محفوظة", value)
+        if conversation_match:
+            count = int(conversation_match.group(1).translate(arabic_to_ascii))
+            suffix = "conversation" if count == 1 else "conversations"
+            return f"{count} saved {suffix}"
+
         project_match = re.fullmatch(r"([0-9٠-٩]+) مشروع", value)
         if project_match:
             count = int(project_match.group(1).translate(arabic_to_ascii))
@@ -3535,6 +3552,11 @@ def _translate_counted_ui_text(value: str, use_english: bool) -> str | None:
             suffix = "server" if count == 1 else "servers"
             return f"{count} saved {suffix}; this does not mean it is currently connected."
     else:
+        conversation_match = re.fullmatch(r"([0-9]+) saved conversations?", value)
+        if conversation_match:
+            count = int(conversation_match.group(1))
+            return f"{count}".translate(ascii_to_arabic) + " محادثة محفوظة"
+
         project_match = re.fullmatch(r"([0-9]+) projects?", value)
         if project_match:
             count = int(project_match.group(1))
