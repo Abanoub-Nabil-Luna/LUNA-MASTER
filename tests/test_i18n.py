@@ -1059,9 +1059,8 @@ def test_new_observability_and_workflow_builder_ui_is_bilingual(monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     pytest.importorskip("PySide6")
     from PySide6.QtWidgets import QApplication, QLabel, QWidget
-    from modules.core.loky_automation_planner import TRIGGER_MANUAL
     from modules.ui.observability_panel import ObservabilityCard
-    from modules.ui.workflow_builder import WorkflowBuilderPanel, format_preview
+    from modules.ui.workflow_builder import TRIGGER_MANUAL, WorkflowBuilderPanel, format_preview
 
     app = QApplication.instance() or QApplication([])
     root = QWidget()
