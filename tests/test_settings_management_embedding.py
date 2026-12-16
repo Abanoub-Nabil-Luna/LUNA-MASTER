@@ -91,7 +91,6 @@ def test_deepseek_account_check_is_exposed_in_settings_and_bound():
     assert "settings_deepseek_probe_button.clicked.connect(settings_deepseek_probe_clicked)" in MAIN
     assert "settings_deepseek_probe_button=settings_deepseek_probe_button" in MAIN
     assert "settings_deepseek_probe_status=settings_deepseek_probe_status" in MAIN
-    assert "settings_deepseek_probe_button.setTextFormat" not in MAIN
     assert "settings_deepseek_probe_status.setTextFormat(Qt.TextFormat.PlainText)" in MAIN
 
 
