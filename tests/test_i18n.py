@@ -17,6 +17,11 @@ def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_con
     assert translate_text("LUNA-notes.pdf — click to remove", "ar") == "LUNA-notes.pdf — اضغط للإزالة"
     assert translate_text("غرفة التحكم الهولوجرافية", "en") == "Holographic control room"
     assert translate_text("المجموعة الثانية: الذكاء المتقدم — 12 ميزة", "en") == "Group 2: Advanced Intelligence — 12 features"
+    assert translate_text("مركز مهارات VEIO", "en") == "VEIO Skills Center"
+    assert translate_text("تشغيل كل ميزات المجموعة الثامنة", "en") == "Enable all Group 8 features"
+    assert translate_text("فعّل المجموعة الخامسة من مركز المهارات أولًا.", "en") == "Enable Group 5 from the Skills Center first."
+    assert translate_text("إلغاء إيقاف الطوارئ", "en") == "Disable emergency stop"
+    assert translate_text("تم إرسال الأمر.", "en") == "Command sent."
     user_text = "دي رسالة كتبها المستخدم ومش موجودة في قاموس الواجهة"
     assert translate_text(user_text, "en") == user_text
 
@@ -157,3 +162,16 @@ def test_holographic_control_room_uses_the_active_language_for_periodic_status_u
     assert "detail_label.setText(_tr(normalized[\"detail\"]))" in source
     assert "_tr(\"إلغاء إيقاف الطوارئ\")" in source
     assert "_tr(\"تفعيل إيقاف الطوارئ\")" in source
+
+
+
+def test_feature_center_and_holographic_dialogs_use_translated_static_ui_copy():
+    root = Path(__file__).resolve().parents[1]
+    feature_source = (root / "modules" / "ui" / "feature_centers.py").read_text(encoding="utf-8")
+    holographic_source = (root / "modules" / "core" / "ui_support" / "luna_holographic_control_room.py").read_text(encoding="utf-8")
+    assert "from modules.ui.i18n import active_language, translate_text" in holographic_source
+    assert "button = QPushButton(_tr(label))" in holographic_source
+    assert "title_label = QLabel(_tr(title_text))" in holographic_source
+    assert "feature_sections.currentChanged.connect(load_feature_group_page)" in feature_source
+    assert translate_text("عرض التطبيقات والعمليات الحالية (قراءة فقط)", "en") == "View current applications and processes (read-only)"
+    assert translate_text("تشغيل كل ميزات المجموعة السادسة", "en") == "Enable all Group 6 features"
