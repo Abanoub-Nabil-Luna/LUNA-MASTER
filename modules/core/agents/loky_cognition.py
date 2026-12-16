@@ -48,6 +48,7 @@ class ThinkResult:
     calls: int = 0
     grounding_issues_count: int = 0  # عدد ملاحظات التأسيس على المصادر — يُوثق في سجل التدقيق
     step_results: list = field(default_factory=list)  # نتائج الخطوات في التخطيط متعدد الخطوات
+    sources_count: int = 0           # عدد المصادر التي فُحصت عليها الإجابة (0 = بلا فحص خارجي)
 
 
 def classify(request: str) -> Classification:
@@ -312,7 +313,8 @@ class ThinkingEngine:
                 conf = max(10, conf - 8 * len(g))
                 stages.append('فحص التأسيس على المصادر')
         return ThinkResult(answer.strip(), max(0, min(100, int(conf))), stages, issues,
-                           list(dict.fromkeys(risks)), self.calls, grounding_count)
+                           list(dict.fromkeys(risks)), self.calls, grounding_count,
+                           sources_count=len(sources or []))
 
 
 def _clamp(value, default: int) -> int:
@@ -333,6 +335,11 @@ def format_result(res: ThinkResult) -> str:
         notes.append('انتبه: ' + '؛ '.join(res.risks[:2]))
     if notes:
         out += '\n\n' + '\n'.join('• ' + n for n in notes)
+    if getattr(res, 'sources_count', 0) > 0:
+        out += (f"\n\n• توثيق التحقق: فُحصت الإجابة ضد {res.sources_count} مصدرًا؛ "
+                f"ملاحظات التأسيس المسجلة: {res.grounding_issues_count}.")
+    else:
+        out += "\n\n• توثيق التحقق: لم تُفحص الإجابة ضد مصادر خارجية في هذه الجولة — الاعتماد على سياق المحادثة والنموذج فقط."
     return out
 
 
