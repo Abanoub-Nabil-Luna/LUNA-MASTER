@@ -24,6 +24,8 @@ def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_con
     assert translate_text("تشغيل كل ميزات المجموعة الثامنة", "en") == "Enable all Group 8 features"
     assert translate_text("فعّل المجموعة الخامسة من مركز المهارات أولًا.", "en") == "Enable Group 5 from the Skills Center first."
     assert translate_text("إلغاء إيقاف الطوارئ", "en") == "Disable emergency stop"
+    assert translate_text("المتصفح", "en") == "Browser"
+    assert translate_text("عرض", "en") == "View"
     assert translate_text("تم إرسال الأمر.", "en") == "Command sent."
     user_text = "دي رسالة كتبها المستخدم ومش موجودة في قاموس الواجهة"
     assert translate_text(user_text, "en") == user_text
@@ -181,18 +183,43 @@ def test_feature_center_and_holographic_dialogs_use_translated_static_ui_copy():
 
 
 
-def test_static_arabic_copy_in_feature_centers_and_control_room_has_english_translation():
+def test_static_arabic_copy_in_all_skill_groups_and_control_room_has_english_translation():
     root = Path(__file__).resolve().parents[1]
-    paths = (
-        root / "modules" / "ui" / "feature_centers.py",
-        root / "modules" / "core" / "ui_support" / "luna_holographic_control_room.py",
+    feature_path = root / "modules" / "ui" / "feature_centers.py"
+    holographic_path = root / "modules" / "core" / "ui_support" / "luna_holographic_control_room.py"
+    main_path = root / "main.py"
+    sources = [
+        (feature_path, feature_path.read_text(encoding="utf-8")),
+        (holographic_path, holographic_path.read_text(encoding="utf-8")),
+    ]
+
+    main_source = main_path.read_text(encoding="utf-8")
+    group_builders = (
+        "def open_group_one_center(",
+        "def open_group_nine_center(",
+        "def open_group_ten_center(",
+        "def open_extra_center(",
+        "def open_group_eleven_center(",
+        "def open_group_twelve_center(",
+        "def open_group_thirteen_center(",
     )
-    internal_docstrings = {
+    for definition in group_builders:
+        start = main_source.index(definition)
+        end = main_source.find("\\ndef ", start + len(definition))
+        if end < 0:
+            end = len(main_source)
+        sources.append((main_path, main_source[start:end]))
+
+    protected_content = {
         "يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed).",
         "أسماء الخدمات المربوطة فعليًا (للحراسة والاختبارات).",
+        "أبانوب",
+        "ملاحظات.txt",
+        "تقرير.txt",
+        "صورة.jpg",
+        "أرشيف/صورة.jpg",
     }
-    for path in paths:
-        source = path.read_text(encoding="utf-8")
+    for path, source in sources:
         for token in tokenize.generate_tokens(io.StringIO(source).readline):
             if token.type != tokenize.STRING:
                 continue
@@ -204,7 +231,7 @@ def test_static_arabic_copy_in_feature_centers_and_control_room_has_english_tran
                 continue
             if not any("\\u0600" <= char <= "\\u06ff" for char in value):
                 continue
-            if value in internal_docstrings or "{" in value or "}" in value or "\n" in value:
+            if value in protected_content or "{" in value or "}" in value or "\\n" in value:
                 continue
             assert translate_text(value, "en") != value, (
                 f"Missing English UI translation in {path.name}: {value!r}"
