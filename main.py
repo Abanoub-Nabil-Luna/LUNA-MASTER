@@ -8093,6 +8093,14 @@ files_page, files_page_layout = _make_workspace_page(
 files_card, files_card_layout = _workspace_card(files_page_layout, 'المرفقات الحالية', 'المرفقات لا تُحلل إلا بعد إرسال طلب من المستخدم.')
 files_search = QLineEdit(); files_search.setPlaceholderText('بحث في المرفقات الحالية...'); files_search.setClearButtonEnabled(True)
 files_card_layout.addWidget(files_search)
+
+# نظام #16: تحليل بيانات CSV محلي بواجهة مرئية داخل صفحة الملفات — إحصاءات وارتباطات وتوزيعات ومقارنات، بلا شبكة.
+def _data_analysis_privacy_gate():
+    if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        raise RuntimeError('وضع الخصوصية الخاص مفعّل على الكمبيوتر — تحليل ملفات البيانات متوقف.')
+
+from modules.ui.local_data_analysis_ui import build_local_data_analysis_section
+files_card_layout.addWidget(build_local_data_analysis_section(files_card, authorize=_data_analysis_privacy_gate))
 files_list = QListWidget(); files_list.setMinimumHeight(280); files_card_layout.addWidget(files_list)
 files_actions = QHBoxLayout()
 files_add_button = _workspace_button('＋ إضافة ملفات')
