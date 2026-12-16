@@ -2580,6 +2580,26 @@ _AR_TO_EN = {
     "إدارة VEIO في مكان واحد: التطبيقات وتسجيل الدخول، نماذج الذكاء الاصطناعي، المهارات والإضافات، التكاملات، وغرفة التحكم ورفيقة سطح المكتب LUNA.": "Manage VEIO in one place: apps and sign-in, AI models, skills and extensions, integrations, the control room and the LUNA desktop companion.",
     "تم حفظ سرعة كلام LUNA للردود القادمة.": "LUNA's speaking speed was saved for future replies.",
     "تغيير الشخصية جاهز للحفظ...": "Personality changes are ready to save...",
+    # Remaining main.py dialogs, prompts and shell labels
+    "الصلاحيات": "Permissions",
+    "تم رفض التغيير": "Change rejected",
+    "المشروعات": "Projects",
+    "تعذر تغيير المشروع": "Could not switch project",
+    "تعذر إنشاء المشروع": "Could not create project",
+
+    "تعذر تحديث المشروع": "Could not update project",
+    "خطة متعددة الخطوات اختيارية — كل سطر: اسم الخطوة | الإجراء | نص البحث\nالإجراءات: system.status, runtime.snapshot, memory.search, knowledge.search": "Optional multi-step plan — one line per step: step name | action | search text\nActions: system.status, runtime.snapshot, memory.search, knowledge.search",
+
+    "تعذر حذف السجل: لا يملك المحرك الحالي عملية حذف دقيقة لهذا العنصر.": "Could not delete record: the current engine does not support precise deletion for this item.",
+    "تحديث المشاريع": "Refresh projects",
+    "عرض الذكريات": "View memories",
+    "حفظ الذكرى": "Save memory",
+    "تصدير الذكريات": "Export memories",
+    "فشل تحديث الذاكرة الدلالية": "Failed to refresh semantic memory",
+    "تعذر تغيير اللغة": "Could not change language",
+    "إعدادات التطوير الذاتي": "Self-improvement settings",
+    "تحديث مركز التطوير الذاتي": "Refresh self-improvement center",
+    "إلغاء التحديد": "Clear selection",
     # Shared dialogs and status messages
     "تأكيد": "Confirm",
     "موافق": "OK",
