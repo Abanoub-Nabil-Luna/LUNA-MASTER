@@ -761,6 +761,17 @@ except Exception as _connection_activity_init_error:
         pass
 
 
+def project_connection_activity_payload(payload):
+    """Keep only the activity ledger's operational allow-list."""
+    if not isinstance(payload, dict):
+        return {}
+    allowed = {
+        'provider', 'action', 'status', 'decision', 'reason_code',
+        'units', 'scope_digest', 'request_id', 'source',
+    }
+    return {key: payload[key] for key in allowed if key in payload}
+
+
 def _audit_connection_activity(event_name, payload):
     if APP_CONNECTION_ACTIVITY is not None:
         try:
