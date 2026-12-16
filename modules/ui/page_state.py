@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from enum import Enum
 from threading import RLock
 from typing import Any, Callable, Mapping
-from uuid import uuid4
 from weakref import ref as weakref_ref
 
 from PySide6.QtCore import QObject, Signal
@@ -238,6 +237,7 @@ class PageLoadController(QObject):
         self.store = store or PageStateStore()
         self.runner = runner or UiTaskRunner(self, max_concurrent=8)
         self._requests: dict[str, _LoadRequest] = {}
+        self._last_requests: dict[str, _LoadRequest] = {}
         self._task_to_page: dict[str, tuple[str, int]] = {}
         self.runner.task_started.connect(self._on_started)
         self.runner.task_progress.connect(self._on_progress)
@@ -261,9 +261,13 @@ class PageLoadController(QObject):
         snapshot = self.store.begin(key, message)
         request = _LoadRequest(
             key, snapshot.generation, callback, args, dict(kwargs),
-            empty_check or (lambda value: value is None or value == [] or value == ()),
+            empty_check or (
+                lambda value: value is None
+                or (isinstance(value, (str, list, tuple, set, dict)) and len(value) == 0)
+            ),
         )
         self._requests[key] = request
+        self._last_requests[key] = request
         task_id = self._task_id(key, snapshot.generation)
         self._task_to_page[task_id] = (key, snapshot.generation)
 
@@ -283,12 +287,12 @@ class PageLoadController(QObject):
         return snapshot.generation
 
     def retry(self, page_id: str) -> int | None:
-        request = self._requests.get(str(page_id))
+        request = self._last_requests.get(str(page_id))
         if request is None:
             return None
         return self.load(
             request.page_id, request.callback, *request.args,
-            kwargs=request.kwargs, empty_check=request.empty_check,
+            empty_check=request.empty_check, **request.kwargs,
         )
 
     def cancel(self, page_id: str, reason: str = "user cancelled") -> bool:
@@ -327,7 +331,15 @@ class PageLoadController(QObject):
         request = self._requests.get(page_id)
         if request is None or request.generation != generation:
             return
-        if request.empty_check(value):
+        try:
+            is_empty = bool(request.empty_check(value))
+        except Exception as error:
+            snapshot = self.store.error(page_id, generation, type(error).__name__, str(error))
+            if snapshot is not None:
+                self.failed.emit(page_id, type(error).__name__, str(error))
+            self._requests.pop(page_id, None)
+            return
+        if is_empty:
             snapshot = self.store.empty(page_id, generation)
             if snapshot is not None:
                 self.empty.emit(page_id, value)
@@ -437,14 +449,15 @@ class PageStatePresenter(QObject):
         self.store = store
         self.widget = widget
         self.controller = controller
-        self._changed = Signal() if False else None
         self._notify_signal = _PagePresenterSignal(self)
         self._notify_signal.changed.connect(self._render)
         self_ref = weakref_ref(self)
-        self._subscription = store.subscribe(
-            lambda event: self_ref() and self_ref()._notify_signal.changed.emit(event)
-            if event.page_id == self.page_id else None
-        )
+        page_key = self.page_id
+        def _notify(event: PageStateEvent) -> None:
+            presenter = self_ref()
+            if presenter is not None and event.page_id == page_key:
+                presenter._notify_signal.changed.emit(event)
+        self._subscription = store.subscribe(_notify)
         widget.retry_requested.connect(self._retry)
         self._render(PageStateEvent(self.page_id, store.get(self.page_id)))
 
