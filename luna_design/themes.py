@@ -165,6 +165,7 @@ GLASS_LIGHT = {
     'code_bg': '#eff1f6', 'code_head': '#e4e7ee',
 }
 CLASSIC_GLASS = dict(DARK)
+CLASSIC_GLASS['muted'] = '#9aa8a0'  # keep secondary labels readable on the elevated glass surface
 
 # ---- Mono Ink identity: paper-and-ink (light) and ink-and-paper (dark) ----
 # Pure monochrome: white ground with black lines, black ground with white
