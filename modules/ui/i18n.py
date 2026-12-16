@@ -3173,6 +3173,8 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("تفاصيل المكوّن — ", "Component details — "),
     ("اتصال ", "Connect "),
     ("ربط ", "Connect "),
+    ("تم تسجيل الدخول. الخادم أعلن ", "Signed in. The server reported "),
+    ("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:", "Redirect URL to register in the developer app:"),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
@@ -3213,6 +3215,7 @@ _DYNAMIC_SEGMENT_TRANSLATIONS = (
     ("أعلى جودة", "Highest quality"),
     (" عنصرًا من ", " items from "),
     (" محادثة: ", " conversations: "),
+    (" أداة. سيظل كل استخدام للأداة خاضعًا لبوابة موافقات VEIO.", " tools. Every tool use remains subject to VEIO approval."),
 )
 _DYNAMIC_SEGMENT_PREFIXES = (
     "Provider: ", "المزود: ", "Theme ", "الثيم ",
@@ -3359,6 +3362,8 @@ _DYNAMIC_SEGMENT_PREFIXES = (
     ("اتصال ", undefined),
     ("Connect ", undefined),
     ("ربط ", undefined),
+    ("تم تسجيل الدخول. الخادم أعلن ", undefined),
+    ("Signed in. The server reported ", undefined),
 )
 def translate_block(value: object, language: str = "ar") -> str:
     """Translate system-generated multi-line status text line by line.
