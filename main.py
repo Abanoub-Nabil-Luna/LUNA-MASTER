@@ -9497,6 +9497,7 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
 
 _accessibility_labeler = install_accessibility_autolabeler(window)
 _ui_runtime = UiInteractionRuntime(window)
+app.aboutToQuit.connect(_ui_runtime.shutdown)
 
 # Runtime localization is installed after the complete widget tree has been built.
 # The app-level observer also covers dialogs, menus and pages created later.
