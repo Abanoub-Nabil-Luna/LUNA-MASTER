@@ -7619,6 +7619,7 @@ settings_deepseek_probe_button.setToolTip('يفحص مفتاح DeepSeek محلي
 settings_ai_layout.addWidget(settings_deepseek_probe_button)
 settings_deepseek_probe_status = QLabel('فحص الحساب اختياري؛ يتطلب DEEPSEEK_API_KEY في ملف .env.')
 settings_deepseek_probe_status.setObjectName('workspaceCardHint')
+settings_deepseek_probe_status.setTextFormat(Qt.TextFormat.PlainText)
 settings_deepseek_probe_status.setWordWrap(True)
 settings_ai_layout.addWidget(settings_deepseek_probe_status)
 
