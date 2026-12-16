@@ -3980,6 +3980,7 @@ def open_extra_center(embedded=False):
     lay,out=page(1,'مقياس الثقة في الإجابات','confidence_meter'); lay.addWidget(button(out,lambda:(EXTRA_HUB.register_source('ذاكرة محلية',0.9),EXTRA_HUB.answer_confidence('المستخدم يفضّل الردود المختصرة ليلًا',[{'text':'سجل محادثات ليلي','supports':True,'source_reliability':0.9,'strength':0.8},{'text':'رد مطوّل مرّة واحدة','supports':False,'source_reliability':0.6,'strength':0.4}]))[-1],'قيّم ادّعاءً من دليلين متضادّين بعد تسجيل مصدر موثوق'))
     lay,out=page(2,'تعلّم التصحيحات التلقائي','correction_learning'); lay.addWidget(button(out,lambda:(EXTRA_HUB.teach_correction('افتح الملف','افتح الملف المطلوب'),EXTRA_HUB.assist_turn('افتح الملف'))[-1],'علّم لونا تصحيحًا ثم جرّب الدور الحواري الذي يطبّقه ويخطّط الرد'))
     lay,out=page(3,'سجل القرارات ونتائجها','decision_journal'); lay.addWidget(button(out,lambda:(EXTRA_HUB.record_decision('ترقية إصدار تجريبي',context='بعد نجاح الاختبارات',causes=['استقرار المحرّك'],alternatives=['التأجيل'],expected='تحسّن الأداء'),EXTRA_HUB.close_decision('D0001','ثبّت الأداء',True),EXTRA_HUB.decision_report())[-1],'سجّل قرارًا وأغلق حلقتها بنتيجة موثّقة واعرض الإحصاء'))
+    lay.addWidget(button(out, lambda: _open_decision_simulator_dialog(dialog), 'افتح محاكي القرار: سيناريوهات بمعاييرك الموزونة — ترتيب صادق بلا حسم نيابة عنك'))
     lay,out=page(4,'إدارة الحوار حسب الموقف','dialogue_context'); lay.addWidget(button(out,lambda:(EXTRA_HUB.dialogue_plan(mode='night',unread=5,active_task='تقرير'),EXTRA_HUB.dialogue_plan(mode='urgent',requested='detailed'),EXTRA_HUB.dialogue_history())[-1],'خطّط ردّين لموقفين (ليل مشغول، استعجال) واعرض السجل'))
     lay,out=page(5,'فروع التجارب وترويجها','experiment_branches'); lay.addWidget(button(out,lambda:(EXTRA_HUB.create_branch('تجربة-أ','خط أساس'),EXTRA_HUB.create_branch('تجربة-ب','تحسين مقترح',parent='تجربة-أ'),EXTRA_HUB.promote_branch('تجربة-أ','نجحت'),EXTRA_HUB.branch_stats())[-1],'أنشئ شجرة تجارب وروّج الجذر واعرض الإحصاء'))
     lay,out=page(6,'ذاكرة علاقات الملفات','file_relations'); lay.addWidget(button(out,lambda:(EXTRA_HUB.record_file_sequence(['docs/a.md','docs/b.xlsx','docs/a.md']),EXTRA_HUB.related_files('b.xlsx'))[-1],'سجّل فتح ملفات متتابعة واسأل عن ما يرتبط باسم ملف'))
@@ -5044,6 +5045,17 @@ _WORKFLOW_PLANNER_ACTIONS = {
     "describe_automation": _planner_action_describe_automation,
     "run_automation": _planner_action_run_automation,
 }
+
+
+def _open_decision_simulator_dialog(parent=None) -> int:
+    """يفتح محاكي القرار (النظام 39) فوق SCENARIO_LAB — نفس الخدمة المستخدمة في أدوات المحادثة."""
+    if SCENARIO_LAB is None:
+        target = parent if parent is not None else window
+        QMessageBox.information(target, 'محاكي القرار غير متاح',
+                                'لم تُهيّأ خدمة محاكي القرار عند الإقلاع؛ راجع سجل التدقيق (decision_simulator_init_failed).')
+        return 0
+    from decision_simulator_panel import open_decision_simulator_dialog
+    return open_decision_simulator_dialog(parent, SCENARIO_LAB)
 
 
 def _open_workflow_builder_dialog(parent=None) -> str:
