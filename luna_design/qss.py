@@ -1145,7 +1145,8 @@ QDialog#veioSkillCreatorDialog QTextEdit:focus {{
 
 # VEIO Night — study, memory, archive and personal systems ------------------
 QDialog#studyCenterDialog, QDialog#personalSystemsCenterDialog,
-QDialog#archiveCenterDialog, QDialog#integrationsCenter {{
+QDialog#archiveCenterDialog, QDialog#integrationsCenter,
+QWidget#integrationsCenter {{
     color: {t['text']};
     background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
         stop:0 {t['bg_elevated']}, stop:1 {t['bg']});
@@ -1216,7 +1217,11 @@ QPushButton#archivePickButton, QPushButton#archiveIndexButton,
 QPushButton#archiveSearchButton, QPushButton#archiveRefreshButton,
 QPushButton#archiveUpdateTagsButton, QPushButton#archiveViewContentButton,
 QPushButton#archiveSaveRetentionButton, QPushButton#archivePreviewExpiredButton,
-QPushButton#archivePurgeExpiredButton, QPushButton#integrationTestButton,
+QPushButton#archivePurgeExpiredButton, QPushButton#archiveCenterAdd,
+QPushButton#archiveCenterOpen, QPushButton#archiveCenterTag,
+QPushButton#archiveCenterRemove, QPushButton#archiveCenterDuplicates,
+QPushButton#archiveCenterSaveRetention, QPushButton#archiveCenterPurge,
+QPushButton#integrationTestButton,
 QPushButton#windowsAutomationScan, QPushButton#windowsAutomationFeatures,
 QPushButton#personalSystemsClose, QPushButton#studyCloseButton {{
     color: {t['text_secondary']}; background: {t['surface_alt']};
@@ -1233,7 +1238,11 @@ QPushButton#archivePickButton:hover, QPushButton#archiveIndexButton:hover,
 QPushButton#archiveSearchButton:hover, QPushButton#archiveRefreshButton:hover,
 QPushButton#archiveUpdateTagsButton:hover, QPushButton#archiveViewContentButton:hover,
 QPushButton#archiveSaveRetentionButton:hover, QPushButton#archivePreviewExpiredButton:hover,
-QPushButton#archivePurgeExpiredButton:hover, QPushButton#integrationTestButton:hover,
+QPushButton#archivePurgeExpiredButton:hover, QPushButton#archiveCenterAdd:hover,
+QPushButton#archiveCenterOpen:hover, QPushButton#archiveCenterTag:hover,
+QPushButton#archiveCenterRemove:hover, QPushButton#archiveCenterDuplicates:hover,
+QPushButton#archiveCenterSaveRetention:hover, QPushButton#archiveCenterPurge:hover,
+QPushButton#integrationTestButton:hover,
 QPushButton#windowsAutomationScan:hover, QPushButton#windowsAutomationFeatures:hover {{
     color: {t['text']}; background: {t['hover']};
     border-color: {t['accent']};
