@@ -1,5 +1,6 @@
 import { TalkingHead } from "../vendor/talkinghead/modules/talkinghead.mjs";
 import { AilisPersonaAdapter } from "./ailis-persona-adapter.js";
+import { normalizePersonaProfile, applyPersonaProfileToDecision } from "./persona-bridge.js";
 import { MotionEngine } from "../vendor/motion-engine/src/index.js";
 import { applyBehaviorEyeFrame as applyRawBehaviorEyeFrame } from "./behavior-bridge.js";
 import { HumanMotionBridge, applyBehaviorGestureFrame } from "./human-motion-bridge.js";
@@ -96,6 +97,7 @@ let activeVisemes = new Set();
 let activeBehaviorEyeMorphs = new Set();
 let currentView = "upper";
 let currentAvatarState = "ready";
+let personaProfile = { expression: 1.0, head: 1.0, hands: 1.0 };
 let noticeTimer = 0;
 let screenFocusUntil = 0;
 let lastSpeechGestureAt = -10;
@@ -217,6 +219,13 @@ function setView(view) {
   if (head && head.armature) head.setView(view);
 }
 
+function setPersonaProfile(profile) {
+  const normalized = normalizePersonaProfile(profile);
+  if (!normalized) return false;
+  personaProfile = normalized;
+  return true;
+}
+
 function applyDecision(decision, { blockHead = false } = {}) {
   if (!motion || !decision || !decision.answers) return;
   const signature = decision.sequence === undefined
@@ -226,15 +235,16 @@ function applyDecision(decision, { blockHead = false } = {}) {
   lastDecisionSignature = signature;
 
   const speaker = decision.speaker === "user" ? "user" : "avatar";
+  const styledAnswers = applyPersonaProfileToDecision(decision.answers, personaProfile);
   // MotionEngine 2.3.2 owns FACS validation, confidence thresholds,
   // head/hand channels, gesture cooldowns and neutral relaxation.
   if (blockHead) {
-    const headless = { ...decision.answers };
+    const headless = { ...styledAnswers };
     delete headless.head;
     if (!Object.keys(headless).length) return;
     motion.director.apply(headless, speaker);
   } else {
-    motion.director.apply(decision.answers, speaker);
+    motion.director.apply(styledAnswers, speaker);
   }
   motion.director.scheduleRelax();
 }
@@ -1215,6 +1225,7 @@ window.addEventListener("drop", (event) => {
 
 window.VEIOAvatar = {
   applyState,
+  setPersonaProfile,
   loadModelFile,
   loadModelBase64,
   lookAtScreen,
