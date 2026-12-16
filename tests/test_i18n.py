@@ -329,9 +329,9 @@ def test_apps_and_extensions_centers_translate_all_static_ui_copy():
                 continue
             if not isinstance(value, str):
                 continue
-            if not any("\\u0600" <= char <= "\\u06ff" for char in value):
+            if not any("\u0600" <= char <= "\u06ff" for char in value):
                 continue
-            if value in protected_examples or "{" in value or "}" in value or "\\n" in value:
+            if value in protected_examples or "{" in value or "}" in value or "\n" in value:
                 continue
             assert translate_text(value, "en") != value, (
                 f"Missing English UI translation in {relative_path}: {value!r}"
