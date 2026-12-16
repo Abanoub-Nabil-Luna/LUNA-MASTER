@@ -1345,10 +1345,241 @@ QPushButton#integrationTestButton:disabled {{
     border-color: {t['border']};
 }}
 
+# VEIO Night — shared native controls for every secondary center -----------
+QDialog {{
+    color: {t['text']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['bg_elevated']}, stop:0.55 {t['bg']}, stop:1 {t['surface']});
+}}
+QDialogButtonBox QPushButton {{
+    min-height: 30px;
+    padding: 7px 15px;
+    border-radius: 11px;
+}}
+QDialogButtonBox QPushButton[role="primary"],
+QDialogButtonBox QPushButton#saveButton {{
+    color: {t['on_accent']};
+    background: {t['accent']};
+    border-color: {t['accent']};
+    font-weight: 800;
+}}
+QDialogButtonBox QPushButton:default {{
+    border-color: {t['accent']};
+    font-weight: 800;
+}}
 
+QTextBrowser {{
+    color: {t['text_secondary']};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 {t['surface']}, stop:1 {t['bg_elevated']});
+    border: 1px solid {t['border']};
+    border-radius: 13px;
+    padding: 10px 12px;
+    selection-background-color: {t['selected']};
+    selection-color: {t['text']};
+}}
+QTextBrowser:focus {{
+    border-color: {t['accent']};
+}}
+QTextBrowser#messageBody {{
+    background: transparent;
+    border: none;
+    padding: 0;
+}}
+QPlainTextEdit, QTextEdit {{
+    selection-background-color: {t['selected']};
+    selection-color: {t['text']};
+}}
+QComboBox {{
+    min-height: 25px;
+}}
+QComboBox::drop-down {{
+    width: 30px;
+    border: none;
+    border-left: 1px solid {t['border']};
+    border-top-right-radius: 11px;
+    border-bottom-right-radius: 11px;
+    background: {t['surface']};
+}}
+QComboBox QAbstractItemView {{
+    padding: 5px;
+    outline: none;
+}}
+QAbstractSpinBox, QSpinBox, QDoubleSpinBox,
+QDateEdit, QTimeEdit, QDateTimeEdit {{
+    color: {t['text']};
+    background: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-radius: 11px;
+    padding: 7px 10px;
+    min-height: 24px;
+    selection-background-color: {t['selected']};
+}}
+QAbstractSpinBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+QDateEdit:focus, QTimeEdit:focus, QDateTimeEdit:focus {{
+    border-color: {t['accent']};
+    background: {t['surface']};
+}}
+QAbstractSpinBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled,
+QDateEdit:disabled, QTimeEdit:disabled, QDateTimeEdit:disabled {{
+    color: {t['muted']}; background: {t['surface']};
+    border-color: {t['border']};
+}}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
+    width: 20px;
+    border: none;
+    background: transparent;
+}}
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{
+    background: {t['hover']};
+}}
 
+QSlider:horizontal {{ min-height: 24px; }}
+QSlider::groove:horizontal {{
+    height: 6px;
+    background: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-radius: 3px;
+}}
+QSlider::sub-page:horizontal {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 {t['accent_strong']}, stop:1 {t['accent']});
+    border-radius: 3px;
+}}
+QSlider::add-page:horizontal {{
+    background: {t['surface_alt']};
+    border-radius: 3px;
+}}
+QSlider::handle:horizontal {{
+    width: 17px; height: 17px;
+    margin: -6px 0;
+    background: {t['text']};
+    border: 3px solid {t['accent']};
+    border-radius: 9px;
+}}
+QSlider::handle:horizontal:hover {{
+    background: {t['accent']};
+    border-color: {t['warn']};
+}}
+QSlider::handle:horizontal:disabled {{
+    background: {t['surface_alt']};
+    border-color: {t['border']};
+}}
 
-""".strip() + "\n"
+QTableView, QTableWidget, QTreeView, QTreeWidget {{
+    color: {t['text_secondary']};
+    background: {t['surface']};
+    alternate-background-color: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-radius: 13px;
+    gridline-color: {t['border']};
+    selection-background-color: {t['selected']};
+    selection-color: {t['text']};
+    outline: none;
+}}
+QTableView::item, QTableWidget::item, QTreeView::item, QTreeWidget::item {{
+    padding: 7px;
+    border-bottom: 1px solid {t['border']};
+}}
+QTableView::item:hover, QTableWidget::item:hover,
+QTreeView::item:hover, QTreeWidget::item:hover {{
+    background: {t['hover']};
+    color: {t['text']};
+}}
+QHeaderView::section {{
+    color: {t['text']};
+    background: {t['surface_alt']};
+    border: none;
+    border-bottom: 1px solid {t['border_strong']};
+    padding: 9px 11px;
+    font-weight: 800;
+}}
+QTableCornerButton::section {{
+    background: {t['surface_alt']};
+    border: none;
+    border-bottom: 1px solid {t['border_strong']};
+}}
+
+QProgressBar {{
+    color: {t['text']};
+    background: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-radius: 6px;
+    min-height: 10px;
+    max-height: 14px;
+    text-align: center;
+}}
+QProgressBar::chunk {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+        stop:0 {t['accent_strong']}, stop:1 {t['success']});
+    border-radius: 5px;
+}}
+QStatusBar {{
+    color: {t['muted']};
+    background: {t['bg_elevated']};
+    border-top: 1px solid {t['border']};
+}}
+QStatusBar::item {{ border: none; }}
+
+QToolButton {{
+    color: {t['text_secondary']};
+    background: {t['surface_alt']};
+    border: 1px solid {t['border']};
+    border-radius: 10px;
+    padding: 5px 8px;
+}}
+QToolButton:hover {{
+    color: {t['text']};
+    background: {t['hover']};
+    border-color: {t['accent']};
+}}
+QToolButton:checked {{
+    color: {t['accent']};
+    background: {t['accent_dim']};
+    border-color: {t['accent']};
+}}
+QToolButton#railButton {{
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 12px;
+}}
+QToolButton#railButton:hover {{
+    background: {t['hover']};
+    border-color: {t['border']};
+}}
+QToolButton#railButton:checked {{
+    background: {t['selected']};
+    border-color: {t['accent']};
+}}
+QToolButton#dashboardMenuButton {{
+    background: transparent;
+    border: none;
+}}
+
+QScrollArea {{
+    background: transparent;
+    border: none;
+}}
+QFrame[frameShape="4"] {{
+    color: {t['border']};
+    background: transparent;
+    border-color: {t['border']};
+}}
+QLabel[role="eyebrow"] {{
+    color: {t['warn']};
+    font-size: {fs['caption']}px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+}}
+QLabel[role="muted"] {{ color: {t['muted']}; }}
+QPushButton:focus, QToolButton:focus, QComboBox:focus,
+QCheckBox:focus, QRadioButton:focus, QSlider:focus {{
+    outline: none;
+}}
+QPushButton:focus-visible, QToolButton:focus-visible {{
+    border: 1px solid {t['accent']};
+}}
+\n\n""".strip() + "\n"
 
 def menu_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0,
              direction: str | None = None) -> str:
