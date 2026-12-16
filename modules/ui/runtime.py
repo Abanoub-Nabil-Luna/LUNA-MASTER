@@ -48,7 +48,9 @@ class UiInteractionRuntime(QObject):
             self.actions,
             self,
             permission_check=permission_check,
-            confirmation=confirmation,
+            confirmation=confirmation or (
+                lambda spec: not (spec.destructive or spec.confirmation)
+            ),
         )
         self.tasks = UiTaskRunner(self)
         self.operations = OperationLedger(max_items=max_operations)
