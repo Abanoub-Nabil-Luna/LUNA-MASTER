@@ -100,3 +100,13 @@ python -m py_compile modules/integration/veio_connectors.py
 - Provider removal rechecks active connections and requires explicit revocation consent. Registry changes are persisted using the provider store's expected-digest check; on persistence failure the in-memory registry is restored.
 - The control plane now exposes the PKCE attempt lifecycle and provider lifecycle plan/apply methods.
 - Added OAuth, provider lifecycle and control-plane integration tests to the fast quality gate. Actual execution results are still required before the batch can be considered ready.
+
+
+## Unified connection diagnostics
+
+- Added a read-only diagnostic collector across connection metadata, provider manifests, OAuth expiry metadata, connection health, durable quota storage, and the tamper-evident activity ledger.
+- The report identifies unreviewed enabled providers, curated-catalog drift, memory/disk registry drift, unhealthy circuits, expired OAuth sessions, unsettled quota reservations, malformed stores and invalid activity chains.
+- Findings use provider/action metadata and one-way resource fingerprints. Account names, email addresses, raw tokens and request payloads are excluded from diagnostic reports.
+- Reports are digest-verifiable, retained in a bounded in-memory history, exportable as structured JSON, and comparable between runs to show newly introduced, persisting and resolved findings.
+- Diagnostics are read-only and make no provider network calls or automatic repairs.
+- Added 24 tests for privacy, tamper detection, store drift, OAuth status, health failures, quota leases and report integrity.
