@@ -3608,10 +3608,35 @@ def open_group_one_center(embedded=False):
             saved_selection = json.loads(
                 PROVIDER_SELECTION_PATH.read_text(encoding='utf-8')
             ) if PROVIDER_SELECTION_PATH.is_file() else {}
+            if not isinstance(saved_selection, dict):
+                saved_selection = {}
             selected_id = str(saved_selection.get('registered_model_id') or '')
         except (OSError, ValueError, TypeError):
             saved_selection = {}
-        was_active = bool(item.get('active')) or selected_id == str(item.get('id') or '')
+            selected_id = ""
+        _item_provider = ""
+        try:
+            _item_provider = MODEL_ROUTER.normalize_provider(
+                str(item.get('provider') or '')
+            )
+        except (TypeError, ValueError):
+            pass
+        _item_endpoint = str(
+            item.get('endpoint')
+            or MODEL_ROUTER.DEFAULTS.get(_item_provider, ('', ''))[1]
+        ).rstrip('/')
+        _item_key_env = str(
+            item.get('api_key_env')
+            or MODEL_ROUTER.KEY_ENVS.get(_item_provider, '')
+        )
+        _matches_current_router = bool(
+            _item_provider
+            and MODEL_ROUTER.provider == _item_provider
+            and MODEL_ROUTER.model == str(item.get('model') or '')
+            and MODEL_ROUTER.endpoint == _item_endpoint
+            and (MODEL_ROUTER.api_key_env or '') == _item_key_env
+        )
+        was_active = bool(item.get('active')) or selected_id == str(item.get('id') or '') or _matches_current_router
         if not GROUP_ONE.remove_model(item['id']):
             QMessageBox.information(dialog, 'حذف موديل', 'الموديل لم يعد موجودًا في السجل.')
             refresh_models()
