@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import pytest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
 
 from modules.ui.runtime import UiInteractionRuntime, UiRuntimeClosedError
 
@@ -94,3 +97,11 @@ def test_runtime_shutdown_is_idempotent_and_blocks_future_work():
         runtime.bind_commands([])
     with pytest.raises(UiRuntimeClosedError):
         runtime.dispatch("missing")
+
+
+
+def test_main_application_uses_runtime_for_command_palette_actions():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "from modules.ui.runtime import UiInteractionRuntime" in source
+    assert "_ui_runtime = UiInteractionRuntime(window)" in source
+    assert "return _ui_runtime.bind_commands(commands)" in source
