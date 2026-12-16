@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import urllib.error
+import urllib.request
 
 import pytest
 
@@ -217,3 +219,39 @@ def test_deepseek_context_and_output_limits_remain_advertised_not_verified(store
     assert row["advertised_unverified"]["context_window_tokens"] == 1_048_576
     assert row["advertised_unverified"]["max_output_tokens"] == 393_216
     assert "list-models" in row["advertised_unverified"]["source"]
+
+
+def test_deepseek_account_http_client_rejects_redirect_before_following_it(monkeypatch):
+    requested = []
+    redirect_location = "https://attacker.example/collect"
+
+    class FakeOpener:
+        def __init__(self, handlers):
+            self.handler = next(
+                item for item in handlers
+                if isinstance(item, mc._RejectDeepSeekRedirects)
+            )
+
+        def open(self, request, timeout):
+            requested.append(request.full_url)
+            assert request.get_header("Authorization") == "Bearer test-secret"
+            # Emulate urllib's redirect callback. A safe handler must stop here.
+            return self.handler.redirect_request(
+                request, None, 302, "Found", {}, redirect_location
+            )
+
+    def fake_build_opener(*handlers):
+        return FakeOpener(handlers)
+
+    monkeypatch.setattr(mc.urllib.request, "build_opener", fake_build_opener)
+    with pytest.raises(urllib.error.HTTPError) as error:
+        mc._http_get_json_no_redirect(
+            "https://api.deepseek.com/models",
+            {"Authorization": "Bearer test-secret"},
+            timeout=1,
+        )
+
+    assert error.value.code == 302
+    assert requested == ["https://api.deepseek.com/models"]
+    assert redirect_location not in requested
+    assert "test-secret" not in str(error.value)
