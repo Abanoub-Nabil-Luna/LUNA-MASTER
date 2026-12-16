@@ -45,7 +45,7 @@ DEFAULT_DEVICE_SCOPES = frozenset({"chat", "history", "memory:read", "memory:wri
 # صلاحيات الكمبيوتر المقسّمة (security_governance): النطاق الرئيسي pc:control
 # يمنح كل الفئات (توافقًا مع الأجهزة القديمة)، وكل فئة تُمنح منفصلة لكل جهاز.
 PC_DEVICE_SCOPES = frozenset({"pc:files", "pc:input", "pc:power", "pc:screen"})
-VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync", "voice:send"} | PC_DEVICE_SCOPES
+VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync", "voice:send", "notifications:read"} | PC_DEVICE_SCOPES
 MAX_BODY = 64 * 1024
 MAX_BODY_PC = 12 * 1024 * 1024          # رفع ملف للكمبيوتر (حد الملف 8 ميجا بعد base64)
 MAX_BODY_IMAGES = 12 * 1024 * 1024      # شات بصور (الموبايل بيصغّرها قبل الإرسال)
@@ -846,7 +846,21 @@ class _Handler(BaseHTTPRequestHandler):
             if method == "POST" and route == "/v1/memory/delete":
                 self.mgr._require_device_scope(device, "memory:write")
                 return self._send(200, {"message": self.mgr.h["delete_fact"](str(self._body().get("keyword", "")))})
-            if method == "POST" and route == "/v1/voice":
+            if method == "GET" and route == "/v1/notifications":
+                # نظام #21: سحب إشعارات محلية للرفيق — نطاق صريح غير افتراضي
+                # يمنحه المالك للجهاز، والمعالج مسجل عند التطبيق وإلا 503.
+                self.mgr._require_device_scope(device, "notifications:read")
+                handler = self.mgr.h.get("notifications_recent")
+                if not callable(handler):
+                    return self._send(503, {"error": "مركز الإشعارات غير متاح هنا."})
+                raw_limit = parse_qs(urlparse(self.path).query).get("limit", ["50"])
+                try:
+                    limit = max(1, min(int(str(raw_limit[0])), 100))
+                except (TypeError, ValueError):
+                    limit = 50
+                items = handler(limit)
+                return self._send(200, {"items": list(items or [])[:limit]})
+                        if method == "POST" and route == "/v1/voice":
                 self.mgr._require_device_scope(device, "voice:send")
                 handler = self.mgr.h.get("voice_note")
                 if not callable(handler):

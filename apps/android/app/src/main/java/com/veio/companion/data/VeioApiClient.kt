@@ -153,6 +153,19 @@ class VeioApiClient(
         }
     }
 
+    /**
+     * سحب الإشعارات المحلية من /v1/notifications (نظام #21). المسار مقفول
+     * افتراضيًا: يحتاج نطاق "notifications:read" الممنوح من المالك ومعالج
+     * مركز إشعارات مسجلًا على الكمبيوتر، وإلا فشل fail-closed (403 أو 503).
+     * التحليل عبر المحلل النقي NotificationFeedParser (بلا org.json) حتى
+     * يبقى مسار التحليل كله قابلًا للاختبار على JVM.
+     */
+    fun notifications(baseUrl: String, token: String, limit: Int = 50): List<NotificationItem> {
+        val bounded = limit.coerceIn(1, 100)
+        val json = request(baseUrl, "/v1/notifications?limit=" + bounded, "GET", token = token)
+        return NotificationFeedParser.parse(json.toString()).items
+    }
+
     private fun request(
         baseUrl: String,
         path: String,

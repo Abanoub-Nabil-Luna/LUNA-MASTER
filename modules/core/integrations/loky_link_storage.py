@@ -28,8 +28,8 @@ from pathlib import Path
 
 # ثوابت مطابقة حرفيًا لقيم loky_link.py الحالية (مُدرجة عند بناء هذه الوحدة):
 ALLOWED_VOICE_MIMES = {"audio/ogg", "audio/mp4", "audio/mpeg", "audio/webm"}
-MAX_VOICE_B64_CHARS = 4
-MAX_VOICE_DURATION_MS = 10
+MAX_VOICE_B64_CHARS = 4 * 1024 * 1024
+MAX_VOICE_DURATION_MS = 10 * 60 * 1000
 MAX_SAVED_BYTES = MAX_VOICE_B64_CHARS // 4 * 3 + 3
 INDEX_KEEP_LAST = 2000
 MAX_DEVICE_ID = 64
