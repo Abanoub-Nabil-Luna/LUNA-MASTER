@@ -46,6 +46,48 @@ SUGGESTIONS = [
     ('💻  ساعدني في كود', 'ساعدني أكتب كود بايثون '),
 ]
 
+# Suggestions shown on the empty chat canvas. Selection is stable for one seed
+# and changes only when a new chat is created or the interface language changes.
+SUGGESTION_POOL = {
+    'ar': [
+        ('📋  إحاطة بمهامي', 'إحاطة'),
+        ('🧰  اعرض أوامر الميزات', 'اعرض أوامر الميزات'),
+        ('⏰  ذكّرني بموعد', 'اذكر أرجع المهام الساعة 8'),
+        ('💻  ساعدني في كود', 'ساعدني أكتب كود بايثون '),
+        ('🌐  ابحث وأجب', 'ابحث وأجب: '),
+        ('📄  لخّص ملف', 'اقرأ الملفات المرفقة ولخّصها'),
+        ('🎓  اعمل لي اختبارًا', 'اعمل لي امتحان قصير في '),
+        ('🖼  ولّد صورة', 'ولدلي صورة '),
+        ('✍️  حسّن صياغة نص', 'حسّن صياغة هذا النص: '),
+        ('🧭  خطّط ليومي', 'ساعدني أخطط يومي'),
+        ('🔍  اشرح لي مفهومًا', 'اشرح لي ببساطة: '),
+        ('🛠  راجع كودي', 'راجع هذا الكود واقترح تحسينات:\\n'),
+    ],
+    'en': [
+        ('📋  Brief me on my tasks', 'إحاطة'),
+        ('💻  Help me with code', 'Help me write Python code for '),
+        ('🌐  Search and answer', 'ابحث وأجب: '),
+        ('📄  Summarize a file', 'Read the attached files and summarize them'),
+        ('🎓  Quiz me', 'Make me a short quiz on '),
+        ('🖼  Generate an image', 'ولدلي صورة '),
+        ('✍️  Polish some text', 'Improve the wording of this text: '),
+        ('🧭  Plan my day', 'Help me plan my day'),
+        ('🔍  Explain a concept', 'Explain simply: '),
+        ('🛠  Review my code', 'Review this code and suggest improvements:\\n'),
+        ('⏰  Remind me', 'اذكر أرجع المهام الساعة 8'),
+        ('🧰  Show feature commands', 'اعرض أوامر الميزات'),
+    ],
+}
+
+
+def pick_suggestions(seed, count=4, lang='ar'):
+    """Return a deterministic, duplicate-free set of suggestion chips."""
+    import random
+    pool = SUGGESTION_POOL.get(str(lang)) or SUGGESTION_POOL['ar']
+    count = max(1, min(int(count), len(pool)))
+    return random.Random(str(seed)).sample(pool, count)
+
+
 _SENDER_COLORS = {
     'خطأ': 'danger',
     'نظام الأمان': 'warn',
