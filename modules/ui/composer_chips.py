@@ -80,6 +80,7 @@ def build_memory_panel(parent=None) -> QFrame:
     body = QLabel()
     body.setObjectName("memoryPanelBody")
     body.setWordWrap(True)
+    body.setTextFormat(Qt.TextFormat.PlainText)
     body.setTextInteractionFlags(Qt.TextBrowserInteraction)
     body.setAlignment(Qt.AlignTop)
     note = QLabel("التعطيل لهذه الرسالة فقط — بلا حذف، والاسترجاع عبر الذاكرة العامة المشتركة")
@@ -106,6 +107,7 @@ def build_team_panel(parent=None) -> QFrame:
     body = QLabel()
     body.setObjectName("teamPanelBody")
     body.setWordWrap(True)
+    body.setTextFormat(Qt.TextFormat.PlainText)
     body.setTextInteractionFlags(Qt.TextBrowserInteraction)
     body.setAlignment(Qt.AlignTop)
     note = QLabel("الفريق يعمل عبر المنسق الواحد والذاكرة العامة — لا موجّه ثانٍ")
@@ -136,10 +138,22 @@ def update_memory_panel(panel: QFrame, payload: dict) -> None:
         body.setText(label("الذاكرة مفعّلة — لا معلومات سابقة ذات صلة واضحة بهذه الرسالة."))
         return
     sources = (payload or {}).get("sources") or []
-    lines = [
-        label("استُرجع ") + str(len(items)) + label(" عنصرًا من ")
-        + str(len(sources)) + label(" محادثة: ") + ", ".join(str(x) for x in sources[:3])
-    ]
+    item_count = len(items)
+    conversation_count = len(sources)
+    source_names = ", ".join(str(x) for x in sources[:3])
+    if language == "en":
+        item_word = "item" if item_count == 1 else "items"
+        conversation_word = "conversation" if conversation_count == 1 else "conversations"
+        header = (
+            f"Retrieved {item_count} {item_word} from "
+            f"{conversation_count} {conversation_word}: {source_names}"
+        )
+    else:
+        header = (
+            f"استُرجع {item_count} عنصرًا من "
+            f"{conversation_count} محادثة: {source_names}"
+        )
+    lines = [header]
     for item in items[:5]:
         if item.get("conflict"):
             prefix = label("⚠️ متعارضة")

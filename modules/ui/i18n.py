@@ -3054,6 +3054,30 @@ _AR_TO_EN = {
     "، ": ", ",
 }
 
+_AR_TO_EN.update({
+    # TaskBoard headings and lifecycle status identifiers; task payloads remain untouched.
+    "المهام": "Tasks",
+    "لا مهام مرآة بعد": "No mirrored tasks yet",
+    "موافقات معلقة": "Pending approvals",
+    "موافقات معلقة: لا شيء": "Pending approvals: none",
+    "آخر القرارات الاستباقية": "Latest proactive decisions",
+    "المصادر": "Sources",
+    "ربط الحسابات مطلوب قبل أي استقصاء: ": "Account connection is required before polling: ",
+    "لم يُستقصأ بعد": "Not polled yet",
+    "خطأ": "Error",
+    "يحتاج إعدادًا": "Needs setup",
+    "created": "Created",
+    "queued": "Queued",
+    "planning": "Planning",
+    "running": "Running",
+    "waiting_approval": "Waiting for approval",
+    "pending": "Pending",
+    "completed": "Completed",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "paused": "Paused",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
