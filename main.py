@@ -368,6 +368,7 @@ from modules.services.voice_runtime import (bind as _bind_voice_runtime_services
                                           _on_audio_duration_changed,
                                           on_audio_status_changed)
 from modules.ui.widgets import _WorkspaceParts
+from modules.ui.i18n import InterfaceLanguageManager
 from veio_extensions_center import open_extensions_dialog  # إدارة مهارات المستخدم وخوادم MCP
 from modules.ui.veio_apps_center import MODEL_CATALOG, open_apps_center  # متجر التطبيقات والنماذج وتسجيل الدخول الموحد
 from veio_windows_focus_settings import build_windows_settings_tab, build_focus_settings_tab
@@ -1646,13 +1647,40 @@ def apply_layout_direction(direction=None):
         luna_status.set_rtl(direction == 'rtl')
     if 'roll_suggestions' in globals():
         roll_suggestions()
-    lang_toggle.setText('EN' if direction == 'rtl' else 'ع')
+    lang_toggle.setText('EN' if direction == 'rtl' else 'AR')
     lang_toggle.setToolTip('التبديل إلى الإنجليزية LTR' if direction == 'rtl' else 'التبديل إلى العربية RTL')
+    _language_manager = globals().get('_ui_language_manager')
+    if _language_manager is not None:
+        _language_manager.refresh()
     return direction
 
 
-lang_toggle.clicked.connect(lambda: apply_layout_direction())
-apply_layout_direction(_active_layout_direction())
+def _current_interface_language():
+    saved = str(PARTIAL_FEATURES.state.get('ui_language', '') or '').strip().lower()
+    if saved in ('ar', 'en'):
+        return saved
+    return 'en' if _active_layout_direction() == 'ltr' else 'ar'
+
+
+def apply_interface_language(language):
+    """Persist the language choice and keep language, layout direction and Qt copy in sync."""
+    normalized = 'en' if str(language).strip().lower() in ('en', 'english') else 'ar'
+    PARTIAL_FEATURES.state['ui_language'] = normalized
+    PARTIAL_FEATURES._save()
+    apply_layout_direction('ltr' if normalized == 'en' else 'rtl')
+    _language_manager = globals().get('_ui_language_manager')
+    if _language_manager is not None:
+        _language_manager.set_language(normalized)
+    return normalized
+
+
+def _toggle_interface_language():
+    current = _current_interface_language()
+    return apply_interface_language('en' if current == 'ar' else 'ar')
+
+
+lang_toggle.clicked.connect(_toggle_interface_language)
+apply_interface_language(_current_interface_language())
 
 hamburger_button.setMenu(hamburger_menu)
 header.addWidget(hamburger_button)
@@ -1856,6 +1884,7 @@ _hour = datetime.now().hour
 _greeting = 'صباح الخير' if 5 <= _hour < 12 else 'مساء الخير'
 hero_greeting = QLabel(_greeting); hero_greeting.setObjectName('dashboardGreeting')
 hero_title = QLabel(_account_name); hero_title.setObjectName('dashboardWelcome')
+hero_title.setProperty('veioI18nSkip', True)
 hero_subtitle = QLabel('مساحة عملك الذكية جاهزة.'); hero_subtitle.setObjectName('dashboardSubtitle')
 hero_text_col = QVBoxLayout(); hero_text_col.setSpacing(5)
 hero_text_col.addWidget(hero_greeting)
@@ -9368,5 +9397,15 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
         _source_registry = None
         _taskboard_bridge = None
         _taskboard_panel = None
+
+# Runtime localization is installed after the complete widget tree has been built.
+# The app-level observer also covers dialogs, menus and pages created later.
+_ui_language_manager = InterfaceLanguageManager(
+    app, window, language=_current_interface_language()
+)
+_ui_language_manager.refresh()
+pages.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
+settings_tabs.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
+settings_manage_tabs.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 
 sys.exit(app.exec())

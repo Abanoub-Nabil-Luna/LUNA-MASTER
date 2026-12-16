@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from modules.ui.i18n import InterfaceLanguageManager, translate_text
+
+
+def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_content():
+    assert translate_text("محادثة جديدة", "en") == "New chat"
+    assert translate_text("مشروع جديد", "en") == "New project"
+    assert translate_text("New project", "ar") == "مشروع جديد"
+    assert translate_text("Appearance", "ar") == "المظهر"
+    assert translate_text("Model", "ar") == "النموذج"
+    user_text = "دي رسالة كتبها المستخدم ومش موجودة في قاموس الواجهة"
+    assert translate_text(user_text, "en") == user_text
+
+
+def test_unknown_provider_names_and_model_ids_are_not_rewritten():
+    assert translate_text("deepseek-chat", "en") == "deepseek-chat"
+    assert translate_text("Gemini 3.8 Flash", "en") == "Gemini 3.8 Flash"
+    assert translate_text("project-2026-12-16", "en") == "project-2026-12-16"
+
+
+def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import (
+        QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPushButton,
+        QTabWidget, QVBoxLayout, QWidget,
+    )
+
+    app = QApplication.instance() or QApplication([])
+    root = QMainWindow()
+    body = QWidget(root)
+    layout = QVBoxLayout(body)
+    root.setCentralWidget(body)
+
+    label = QLabel("نظرة سريعة", body)
+    button = QPushButton("محادثة جديدة", body)
+    button.setToolTip("إدارة النماذج")
+    protected_label = QLabel("مشروع جديد", body)
+    protected_label.setProperty("veioI18nSkip", True)
+    combo = QComboBox(body)
+    combo.addItem("كل التطبيقات", "all")
+    tabs = QTabWidget(body)
+    tabs.addTab(QWidget(), "التطبيقات")
+    menu = QMenu("القائمة الرئيسية والخيارات", root)
+    action = menu.addAction("إظهار / إخفاء سجل المحادثات")
+    for widget in (label, button, protected_label, combo, tabs):
+        layout.addWidget(widget)
+
+    manager = InterfaceLanguageManager(app, root, language="en")
+    manager.refresh()
+
+    assert label.text() == "Quick overview"
+    assert button.text() == "New chat"
+    assert protected_label.text() == "مشروع جديد"
+    assert button.toolTip() == "Manage models"
+    assert combo.itemText(0) == "All apps"
+    assert tabs.tabText(0) == "Apps"
+    assert menu.title() == "Main menu and options"
+    assert action.text() == "Show / hide chat history"
+    assert root.layoutDirection() == Qt.LeftToRight
+    assert button.layoutDirection() == Qt.LeftToRight
+
+    # Combo items and tabs can be added or relabelled after their controls exist.
+    combo.addItem("نشط", "active")
+    tabs.addTab(QWidget(), "الذاكرة")
+    manager.refresh()
+    assert combo.itemText(1) == "Active"
+    assert tabs.tabText(1) == "Memory"
+    combo.setItemText(1, "مؤرشف")
+    manager.refresh()
+    assert combo.itemText(1) == "Archived"
+
+    # Runtime-created widgets are observed by the QApplication event filter.
+    late_button = QPushButton("إغلاق", body)
+    layout.addWidget(late_button)
+    app.processEvents()
+    assert late_button.text() == "Close"
+
+    # Text assigned by runtime code while English is active is also reversible.
+    button.setText("مشروع جديد")
+    manager.refresh()
+    assert button.text() == "New project"
+
+    manager.set_language("ar")
+    assert label.text() == "نظرة سريعة"
+    assert button.text() == "مشروع جديد"
+    assert protected_label.text() == "مشروع جديد"
+    assert combo.itemText(0) == "كل التطبيقات"
+    assert tabs.tabText(0) == "التطبيقات"
+    assert combo.itemText(1) == "مؤرشف"
+    assert tabs.tabText(1) == "الذاكرة"
+    assert menu.title() == "القائمة الرئيسية والخيارات"
+    assert action.text() == "إظهار / إخفاء سجل المحادثات"
+    assert late_button.text() == "إغلاق"
+    assert root.layoutDirection() == Qt.RightToLeft
+    assert button.layoutDirection() == Qt.RightToLeft
+    assert late_button.layoutDirection() == Qt.RightToLeft
+
+    root.close()
+    app.processEvents()
+
+
+
+def test_main_language_toggle_persists_language_and_uses_the_translation_manager():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "main.py").read_text(encoding="utf-8")
+    assert "from modules.ui.i18n import InterfaceLanguageManager" in source
+    assert "def _current_interface_language():" in source
+    assert "def apply_interface_language(language):" in source
+    assert "PARTIAL_FEATURES.state['ui_language'] = normalized" in source
+    assert "apply_layout_direction('ltr' if normalized == 'en' else 'rtl')" in source
+    assert "lang_toggle.clicked.connect(_toggle_interface_language)" in source
+    assert "_ui_language_manager = InterfaceLanguageManager(" in source
+    assert "settings_manage_tabs.currentChanged.connect" in source
