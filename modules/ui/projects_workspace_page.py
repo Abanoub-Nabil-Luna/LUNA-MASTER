@@ -16,7 +16,7 @@ from .accessibility import AccessibilityContract, apply_accessibility_contract
 from .form_validation import FieldRule, FormSchema, FormState, bind_combo_field, bind_text_field
 from .projects_model import (
     FILTERS, FILTER_LABELS_AR, STATUS_LABELS_AR, card_model,
-    filter_projects, grid_columns, parse_tags, validate_name,
+    filter_projects, grid_columns, parse_tags,
 )
 
 
@@ -438,6 +438,8 @@ class ProjectsWorkspacePage(QWidget):
             "instructions": FieldRule(max_length=4000, label="تعليمات المشروع"),
             "tags": FieldRule(max_length=500, label="وسوم المشروع"),
             "status": FieldRule(required=True, choices=("active", "paused", "archived"), label="حالة المشروع"),
+        }))
+        self._link_state = FormState(FormSchema({
             "link": FieldRule(max_length=2048, validator=_validate_project_link, label="رابط المشروع"),
         }))
         self._detail_bindings = [
@@ -446,8 +448,8 @@ class ProjectsWorkspacePage(QWidget):
             bind_text_field(self.f_instructions, self._detail_form_state, "instructions"),
             bind_text_field(self.f_tags, self._detail_form_state, "tags"),
             bind_combo_field(self.f_status, self._detail_form_state, "status"),
-            bind_text_field(self.f_link, self._detail_form_state, "link"),
         ]
+        self._link_binding = bind_text_field(self.f_link, self._link_state, "link")
         form.addStretch(1)
         return page
 
@@ -563,10 +565,11 @@ class ProjectsWorkspacePage(QWidget):
             "instructions": self.f_instructions.toPlainText(),
             "tags": self.f_tags.text(),
             "status": self.f_status.currentData(),
-            "link": "",
         })
+        self._link_state.reset({"link": ""})
         for binding in self._detail_bindings:
             binding.refresh(())
+        self._link_binding.refresh(())
 
     def _current_name(self):
         return self.f_name.text().strip() or self._current_id or ""
@@ -646,13 +649,13 @@ class ProjectsWorkspacePage(QWidget):
     def _add_link(self):
         if not self._current_id:
             return
-        self._detail_form_state.update("link", self.f_link.text())
-        issues = self._detail_form_state.validate_field("link")
+        self._link_state.update("link", self.f_link.text())
+        issues = self._link_state.validate_field("link")
         if issues:
             QMessageBox.information(self, "إضافة رابط", issues[0].message)
             self.f_link.setFocus()
             return
-        url = str(self._detail_form_state.values(normalized=True)["link"] or "").strip()
+        url = str(self._link_state.values(normalized=True)["link"] or "").strip()
         if not url:
             return
         if not self._allowed("إضافة رابط إلى المشروع " + self._current_name()):
