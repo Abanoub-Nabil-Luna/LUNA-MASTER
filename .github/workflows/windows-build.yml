@@ -257,7 +257,7 @@ jobs:
           python -m pytest -q --junitxml=pytest-results.xml 2>&1 | Tee-Object -FilePath pytest-output.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Native Qt UI smoke — Projects, Chat and Windows glass
+      - name: Native Qt UI smoke — Violet Glass controls, Projects, Chat and Windows blur
         shell: pwsh
         run: |
           $env:QT_QPA_PLATFORM = "windows"

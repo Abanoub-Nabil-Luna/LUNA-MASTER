@@ -1,4 +1,4 @@
-"""Visible, real-Qt Windows smoke test for VEIO Projects, chat and native glass.
+"""Visible, real-Qt Windows smoke test for Violet Glass controls, Projects, chat and native blur.
 
 Run from the repository root:
     py -3.11 scripts/windows_ui_smoke.py --output artifacts/windows-ui-smoke --pause
@@ -31,12 +31,13 @@ from PySide6.QtWidgets import (
 )
 
 from luna_design import glass
-from luna_design.qss import window_qss
+from luna_design.qss import rail_glass_qss, window_qss
 from modules.core.features.veio_project_workspace import ProjectWorkspaceStore
 from modules.ui.chat_transcript import ChatTranscript
 from modules.ui.line_icons import icon_names, line_icon
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui.reveal import ReplyReveal
+from modules.ui.glass_chat import AttachmentChips, LunaStatusPill, PlusMenu, RailController
 
 
 def write_json(path: Path, data: dict) -> None:
@@ -73,6 +74,166 @@ def find_button(parent: QWidget, text: str) -> QPushButton:
         if button.text().strip() == text:
             return button
     raise AssertionError(f"Could not find visible button: {text}")
+
+
+def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushButton,
+                               plus_menu: PlusMenu, chips: AttachmentChips,
+                               attachments: list, menu_events: list,
+                               rail_controller: RailController, rail_state: dict,
+                               screenshots: list, window: QWidget, screen, output: Path) -> dict:
+    """Exercise the production Violet Glass controls on a visible native Qt window."""
+    result = {"status": "failed", "checks": {}}
+
+    # LUNA status must represent real states and follow the current UI language.
+    status_pill.set_rtl(True)
+    status_pill.hint("searching")
+    status_pill.busy(True)
+    result["checks"]["luna_status_arabic_searching"] = (
+        status_pill.state() == "searching" and "تبحث" in status_pill.text()
+    )
+    assert result["checks"]["luna_status_arabic_searching"], "Arabic LUNA searching state did not render."
+    status_pill.set_rtl(False)
+    status_pill.set_state("executing")
+    result["checks"]["luna_status_english_executing"] = (
+        status_pill.state() == "executing" and "Executing" in status_pill.text()
+    )
+    assert result["checks"]["luna_status_english_executing"], "English LUNA executing state did not render."
+    status_pill.set_rtl(True)
+    status_pill.set_state("waiting")
+    result["checks"]["luna_status_waiting_for_approval"] = (
+        status_pill.state() == "waiting" and "بانتظار تأكيدك" in status_pill.text()
+    )
+    assert result["checks"]["luna_status_waiting_for_approval"], "LUNA approval-waiting state did not render."
+
+    # Open the actual production + menu and trigger its callbacks without
+    # opening file pickers, starting external services, or changing user data.
+    plus_button.click()
+    QApplication.processEvents()
+    result["checks"]["plus_menu_opens"] = plus_menu.menu.isVisible()
+    assert result["checks"]["plus_menu_opens"], "Composer + menu did not open."
+
+    actions = {action.text(): action for action in plus_menu.menu.actions() if action.text()}
+    expected_actions = ("إرفاق ملفات", "رفع صور", "توليد صورة")
+    for label in expected_actions:
+        action = actions.get(label)
+        assert action is not None, f"Composer + menu is missing: {label}"
+        action.trigger()
+
+    more_action = actions.get("أدوات أخرى")
+    more_menu = more_action.menu() if more_action is not None else None
+    assert more_menu is not None, "Composer + menu is missing the More tools submenu."
+    more_actions = {action.text(): action for action in more_menu.actions() if action.text()}
+    for label in ("أدوات الدراسة", "محادثة صوتية مباشرة"):
+        action = more_actions.get(label)
+        assert action is not None, f"Composer + menu is missing: {label}"
+        action.trigger()
+
+    plus_menu._actions["team"].setChecked(True)
+    plus_menu._actions["memory"].setChecked(False)
+    plus_menu._actions["web"].setChecked(True)
+    result["checks"]["plus_menu_per_message_flags"] = (
+        plus_menu.flags == {"team": True, "memory": False, "web": True}
+    )
+    assert result["checks"]["plus_menu_per_message_flags"], "Per-message menu flags did not update."
+    plus_menu.reset()
+    result["checks"]["plus_menu_resets_after_send"] = (
+        plus_menu.flags == {"team": False, "memory": True, "web": False}
+    )
+    assert result["checks"]["plus_menu_resets_after_send"], "Per-message menu flags did not reset."
+    plus_menu.menu.close()
+    result["checks"]["plus_menu_callbacks"] = menu_events == [
+        "files", "images", "generate", "study", "voice"
+    ]
+    assert result["checks"]["plus_menu_callbacks"], f"Unexpected + menu callbacks: {menu_events!r}"
+
+    # Attachment chips remove only the selected temporary item and disappear
+    # when the collection becomes empty.
+    chips.refresh(attachments)
+    chip_buttons = chips.findChildren(QPushButton)
+    result["checks"]["attachment_chip_visible"] = (
+        chips.isVisible() and len(chip_buttons) == len(attachments) == 1
+    )
+    assert result["checks"]["attachment_chip_visible"], "Attachment chip was not displayed."
+    status_pill.set_state("searching")
+    component_path = save_window(window, screen, output, "08-violet-glass-controls.png")
+    screenshots.append(component_path)
+    chip_buttons[0].click()
+    QApplication.processEvents()
+    result["checks"]["attachment_chip_removal"] = (
+        not attachments and chips._row.count() == 0 and not chips.isVisible()
+    )
+    assert result["checks"]["attachment_chip_removal"], "Attachment chip removal did not update the UI."
+    status_pill.set_state("ready")
+
+    # Exercise the real collapsible/hover rail. The rail is hosted in a layout,
+    # allowing RailController to move it to a temporary floating overlay.
+    rail_controller.set_collapsed(False)
+    QApplication.processEvents()
+    result["checks"]["rail_expands"] = (
+        not rail_controller.is_collapsed() and rail_controller.rail.width() == rail_controller.EXPANDED
+    )
+    assert result["checks"]["rail_expands"], "Glass rail did not expand."
+
+    rail_controller.set_opacity(64)
+    rail_controller.set_blur(72)
+    result["checks"]["rail_opacity_and_blur_controls"] = (
+        rail_state.get("sidebar_opacity") == 64
+        and rail_state.get("sidebar_blur") == 72
+        and "rgba(" in rail_controller.rail.styleSheet()
+    )
+    assert result["checks"]["rail_opacity_and_blur_controls"], "Rail opacity/blur controls did not update the style."
+
+    rail_controller.set_hover(True)
+    result["checks"]["rail_collapses_for_hover_mode"] = rail_controller.is_collapsed()
+    assert result["checks"]["rail_collapses_for_hover_mode"], "Rail did not enter collapsed hover mode."
+    QTest.mouseMove(window, QPoint(8, 8))
+    QTest.mouseMove(rail_controller.rail, QPoint(max(4, rail_controller.rail.width() // 2), 24))
+    QTest.qWait(260)
+    QApplication.processEvents()
+    result["checks"]["rail_hover_opens_overlay"] = (
+        rail_controller._floating and rail_controller._backdrop is not None
+        and rail_controller.rail.width() == rail_controller.EXPANDED
+    )
+    assert result["checks"]["rail_hover_opens_overlay"], "Hover did not open the floating glass rail."
+
+    previous_backdrop = rail_controller._backdrop
+    rail_controller.set_opacity(58)
+    first_refresh = rail_controller._backdrop
+    rail_controller.set_blur(84)
+    second_refresh = rail_controller._backdrop
+    result["checks"]["rail_blur_refreshes_floating_backdrop"] = (
+        previous_backdrop is not None
+        and first_refresh is not None
+        and second_refresh is not None
+        and first_refresh is not previous_backdrop
+        and second_refresh is not first_refresh
+    )
+    assert result["checks"]["rail_blur_refreshes_floating_backdrop"], (
+        "Changing rail opacity/blur did not rebuild the floating glass backdrop."
+    )
+    hover_path = save_window(window, screen, output, "09-violet-glass-hover-rail.png")
+    screenshots.append(hover_path)
+
+    rail_controller.set_hover(False)
+    QTest.qWait(220)
+    QApplication.processEvents()
+    result["checks"]["rail_hover_disable_closes_overlay"] = (
+        not rail_controller._floating and rail_controller.is_collapsed()
+        and rail_controller.rail.width() == rail_controller.COLLAPSED
+    )
+    assert result["checks"]["rail_hover_disable_closes_overlay"], "Disabling hover did not close and dock the rail."
+
+    rail_controller.set_collapsed(False)
+    QTest.qWait(220)
+    QApplication.processEvents()
+    result["checks"]["rail_restores_expanded_layout"] = (
+        not rail_controller.is_collapsed()
+        and rail_controller.rail.width() == rail_controller.EXPANDED
+    )
+    assert result["checks"]["rail_restores_expanded_layout"], "Rail did not restore its expanded layout."
+
+    result["status"] = "passed"
+    return result
 
 
 def run_projects_smoke(page: ProjectsWorkspacePage, store: ProjectWorkspaceStore,
@@ -362,10 +523,10 @@ def main() -> int:
 
     window = QWidget()
     window.setObjectName("veioWindowsUiSmoke")
-    window.setWindowTitle("VEIO — Windows UI / Projects / Chat / Frost Blur Smoke Test")
+    window.setWindowTitle("VEIO — Violet Glass / Projects / Chat / Windows Smoke Test")
     window.resize(1280, 720)
     window.setMinimumSize(1080, 620)
-    window.setStyleSheet(window_qss("frost_dark", "ice"))
+    window.setStyleSheet(window_qss("violet_glass", "periwinkle"))
 
     root = QVBoxLayout(window)
     root.setContentsMargins(14, 12, 14, 12)
@@ -380,14 +541,14 @@ def main() -> int:
 
     glass_stage = QFrame()
     glass_stage.setObjectName("glassPreviewStage")
-    glass_stage.setFixedWidth(164)
+    glass_stage.setFixedWidth(224)
     glass_stage.setStyleSheet(
         "QFrame#glassPreviewStage {"
         "background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
         "stop:0 #152D48,stop:0.35 #624E93,stop:0.68 #167E91,stop:1 #25364A);"
         "border: 1px solid #526E8C; border-radius: 18px; }"
     )
-    stage_title = QLabel("FROST RAIL")
+    stage_title = QLabel("VIOLET GLASS RAIL")
     stage_title.setStyleSheet("color: white; background: transparent; font-weight: 700;")
     stage_title.setAlignment(Qt.AlignmentFlag.AlignHCenter)
     stage_layout = QVBoxLayout(glass_stage)
@@ -395,19 +556,34 @@ def main() -> int:
     stage_layout.addWidget(stage_title)
     stage_layout.addStretch(1)
     rail_panel = QFrame(glass_stage)
-    rail_panel.setObjectName("railBlurPreview")
+    rail_panel.setObjectName("dashboardRail")
     rail_panel.setStyleSheet(
-        "QFrame#railBlurPreview { background-color: rgba(8, 20, 33, 146);"
+        "QFrame#dashboardRail { background-color: rgba(8, 20, 33, 146);"
         "border: 1px solid rgba(210,235,255,130); border-radius: 14px; }"
     )
     rail_layout = QVBoxLayout(rail_panel)
     rail_layout.setContentsMargins(10, 12, 10, 12)
-    for label in ("◉  VEIO", "⌂  Home", "▤  Projects", "✧  LUNA", "⚙  Settings"):
-        item = QLabel(label)
-        item.setStyleSheet("color: #F1F8FF; background: transparent;")
+    rail_buttons = []
+    for glyph, label in (("◉", "VEIO"), ("⌂", "Home"), ("▤", "Projects"),
+                         ("✧", "LUNA"), ("⚙", "Settings")):
+        item = QPushButton(f"{glyph}   {label}", rail_panel)
+        item.setObjectName("railButton")
+        item.setCursor(Qt.CursorShape.PointingHandCursor)
         rail_layout.addWidget(item)
-    rail_panel.setFixedHeight(210)
+        rail_buttons.append((item, glyph, label))
+    rail_panel.setFixedHeight(260)
     stage_layout.addWidget(rail_panel)
+    rail_state = {
+        "sidebar_collapsed": False, "sidebar_hover": False,
+        "sidebar_opacity": 72, "sidebar_blur": 40,
+    }
+    rail_controller = RailController(
+        rail_panel, rail_buttons, [stage_title], rail_state,
+        save=lambda: None,
+        style_qss=lambda opacity, blur: rail_glass_qss(
+            "violet_glass", "periwinkle", opacity, blur
+        ),
+    )
     stage_layout.addStretch(1)
     body.addWidget(glass_stage)
 
@@ -427,6 +603,46 @@ def main() -> int:
     transcript = ChatTranscript(window)
     transcript.setMinimumWidth(390)
     body.addWidget(transcript, 5)
+
+    # Visible production Violet Glass controls. Callbacks are local test
+    # sentinels: the smoke never opens a real picker or starts an external task.
+    controls_row = QHBoxLayout()
+    controls_row.setSpacing(8)
+    status_pill = LunaStatusPill(window)
+    status_pill.setMinimumWidth(126)
+    plus_button = QPushButton("+", window)
+    plus_button.setObjectName("composerPlus")
+    plus_button.setFixedSize(40, 40)
+    menu_events = []
+
+    def record_menu_event(name):
+        return lambda: menu_events.append(name)
+
+    plus_menu = PlusMenu(
+        window,
+        attach_files=record_menu_event("files"),
+        attach_images=record_menu_event("images"),
+        generate_image=record_menu_event("generate"),
+        study_tools=record_menu_event("study"),
+        live_voice=record_menu_event("voice"),
+        icon_color="#B9B7F5",
+    )
+    plus_button.clicked.connect(lambda: plus_menu.popup_below(plus_button))
+
+    attachment_items = [
+        {"name": "windows-ui-smoke-attachment.txt", "kind": "file"}
+    ]
+
+    def remove_test_attachment(item):
+        attachment_items[:] = [candidate for candidate in attachment_items if candidate is not item]
+        attachment_chips.refresh(attachment_items)
+
+    attachment_chips = AttachmentChips(remove_test_attachment, parent=window)
+    attachment_chips.refresh(attachment_items)
+    controls_row.addWidget(status_pill)
+    controls_row.addWidget(plus_button)
+    controls_row.addWidget(attachment_chips, 1)
+    root.addLayout(controls_row)
 
     screen = app.primaryScreen()
     if screen is None:
@@ -448,7 +664,19 @@ def main() -> int:
     QApplication.processEvents()
 
     fixture_file = Path(temp.name) / "smoke-attachment.txt"
-    fixture_file.write_text("VEIO Windows UI smoke attachment. Local test fixture only.\\n", encoding="utf-8")
+    fixture_file.write_text("VEIO Windows UI smoke attachment. Local test fixture only.\n", encoding="utf-8")
+
+    try:
+        result = run_glass_components_smoke(
+            status_pill, plus_button, plus_menu, attachment_chips,
+            attachment_items, menu_events, rail_controller, rail_state,
+            report["screenshots"], window, screen, output,
+        )
+        report["glass_components"] = result
+        report["checks"]["glass_components"] = result["status"] == "passed"
+    except Exception as error:
+        errors.append(f"Glass components: {type(error).__name__}: {error}")
+        report["glass_components"] = {"status": "failed", "error": str(error)}
 
     try:
         result = run_projects_smoke(page, store, fixture_file, report["screenshots"],
@@ -518,7 +746,7 @@ def main() -> int:
 
     report["errors"] = errors
     report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    required = ("projects", "chat", "line_icons_render", "glass_fallback_safe")
+    required = ("projects", "chat", "line_icons_render", "glass_components", "glass_fallback_safe")
     core_checks = all(report["checks"].get(key, False) for key in required)
     report["status"] = "passed" if core_checks and not errors else "failed"
     write_json(output / "windows-ui-smoke-report.json", report)
