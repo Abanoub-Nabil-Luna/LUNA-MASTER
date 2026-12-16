@@ -343,3 +343,12 @@ def test_main_installs_dynamic_accessibility_labeler_before_showing_window():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "install_accessibility_autolabeler, register_shortcut" in source
     assert "_accessibility_labeler = install_accessibility_autolabeler(window)" in source
+
+
+
+def test_fallback_never_uses_private_text_entered_in_line_edits():
+    editor = QLineEdit("emailField")
+    editor.text = lambda: "private@example.com"
+    editor.placeholderText = lambda: "البريد الإلكتروني"
+    assert infer_accessible_name(editor) == "البريد الإلكتروني"
+    assert "private@example.com" not in infer_accessible_name(editor)
