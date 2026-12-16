@@ -3248,6 +3248,13 @@ _AR_TO_EN.update({
     "منشئ سير العمل المرئي — معاينة قبل التنفيذ": "Visual workflow builder — preview before execution",
 })
 
+_AR_TO_EN.update({
+    "الارتباط لا يعني السببية؛ القيم الحقيقية فقط دخلت الحساب.": "Correlation does not imply causation; only actual values were used in the calculation.",
+    "تجميعات فقط؛ لا صفوف مصدر تُرجَع.": "Aggregates only; no source rows are returned.",
+    "إحصاءات المجموعات فقط؛ لا قيم صفوف فردية تُرجَع.": "Group statistics only; no individual row values are returned.",
+    "لخصوصية البيانات، التحليل مسموح داخل مجلد المشروع أو Desktop/Downloads/Documents/Pictures فقط.": "For data privacy, analysis is allowed only inside the project folder or Desktop/Downloads/Documents/Pictures.",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
