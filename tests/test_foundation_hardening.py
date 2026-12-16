@@ -471,10 +471,14 @@ def test_task_runner_rejects_bool_and_non_finite_progress():
 
 def test_failed_cancel_does_not_mutate_cancellation_metadata():
     runner = TaskRunner(Task(goal="not started"))
+    runner.start_planning()
+    runner.mark_ready()
+    runner.start()
+    runner.fail("boom")
     with pytest.raises(IllegalTransition):
-        runner.cancel("not allowed yet")
+        runner.cancel("not allowed from FAILED")
     assert runner.task.cancellation_requested is False
-    assert runner.task.state == "CREATED"
+    assert runner.task.state == "FAILED"
 
 
 def test_failed_transition_does_not_append_task_error():

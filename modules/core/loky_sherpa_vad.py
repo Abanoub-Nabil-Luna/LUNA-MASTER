@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_voice.loky_sherpa_vad')
+_impl = importlib.import_module('modules.core.core_voice.loky_sherpa_vad')
+sys.modules['core_voice.loky_sherpa_vad'] = _impl
 sys.modules[__name__] = _impl

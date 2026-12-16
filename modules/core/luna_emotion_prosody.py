@@ -11,5 +11,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_voice.luna_emotion_prosody')
+_impl = importlib.import_module('modules.core.core_voice.luna_emotion_prosody')
+sys.modules['core_voice.luna_emotion_prosody'] = _impl
 sys.modules[__name__] = _impl

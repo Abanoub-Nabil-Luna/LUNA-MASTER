@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.loky_source_rights')
+_impl = importlib.import_module('modules.core.safety.loky_source_rights')
+sys.modules['safety.loky_source_rights'] = _impl
 sys.modules[__name__] = _impl

@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('providers.loky_litellm_backend')
+_impl = importlib.import_module('modules.core.providers.loky_litellm_backend')
+sys.modules['providers.loky_litellm_backend'] = _impl
 sys.modules[__name__] = _impl

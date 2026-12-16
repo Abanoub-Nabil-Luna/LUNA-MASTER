@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.loky_emotional_intelligence')
+_impl = importlib.import_module('modules.core.agents.loky_emotional_intelligence')
+sys.modules['agents.loky_emotional_intelligence'] = _impl
 sys.modules[__name__] = _impl

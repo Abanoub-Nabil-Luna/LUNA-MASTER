@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('integrations.luna_docling')
+_impl = importlib.import_module('modules.core.integrations.luna_docling')
+sys.modules['integrations.luna_docling'] = _impl
 sys.modules[__name__] = _impl

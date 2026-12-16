@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('memory.loky_memory_plus')
+_impl = importlib.import_module('modules.core.memory.loky_memory_plus')
+sys.modules['memory.loky_memory_plus'] = _impl
 sys.modules[__name__] = _impl

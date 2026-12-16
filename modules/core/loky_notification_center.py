@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_foundation.loky_notification_center')
+_impl = importlib.import_module('modules.core.core_foundation.loky_notification_center')
+sys.modules['core_foundation.loky_notification_center'] = _impl
 sys.modules[__name__] = _impl

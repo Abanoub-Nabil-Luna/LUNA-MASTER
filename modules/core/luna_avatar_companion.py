@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('ui_support.luna_avatar_companion')
+_impl = importlib.import_module('modules.core.ui_support.luna_avatar_companion')
+sys.modules['ui_support.luna_avatar_companion'] = _impl
 sys.modules[__name__] = _impl

@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('memory.loky_vector_memory')
+_impl = importlib.import_module('modules.core.memory.loky_vector_memory')
+sys.modules['memory.loky_vector_memory'] = _impl
 sys.modules[__name__] = _impl

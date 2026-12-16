@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_foundation.lok_core')
+_impl = importlib.import_module('modules.core.core_foundation.lok_core')
+sys.modules['core_foundation.lok_core'] = _impl
 sys.modules[__name__] = _impl

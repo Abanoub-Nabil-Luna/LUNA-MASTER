@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.loky_temporal_perception')
+_impl = importlib.import_module('modules.core.agents.loky_temporal_perception')
+sys.modules['agents.loky_temporal_perception'] = _impl
 sys.modules[__name__] = _impl

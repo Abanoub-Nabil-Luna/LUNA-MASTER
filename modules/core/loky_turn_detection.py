@@ -11,5 +11,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_voice.loky_turn_detection')
+_impl = importlib.import_module('modules.core.core_voice.loky_turn_detection')
+sys.modules['core_voice.loky_turn_detection'] = _impl
 sys.modules[__name__] = _impl

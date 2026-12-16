@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('quality.luna_forecasting')
+_impl = importlib.import_module('modules.core.quality.luna_forecasting')
+sys.modules['quality.luna_forecasting'] = _impl
 sys.modules[__name__] = _impl

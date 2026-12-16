@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_foundation.veio_background_jobs')
+_impl = importlib.import_module('modules.core.core_foundation.veio_background_jobs')
+sys.modules['core_foundation.veio_background_jobs'] = _impl
 sys.modules[__name__] = _impl

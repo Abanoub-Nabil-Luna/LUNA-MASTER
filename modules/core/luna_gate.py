@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.luna_gate')
+_impl = importlib.import_module('modules.core.safety.luna_gate')
+sys.modules['safety.luna_gate'] = _impl
 sys.modules[__name__] = _impl

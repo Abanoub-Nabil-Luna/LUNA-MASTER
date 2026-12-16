@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('integrations.loky_plugin_signatures')
+_impl = importlib.import_module('modules.core.integrations.loky_plugin_signatures')
+sys.modules['integrations.loky_plugin_signatures'] = _impl
 sys.modules[__name__] = _impl

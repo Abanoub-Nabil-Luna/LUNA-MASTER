@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.computer_control')
+_impl = importlib.import_module('modules.core.agents.computer_control')
+sys.modules['agents.computer_control'] = _impl
 sys.modules[__name__] = _impl

@@ -11,5 +11,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_voice.lok_wake_word')
+_impl = importlib.import_module('modules.core.core_voice.lok_wake_word')
+sys.modules['core_voice.lok_wake_word'] = _impl
 sys.modules[__name__] = _impl

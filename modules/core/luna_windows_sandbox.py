@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.luna_windows_sandbox')
+_impl = importlib.import_module('modules.core.agents.luna_windows_sandbox')
+sys.modules['agents.luna_windows_sandbox'] = _impl
 sys.modules[__name__] = _impl

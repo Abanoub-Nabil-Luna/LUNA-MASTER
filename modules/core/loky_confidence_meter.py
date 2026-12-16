@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.loky_confidence_meter')
+_impl = importlib.import_module('modules.core.agents.loky_confidence_meter')
+sys.modules['agents.loky_confidence_meter'] = _impl
 sys.modules[__name__] = _impl

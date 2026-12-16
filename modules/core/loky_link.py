@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('integrations.loky_link')
+_impl = importlib.import_module('modules.core.integrations.loky_link')
+sys.modules['integrations.loky_link'] = _impl
 sys.modules[__name__] = _impl

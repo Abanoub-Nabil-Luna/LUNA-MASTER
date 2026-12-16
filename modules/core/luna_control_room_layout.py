@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('ui_support.luna_control_room_layout')
+_impl = importlib.import_module('modules.core.ui_support.luna_control_room_layout')
+sys.modules['ui_support.luna_control_room_layout'] = _impl
 sys.modules[__name__] = _impl

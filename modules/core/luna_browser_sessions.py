@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('agents.luna_browser_sessions')
+_impl = importlib.import_module('modules.core.agents.luna_browser_sessions')
+sys.modules['agents.luna_browser_sessions'] = _impl
 sys.modules[__name__] = _impl

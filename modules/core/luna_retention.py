@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('memory.luna_retention')
+_impl = importlib.import_module('modules.core.memory.luna_retention')
+sys.modules['memory.luna_retention'] = _impl
 sys.modules[__name__] = _impl

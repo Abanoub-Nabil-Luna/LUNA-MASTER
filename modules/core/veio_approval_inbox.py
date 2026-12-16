@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.veio_approval_inbox')
+_impl = importlib.import_module('modules.core.safety.veio_approval_inbox')
+sys.modules['safety.veio_approval_inbox'] = _impl
 sys.modules[__name__] = _impl

@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.loky_safety_net')
+_impl = importlib.import_module('modules.core.safety.loky_safety_net')
+sys.modules['safety.loky_safety_net'] = _impl
 sys.modules[__name__] = _impl

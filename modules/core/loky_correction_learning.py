@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('memory.loky_correction_learning')
+_impl = importlib.import_module('modules.core.memory.loky_correction_learning')
+sys.modules['memory.loky_correction_learning'] = _impl
 sys.modules[__name__] = _impl

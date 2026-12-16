@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.loky_forensics_lab')
+_impl = importlib.import_module('modules.core.safety.loky_forensics_lab')
+sys.modules['safety.loky_forensics_lab'] = _impl
 sys.modules[__name__] = _impl

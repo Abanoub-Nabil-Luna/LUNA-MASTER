@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('integrations.luna_file_search')
+_impl = importlib.import_module('modules.core.integrations.luna_file_search')
+sys.modules['integrations.luna_file_search'] = _impl
 sys.modules[__name__] = _impl

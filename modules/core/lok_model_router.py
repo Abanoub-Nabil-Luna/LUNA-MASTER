@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('providers.lok_model_router')
+_impl = importlib.import_module('modules.core.providers.lok_model_router')
+sys.modules['providers.lok_model_router'] = _impl
 sys.modules[__name__] = _impl

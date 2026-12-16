@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.loky_chat_audit')
+_impl = importlib.import_module('modules.core.safety.loky_chat_audit')
+sys.modules['safety.loky_chat_audit'] = _impl
 sys.modules[__name__] = _impl

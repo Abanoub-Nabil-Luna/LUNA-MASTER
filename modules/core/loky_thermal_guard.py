@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('safety.loky_thermal_guard')
+_impl = importlib.import_module('modules.core.safety.loky_thermal_guard')
+sys.modules['safety.loky_thermal_guard'] = _impl
 sys.modules[__name__] = _impl

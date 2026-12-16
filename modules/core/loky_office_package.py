@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('integrations.loky_office_package')
+_impl = importlib.import_module('modules.core.integrations.loky_office_package')
+sys.modules['integrations.loky_office_package'] = _impl
 sys.modules[__name__] = _impl

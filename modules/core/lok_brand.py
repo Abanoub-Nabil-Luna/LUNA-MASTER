@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('ui_support.lok_brand')
+_impl = importlib.import_module('modules.core.ui_support.lok_brand')
+sys.modules['ui_support.lok_brand'] = _impl
 sys.modules[__name__] = _impl

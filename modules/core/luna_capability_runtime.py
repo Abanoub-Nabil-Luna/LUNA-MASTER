@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_foundation.luna_capability_runtime')
+_impl = importlib.import_module('modules.core.core_foundation.luna_capability_runtime')
+sys.modules['core_foundation.luna_capability_runtime'] = _impl
 sys.modules[__name__] = _impl

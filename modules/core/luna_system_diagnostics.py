@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_foundation.luna_system_diagnostics')
+_impl = importlib.import_module('modules.core.core_foundation.luna_system_diagnostics')
+sys.modules['core_foundation.luna_system_diagnostics'] = _impl
 sys.modules[__name__] = _impl

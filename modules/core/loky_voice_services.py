@@ -11,5 +11,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('core_voice.loky_voice_services')
+_impl = importlib.import_module('modules.core.core_voice.loky_voice_services')
+sys.modules['core_voice.loky_voice_services'] = _impl
 sys.modules[__name__] = _impl
