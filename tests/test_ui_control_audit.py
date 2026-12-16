@@ -83,3 +83,70 @@ class Window:
         self.save_button.clicked.connect(self.save)
 ''')
     assert rows[0]["signal_status"] == "signal_connection_seen"
+
+
+def test_inventories_extended_inputs_tabs_tables_and_dialog_actions():
+    source = '''
+class ProjectDialog:
+    def build(self):
+        self.description = QPlainTextEdit()
+        self.pages = QTabWidget()
+        self.table = QTableWidget()
+        self.buttons = QDialogButtonBox()
+        self.buttons.accepted.connect(self.accept)
+        self.description.textChanged.connect(self.validate)
+'''
+    rows = audit_source(source, "project_dialog.py")
+    by_name = {row["symbol"]: row for row in rows}
+    assert by_name["self.description"]["widget"] == "QPlainTextEdit"
+    assert by_name["self.pages"]["widget"] == "QTabWidget"
+    assert by_name["self.table"]["widget"] == "QTableWidget"
+    assert by_name["self.buttons"]["signal_status"] == "signal_connection_seen"
+
+
+def test_collects_explicit_accessibility_and_keyboard_metadata():
+    source = '''
+def build():
+    send = QPushButton("Send")
+    send.setAccessibleName("Send message")
+    send.setAccessibleDescription("Send the current message")
+    send.setToolTip("Send")
+    send.setShortcut("Ctrl+Return")
+    send.setFocusPolicy(Qt.StrongFocus)
+    send.clicked.connect(send_message)
+'''
+    row = audit_source(source)[0]
+    assert row["accessibility"] == {
+        "accessible_name": "explicit",
+        "accessible_description": "explicit",
+        "help_text": "explicit",
+        "keyboard_shortcut": "explicit",
+        "focus_policy": "explicit",
+    }
+
+
+def test_accessibility_metadata_is_scoped_to_the_correct_widget():
+    rows = audit_source('''
+def build():
+    first = QPushButton("First")
+    first.setAccessibleName("First action")
+    second = QPushButton("Second")
+    second.clicked.connect(run_second)
+''')
+    by_name = {row["symbol"]: row for row in rows}
+    assert by_name["first"]["accessibility"]["accessible_name"] == "explicit"
+    assert by_name["second"]["accessibility"]["accessible_name"] == "not_explicit"
+    assert by_name["second"]["signal_status"] == "signal_connection_seen"
+
+
+def test_inventory_scope_includes_shared_ui_kit_and_excludes_tests(tmp_path):
+    (tmp_path / "main.py").write_text('button = QPushButton("Main")\\n', encoding="utf-8")
+    (tmp_path / "lok_ui_kit.py").write_text('button = QToolButton()\\n', encoding="utf-8")
+    (tmp_path / "modules" / "ui").mkdir(parents=True)
+    (tmp_path / "modules" / "ui" / "page.py").write_text('field = QLineEdit()\\n', encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_page.py").write_text('button = QPushButton()\\n', encoding="utf-8")
+    report = build_report(tmp_path)
+    assert report["scanned_files"] == 3
+    assert report["control_count"] == 3
+    assert "lok_ui_kit.py" in report["scope"]
