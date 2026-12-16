@@ -67,7 +67,7 @@ def format_snapshot(snapshot: dict) -> str:
     counts = snapshot.get('counts', {})
     if counts:
         buckets = ' · '.join(
-            f'{escape(str(name))}: {escape(str(count))}'
+            f'{escape(_tr(str(name)))}: {escape(str(count))}'
             for name, count in sorted(counts.items())
         )
         lines.append(f'<b>{escape(_tr("المهام"))}</b> — {buckets}')
