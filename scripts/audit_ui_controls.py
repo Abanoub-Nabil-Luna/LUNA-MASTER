@@ -27,13 +27,15 @@ CONTROL_TYPES = frozenset({
     "QTreeView", "QTreeWidget", "QWidgetAction",
 })
 SIGNAL_NAMES = frozenset({
-    "accepted", "activated", "cellChanged", "cellClicked", "cellDoubleClicked",
-    "clicked", "currentChanged", "currentIndexChanged", "currentItemChanged",
+    "accepted", "activated", "buttonClicked", "cellChanged", "cellClicked",
+    "cellDoubleClicked", "clicked", "currentChanged", "currentIndexChanged",
+    "currentItemChanged",
     "currentTextChanged", "dateChanged", "dateTimeChanged", "doubleClicked",
     "editingFinished", "itemActivated", "itemChanged", "itemClicked",
     "itemDoubleClicked", "itemSelectionChanged", "linkActivated",
     "rejected", "returnPressed", "selectionChanged", "sliderMoved",
-    "stateChanged", "tabBarClicked", "tabBarDoubleClicked", "textChanged",
+    "stateChanged", "tabBarClicked", "tabBarDoubleClicked", "tabCloseRequested",
+    "textChanged",
     "textEdited", "timeChanged", "toggled", "triggered", "valueChanged",
 })
 
@@ -209,6 +211,11 @@ def build_report(root: Path) -> dict[str, Any]:
     by_widget = Counter(row["widget"] for row in controls)
     by_status = Counter(row["signal_status"] for row in controls)
     by_file = Counter(row["file"] for row in controls)
+    by_accessibility = Counter(
+        f"{key}:{value}"
+        for row in controls
+        for key, value in row.get("accessibility", {}).items()
+    )
     return {
         "schema_version": 1,
         "scope": ["main.py", "lok_ui_kit.py", "modules/ui/**/*.py", "luna_design/**/*.py"],
@@ -217,6 +224,7 @@ def build_report(root: Path) -> dict[str, Any]:
         "counts_by_widget": dict(sorted(by_widget.items())),
         "counts_by_signal_status": dict(sorted(by_status.items())),
         "counts_by_file": dict(sorted(by_file.items())),
+        "counts_by_accessibility": dict(sorted(by_accessibility.items())),
         "review_candidates": [row for row in controls if row["signal_status"] == "review_connection_not_found"],
         "controls": controls,
         "parse_errors": parse_errors,
@@ -244,6 +252,7 @@ def main() -> int:
         "scanned_files": report["scanned_files"],
         "control_count": report["control_count"],
         "counts_by_signal_status": report["counts_by_signal_status"],
+        "counts_by_accessibility": report["counts_by_accessibility"],
         "review_candidates": len(report["review_candidates"]),
         "parse_errors": len(report["parse_errors"]),
         "output": str(args.output) if args.output else None,
