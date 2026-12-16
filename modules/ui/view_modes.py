@@ -9,11 +9,11 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from PySide6.QtCore import Qt, Signal, QObject
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QSpinBox, QToolButton, QVBoxLayout, QWidget,
+    QComboBox, QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .accessibility import AccessibilityContract, apply_accessibility_contract
-from .controls import ActionButton, StatusBadge
+from .controls import StatusBadge
 
 
 class ViewMode(str, Enum):
@@ -358,14 +358,20 @@ class SortBar(QWidget):
 
     def __init__(
         self, options: Iterable[SortOption], parent=None, *,
-        selected: str = "", direction: SortDirection | str = SortDirection.ASCENDING,
+        selected: str = "", direction: SortDirection | str | None = None,
     ) -> None:
         super().__init__(parent)
-        self.options = {item.key: item for item in options}
+        option_items = tuple(options)
+        self.options = {item.key: item for item in option_items}
         if not self.options:
             raise ValueError("sort bar requires at least one option")
+        if len(self.options) != len(option_items):
+            raise ValueError("duplicate sort option keys")
         self.selected = selected if selected in self.options else next(iter(self.options))
-        self.direction = SortDirection(direction)
+        self.direction = (
+            SortDirection(direction) if direction is not None
+            else self.options[self.selected].default_direction
+        )
         self.combo = QComboBox(self)
         for option in self.options.values():
             self.combo.addItem(option.title, option.key)
