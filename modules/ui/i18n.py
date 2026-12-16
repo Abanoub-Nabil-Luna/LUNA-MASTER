@@ -3057,6 +3057,8 @@ _AR_TO_EN = {
 }
 
 _AR_TO_EN.update({
+    "أدخل Client ID أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.": "Enter Client ID the first time. If they have already been saved, they do not need to be entered again.",
+    "أدخل Client ID وClient Secret أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.": "Enter Client ID and Client Secret the first time. If they have already been saved, they do not need to be entered again.",
     # TaskBoard headings and lifecycle status identifiers; task payloads remain untouched.
     "المهام": "Tasks",
     "لا مهام مرآة بعد": "No mirrored tasks yet",
@@ -3271,7 +3273,6 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("تعذر تحديث قائمة النواتج: ", "Could not refresh the artifact list: "),
     ("تعذر تجهيز المعاينة المعزولة: ", "Could not prepare the isolated preview: "),
     ("تم حفظ المفتاح مشفرًا واختيار ", "The key was saved encrypted and the selected model is "),
-    ("أدخل ", "Enter "),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
@@ -3285,7 +3286,6 @@ _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" · بدون زجاج", " · No glass"),
     (" · غير متاح", " · unavailable"),
     (" — غير متصل", " — disconnected"),
-    (" أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.", " the first time. If these values are already saved, they do not need to be entered again."),
     (". لم يتم تنفيذ طلب API تلقائي.", ". No API request was made automatically."),
     (": الخدمة غير متاحة في جلسة التشغيل الحالية.", ": service is unavailable in the current runtime session."),
 )
@@ -3324,7 +3324,6 @@ _DYNAMIC_SEGMENT_TRANSLATIONS = (
 )
 _DYNAMIC_SEGMENT_PREFIXES = (
     "Provider: ", "المزود: ", "Theme ", "الثيم ",
-    "Enter ",
     "Pending: ", "معلّقة: ", "Live local sources", "مصادر محلية مباشرة",
     "Displayed memories: ", "عدد الذكريات المعروضة: ",
     "Ready attachments: ", "عدد المرفقات الجاهزة: ",
