@@ -2989,6 +2989,26 @@ _DYNAMIC_PREFIX_TRANSLATIONS = _DYNAMIC_PREFIX_TRANSLATIONS + (
     ("تعذر قراءة المشاريع: ", "Could not read projects: "),
 )
 
+_AR_TO_EN.update({
+    "وصف قصير لسياسة العزل الحالية — يُستخدم في النافذة والتقارير.": "Short description of the current isolation policy — used in the window and reports.",
+    "قارئ نواتج معزول: قائمة النواتج + إصداراته + مقارنة إصدارات.": "Isolated artifact viewer: artifact list, versions and version comparison.",
+    "المعاينة المعزولة غير متاحة الآن: واجهة Qt غير مهيأة: ": "Isolated preview is currently unavailable: the Qt interface is not initialized: ",
+    "لا توجد ملفات جديدة": "No new files",
+    "انتهت بفشل": "Ended with failure",
+    "اتوقفت": "Stopped",
+    "VEIO — مهمة خلفية": "VEIO — background task",
+    "توحيد النص العربي/الإنجليزي للمقارنة: حالة أحرف + همزات وتاء مربوطة وتشكيل.": "Normalize Arabic/English text for comparison: case, hamza forms, taa marbuta and diacritics.",
+    "فلترة أوامر اللوحة على الاستعلام؛ الإدخال الفارغ يعيد كل الأوامر بترتيبها.": "Filter palette commands by query; an empty query returns every command in its original order.",
+    "حوار عائم بلا إطار: بحث، أسهم، Enter للتنفيذ، Esc للإغلاق — فوري بلا حركة.": "Frameless floating dialog: search, arrows, Enter to run, Esc to close — instant, without animation.",
+    "فتح فوري: إعادة تنسيق من مصدر الثيم الحالي، تفريغ البحث، تحديد أول نتيجة.": "Instant open: refresh from the current theme, clear search and select the first result.",
+})
+_DYNAMIC_PREFIX_TRANSLATIONS = _DYNAMIC_PREFIX_TRANSLATIONS + (
+    ("تعذر تجهيز المعاينة المعزولة: ", "Could not prepare isolated preview: "),
+    ("تعذر تحديث قائمة النواتج: ", "Could not refresh artifact list: "),
+    ("تعذر قراءة المشاريع: ", "Could not read projects: "),
+    ("تعذر تطبيق اقتراح: ", "Could not apply suggestion: "),
+)
+
 _ACTIVE_LANGUAGE = "ar"
 
 
