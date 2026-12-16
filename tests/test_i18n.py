@@ -444,9 +444,21 @@ def test_composer_panel_summaries_translate_labels_but_preserve_memory_and_revie
     memory_text = translate_composer_panel_summary(
         ComposerChipState.format_memory_summary(memory_payload)
     )
-    assert memory_text.startswith("Retrieved 1 items from 1 conversations: ")
+    assert memory_text.startswith("Retrieved 1 item from 1 conversation: ")
     assert "جلسة فريق العمل" in memory_text
     assert "معلومة عربية كتبها المستخدم" in memory_text
+
+    plural_payload = ComposerChipState().build_memory_payload(
+        [
+            {"text": "first", "source_session": "Session A"},
+            {"text": "second", "source_session": "Session B"},
+        ],
+        enabled=True,
+    )
+    plural_text = translate_composer_panel_summary(
+        ComposerChipState.format_memory_summary(plural_payload)
+    )
+    assert plural_text.startswith("Retrieved 2 items from 2 conversations: ")
 
     team_text = translate_composer_panel_summary(
         ComposerChipState.format_team_summary({
