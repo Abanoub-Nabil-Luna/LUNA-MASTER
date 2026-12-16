@@ -22,6 +22,10 @@ from luna_voice_profiles import (
 from pathlib import Path
 import os, psutil
 
+from modules.core.features.veio_model_capabilities import (
+    EVIDENCE_ADAPTER,
+    capabilities_for,
+)
 from modules.core.providers.model_capabilities import probe_deepseek_account
 from modules.foundation.secrets import scrub_text
 
@@ -182,6 +186,25 @@ class _DeepSeekProbeController(QObject):
                     details.append(
                         "Thinking " + "/".join(map(str, row["supported_effort_levels"]))
                     )
+                model_id = str(row.get("id", "")).strip()
+                if model_id in {"deepseek-flash", "deepseek-v4-pro"}:
+                    capability_record = capabilities_for("deepseek", model_id)
+                    flags = capability_record.get("capabilities") or {}
+                    labels = [
+                        label for key, label in (
+                            ("image_input", "صور"),
+                            ("native_tool_calls", "أدوات"),
+                            ("streaming", "بث"),
+                            ("structured_output", "JSON-object"),
+                        )
+                        if flags.get(key)
+                    ]
+                    if labels:
+                        details.append("VEIO: " + "/".join(labels))
+                    if capability_record.get("evidence") == EVIDENCE_ADAPTER:
+                        details.append("محول VEIO منفّذ")
+                    elif capability_record.get("evidence"):
+                        details.append("موثق من المزود؛ غير مختبر حيًا")
                 model_lines.append(
                     label + (f" — {'؛ '.join(details)}" if details else "")
                 )
