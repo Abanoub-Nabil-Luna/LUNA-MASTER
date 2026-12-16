@@ -2948,8 +2948,15 @@ def render_message_html(sender, message, index=None, can_regen=False):
 
 def sync_chat_title():
     title_text = str(active_session().get('title') or UI.EMPTY_TITLE)
-    chat_title_label.setText(title_text if len(title_text) <= 34 else title_text[:33] + '…')
-    chat_title_label.setToolTip(title_text)
+    is_empty_title = title_text == UI.EMPTY_TITLE
+    chat_title_label.setProperty('veioI18nSkip', not is_empty_title)
+    display_title = (
+        'New chat'
+        if is_empty_title and _current_interface_language() == 'en'
+        else title_text
+    )
+    chat_title_label.setText(display_title if len(display_title) <= 34 else display_title[:33] + '…')
+    chat_title_label.setToolTip(display_title if is_empty_title else title_text)
 
 
 _reply_reveal = ReplyReveal(

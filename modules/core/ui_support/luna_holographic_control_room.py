@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from luna_control_room_layout import ControlRoomLayoutManager
+from modules.ui.i18n import active_language, translate_text
 
 
 PANEL_DEFINITIONS = (
@@ -36,6 +37,10 @@ PANEL_DEFINITIONS = (
 )
 
 ALLOWED_TONES = {"online", "warning", "danger", "off", "neutral"}
+
+
+def _tr(value: str) -> str:
+    return translate_text(value, active_language())
 
 
 def normalize_panel_status(value: Any) -> dict[str, str]:
@@ -159,9 +164,9 @@ class HolographicControlRoom(QDialog):
         heading = QVBoxLayout()
         eyebrow = QLabel("VEIO / SYSTEMS OVERVIEW")
         eyebrow.setObjectName("roomEyebrow")
-        title = QLabel("غرفة التحكم الهولوجرافية")
+        title = QLabel(_tr("غرفة التحكم الهولوجرافية"))
         title.setObjectName("roomTitle")
-        subtitle = QLabel("مركز مراقبة محلي لحالة VEIO وLUNA — البيانات تُقرأ من التطبيق نفسه.")
+        subtitle = QLabel(_tr("مركز مراقبة محلي لحالة VEIO وLUNA — البيانات تُقرأ من التطبيق نفسه."))
         subtitle.setObjectName("roomSubtitle")
         heading.addWidget(eyebrow)
         heading.addWidget(title)
@@ -205,14 +210,14 @@ class HolographicControlRoom(QDialog):
             ("close", "إغلاق الغرفة", False),
         )
         for index, (key, label, dangerous) in enumerate(action_specs):
-            button = QPushButton(label)
+            button = QPushButton(_tr(label))
             button.setObjectName("roomDanger" if dangerous else "roomAction")
             button.setEnabled(key in ("close", "panels") or callable(self._actions.get(key)))
             button.clicked.connect(lambda _checked=False, action_key=key: self._run_action(action_key))
             buttons.addWidget(button, index // 4, index % 4)
             self._action_buttons[key] = button
         actions_layout.addLayout(buttons)
-        self._feedback = QLabel("الحالة تتحدث تلقائيًا.")
+        self._feedback = QLabel(_tr("الحالة تتحدث تلقائيًا."))
         self._feedback.setObjectName("roomFeedback")
         actions_layout.addWidget(self._feedback)
         root.addWidget(actions_frame)
@@ -235,14 +240,14 @@ class HolographicControlRoom(QDialog):
             layout.setContentsMargins(16, 14, 16, 14)
             layout.setSpacing(8)
             top = QHBoxLayout()
-            title_label = QLabel(title_text)
+            title_label = QLabel(_tr(title_text))
             title_label.setObjectName("roomCardTitle")
             dot = QLabel("●")
             dot.setObjectName("roomDot")
             hide_button = QPushButton("–")
             hide_button.setObjectName("roomPanelHide")
             hide_button.setFixedSize(26, 22)
-            hide_button.setToolTip("إخفاء اللوحة — تُستعاد من أزرار التحكم السريع")
+            hide_button.setToolTip(_tr("إخفاء اللوحة — تُستعاد من أزرار التحكم السريع"))
             hide_button.clicked.connect(
                 lambda _checked=False, panel_key=key: self._set_panel_visible(panel_key, False)
             )
@@ -251,7 +256,7 @@ class HolographicControlRoom(QDialog):
             top.addWidget(hide_button)
             value_label = QLabel("—")
             value_label.setObjectName("roomValue")
-            detail_label = QLabel(description)
+            detail_label = QLabel(_tr(description))
             detail_label.setObjectName("roomDetail")
             detail_label.setWordWrap(True)
             layout.addLayout(top)
@@ -262,7 +267,7 @@ class HolographicControlRoom(QDialog):
             self._cards[key] = (value_label, detail_label, dot)
             self._card_frames[key] = card
         if not visible:
-            empty = QLabel("كل اللوحات مخفية — استخدم زر «إظهار كل اللوحات».")
+            empty = QLabel(_tr("كل اللوحات مخفية — استخدم زر «إظهار كل اللوحات»."))
             empty.setObjectName("roomDetail")
             empty.setAlignment(Qt.AlignCenter)
             grid.addWidget(empty, 0, 0, 1, 3)
@@ -286,10 +291,10 @@ class HolographicControlRoom(QDialog):
 
     def _show_panel_menu(self, key: str) -> None:
         menu = QMenu(self)
-        menu.addAction("تحريك لليمين", lambda: self._move_panel(key, 1))
-        menu.addAction("تحريك لليسار", lambda: self._move_panel(key, -1))
+        menu.addAction(_tr("تحريك لليمين"), lambda: self._move_panel(key, 1))
+        menu.addAction(_tr("تحريك لليسار"), lambda: self._move_panel(key, -1))
         menu.addSeparator()
-        menu.addAction("إخفاء اللوحة", lambda: self._set_panel_visible(key, False))
+        menu.addAction(_tr("إخفاء اللوحة"), lambda: self._set_panel_visible(key, False))
         menu.exec(QCursor.pos())
 
     def _rebuild_cards(self) -> None:
@@ -315,24 +320,24 @@ class HolographicControlRoom(QDialog):
                 self._layout.save()
                 self._rebuild_cards()
                 self.refresh()
-            self._feedback.setText("تم إظهار كل اللوحات.")
+            self._feedback.setText(_tr("تم إظهار كل اللوحات."))
             return
         callback = self._actions.get(key)
         if not callable(callback):
             return
         try:
             result = callback()
-            self._feedback.setText(str(result)[:180] if result is not None else "تم إرسال الأمر.")
+            self._feedback.setText(_tr(str(result)[:180]) if result is not None else _tr("تم إرسال الأمر."))
         except Exception as error:
-            self._feedback.setText(f"تعذر تنفيذ الأمر: {type(error).__name__}")
+            self._feedback.setText(_tr("تعذر تنفيذ الأمر") + f": {type(error).__name__}")
 
     def refresh(self) -> None:
         try:
             snapshot = self._status_provider()
             for key, (value_label, detail_label, dot_label) in self._cards.items():
                 normalized = normalize_panel_status(snapshot.get(key, {}))
-                value_label.setText(normalized["value"])
-                detail_label.setText(normalized["detail"])
+                value_label.setText(_tr(normalized["value"]))
+                detail_label.setText(_tr(normalized["detail"]))
                 color = {
                     "online": "#54e2c2",
                     "warning": "#ffca74",
@@ -353,16 +358,16 @@ class HolographicControlRoom(QDialog):
             emergency_button = self._action_buttons.get("emergency")
             if emergency_button is not None:
                 emergency_button.setText(
-                    "إلغاء إيقاف الطوارئ" if security_status["tone"] == "danger"
-                    else "تفعيل إيقاف الطوارئ"
+                    _tr("إلغاء إيقاف الطوارئ") if security_status["tone"] == "danger"
+                    else _tr("تفعيل إيقاف الطوارئ")
                 )
             self._sync_label.setText("● LIVE SYNC")
             self._sync_label.setStyleSheet("color: #6ce7c1;")
-            self._feedback.setToolTip("آخر تحديث ناجح من حالة التطبيق.")
+            self._feedback.setToolTip(_tr("آخر تحديث ناجح من حالة التطبيق."))
         except Exception as error:
             self._sync_label.setText("● SYNC WARNING")
             self._sync_label.setStyleSheet("color: #ffca74;")
-            self._feedback.setText(f"تعذر تحديث الحالة: {type(error).__name__}")
+            self._feedback.setText(_tr("تعذر تحديث الحالة") + f": {type(error).__name__}")
 
     def showEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().showEvent(event)

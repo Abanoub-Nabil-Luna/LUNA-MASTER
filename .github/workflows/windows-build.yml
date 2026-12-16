@@ -105,6 +105,7 @@ jobs:
           modules/ui/veio_extensions_center.py
           modules/ui/veio_apps_center.py
           modules/ui/i18n.py
+          modules/ui/glass_chat.py
           modules/ui/projects_workspace_page.py
           modules/core/luna_docling.py
           modules/core/luna_system_diagnostics.py
@@ -123,6 +124,7 @@ jobs:
           modules/core/loky_computer_agent.py
           modules/core/loky_memory_plus.py
           modules/core/luna_holographic_control_room.py
+          modules/core/ui_support/luna_holographic_control_room.py
           modules/foundation/outbound_guard.py
           modules/foundation/path_safety.py
           modules/services/json_store.py
