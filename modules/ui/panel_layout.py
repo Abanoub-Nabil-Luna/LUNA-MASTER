@@ -194,6 +194,8 @@ class PanelLayoutStore:
         self._lock = RLock()
 
     def save(self, workspace_id: str, state: PanelLayoutState) -> None:
+        if not isinstance(state, PanelLayoutState):
+            raise TypeError("save expects PanelLayoutState")
         with self._lock:
             self._states[str(workspace_id)] = state
 
@@ -328,6 +330,7 @@ class PanelManager(QWidget):
         if key in self._visible:
             self.close(key)
         self._frames.pop(key, None)
+        self._visible.discard(key)
         self._remove_from_zone(frame)
         floating = self._floating.pop(key, None)
         if floating is not None:
@@ -386,13 +389,17 @@ class PanelManager(QWidget):
         return str(panel_id) in self._visible
 
     def snapshot(self) -> PanelLayoutState:
-        entries = tuple(
-            PanelLayoutEntry(
-                key, self._placements.get(key, self.registry.get(key).placement),
+        entries_list = []
+        for key, frame in self._frames.items():
+            try:
+                default_placement = self.registry.get(key).placement
+            except KeyError:
+                default_placement = PanelPlacement.RIGHT
+            entries_list.append(PanelLayoutEntry(
+                key, self._placements.get(key, default_placement),
                 key in self._visible, frame.collapsed(), self._sizes.get(key, 280),
-            )
-            for key, frame in self._frames.items()
-        )
+            ))
+        entries = tuple(entries_list)
         sizes = {
             key: tuple(zone.sizes())
             for key, zone in self._zones.items()
