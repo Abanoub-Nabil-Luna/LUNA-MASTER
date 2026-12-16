@@ -46,17 +46,50 @@ def test_gemini_probe_records_verified_context_limit(store):
     assert row["context_window_tokens"] == 1048576
 
 
-def test_openai_compatible_probe_checks_model_existence_only(store):
+def test_deepseek_probe_reads_model_limits_and_modalities_from_models_api(store):
     def transport(url, headers):
         assert headers.get("Authorization") == "Bearer fake-key"
-        return {"data": [{"id": "deepseek-flash"}, {"id": "other-model"}]}
+        return {"data": [
+            {
+                "id": "deepseek-flash",
+                "name": "DeepSeek-V4.1-Flash-1214",
+                "context_window": 1048576,
+                "max_output_tokens": 393216,
+                "input_modalities": ["text", "image"],
+                "output_modalities": ["text"],
+                "effort": {"supported_levels": ["low", "high", "max"], "default_level": "high"},
+                "api_capabilities": {"anthropic_messages": {"tool_update": "addition-only"}},
+            },
+            {"id": "other-model"},
+        ]}
 
     record = mc.probe_model(
         "deepseek", "deepseek-flash",
         api_key="fake-key", transport=transport, store=store,
     )
     assert record["verified"] is True
-    assert "context_window_tokens" not in record["checks"]
+    assert record["checks"]["context_window_tokens"] == 1048576
+    assert record["checks"]["max_output_tokens"] == 393216
+    assert record["checks"]["input_modalities"] == ["image", "text"]
+    assert record["checks"]["supported_effort_levels"] == ["low", "high", "max"]
+    assert record["checks"]["api_capability_protocols"] == ["anthropic_messages"]
+
+    verified = mc.verified_capabilities("deepseek", "deepseek-flash", store=store)
+    assert verified["context_window_tokens"] == 1048576
+    assert verified["max_output_tokens"] == 393216
+    assert verified["image_input"] is True
+    assert verified["default_effort_level"] == "high"
+
+
+def test_deepseek_probe_never_matches_pro_to_flash_alias(store):
+    record = mc.probe_model(
+        "deepseek", "deepseek-v4-pro",
+        api_key="fake-key",
+        transport=lambda *_args: {"data": [{"id": "deepseek-flash"}]},
+        store=store,
+    )
+    assert record["verified"] is False
+    assert store.get("deepseek", "deepseek-v4-pro")["verified"] is False
 
 
 def test_missing_model_is_recorded_as_unverified(store):
@@ -98,3 +131,89 @@ def test_store_survives_corrupt_file(tmp_path):
     assert store.get("gemini", "x") is None
     store.record("gemini", "x", verified=True, method="probe:test", evidence="ok", checks={})
     assert store.get("gemini", "x")["verified"] is True
+
+
+def test_deepseek_account_probe_lists_models_and_balance_without_storing_key():
+    calls = []
+
+    def transport(url, headers):
+        calls.append(url)
+        assert headers["Authorization"] == "Bearer account-test-secret"
+        if url.endswith("/models"):
+            return {"data": [
+                {
+                    "id": "deepseek-flash",
+                    "name": "DeepSeek-V4.1-Flash-1214",
+                    "context_window": 1048576,
+                    "max_output_tokens": 393216,
+                    "input_modalities": ["text", "image"],
+                    "output_modalities": ["text"],
+                },
+                {
+                    "id": "deepseek-v4-pro",
+                    "name": "DeepSeek-V4-Pro",
+                    "context_window": 1048576,
+                    "max_output_tokens": 393216,
+                    "input_modalities": ["text"],
+                    "output_modalities": ["text"],
+                },
+            ]}
+        return {
+            "is_available": True,
+            "balance_infos": [{
+                "currency": "USD", "total_balance": "12.5",
+                "granted_balance": "2.5", "topped_up_balance": "10",
+            }],
+        }
+
+    result = mc.probe_deepseek_account(api_key="account-test-secret", transport=transport)
+    assert result["credential_valid"] is True
+    assert result["models"]["ids"] == ["deepseek-flash", "deepseek-v4-pro"]
+    assert result["models"]["catalog"][0]["context_window_tokens"] == 1048576
+    assert result["models"]["catalog"][0]["max_output_tokens"] == 393216
+    assert result["models"]["catalog"][0]["input_modalities"] == ["image", "text"]
+    assert result["balance"]["is_available"] is True
+    assert result["balance"]["balance_infos"][0]["total_balance"] == "12.5"
+    assert calls == [
+        "https://api.deepseek.com/models",
+        "https://api.deepseek.com/user/balance",
+    ]
+    assert "account-test-secret" not in json.dumps(result)
+
+
+def test_deepseek_account_probe_redacts_failed_credentials():
+    def transport(url, headers):
+        raise RuntimeError("HTTP 401 bearer=account-test-secret")
+
+    result = mc.probe_deepseek_account(api_key="account-test-secret", transport=transport)
+    assert result["credential_valid"] is False
+    assert "account-test-secret" not in json.dumps(result)
+    assert "account-test-secret" not in result["models"]["error"]
+    assert "account-test-secret" not in result["balance"]["error"]
+
+
+def test_deepseek_account_probe_requires_key_and_official_https_host(monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="DEEPSEEK_API_KEY"):
+        mc.probe_deepseek_account(api_key="", transport=lambda *_args: {})
+    with pytest.raises(ValueError, match="HTTPS"):
+        mc.probe_deepseek_account(
+            api_key="test",
+            base_url="http://api.deepseek.com",
+            transport=lambda *_args: {},
+        )
+    with pytest.raises(ValueError, match="api.deepseek.com"):
+        mc.probe_deepseek_account(
+            api_key="test",
+            base_url="https://attacker.example",
+            transport=lambda *_args: {},
+        )
+
+
+def test_deepseek_context_and_output_limits_remain_advertised_not_verified(store):
+    row = mc.verified_capabilities("deepseek", "deepseek-flash", store=store)
+    assert row["verified"] is False
+    assert row["context_window_tokens"] is None
+    assert row["advertised_unverified"]["context_window_tokens"] == 1_048_576
+    assert row["advertised_unverified"]["max_output_tokens"] == 393_216
+    assert "list-models" in row["advertised_unverified"]["source"]
