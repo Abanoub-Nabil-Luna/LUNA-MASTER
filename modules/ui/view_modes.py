@@ -306,7 +306,10 @@ class ViewModeSwitcher(QWidget):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("veioViewModeSwitcher")
-        self._mode = ViewMode(mode)
+        requested_modes = tuple(dict.fromkeys(ViewMode(value) for value in modes))
+        if not requested_modes:
+            raise ValueError("view mode switcher needs at least one mode")
+        self._mode = ViewMode(mode) if ViewMode(mode) in requested_modes else requested_modes[0]
         self.buttons: dict[ViewMode, QToolButton] = {}
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -315,8 +318,7 @@ class ViewModeSwitcher(QWidget):
             ViewMode.LIST: "قائمة",
             ViewMode.COMPACT: "مضغوط",
         }
-        for value in modes:
-            selected = ViewMode(value)
+        for selected in requested_modes:
             button = QToolButton(self)
             button.setText(labels[selected])
             button.setCheckable(True)
@@ -465,7 +467,13 @@ class PaginationBar(QWidget):
             f"صفحة {page + 1} من {self.model.page_count} — {self.model.range_label()}"
         )
         index = self.size_combo.findData(page_size)
-        if index >= 0:
+        if index < 0:
+            self.size_combo.blockSignals(True)
+            self.size_combo.addItem(str(page_size), page_size)
+            index = self.size_combo.findData(page_size)
+            self.size_combo.setCurrentIndex(index)
+            self.size_combo.blockSignals(False)
+        else:
             self.size_combo.blockSignals(True)
             self.size_combo.setCurrentIndex(index)
             self.size_combo.blockSignals(False)
