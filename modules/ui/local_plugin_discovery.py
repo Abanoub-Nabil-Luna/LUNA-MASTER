@@ -55,7 +55,7 @@ def format_discovery(result: dict[str, Any]) -> str:
         )
     for item in skipped[:50]:
         lines.append("• " + _tr("تخطي ") + str(item.get("path", ""))
-                     + _tr(" — السبب: ") + str(item.get("reason", "")))
+                     + _tr(" — السبب: ") + _tr(str(item.get("reason", ""))))
     if len(discovered) > 50 or len(skipped) > 50:
         lines.append(_tr("… وغيرها (المكتشف: ") + str(len(discovered))
                      + _tr("، المتخطى: ") + str(len(skipped)) + ").")
