@@ -3090,7 +3090,6 @@ _AR_TO_EN.update({
 
 _AR_TO_EN.update({
     "انتظر انتهاء الرد الحالي قبل تغيير المشروع.": "Wait for the current response to finish before changing projects.",
-    "المشروعات": "Projects",
     "إعادة تسمية": "Rename",
     "اسم المحادثة:": "Conversation name:",
     "اختيار صورة لتحليلها": "Choose an image to analyze",
