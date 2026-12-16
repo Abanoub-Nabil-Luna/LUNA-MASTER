@@ -87,6 +87,35 @@ class VeioApiClient(
         request(baseUrl, "/v1/unpair", "POST", JSONObject(), token)
     }
 
+    /**
+     * شات مع مرفقات (صور أو PDF) عبر نقطة /v1/chat المحلية الموجودة أصلًا في الخادم
+     * (modules/core/integrations/loky_link.py). التحقق من النوع والعدد والحجم يحدث هنا
+     * أولًا عبر AttachmentUploadPolicy بنفس حدود الخادم، ثم يعيد الخادم التحقق في
+     * _clean_images قبل أي معالجة. الجهاز يحتاج نطاق "chat" الممنوح من المالك.
+     * ملاحظة خصوصية: اسم الملف يُتحقق منه محليًا ولا يُرسَل إلى الخادم إطلاقًا.
+     */
+    fun sendChatWithAttachments(
+        baseUrl: String,
+        token: String,
+        text: String,
+        attachments: List<ChatAttachment>
+    ): String {
+        val prepared = AttachmentUploadPolicy.prepareAll(attachments)
+        val images = JSONArray()
+        for (item in prepared) {
+            images.put(JSONObject().put("mime", item.mime).put("data", item.base64Data))
+        }
+        val json = request(
+            baseUrl, AttachmentUploadPolicy.CHAT_PATH, "POST",
+            JSONObject()
+                .put("text", text)
+                .put("mode", "chat")
+                .put("images", images),
+            token
+        )
+        return json.optString("reply").ifBlank { "وصل الرد بدون نص." }
+    }
+
     private fun request(
         baseUrl: String,
         path: String,
