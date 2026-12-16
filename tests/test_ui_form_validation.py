@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import pytest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
 
 from modules.ui.form_validation import (
     FieldRule,
@@ -223,3 +226,13 @@ def test_bindings_reject_missing_signal_contracts():
         bind_text_field(object(), state, "name")
     with pytest.raises(TypeError):
         bind_combo_field(object(), state, "name")
+
+
+
+def test_new_project_dialog_uses_shared_form_state_and_live_field_bindings():
+    source = (ROOT / "modules" / "ui" / "projects_workspace_page.py").read_text(encoding="utf-8")
+    assert "from .form_validation import FieldRule, FormSchema, FormState, bind_text_field" in source
+    assert 'bind_text_field(self.name, self._form_state, "name")' in source
+    assert 'bind_text_field(self.description, self._form_state, "description")' in source
+    assert 'bind_text_field(self.tags, self._form_state, "tags")' in source
+    assert "issues = self._form_state.validate_all()" in source
