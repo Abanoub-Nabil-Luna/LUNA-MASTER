@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 from main_source import main_source as _main_source
 MAIN = _main_source()
 EXTENSIONS = (ROOT / "modules" / "ui" / "veio_extensions_center.py").read_text(encoding="utf-8")
+SETTINGS_SLOTS = (ROOT / "modules" / "ui" / "settings_slots.py").read_text(encoding="utf-8")
 
 
 def _function_block(source: str, name: str) -> str:
@@ -83,3 +84,20 @@ def test_embedded_plugins_manager_is_responsive_and_survives_missing_runtime():
     assert "dialog.setMinimumSize(0, 0)" in EXTENSIONS
     assert "QDialog#veioExtensionsCenter, QWidget#veioExtensionsCenter" in EXTENSIONS
     assert "if not embedded:\n        close_button = QPushButton(\"إغلاق\")" in EXTENSIONS
+
+
+def test_deepseek_account_check_is_exposed_in_settings_and_bound():
+    assert "settings_deepseek_probe_button = QPushButton('فحص حساب DeepSeek')" in MAIN
+    assert "settings_deepseek_probe_button.clicked.connect(settings_deepseek_probe_clicked)" in MAIN
+    assert "settings_deepseek_probe_button=settings_deepseek_probe_button" in MAIN
+    assert "settings_deepseek_probe_status=settings_deepseek_probe_status" in MAIN
+    assert "settings_deepseek_probe_button.setTextFormat" not in MAIN
+    assert "settings_deepseek_probe_status.setTextFormat(Qt.TextFormat.PlainText)" in MAIN
+
+
+def test_deepseek_account_check_runs_off_the_ui_thread_and_redacts_errors():
+    assert "from modules.core.providers.model_capabilities import probe_deepseek_account" in SETTINGS_SLOTS
+    assert "class _DeepSeekProbeWorker(QRunnable):" in SETTINGS_SLOTS
+    assert "QThreadPool.globalInstance().start(worker)" in SETTINGS_SLOTS
+    assert "scrub_text(str(exc))" in SETTINGS_SLOTS
+    assert "def settings_deepseek_probe_clicked():" in SETTINGS_SLOTS
