@@ -9,11 +9,11 @@ import math
 from uuid import uuid4
 
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 
 from .command_palette import normalize_query
 from .controls import EmptyState, ErrorState, ListRow, LoadingState, SearchField, StatusBadge
-from .interaction_core import CancellationToken, GenerationGate, UiTaskRunner
+from .interaction_core import CancellationToken, GenerationGate, TaskCancelled, UiTaskRunner
 
 
 class SearchError(RuntimeError):
@@ -276,10 +276,9 @@ class SearchEngine:
                     if previous is None or row.score > previous.score:
                         unique[row.dedupe_key] = row
                 counts[provider.provider_id] = count
+            except TaskCancelled:
+                raise
             except Exception as error:
-                from modules.ui.interaction_core import TaskCancelled
-                if isinstance(error, TaskCancelled):
-                    raise
                 failures.append(SearchProviderFailure(
                     provider.provider_id, type(error).__name__, str(error),
                 ))
@@ -438,6 +437,7 @@ class SearchResultsWidget(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("veioSearchResults")
+        self._bound_controller: SearchController | None = None
         self.search = SearchField(
             "ابحث في VEIO…", self, delay_ms=180,
             accessible_name="البحث في VEIO",
@@ -471,6 +471,11 @@ class SearchResultsWidget(QWidget):
         self.set_empty()
 
     def bind_controller(self, controller: SearchController) -> None:
+        if self._bound_controller is not None:
+            if self._bound_controller is controller:
+                return
+            raise RuntimeError("search results widget is already bound to a controller")
+        self._bound_controller = controller
         self.search_submitted.connect(lambda text: controller.search(text))
         self.retry_requested.connect(controller.retry)
         controller.started.connect(lambda _query: self.set_loading())
