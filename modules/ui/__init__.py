@@ -11,6 +11,7 @@ from .controls import (
     MetricCard, ProgressMeter, ResponsiveGrid, SearchField, SectionHeader,
     SegmentedControl, ScrollableChipGroup, StatusBadge, ToggleChip,
 )
+from .action_bindings import ActionBinder, ActionBindingError, BindingRecord
 from .interaction_core import (
     ActionDispatcher, ActionExecution, ActionPhase, ActionRegistry, ActionSpec,
     CancellationToken, DebouncedInvoker, GenerationGate, OperationLedger,
@@ -68,6 +69,7 @@ __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "IconActionButton", "InfoCard", "ListRow", "LoadingState", "MetricCard",
            "ProgressMeter", "ResponsiveGrid", "SearchField", "SectionHeader",
            "SegmentedControl", "ScrollableChipGroup", "StatusBadge", "ToggleChip",
+           "ActionBinder", "ActionBindingError", "BindingRecord",
            "ActionDispatcher", "ActionExecution", "ActionPhase", "ActionRegistry",
            "ActionSpec", "CancellationToken", "DebouncedInvoker", "GenerationGate",
            "OperationLedger", "TaskHandle", "TaskProgress", "UiTaskRunner",
