@@ -425,3 +425,19 @@ def test_policy_profile_persistence_is_atomic_and_stale_writes_are_rejected():
     assert "expected_digest" in source
     assert "has_reparse_component" in source
     assert "changed since it was read" in source
+
+
+def test_policy_profile_catalog_is_persisted_and_required_in_desktop_main():
+    assert "ConnectionPolicyProfileStore(" in MAIN
+    assert "integration_policy_profiles.json" in MAIN
+    assert "policy_profile_store=APP_POLICY_PROFILE_STORE" in MAIN
+    assert "require_policy_profile_persistence=True" in MAIN
+
+
+def test_connection_diagnostics_inspects_policy_profile_store_drift_without_mutating_it():
+    source = (ROOT / "modules" / "integration" / "connection_diagnostics.py").read_text(encoding="utf-8")
+    assert "def _profile_diagnostics(" in source
+    assert "policy_profile_memory_disk_drift" in source
+    assert "policy_profile_store_unreadable" in source
+    assert "load_into(" not in source
+    assert "save(" not in source
