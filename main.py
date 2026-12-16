@@ -1981,6 +1981,7 @@ dashboard_content_layout.addLayout(home_cards_row)
 
 # النظام 24 — بطاقة الرصد الموحّد: تعرض لقطة المراقبة (الإقلاع/الصفحات/الموارد) والشواذ الإرشادية في لوحة VEIO الرئيسية.
 from observability_panel import build_observability_card
+from correction_stats_card import build_correction_stats_label
 observability_card = build_observability_card(SYSTEM_DIAGNOSTICS)
 dashboard_content_layout.addWidget(observability_card)
 
@@ -3967,6 +3968,8 @@ def open_extra_center(embedded=False):
     intro=QLabel('طبقة الربط التي تجمع خدمات لونا المستقلة في عقل واحد قابل للاستخدام من هنا: مقياس ثقة للأدلّة، تعلّم تصحيحات، سجل قرارات بنتائجها، حوار حسب الموقف، فروع تجارب، ذاكرة علاقات ملفات، كشف اعتماديات خفية، مركز إشعارات بساعات هدوء، حلول متوازية منسّقة، مدير إصدارات ببوابة جاهزية، تقييم مهارات، وإدراك زمني لتوقيت الخطوات. كل شيء داخلي وبلا شبكة وبلا كود خارجي، والمكوّنات تتعاون مع بعضها في حزم جاهزة.')
     intro.setWordWrap(True); root.addWidget(intro)
     master=QCheckBox('تشغيل كل القدرات الإضافية'); master.setChecked(all(x['enabled'] for x in EXTRA_HUB.rows())); root.addWidget(master)
+    correction_stats_label = build_correction_stats_label(EXTRA_HUB)
+    root.addWidget(correction_stats_label)
     tabs=QTabWidget(); root.addWidget(tabs,1); checks={}
     def page(number,title,key):
         w=QWidget(); lay=QVBoxLayout(w); tabs.addTab(w,f'{number}. {title}')
