@@ -245,6 +245,7 @@ def test_projects_workspace_applies_accessible_names_to_primary_actions_and_fiel
         "name=\"ملفات المشروع\"",
         "name=\"روابط المشروع\"",
         "name=\"تعليمات المشروع\"",
+        "name=\"رسالة التحقق من بيانات المشروع\"",
     ):
         assert expected in source
 
