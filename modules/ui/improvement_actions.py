@@ -92,7 +92,7 @@ def start_project_scan():
     set_improvement_buttons_enabled(False); update_improvement_status(_tr('جاري فحص ملفات المشروع...'))
     try:
         engine = create_improvement_engine(); improvement_workers.append(engine)
-        engine.status_changed.connect(update_improvement_status)
+        engine.status_changed.connect(lambda status: update_improvement_status(_tr(status)))
         engine.scan_completed.connect(on_project_scan_completed)
         engine.error_occurred.connect(on_improvement_error)
         engine.finished.connect(lambda e=engine: cleanup_improvement_worker(e))
