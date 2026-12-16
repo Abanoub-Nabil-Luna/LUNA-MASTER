@@ -1595,6 +1595,7 @@ _AR_TO_EN = {
     "أدخل مدة بين يوم واحد و36500 يومًا.": "Enter a duration between 1 and 36,500 days.",
     "لا توجد سجلات منتهية حاليًا.": "There are currently no expired records.",
     "تنظيف سجلات الأرشيف المنتهية": "Clean expired archive records",
+    "سيتم إزالة بيانات الفهرس فقط. الملف الأصلي سيظل في مكانه دون تغيير. هل تتابع؟": "Only the index data will be removed. The original file will remain in place. Continue?",
     # Integrations approval and semantic memory notices
     "لم تُمنح موافقة الشبكة لاختبار خادم MCP.": "Network approval was not granted to test the MCP server.",
     "لم تُمنح موافقة الشبكة لاختبار وكيل A2A.": "Network approval was not granted to test the A2A agent.",
