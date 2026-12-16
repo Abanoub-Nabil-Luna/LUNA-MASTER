@@ -28,6 +28,11 @@ OPS = {
  "expand":(("poly",((9,6),(15,12),(9,18))),),
  "share":(("circle",(6,12,2)),("circle",(18,6,2)),("circle",(18,18,2)),("line",(8,11),(16,7)),("line",(8,13),(16,17))),
  "arrow_down":(("line",(12,4),(12,19)),("poly",((6,13),(12,19),(18,13))),),
+ "close":(("line",(6,6),(18,18)),("line",(18,6),(6,18))),
+ "minimize":(("line",(5,18),(19,18)),),
+ "maximize":(("rect",(5,5,14,14,1)),),
+ "bell":(("arc",(6,3,12,14,180,180)),("line",(6,14),(6,18)),("line",(18,14),(18,18)),("line",(4,18),(20,18)),("arc",(9,17,6,4,180,180))),
+
  "sparkle":(("poly",((12,2),(14,10),(22,12),(14,14),(12,22),(10,14),(2,12),(10,10),(12,2))),),
 }
 ALIASES={"history":"chat","folder":"projects","gear":"settings","agents":"team","listen":"speaker","attachment":"paperclip","study":"book","microphone":"mic"}
