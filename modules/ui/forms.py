@@ -193,14 +193,19 @@ class FormDefinition:
         return item.enabled_when is None or bool(item.enabled_when(values))
 
     def validate(
-        self, values: Mapping[str, Any],
+        self, values: Mapping[str, Any], *,
+        include_fields: Iterable[str] | None = None,
     ) -> tuple[dict[str, Any], list[ValidationIssue]]:
         unknown = set(values).difference(self.fields)
         if unknown and self.strict_unknown:
             raise ValueError("unknown form fields: " + ", ".join(sorted(unknown)))
         normalized: dict[str, Any] = {}
         issues: list[ValidationIssue] = []
-        visible = set(self.visible(values))
+        active = set(self.fields) if include_fields is None else set(include_fields)
+        unknown_active = active.difference(self.fields)
+        if unknown_active:
+            raise KeyError(", ".join(sorted(unknown_active)))
+        visible = set(self.visible(values)).intersection(active)
         for name, item in self.fields.items():
             raw = values.get(name, item.default)
             if name not in visible:
@@ -413,7 +418,7 @@ class FormWidgetFactory:
         elif kind is FormKind.BOOLEAN:
             widget = QCheckBox(parent)
             widget.setChecked(bool(spec.default))
-            widget.setText(spec.placeholder or spec.label)
+            widget.setText(spec.placeholder)
         elif kind is FormKind.CHOICE:
             widget = QComboBox(parent)
             for value, label in spec.choices:
@@ -523,8 +528,8 @@ class DynamicFormWidget(QWidget):
         self._root.setSpacing(12)
         self._build()
         self.controller.field_changed.connect(self._on_controller_change)
-        self.controller.validity_changed.connect(self.validity_changed)
         self._sync_conditions()
+        self._emit_validity()
         apply_accessibility_contract(
             self,
             AccessibilityContract(name="نموذج إدخال", description="نموذج تفاعلي مع تحقق مباشر من البيانات", role="form"),
@@ -540,7 +545,9 @@ class DynamicFormWidget(QWidget):
         return self.controller.draft.is_dirty()
 
     def validate(self) -> list[ValidationIssue]:
-        _values, issues = self.definition.validate(self.values())
+        _values, issues = self.definition.validate(
+            self.values(), include_fields=self._explicit_fields,
+        )
         for name, row in self.rows.items():
             issue = next((item for item in issues if item.field == name), None)
             row.set_error(issue.message if issue else "")
@@ -648,14 +655,24 @@ class DynamicFormWidget(QWidget):
 
     def _on_controller_change(self, _name: str, _value: Any) -> None:
         self._sync_conditions()
+        self._emit_validity()
+
+    def _emit_validity(self) -> None:
+        _values, issues = self.definition.validate(
+            self.controller.draft.values(), include_fields=self._explicit_fields,
+        )
+        self.validity_changed.emit(not issues, issues)
 
     def _sync_conditions(self) -> None:
         values = self.controller.draft.values()
+        visible_fields = set(self.definition.visible(values))
+        if self._explicit_fields is not None:
+            visible_fields.intersection_update(self._explicit_fields)
         for name, spec in self.definition.fields.items():
             widget = self.fields.get(name)
             if widget is None:
                 continue
-            visible = name in self.definition.visible(values)
+            visible = name in visible_fields
             enabled = self.definition.enabled(name, values) and not spec.read_only
             widget.setVisible(visible)
             self.rows[name].setVisible(visible)
