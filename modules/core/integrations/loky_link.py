@@ -1,9 +1,18 @@
+successfully downloaded text file (SHA: 2f90cd353b74502b768c8958ee8db0cdb82c74ec)
 """VEIO mobile companion API (chat, shared memory and guarded PC controls).
 
 The server binds to loopback by default. A phone-accessible listener requires
 TLS, or an explicit development-only opt-in for private RFC1918 LAN traffic.
 Pairing codes are single-use and short-lived; device credentials are stored as
 SHA-256 hashes. All PC actions remain behind VEIO's existing approval gate.
+
+Request signing (security_governance): newly paired devices receive an HMAC-SHA256
+signing key and MUST sign every request (timestamp window + single-use nonce +
+monotonic per-device sequence + body digest); missing, invalid or replayed
+signatures are rejected fail-closed. Keys rotate by owner command and the
+previous key stays valid for a short grace window. PC permissions are split
+into pc:files / pc:input / pc:power / pc:screen scopes next to the master
+pc:control scope.
 """
 
 from __future__ import annotations
@@ -33,7 +42,10 @@ PAIR_TTL = 120
 # and so is study sync: it moves personal study data between the owner's own
 # devices only after an explicit per-device grant.
 DEFAULT_DEVICE_SCOPES = frozenset({"chat", "history", "memory:read", "memory:write"})
-VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync"}
+# صلاحيات الكمبيوتر المقسّمة (security_governance): النطاق الرئيسي pc:control
+# يمنح كل الفئات (توافقًا مع الأجهزة القديمة)، وكل فئة تُمنح منفصلة لكل جهاز.
+PC_DEVICE_SCOPES = frozenset({"pc:files", "pc:input", "pc:power", "pc:screen"})
+VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync"} | PC_DEVICE_SCOPES
 MAX_BODY = 64 * 1024
 MAX_BODY_PC = 12 * 1024 * 1024          # رفع ملف للكمبيوتر (حد الملف 8 ميجا بعد base64)
 MAX_BODY_IMAGES = 12 * 1024 * 1024      # شات بصور (الموبايل بيصغّرها قبل الإرسال)
@@ -114,6 +126,17 @@ try:
 except ImportError:  # direct-module import used by the application bootstrap
     from veio_link_transport import build_server_tls_context, client_allowed_for_transport, resolve_link_transport
 
+try:
+    from .loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
+                                     required_pc_scope, scope_categories)
+except ImportError:  # direct-module import used by the application bootstrap
+    from loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
+                                    required_pc_scope, scope_categories)
+
+
+class RequestSignatureError(Exception):
+    """توقيع طلب الربط مفقود أو غير صالح — يُرفض دائمًا (fail-closed)."""
+
 from lok_brand import brandify  # noqa: E402
 from loky_pc_remote import (PcRemote, mac_addresses, INPUT_ACTIONS,
                             DANGEROUS_ACTIONS)  # noqa: E402
@@ -164,6 +187,7 @@ class LinkManager:
         self._thread = None
         self._pair = None            # {"code","expires"}
         self._fails, self._locked_until = 0, 0.0
+        self.security = LinkSecurity()   # توقيع الطلبات + الحماية من الإعادة
         self.settings = {"enabled": False, "pc_control": False}
         self._pc = None
         self._control_lock = control_lock
@@ -199,6 +223,7 @@ class LinkManager:
             {
                 **{k: d[k] for k in ("id", "name", "created", "last_seen") if k in d},
                 "scopes": sorted(self._device_scopes(d)),
+                "signing": bool(d.get("signing_key")),
             }
             for d in self._devices()
         ]
@@ -247,7 +272,10 @@ class LinkManager:
             return {"id": device["id"], "name": device["name"], "scopes": sorted(scopes)}
 
     def device_permissions(self, device: dict) -> dict:
-        return {"device_id": str(device.get("id", "")), "scopes": sorted(self._device_scopes(device))}
+        scopes = self._device_scopes(device)
+        return {"device_id": str(device.get("id", "")), "scopes": sorted(scopes),
+                "pc_categories": scope_categories(scopes),
+                "signing_required": bool(device.get("signing_key"))}
 
     # ---------- تشغيل/إيقاف ----------
     @property
@@ -344,10 +372,14 @@ class LinkManager:
                 return None, "bad_code"
             self._pair, self._fails = None, 0           # الكود لمرة واحدة
             token = secrets.token_urlsafe(32)
+            signing_key_id, signing_key = self.security.issue_key()
             device = {"id": secrets.token_hex(4), "name": (str(name).strip() or "موبايل")[:40],
                       "token_hash": _hash(token), "created": datetime.now().isoformat(timespec="seconds"),
                       "last_seen": datetime.now().isoformat(timespec="seconds"),
-                      "scopes": sorted(DEFAULT_DEVICE_SCOPES)}
+                      "scopes": sorted(DEFAULT_DEVICE_SCOPES),
+                      "signing_key": signing_key, "signing_key_id": signing_key_id,
+                      "signing_prev_key": None, "signing_prev_key_id": None,
+                      "signing_prev_until": 0.0}
             devices = self._devices()
             devices.append(device)
             self._save_devices(devices)
@@ -375,6 +407,36 @@ class LinkManager:
                 d for d in devices if name_or_id not in (d["id"], d["name"])]
             self._save_devices(keep)
             return len(devices) - len(keep)
+
+    def rotate_signing_key(self, name_or_id: str) -> dict:
+        """تدوير مفتاح توقيع جهاز: مفتاح جديد فورًا والقديم صالح في مهلة قصيرة.
+
+        يبدأ من الكمبيوتر (المالك) فقط — الموبايل لا يقدر يدوّر مفتاحه بنفسه.
+        المفتاح الجديد يُسلَّم نصًّا في رد الأمر ليُدخَل في تطبيق الموبايل مرة واحدة.
+        """
+        target = str(name_or_id or "").strip()
+        if not target:
+            raise ValueError("حدد اسم الجهاز أو معرّفه.")
+        with self._lock:
+            devices = self._devices()
+            normalized_target = _norm(target)
+            matches = [d for d in devices
+                       if target == str(d.get("id", "")) or normalized_target == _norm(d.get("name", ""))]
+            if not matches:
+                raise ValueError("لم أجد الجهاز المطلوب.")
+            device = matches[0]
+            old_key, old_id = device.get("signing_key"), device.get("signing_key_id")
+            new_id, new_key = self.security.issue_key()
+            device["signing_key"], device["signing_key_id"] = new_key, new_id
+            device["signing_prev_key"] = old_key
+            device["signing_prev_key_id"] = old_id
+            device["signing_prev_until"] = time.time() + self.security.PREV_KEY_GRACE
+            self._save_devices(devices)
+            self.security.reset_sequence(device.get("id", ""))
+            return {"id": device["id"], "name": device["name"],
+                    "signing_key": new_key, "signing_key_id": new_id,
+                    "prev_key_id": old_id,
+                    "prev_key_grace_seconds": self.security.PREV_KEY_GRACE}
 
     # ---------- شات الموبايل ----------
     def history(self, device_id: str, limit: int = 50) -> list[dict]:
@@ -473,14 +535,21 @@ class LinkManager:
             raise PermissionError("هوية الجهاز المربوط مطلوبة للتحكم.")
         if not self.pc_control:
             raise PermissionError("التحكم العام من الموبايل مقفول. فعّله من الكمبيوتر أولًا.")
-        self._require_device_scope(device, "pc:control")
+        action = str(body.get("action", ""))
+        scopes = self._device_scopes(device)
+        if "pc:control" not in scopes:
+            # الصلاحيات المقسّمة: بدون النطاق الرئيسي لا يُنفَّذ للأمر إلا نطاقه
+            # الفرعي الممنوح للجهاز صراحةً (ملفات/إدخال/طاقة/شاشة)، وأوامر
+            # المراقبة القرائية (status/processes) تحتاج النطاق الرئيسي.
+            action_scope = required_pc_scope(action)
+            if not action_scope or action_scope not in scopes:
+                raise PermissionError(f"هذا الجهاز لا يمتلك صلاحية: {action_scope or 'pc:control'}")
         fn = self.h.get("pc")
         if fn is None:
             if self._pc is None:
                 self._pc = PcRemote()
             fn = self._pc.run
         data = body.get("data")
-        action = str(body.get("action", ""))
         arg = str(body.get("arg", ""))
         confirm_token = str(body.get("confirm_token", ""))
 
@@ -589,6 +658,31 @@ class LinkManager:
         if m:
             count = self.revoke(m.group(1).strip() if m.group(1) else None)
             return (f"فصلت {count} جهاز." if count else "ما لقيتش جهاز بالاسم ده."), bool(count)
+        m_any = re.match(r"^(?:فعل|فعّل|اسمح)\s+(?:صلاحيه\s+)?(?:ال)?(ملفات|كتابه|ادخال|طاقه|شاشه)\s+(?:ل(?:ل)?|على)\s*(?:(?:ال)?موبايل|(?:ال)?جهاز)\s+(.+)$", t)
+        if m_any:
+            scope = ARABIC_SCOPE_NAMES.get(m_any.group(1), "")
+            try:
+                updated = self.set_device_scope(m_any.group(2).strip(), scope, True)
+            except ValueError as error:
+                return str(error), False
+            return f"فعّلت صلاحية {m_any.group(1)} للجهاز {updated['name']}. الصلاحيات: {', '.join(updated['scopes'])}.", True
+        m_any = re.match(r"^(?:وقف|اقفل|عطل|امنع)\s+(?:صلاحيه\s+)?(?:ال)?(ملفات|كتابه|ادخال|طاقه|شاشه)\s+(?:ل(?:ل)?|على)\s*(?:(?:ال)?موبايل|(?:ال)?جهاز)\s+(.+)$", t)
+        if m_any:
+            scope = ARABIC_SCOPE_NAMES.get(m_any.group(1), "")
+            try:
+                updated = self.set_device_scope(m_any.group(2).strip(), scope, False)
+            except ValueError as error:
+                return str(error), False
+            return f"أوقفت صلاحية {m_any.group(1)} للجهاز {updated['name']}.", True
+        m_key = re.match(r"^(?:جدد)\s+(?:مفتاح\s+)?(?:توقيع\s+)?(?:ال)?جهاز\s+(.+)$", t)
+        if m_key:
+            try:
+                rotated = self.rotate_signing_key(m_key.group(1).strip())
+            except ValueError as error:
+                return str(error), False
+            return (f"جدّدت مفتاح توقيع الجهاز {rotated['name']}. المفتاح الجديد "
+                    f"({rotated['signing_key_id']}): {rotated['signing_key']}\n"
+                    f"المفتاح القديم يبقى شغّالًا {int(rotated['prev_key_grace_seconds']) // 60} دقيقة ثم يُرفض."), True
         return None
 
 
@@ -615,20 +709,44 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def _body(self, limit: int = MAX_BODY) -> dict:
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > limit or length < 0:
+    def _raw_body(self, limit: int | None = None) -> bytes:
+        """اقرأ جسم الطلب مرة واحدة واخزّنه: يُستهلك للتحقق من التوقيع ثم للتحليل."""
+        if self._raw is None:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length < 0:
+                length = 0
+            if limit is not None and length > limit:
+                raise ValueError("too_large")
+            self._raw = self.rfile.read(length) if length else b""
+        if limit is not None and len(self._raw) > limit:
             raise ValueError("too_large")
-        data = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+        return self._raw
+
+    def _body(self, limit: int = MAX_BODY) -> dict:
+        raw = self._raw_body(limit)
+        data = json.loads(raw.decode("utf-8")) if raw else {}
         if not isinstance(data, dict):
             raise ValueError("bad_json")
         return data
 
     def _device(self):
         auth = self.headers.get("Authorization", "")
-        return self.mgr.auth(auth[7:].strip()) if auth.startswith("Bearer ") else None
+        device = self.mgr.auth(auth[7:].strip()) if auth.startswith("Bearer ") else None
+        if device is None:
+            return None
+        if device.get("signing_key"):
+            # جهاز يملك مفتاح توقيع: التوقيع إلزامي على كل طلب (fail-closed).
+            # الأجهزة المربوطة قبل طبقة التوقيع تكمل بالمصادقة الحالية فقط.
+            ok, reason = self.mgr.security.verify_request(
+                device, method=self.command, path=urlparse(self.path).path,
+                headers=self.headers, body=self._raw_body(MAX_BODY_SYNC),
+                now=time.time())
+            if not ok:
+                raise RequestSignatureError(reason or "توقيع الطلب غير صالح.")
+        return device
 
     def _dispatch(self, method: str):
+        self._raw = None  # جسم كل طلب يُقرأ مرة واحدة (توقيع ثم تحليل)
         client_ip = self.client_address[0]
         if not is_local_client(client_ip, local_ip()) or not client_allowed_for_transport(
             client_ip, self.mgr.scheme, self.mgr.allow_insecure_lan
@@ -645,7 +763,10 @@ class _Handler(BaseHTTPRequestHandler):
                 if token is None:
                     return self._send(429 if info == "locked" else 401,
                                       {"error": "محاولات كتير، استنى دقيقة." if info == "locked" else "الكود غلط أو منتهي."})
-                return self._send(200, {"token": token, "device_id": info["id"]})
+                return self._send(200, {"token": token, "device_id": info["id"],
+                                        "signing_key": info["signing_key"],
+                                        "signing_key_id": info["signing_key_id"],
+                                        "signing_version": 1})
             device = self._device()
             if device is None:
                 return self._send(401, {"error": "غير مصرّح. اربط الجهاز من جديد."})
@@ -672,10 +793,13 @@ class _Handler(BaseHTTPRequestHandler):
                 self.mgr._require_device_scope(device, "memory:write")
                 return self._send(200, {"message": self.mgr.h["delete_fact"](str(self._body().get("keyword", "")))})
             if method == "GET" and route == "/v1/pc/status":
-                allowed = "pc:control" in self.mgr._device_scopes(device)
+                pc_scopes = self.mgr._device_scopes(device)
+                allowed = "pc:control" in pc_scopes or bool(pc_scopes & PC_DEVICE_SCOPES)
                 return self._send(200, {"enabled": self.mgr.pc_control and allowed,
                                         "global_enabled": self.mgr.pc_control,
                                         "device_allowed": allowed,
+                                        "categories": scope_categories(pc_scopes),
+                                        "signing_required": bool(device.get("signing_key")),
                                         "macs": mac_addresses() if self.mgr.pc_control and allowed else []})
             if method == "POST" and route == "/v1/pc":
                 return self._send(200, self.mgr.pc_action(self._body(MAX_BODY_PC), device=device))
@@ -696,6 +820,8 @@ class _Handler(BaseHTTPRequestHandler):
                 self.mgr.revoke(device["id"])
                 return self._send(200, {"ok": True})
             return self._send(404, {"error": "غير موجود."})
+        except RequestSignatureError as error:
+            return self._send(401, {"error": str(error)})
         except PermissionError as error:
             return self._send(403, {"error": str(error)})
         except ValueError as error:
