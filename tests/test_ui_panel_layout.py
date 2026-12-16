@@ -133,9 +133,10 @@ def test_panel_manager_close_all_returns_only_successful_closes(app):
     manager = PanelManager(make_registry())
     manager.open("files")
     manager.open("locked")
-    assert manager.close_all() == 1
+    assert manager.close_all() == 2
     assert manager.is_open("locked")
     assert not manager.is_open("files")
+    assert not manager.is_open("activity")
 
 
 def test_panel_manager_snapshot_contains_only_safe_layout_metadata(app):
