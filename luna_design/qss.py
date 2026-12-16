@@ -1746,12 +1746,25 @@ QPushButton#send:hover {{
 
 def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
                  font_scale: float = 1.0) -> str:
-    """Public composer stylesheet; mono themes get stronger ink borders."""
+    """Public composer stylesheet; glass themes use the rounded translucent VEIO composer."""
     sheet = _composer_qss_base(focused, name, accent, font_scale)
+    t = build_theme(name, accent)
     if str(name).startswith('mono'):
-        t = build_theme(name, accent)
         sheet = sheet.replace(f"border: 1px solid {t['border']}",
                               f"border: 2px solid {t['border_strong']}")
+    if name in ('violet_glass', 'sky_glass', 'glass_light', 'classic_glass'):
+        border = t['accent'] if focused else _rgba(t['border'], .70)
+        sheet += f"""
+QFrame#composerFrame {{
+    background-color: {_rgba(t['surface'], .58)};
+    border: 1px solid {border};
+    border-radius: 26px;
+}}
+QFrame#composerFrame QTextEdit {{
+    background-color: transparent;
+    border: none;
+}}
+"""
     return sheet
 
 
