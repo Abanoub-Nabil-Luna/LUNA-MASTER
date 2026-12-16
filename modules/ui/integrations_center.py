@@ -158,6 +158,10 @@ def open_integrations_center(embedded=False):
             threading.Thread(target=worker, daemon=True).start()
         test_button.clicked.connect(run_test)
 
+    # اكتشاف الإضافات المحلية (نظام #25): مسح محلي بلا شبكة — معاينة فقط قبل أي تثبيت.
+    from modules.ui.local_plugin_discovery import build_local_plugin_discovery_section
+    cards_layout.addWidget(build_local_plugin_discovery_section(content))
+
     def show_result(name, ok, text):
         if name in rows:
             try:
