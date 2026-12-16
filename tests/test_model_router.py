@@ -1052,3 +1052,170 @@ def test_last_call_summary_before_any_call_is_honest(monkeypatch):
     summary = router.last_call_summary()
     assert summary["ok"] is False
     assert summary["attempts"] == [] and summary["total_seconds"] is None
+
+def test_deepseek_json_object_mode_sets_response_format_and_validates_output(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("deepseek")
+    captured = {}
+
+    def fake_post(url, payload, headers):
+        captured.update(url=url, payload=payload, headers=headers)
+        return {"choices": [{"message": {"content": '{"answer":"تمام","count":2}'}}]}
+
+    monkeypatch.setattr(router, "_post_json", fake_post)
+    result = router.complete_with_info(
+        [
+            {"role": "system", "content": "Return a JSON object."},
+            {"role": "user", "content": "Reply as JSON with answer and count."},
+        ],
+        max_tokens=256,
+        response_format={"type": "json_object"},
+    )
+
+    assert json.loads(result["text"]) == {"answer": "تمام", "count": 2}
+    assert captured["url"] == "https://api.deepseek.com/chat/completions"
+    assert captured["payload"]["response_format"] == {"type": "json_object"}
+    assert captured["payload"]["max_tokens"] == 256
+    assert captured["headers"]["Authorization"] == "Bearer deepseek-json-test-secret"
+    assert "deepseek-json-test-secret" not in repr(result)
+
+
+def test_deepseek_json_object_mode_rejects_blank_or_invalid_json(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    router = ModelRouter("deepseek")
+    monkeypatch.setattr(router, "_post_json", lambda *_args, **_kwargs: {
+        "choices": [{"message": {"content": "   "}}]
+    })
+    with pytest.raises(ModelRouterError, match="returned empty content"):
+        router.complete(
+            [{"role": "user", "content": "Return JSON."}],
+            response_format={"type": "json_object"},
+        )
+
+    monkeypatch.setattr(router, "_post_json", lambda *_args, **_kwargs: {
+        "choices": [{"message": {"content": "not json"}}]
+    })
+    with pytest.raises(ModelRouterError, match="invalid JSON"):
+        router.complete(
+            [{"role": "user", "content": "Return JSON."}],
+            response_format={"type": "json_object"},
+        )
+
+
+def test_deepseek_json_object_mode_rejects_other_shapes_and_tool_mix(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    router = ModelRouter("deepseek")
+    called = []
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: called.append(args))
+    with pytest.raises(ModelRouterError, match="only response_format"):
+        router.complete(
+            [{"role": "user", "content": "Return JSON."}],
+            response_format={"type": "json_schema", "json_schema": {"name": "x"}},
+        )
+    with pytest.raises(ModelRouterError, match="separate turns"):
+        router.complete(
+            [{"role": "user", "content": "Return JSON."}],
+            tools=[{"type": "function", "function": {"name": "lookup"}}],
+            response_format={"type": "json_object"},
+        )
+    assert called == []
+
+
+def test_deepseek_json_object_mode_does_not_fallback_to_mistral_without_deepseek_key(monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.setenv("MISTRAL_API_KEY", "mistral-test-secret")
+    router = ModelRouter("deepseek", fallbacks=["mistral"])
+    with pytest.raises(ModelRouterError, match="only for a configured DeepSeek"):
+        router.complete(
+            [{"role": "user", "content": "Return JSON."}],
+            response_format={"type": "json_object"},
+        )
+
+
+def test_deepseek_registry_announces_json_object_structured_output():
+    catalog = {row["provider_id"]: row for row in ModelRouter.get_provider_catalog()}
+    assert catalog["deepseek"]["capabilities"]["structured_output"] is True
+    assert all(
+        not catalog[provider]["capabilities"]["structured_output"]
+        for provider in ("gemini", "groq", "openai", "anthropic", "ollama", "nvidia", "mistral", "qwen")
+    )
+
+def test_deepseek_json_object_mode_rejects_non_object_json_and_native_tool_calls(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("deepseek")
+    monkeypatch.setattr(router, "_post_json", lambda *_args, **_kwargs: {
+        "choices": [{"message": {"content": "[1,2,3]"}}]
+    })
+    with pytest.raises(ModelRouterError, match="top-level JSON object"):
+        router.complete(
+            [{"role": "user", "content": "Return a JSON object."}],
+            response_format={"type": "json_object"},
+        )
+
+    monkeypatch.setattr(router, "_post_json", lambda *_args, **_kwargs: {
+        "choices": [{
+            "message": {
+                "content": None,
+                "tool_calls": [{
+                    "type": "function",
+                    "function": {"name": "lookup", "arguments": "{}"},
+                }],
+            },
+            "finish_reason": "tool_calls",
+        }]
+    })
+    with pytest.raises(ModelRouterError, match="unexpectedly returned tool calls"):
+        router.complete(
+            [{"role": "user", "content": "Return a JSON object."}],
+            response_format={"type": "json_object"},
+        )
+
+def test_deepseek_json_object_mode_requires_json_word_before_network(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    router = ModelRouter("deepseek")
+    requests = []
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: requests.append(args))
+    with pytest.raises(ModelRouterError, match="requires the word JSON"):
+        router.complete(
+            [{"role": "user", "content": "Return a structured object with answer and count."}],
+            response_format={"type": "json_object"},
+        )
+    assert requests == []
+
+
+def test_deepseek_json_word_in_text_part_satisfies_json_mode_prompt_requirement(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("deepseek")
+    captured = {}
+    monkeypatch.setattr(router, "_post_json", lambda url, payload, headers: (
+        captured.update(url=url, payload=payload, headers=headers)
+        or {"choices": [{"message": {"content": '{"ok":true}'}}]}
+    ))
+    result = router.complete(
+        [{"role": "user", "content": [
+            {"type": "text", "text": "Return JSON."},
+            {"type": "image_url", "image_url": {"url": "https://images.example/photo.png"}},
+        ]}],
+        response_format={"type": "json_object"},
+    )
+    assert json.loads(result) == {"ok": True}
+    assert captured["payload"]["response_format"] == {"type": "json_object"}
+
+def test_deepseek_json_mode_keyword_in_assistant_history_is_not_enough(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    router = ModelRouter("deepseek")
+    requests = []
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: requests.append(args))
+    with pytest.raises(ModelRouterError, match="requires the word JSON"):
+        router.complete(
+            [
+                {"role": "assistant", "content": "I previously said JSON."},
+                {"role": "user", "content": "Return a structured object."},
+            ],
+            response_format={"type": "json_object"},
+        )
+    assert requests == []
+
