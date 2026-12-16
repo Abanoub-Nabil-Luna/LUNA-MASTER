@@ -227,7 +227,9 @@ def test_topbar_model_picker_includes_registered_models_without_saving_secrets()
     assert "clear_active_model()" in main
     assert "def clear_active_model(self)" in group_one
     assert "normalize_provider(" in group_one
-    assert "from modules.core.providers.provider_registry import PROVIDER_LABELS, normalize_provider" in group_one
+    assert "from modules.core.providers.provider_registry import (" in group_one
+    assert "    PROVIDER_LABELS," in group_one
+    assert "    normalize_provider," in group_one
     restore_start = main.index("_saved_registered_model_id =")
     restore_end = main.index("MODEL = MODEL_ROUTER.model", restore_start)
     restore = main[restore_start:restore_end]
