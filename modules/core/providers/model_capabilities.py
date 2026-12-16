@@ -16,6 +16,7 @@ import json
 import os
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -45,6 +46,25 @@ def _seed_default_specs() -> None:
 
 
 _seed_default_specs()
+
+# Current public DeepSeek model IDs and advertised limits from GET /models.
+MODEL_SPECS[("deepseek", "deepseek-flash")].update({
+    "context_window_tokens": 1_048_576,
+    "max_output_tokens": 393_216,
+    "rate_limit_note": "تختلف الأسعار حسب cache hit وساعات الذروة؛ افحص صفحة الأسعار الرسمية.",
+    "source": "https://api-docs.deepseek.com/api/list-models/",
+})
+MODEL_SPECS[("deepseek", "deepseek-v4-pro")] = {
+    "provider_id": "deepseek",
+    "model_id": "deepseek-v4-pro",
+    "context_window_tokens": 1_048_576,
+    "max_output_tokens": 393_216,
+    "cost_usd_per_mtok_input": None,
+    "cost_usd_per_mtok_output": None,
+    "rate_limit_note": "تختلف الأسعار حسب النموذج وcache hit وساعات الذروة؛ افحص صفحة الأسعار الرسمية.",
+    "image_input": False,
+    "source": "https://api-docs.deepseek.com/api/list-models/",
+}
 
 
 @dataclass(frozen=True)
@@ -129,12 +149,78 @@ def _http_get_json(url: str, headers: dict, timeout: float = 10.0) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
+class _RejectDeepSeekRedirects(urllib.request.HTTPRedirectHandler):
+    """Never follow redirects while sending a DeepSeek account credential."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            code,
+            "DeepSeek account endpoint redirects are disabled to protect the API key.",
+            headers,
+            fp,
+        )
+
+
+def _http_get_json_no_redirect(url: str, headers: dict, timeout: float = 10.0) -> dict:
+    """GET JSON without following HTTP redirects or forwarding Authorization."""
+    request = urllib.request.Request(url, headers={**headers, "Accept": "application/json"}, method="GET")
+    opener = urllib.request.build_opener(_RejectDeepSeekRedirects())
+    with opener.open(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
 def _strip_key(value: Any, secrets: list[str] | None = None) -> str:
     text = scrub_text(str(value or ""))
     for secret in secrets or []:
         if secret:
             text = text.replace(secret, "[redacted]")
     return text[:300]
+
+
+def _safe_model_metadata(row: dict[str, Any]) -> dict[str, Any]:
+    """Keep only documented, bounded model-list metadata; ignore unknown fields."""
+    result: dict[str, Any] = {}
+    model_id = str(row.get("id", "")).strip()
+    name = str(row.get("name", "")).strip()
+    if model_id:
+        result["id"] = model_id[:160]
+    if name:
+        result["name"] = name[:160]
+    for source, target in (
+        ("context_window", "context_window_tokens"),
+        ("max_output_tokens", "max_output_tokens"),
+    ):
+        value = row.get(source)
+        if type(value) is int and 0 < value <= 100_000_000:
+            result[target] = value
+    for source in ("input_modalities", "output_modalities"):
+        values = row.get(source)
+        if isinstance(values, list):
+            result[source] = sorted({
+                str(value).strip().lower()
+                for value in values
+                if str(value).strip().lower() in {"text", "image", "audio", "video"}
+            })[:8]
+    effort = row.get("effort")
+    if isinstance(effort, dict):
+        levels = effort.get("supported_levels")
+        if isinstance(levels, list):
+            result["supported_effort_levels"] = [
+                str(level).strip().lower()[:24]
+                for level in levels[:12]
+                if str(level).strip()
+            ]
+        default_level = effort.get("default_level")
+        if isinstance(default_level, str) and default_level.strip():
+            result["default_effort_level"] = default_level.strip().lower()[:24]
+    api_capabilities = row.get("api_capabilities")
+    if isinstance(api_capabilities, dict):
+        result["api_capability_protocols"] = sorted(
+            str(key)[:80] for key in api_capabilities
+            if isinstance(key, str) and key.strip()
+        )[:20]
+    return result
 
 
 def probe_model(
@@ -220,12 +306,21 @@ def probe_model(
         evidence_parts.append("ollama /api/tags: " + ("found" if verified else "missing"))
     else:
         rows = payload.get("data") if isinstance(payload.get("data"), list) else payload.get("models")
-        ids = []
-        for row in rows or []:
-            if isinstance(row, dict):
-                ids.append(str(row.get("id") or row.get("name") or ""))
-        verified = model_id in ids
-        evidence_parts.append("models list: " + ("found" if verified else "missing"))
+        model_rows = [row for row in (rows or []) if isinstance(row, dict)]
+        matched = next(
+            (
+                row for row in model_rows
+                if str(row.get("id") or row.get("name") or "").strip() == model_id
+            ),
+            None,
+        )
+        verified = matched is not None
+        if matched is not None:
+            checks.update(_safe_model_metadata(matched))
+            checks["matched_model_id"] = model_id
+        evidence_parts.append(
+            "models list: " + ("found " + model_id if verified else "missing " + model_id)
+        )
 
     return store.record(
         provider_id, model_id,
@@ -234,6 +329,115 @@ def probe_model(
         evidence="; ".join(evidence_parts) or "no capability fields returned",
         checks=checks,
     )
+
+
+def probe_deepseek_account(
+    *,
+    api_key: str | None = None,
+    base_url: str | None = None,
+    timeout: float = 10.0,
+    transport: Callable[[str, dict], dict] | None = None,
+) -> dict[str, Any]:
+    """Read-only DeepSeek model-list and balance check; never persists the credential."""
+    secret = str(api_key or os.getenv("DEEPSEEK_API_KEY", "")).strip()
+    if not secret:
+        raise RuntimeError("ضبط DEEPSEEK_API_KEY محليًا أولًا.")
+
+    base = str(base_url or PROVIDER_REGISTRY["deepseek"].default_endpoint).rstrip("/")
+    try:
+        parsed = urllib.parse.urlsplit(base)
+        _ = parsed.port
+    except ValueError:
+        raise ValueError("عنوان DeepSeek الأساسي غير صالح.") from None
+    if (
+        parsed.scheme.lower() != "https"
+        or parsed.hostname != "api.deepseek.com"
+        or parsed.port not in (None, 443)
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or parsed.path not in ("", "/")
+    ):
+        raise ValueError("عنوان فحص حساب DeepSeek يجب أن يكون HTTPS على api.deepseek.com.")
+
+    fetch = transport or (
+        lambda url, headers: _http_get_json_no_redirect(
+            url, headers, timeout=max(1.0, float(timeout))
+        )
+    )
+    headers = {"Authorization": f"Bearer {secret}"}
+    checked_at = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+
+    def get_json(path: str) -> tuple[dict | None, str]:
+        try:
+            payload = fetch(base + path, headers)
+            if not isinstance(payload, dict):
+                raise ValueError("رد DeepSeek ليس كائن JSON.")
+            return payload, ""
+        except Exception as error:
+            return None, _strip_key(error, [secret])
+
+    models_payload, models_error = get_json("/models")
+    model_ids: list[str] = []
+    model_catalog: list[dict[str, Any]] = []
+    models_ok = False
+    if models_payload is not None:
+        rows = models_payload.get("data")
+        if not isinstance(rows, list):
+            rows = models_payload.get("models")
+        if isinstance(rows, list):
+            valid_model_rows = [
+                row for row in rows if isinstance(row, dict) and str(row.get("id", "")).strip()
+            ]
+            model_catalog = [
+                _safe_model_metadata(row) for row in valid_model_rows
+            ]
+            model_ids = [row["id"] for row in model_catalog[:100] if row.get("id")]
+            models_ok = bool(valid_model_rows) and len(model_catalog) == len(valid_model_rows)
+
+    balance_payload, balance_error = get_json("/user/balance")
+    balance: dict[str, Any] = {
+        "ok": False, "is_available": None, "balance_infos": [], "error": balance_error,
+    }
+    if balance_payload is not None:
+        infos = balance_payload.get("balance_infos")
+        safe_infos = []
+        if isinstance(infos, list):
+            for item in infos[:8]:
+                if not isinstance(item, dict):
+                    continue
+                currency = str(item.get("currency", "")).upper()
+                if currency not in {"CNY", "USD"}:
+                    continue
+                safe_infos.append({
+                    "currency": currency,
+                    "total_balance": str(item.get("total_balance", ""))[:40],
+                    "granted_balance": str(item.get("granted_balance", ""))[:40],
+                    "topped_up_balance": str(item.get("topped_up_balance", ""))[:40],
+                })
+        is_available = balance_payload.get("is_available")
+        balance_ok = isinstance(is_available, bool) and isinstance(infos, list)
+        balance = {
+            "ok": balance_ok,
+            "is_available": is_available if isinstance(is_available, bool) else None,
+            "balance_infos": safe_infos,
+            "error": "" if balance_ok else "صيغة رد الرصيد غير مكتملة.",
+        }
+
+    return {
+        "provider_id": "deepseek",
+        "checked_at": checked_at,
+        "credential_present": True,
+        "credential_valid": bool(models_ok or balance["ok"]),
+        "models": {
+            "ok": models_ok,
+            "ids": model_ids[:100],
+            "catalog": model_catalog[:100],
+            "error": models_error,
+        },
+        "balance": balance,
+    }
 
 
 def advertised_spec(provider_id: str, model_id: str) -> dict | None:
@@ -269,11 +473,20 @@ def verified_capabilities(
         "evidence": record.get("evidence"),
         "context_window_tokens": checks.get("context_window_tokens") if verified else None,
         "supported_generation_methods": checks.get("supported_generation_methods") if verified else None,
-        "max_output_tokens": None,
+        "max_output_tokens": checks.get("max_output_tokens") if verified else None,
+        "input_modalities": checks.get("input_modalities") if verified else None,
+        "output_modalities": checks.get("output_modalities") if verified else None,
+        "supported_effort_levels": checks.get("supported_effort_levels") if verified else None,
+        "default_effort_level": checks.get("default_effort_level") if verified else None,
+        "api_capability_protocols": checks.get("api_capability_protocols") if verified else None,
         "cost_usd_per_mtok_input": None,
         "cost_usd_per_mtok_output": None,
         "rate_limit_note": spec.get("rate_limit_note", ""),
-        "image_input": bool(spec.get("image_input")) if verified else False,
+        "image_input": (
+            "image" in checks.get("input_modalities", [])
+            if verified and isinstance(checks.get("input_modalities"), list)
+            else (bool(spec.get("image_input")) if verified and provider_id != "deepseek" else False)
+        ),
         "advertised_unverified": {
             "context_window_tokens": spec.get("context_window_tokens"),
             "max_output_tokens": spec.get("max_output_tokens"),
@@ -306,5 +519,6 @@ __all__ = [
     "default_verification_store",
     "model_catalog",
     "probe_model",
+    "probe_deepseek_account",
     "verified_capabilities",
 ]

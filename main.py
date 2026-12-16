@@ -277,6 +277,7 @@ from modules.ui.settings_slots import (settings_accent_changed,
                                           settings_memory_auto_changed,
                                           settings_privacy_changed,
                                           settings_provider_changed,
+                                          settings_deepseek_probe_clicked,
                                           settings_screen_local_changed,
                                           settings_theme_changed,
                                           settings_virtual_props_changed,
@@ -7612,6 +7613,15 @@ for _provider, _label in MODEL_ROUTER.PROVIDER_LABELS.items():
 settings_provider_combo.setCurrentIndex(max(0, settings_provider_combo.findData(MODEL_ROUTER.provider)))
 settings_provider_row.addWidget(settings_provider_combo, 1); settings_ai_layout.addLayout(settings_provider_row)
 settings_provider_status = QLabel(''); settings_provider_status.setObjectName('workspaceCardHint'); settings_ai_layout.addWidget(settings_provider_status)
+settings_deepseek_probe_button = QPushButton('فحص حساب DeepSeek')
+settings_deepseek_probe_button.setObjectName('secondaryActionButton')
+settings_deepseek_probe_button.setToolTip('يفحص مفتاح DeepSeek محليًا، والنماذج المتاحة، وحالة الرصيد. لا يعرض المفتاح.')
+settings_ai_layout.addWidget(settings_deepseek_probe_button)
+settings_deepseek_probe_status = QLabel('فحص الحساب اختياري؛ يتطلب DEEPSEEK_API_KEY في ملف .env.')
+settings_deepseek_probe_status.setObjectName('workspaceCardHint')
+settings_deepseek_probe_status.setTextFormat(Qt.TextFormat.PlainText)
+settings_deepseek_probe_status.setWordWrap(True)
+settings_ai_layout.addWidget(settings_deepseek_probe_status)
 
 def sync_settings_provider_status():
     readiness = 'إعداد الاتصال مضبوط' if MODEL_ROUTER.is_ready('chat') else f'يحتاج {MODEL_ROUTER.api_key_env or "تشغيل Ollama محليًا"}'
@@ -7619,6 +7629,7 @@ def sync_settings_provider_status():
 
 
 settings_provider_combo.currentIndexChanged.connect(settings_provider_changed)
+settings_deepseek_probe_button.clicked.connect(settings_deepseek_probe_clicked)
 sync_settings_provider_status()
 settings_privacy_card, settings_privacy_layout = _workspace_card(settings_page_layout, 'الخصوصية')
 settings_privacy_row = QHBoxLayout(); settings_privacy_row.addWidget(QLabel('مستوى الخصوصية'))
@@ -8484,6 +8495,8 @@ _bind_settings_slots_services(CAPABILITIES=CAPABILITIES,
                    settings_persona_status=settings_persona_status,
                    settings_privacy_combo=settings_privacy_combo,
                    settings_provider_combo=settings_provider_combo,
+                   settings_deepseek_probe_button=settings_deepseek_probe_button,
+                   settings_deepseek_probe_status=settings_deepseek_probe_status,
                    settings_theme_combo=settings_theme_combo,
                    speak_text=speak_text,
                    stop_audio=stop_audio,

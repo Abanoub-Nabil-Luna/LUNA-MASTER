@@ -2,13 +2,13 @@
 """مواضع إعدادات الواجهة (Slots) — منتقاة حرفيًا من main.py (المرحلة 3، دفعة 25).
 
 عقد ربط صارم بنمط الدفعات السابقة: `bind(**services)` يقبل
-35 أسماء لا غير (فتبقى أجسام الدوال حرفية بلا أي تعديل) ويرفض
+37 اسمًا لا غير (فتبقى أجسام الدوال حرفية بلا أي تعديل) ويرفض
 الناقص والزائد. كل الأسماء المربوطة تُقرأ وقت تنفيذ الدوال لا وقت التثبيت،
 والربط في main قبل `app.exec()` — مكافئ لنطاق main السابق.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import (QTimer)
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
     QFileDialog
 )
@@ -21,6 +21,13 @@ from luna_voice_profiles import (
 )
 from pathlib import Path
 import os, psutil
+
+from modules.core.features.veio_model_capabilities import (
+    EVIDENCE_ADAPTER,
+    capabilities_for,
+)
+from modules.core.providers.model_capabilities import probe_deepseek_account
+from modules.foundation.secrets import scrub_text
 
 REQUIRED = (
     'CAPABILITIES',
@@ -48,6 +55,8 @@ REQUIRED = (
     'settings_persona_status',
     'settings_privacy_combo',
     'settings_provider_combo',
+    'settings_deepseek_probe_button',
+    'settings_deepseek_probe_status',
     'settings_theme_combo',
     'speak_text',
     'stop_audio',
@@ -86,6 +95,8 @@ settings_feedback = None
 settings_persona_status = None
 settings_privacy_combo = None
 settings_provider_combo = None
+settings_deepseek_probe_button = None
+settings_deepseek_probe_status = None
 settings_theme_combo = None
 speak_text = None
 stop_audio = None
@@ -112,6 +123,133 @@ def bound() -> dict:
     """أسماء الخدمات المربوطة فعليًا (للحراسة والاختبارات)."""
     return dict(_bound)
 
+
+
+
+class _DeepSeekProbeSignals(QObject):
+    finished = Signal(object)
+    failed = Signal(str)
+
+
+class _DeepSeekProbeWorker(QRunnable):
+    """Run the DeepSeek account diagnostic without blocking the Qt UI thread."""
+
+    def __init__(self):
+        super().__init__()
+        self.signals = _DeepSeekProbeSignals()
+
+    def run(self):
+        try:
+            result = probe_deepseek_account(timeout=12.0)
+        except Exception as exc:
+            self.signals.failed.emit(str(scrub_text(str(exc)))[:240])
+        else:
+            self.signals.finished.emit(result)
+
+
+class _DeepSeekProbeController(QObject):
+    @Slot(object)
+    def finished(self, result):
+        _ACTIVE_DEEPSEEK_PROBE_WORKERS.clear()
+        if settings_deepseek_probe_button is not None:
+            settings_deepseek_probe_button.setEnabled(True)
+        if settings_deepseek_probe_status is None:
+            return
+
+        models = result.get("models") or {}
+        balance = result.get("balance") or {}
+        lines = [
+            "المفتاح صالح" if result.get("credential_valid") else "تعذر التحقق من المفتاح"
+        ]
+        if models.get("ok"):
+            catalog = models.get("catalog") or []
+            model_lines = []
+            for row in catalog[:8]:
+                label = (
+                    f"{row.get('id')} ({row.get('name')})"
+                    if row.get("name") else str(row.get("id"))
+                )
+                details = []
+                context_tokens = row.get("context_window_tokens")
+                output_tokens = row.get("max_output_tokens")
+                if isinstance(context_tokens, int):
+                    details.append(f"سياق {context_tokens:,}")
+                if isinstance(output_tokens, int):
+                    details.append(f"إخراج {output_tokens:,}")
+                input_modalities = row.get("input_modalities")
+                output_modalities = row.get("output_modalities")
+                if input_modalities:
+                    details.append("إدخال " + "/".join(map(str, input_modalities)))
+                if output_modalities:
+                    details.append("إخراج " + "/".join(map(str, output_modalities)))
+                if row.get("supported_effort_levels"):
+                    details.append(
+                        "Thinking " + "/".join(map(str, row["supported_effort_levels"]))
+                    )
+                model_id = str(row.get("id", "")).strip()
+                if model_id in {"deepseek-flash", "deepseek-v4-pro"}:
+                    capability_record = capabilities_for("deepseek", model_id)
+                    flags = capability_record.get("capabilities") or {}
+                    labels = [
+                        label for key, label in (
+                            ("image_input", "صور"),
+                            ("native_tool_calls", "أدوات"),
+                            ("streaming", "بث"),
+                            ("structured_output", "JSON-object"),
+                        )
+                        if flags.get(key)
+                    ]
+                    if labels:
+                        details.append("VEIO: " + "/".join(labels))
+                    if capability_record.get("evidence") == EVIDENCE_ADAPTER:
+                        details.append("محول VEIO منفّذ")
+                    elif capability_record.get("evidence"):
+                        details.append("موثق من المزود؛ غير مختبر حيًا")
+                model_lines.append(
+                    label + (f" — {'؛ '.join(details)}" if details else "")
+                )
+            lines.append(
+                "النماذج المتاحة:\n" + (
+                    "\n".join(model_lines) if model_lines else "لم تُرجع القائمة موديلات"
+                )
+            )
+        else:
+            lines.append("تعذر قراءة قائمة النماذج")
+        if balance.get("ok"):
+            state = "الرصيد كافٍ" if balance.get("is_available") else "الرصيد غير كافٍ"
+            totals = [
+                f"{row.get('currency')} {row.get('total_balance')}"
+                for row in balance.get("balance_infos", [])[:4]
+            ]
+            lines.append(state + (": " + " / ".join(totals) if totals else ""))
+        else:
+            lines.append("حالة الرصيد غير متاحة")
+        settings_deepseek_probe_status.setText(" · ".join(lines))
+
+    @Slot(str)
+    def failed(self, error):
+        _ACTIVE_DEEPSEEK_PROBE_WORKERS.clear()
+        if settings_deepseek_probe_button is not None:
+            settings_deepseek_probe_button.setEnabled(True)
+        if settings_deepseek_probe_status is not None:
+            settings_deepseek_probe_status.setText("فشل فحص DeepSeek: " + str(error)[:240])
+
+
+_ACTIVE_DEEPSEEK_PROBE_WORKERS = []
+_DEEPSEEK_PROBE_CONTROLLER = _DeepSeekProbeController()
+
+
+def settings_deepseek_probe_clicked():
+    """Check DeepSeek model availability and balance without exposing the key."""
+    if settings_deepseek_probe_button is None or settings_deepseek_probe_status is None:
+        return
+    settings_deepseek_probe_button.setEnabled(False)
+    settings_deepseek_probe_status.setText("جارٍ فحص المفتاح وقائمة النماذج والرصيد...")
+    worker = _DeepSeekProbeWorker()
+    _ACTIVE_DEEPSEEK_PROBE_WORKERS.append(worker)
+    worker.signals.finished.connect(_DEEPSEEK_PROBE_CONTROLLER.finished)
+    worker.signals.failed.connect(_DEEPSEEK_PROBE_CONTROLLER.failed)
+    QThreadPool.globalInstance().start(worker)
 
 def settings_accent_changed(_index):
     accent = settings_accent_combo.currentData()
