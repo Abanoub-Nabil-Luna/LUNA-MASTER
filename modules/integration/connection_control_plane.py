@@ -559,8 +559,11 @@ class ConnectionControlPlane:
         redirect_uri: str,
         scopes: object,
         extra_parameters: Mapping[str, str] | None = None,
+        profile_review_confirmed: bool = False,
     ) -> tuple[OAuthAuthorizationAttempt, str]:
         """Create a PKCE S256 OAuth request without performing network I/O."""
+        if type(profile_review_confirmed) is not bool:
+            raise ControlPlaneError("profile_review_confirmed must be boolean")
         assessment = self.assess_oauth_scopes(provider, scopes)
         profile_assessment = self.evaluate_oauth_scopes_with_profile(
             provider,
@@ -569,7 +572,7 @@ class ConnectionControlPlane:
         )
         if profile_assessment.decision.value == "deny":
             raise ControlPlaneError("OAuth scope request was denied by the active policy profile.")
-        if profile_assessment.decision.value == "review":
+        if profile_assessment.decision.value == "review" and not profile_review_confirmed:
             raise ControlPlaneError("OAuth scope request requires separate policy-profile review.")
         if assessment.decision.value == "deny":
             raise ControlPlaneError("OAuth scope request was denied by VEIO policy.")
