@@ -118,6 +118,7 @@ from command_palette import CommandPalette
 from luna_design import glass as _glass
 from luna_design.message_meta import stamp as _message_stamp
 from modules.ui.chat_transcript import ChatTranscript
+from modules.ui.localization import apply_language as _apply_ui_language
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui.reveal import ReplyReveal
 from modules.ui import line_icons as _veio_line_icons
@@ -1617,10 +1618,21 @@ sync_theme_action_states()
 _active_layout_direction = lambda: PARTIAL_FEATURES.state.get('layout_direction', 'rtl')
 
 
+def _active_ui_language():
+    saved = str(PARTIAL_FEATURES.state.get('ui_language') or '').strip().lower()
+    if saved in {'ar', 'en'}:
+        return saved
+    # Existing installations only stored layout_direction. Migrate LTR users to English.
+    return 'en' if _active_layout_direction() == 'ltr' else 'ar'
+
+
 def apply_layout_direction(direction=None):
-    """تبديل اتجاه الواجهة RTL/LTR مع الحفظ — كل الصفحات والمكونات ترث الاتجاه الجديد."""
+    """Switch UI language and matching RTL/LTR layout, then persist both settings."""
     direction = direction or ('ltr' if _active_layout_direction() == 'rtl' else 'rtl')
+    direction = 'ltr' if str(direction).lower() == 'ltr' else 'rtl'
+    language = 'en' if direction == 'ltr' else 'ar'
     PARTIAL_FEATURES.state['layout_direction'] = direction
+    PARTIAL_FEATURES.state['ui_language'] = language
     PARTIAL_FEATURES._save()
     _direction_flag = Qt.RightToLeft if direction == 'rtl' else Qt.LeftToRight
     app.setLayoutDirection(_direction_flag)
@@ -1646,8 +1658,15 @@ def apply_layout_direction(direction=None):
         luna_status.set_rtl(direction == 'rtl')
     if 'roll_suggestions' in globals():
         roll_suggestions()
-    lang_toggle.setText('EN' if direction == 'rtl' else 'ع')
-    lang_toggle.setToolTip('التبديل إلى الإنجليزية LTR' if direction == 'rtl' else 'التبديل إلى العربية RTL')
+
+    # Translate the current widget tree immediately. A lightweight visible-only
+    # refresh below handles dialogs and status labels created later at runtime.
+    _apply_ui_language(app, language, include_hidden=True)
+    lang_toggle.setText('ع' if language == 'en' else 'EN')
+    lang_toggle.setToolTip(
+        'Switch the interface to Arabic (RTL)' if language == 'en'
+        else 'Switch the interface to English (LTR)'
+    )
     return direction
 
 
@@ -8987,6 +9006,26 @@ app.aboutToQuit.connect(_close_all_luna_browser_agents)
 
 # افتح VEIO مكبّرة حتى تشغل مساحة العمل أكبر مساحة ممكنة وتظهر الرسائل بوضوح.
 window.showMaximized()
+# Apply localization after every page and nested manager has been constructed.
+try:
+    _apply_ui_language(app, _active_ui_language(), include_hidden=True)
+except Exception as _locale_init_error:
+    LOK.audit('ui_localization_startup_failed', {'error_type': type(_locale_init_error).__name__})
+
+_ui_language_refresh_timer = QTimer(window)
+_ui_language_refresh_timer.setInterval(1200)
+
+def _refresh_visible_ui_language():
+    if _active_ui_language() != 'en':
+        return
+    try:
+        _apply_ui_language(app, 'en', include_hidden=False)
+    except Exception as _locale_refresh_error:
+        LOK.audit('ui_localization_refresh_failed', {'error_type': type(_locale_refresh_error).__name__})
+
+_ui_language_refresh_timer.timeout.connect(_refresh_visible_ui_language)
+_ui_language_refresh_timer.start()
+
 if PARTIAL_FEATURES.state.get('wake_word_enabled', False):
     QTimer.singleShot(1200, start_wake_word_listener)
 LOK.audit('application_start', {'version': 'integrated-foundation-2026.11'})
