@@ -806,6 +806,7 @@ try:
             APP_CONNECTIONS,
             provider_registry=APP_PROVIDER_REGISTRY,
             provider_registry_store=APP_PROVIDER_REGISTRY_STORE,
+            require_provider_persistence=True,
             privacy_mode=lambda: PARTIAL_FEATURES.state.get('privacy_mode') == 'private',
             audit=_audit_connection_activity,
             activity_ledger=APP_CONNECTION_ACTIVITY,
