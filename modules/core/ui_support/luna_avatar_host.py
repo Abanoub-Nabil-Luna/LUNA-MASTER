@@ -235,7 +235,6 @@ class LunaAvatarHost(QWidget):
                 value = 1.0
             safe[channel] = max(0.65, min(1.2, value))
         self._persona_profile = safe
-        self._controller.set_persona_profile(safe)
         return self._push_persona_profile() if self._web_ready else True
 
     def _push_persona_profile(self) -> bool:
