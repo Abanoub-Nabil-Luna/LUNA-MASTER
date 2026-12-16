@@ -803,6 +803,7 @@ try:
             privacy_mode=lambda: PARTIAL_FEATURES.state.get('privacy_mode') == 'private',
             audit=_audit_connection_activity,
             activity_ledger=APP_CONNECTION_ACTIVITY,
+            usage_store_path=_USER_SKILLS_ROOT.parent / 'connection_usage.sqlite3',
         )
         if APP_CONNECTIONS is not None else None
     )
