@@ -180,7 +180,7 @@ def test_settings_routes_follow_the_actual_nested_tab_order():
     assert "settings_manage_tabs.setCurrentIndex(1)" in route
     assert "findChild(QTabWidget, 'appsCenterTabs')" in route
     assert "_apps_tab_index = 2 if normalized_section in ('plugins', 'skills')" in route
-    assert "_apps_tab_index = 1 if normalized_section == 'models' else 0" in route
+    assert "else 1 if normalized_section == 'models' else 0" in route
     assert "elif normalized_section == 'integrations':\n        settings_manage_tabs.setCurrentIndex(2)" in route
     assert "elif normalized_section == 'agents':\n        settings_manage_tabs.setCurrentIndex(4)" in route
     assert "elif normalized_section == 'memory':\n        settings_manage_tabs.setCurrentIndex(5)" in route
