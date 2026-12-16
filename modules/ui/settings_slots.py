@@ -159,11 +159,37 @@ class _DeepSeekProbeController(QObject):
         ]
         if models.get("ok"):
             catalog = models.get("catalog") or []
-            names = [
-                f"{row.get('id')} ({row.get('name')})" if row.get("name") else str(row.get("id"))
-                for row in catalog[:8]
-            ]
-            lines.append("النماذج المتاحة: " + ("، ".join(names) if names else "لم تُرجع القائمة موديلات"))
+            model_lines = []
+            for row in catalog[:8]:
+                label = (
+                    f"{row.get('id')} ({row.get('name')})"
+                    if row.get("name") else str(row.get("id"))
+                )
+                details = []
+                context_tokens = row.get("context_window_tokens")
+                output_tokens = row.get("max_output_tokens")
+                if isinstance(context_tokens, int):
+                    details.append(f"سياق {context_tokens:,}")
+                if isinstance(output_tokens, int):
+                    details.append(f"إخراج {output_tokens:,}")
+                input_modalities = row.get("input_modalities")
+                output_modalities = row.get("output_modalities")
+                if input_modalities:
+                    details.append("إدخال " + "/".join(map(str, input_modalities)))
+                if output_modalities:
+                    details.append("إخراج " + "/".join(map(str, output_modalities)))
+                if row.get("supported_effort_levels"):
+                    details.append(
+                        "Thinking " + "/".join(map(str, row["supported_effort_levels"]))
+                    )
+                model_lines.append(
+                    label + (f" — {'؛ '.join(details)}" if details else "")
+                )
+            lines.append(
+                "النماذج المتاحة:\n" + (
+                    "\n".join(model_lines) if model_lines else "لم تُرجع القائمة موديلات"
+                )
+            )
         else:
             lines.append("تعذر قراءة قائمة النماذج")
         if balance.get("ok"):
