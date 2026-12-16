@@ -1773,7 +1773,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             else:
                 configured = "متغير البيئة غير مضبوط"
             row = QListWidgetItem(
-                f"{item.get('label')} [{item.get('name')}] — {configured}\n{item.get('url')}"
+                f"{item.get('label')} [{item.get('name')}] — {_tr(configured)}\\n{item.get('url')}"
             )
             row.setData(Qt.UserRole, item.get("name"))
             mcp_servers.addItem(row)
@@ -1805,8 +1805,8 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 rows = [
                     label("إضافة Claude: ") + str(preview.name),
                     label("الوصف: ") + str(preview.description),
-                    label("الإصدار: ") + str(preview.version or "غير محدد")
-                    + " · " + label("المطوّر: ") + str(preview.author or "غير محدد"),
+                    label("الإصدار: ") + str(preview.version or label("غير محدد"))
+                    + " · " + label("المطوّر: ") + str(preview.author or label("غير محدد")),
                     label("المصدر: ") + str(preview.source_url),
                     label("الفرع/الإصدار: ") + str(preview.revision)
                     + " · Commit: " + str(preview.commit_sha or "غير متاح"),
