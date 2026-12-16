@@ -220,7 +220,8 @@ class WorkspaceTabBar(QWidget):
     def refresh(self) -> None:
         selected = self.model.selected_id
         self.tabs.blockSignals(True)
-        self.tabs.clear()
+        while self.tabs.count():
+            self.tabs.removeTab(self.tabs.count() - 1)
         for item in self.model.tabs():
             label = ("● " if item.dirty else "") + (item.icon_text + " " if item.icon_text else "") + item.title
             index = self.tabs.addTab(label)
@@ -254,7 +255,6 @@ class WorkspaceTabBar(QWidget):
         key = self.tabs.tabData(index)
         if key:
             self.tab_close_requested.emit(str(key))
-            self.model.close(str(key))
 
     def _on_moved(self, source: int, target: int) -> None:
         self.model.move(source, target)
@@ -338,19 +338,26 @@ class WorkspaceSidebar(QFrame):
         layout.addWidget(self.body, 1)
         self.set_collapsed(collapsed)
 
-    def add_route(self, section_id: str, section_title: str, route_id: str, title: str, description: str = "") -> NavigationRailItem:
+    def add_route(
+        self, section_id: str, section_title: str, route_id: str,
+        title: str, description: str = "", icon_text: str = "",
+    ) -> NavigationRailItem:
         key = str(section_id)
         group = self._groups.get(key)
         if group is None:
             group = NavigationGroup(section_title, self.body)
             self._groups[key] = group
+            group.header.setVisible(not self._collapsed)
             self.body_layout.addWidget(group)
-        item = NavigationRailItem(route_id, title, group.body, description=description)
+        item = NavigationRailItem(
+            route_id, title, group.body,
+            icon_text=icon_text, description=description,
+        )
         item.activated.connect(self.route_requested)
         group.add_item(item)
         self._items[str(route_id)] = item
         item.setProperty("workspaceFullText", item.text())
-        item.setProperty("workspaceIconText", route_id[:1].upper())
+        item.setProperty("workspaceIconText", icon_text or title[:1].upper())
         if self._collapsed:
             item.setText(str(item.property("workspaceIconText")))
             item.setToolTip(title)
@@ -491,6 +498,7 @@ class WorkspaceShell(QWidget):
         super().__init__(parent)
         self.setObjectName("veioWorkspaceShell")
         self.workspace_id = str(workspace_id)
+        self._workspace_zoom = 1.0
         self.layout_store = layout_store or WorkspaceLayoutStore()
         self.registry = registry
         self.stack = QStackedWidget(self)
@@ -540,7 +548,8 @@ class WorkspaceShell(QWidget):
             title = "مساحة العمل" if group_id == "root" else self.registry.get(group_id).title
             for route in routes:
                 self.sidebar.add_route(
-                    group_id, title, route.route_id, route.title, route.description,
+                    group_id, title, route.route_id, route.title,
+                    route.description, route.icon,
                 )
 
     def open_route(self, route_id: str) -> QWidget:
@@ -548,8 +557,9 @@ class WorkspaceShell(QWidget):
         page = self.navigation.navigate(route_id)
         self.tabs_model.open(WorkspaceTab(
             route.route_id, route.title, closable=bool(route.metadata.get("closable", True)),
-            pinned=bool(route.metadata.get("pinned", False)),
+            pinned=bool(route.metadata.get("pinned", False)), icon_text=route.icon,
         ))
+        self._save_layout()
         return page
 
     def _on_route_changed(self, route_id: str, _page: QWidget) -> None:
@@ -589,6 +599,7 @@ class WorkspaceShell(QWidget):
         state = WorkspaceLayoutState(
             sidebar_collapsed=self.sidebar.collapsed(),
             sidebar_width=self.sidebar.width(),
+            zoom=self._workspace_zoom,
             splitter_sizes=tuple(self.splitter.sizes()),
             active_route=self.navigation.current_route or "",
             open_tabs=tuple(item.tab_id for item in self.tabs_model.tabs()),
@@ -637,6 +648,7 @@ class WorkspaceController(QObject):
 
     def set_zoom(self, value: float) -> float:
         self._zoom = max(0.75, min(1.5, float(value)))
+        self.shell._workspace_zoom = self._zoom
         self.shell.setProperty("workspaceZoom", self._zoom)
         for widget in (self.shell, *self.shell.findChildren(QWidget)):
             base_font = widget.property("workspaceBaseFont")
