@@ -406,7 +406,7 @@ def test_study_menu_translates_visible_labels_but_keeps_luna_commands_arabic():
 
 def test_dynamic_status_blocks_translate_system_labels_but_preserve_free_text():
     memory = translate_block(
-        "استُرجع 2 عنصرًا من 1 محادثة: Session-42\\n"
+        "استُرجع 2 عنصرًا من 1 محادثة: Session-42\n"
         "• [Session-42 2026-12-16] user-written memory content",
         "en",
     )
@@ -422,33 +422,33 @@ def test_dynamic_status_blocks_translate_system_labels_but_preserve_free_text():
 
 def test_project_and_windows_detail_blocks_translate_labels_not_user_data():
     project = translate_block(
-        "الوصف: My own project description\\n"
-        "التعليمات: keep this exact instruction\\n"
-        "المحادثات المرتبطة: 3\\n"
-        "المرفقات: 2\\n"
+        "الوصف: My own project description\n"
+        "التعليمات: keep this exact instruction\n"
+        "المحادثات المرتبطة: 3\n"
+        "المرفقات: 2\n"
         "المراجع: 1",
         "en",
     )
     assert project == (
-        "Description: My own project description\\n"
-        "Instructions: keep this exact instruction\\n"
-        "Linked conversations: 3\\n"
-        "Attachments: 2\\n"
+        "Description: My own project description\n"
+        "Instructions: keep this exact instruction\n"
+        "Linked conversations: 3\n"
+        "Attachments: 2\n"
         "References: 1"
     )
     windows = translate_block(
-        "UI Automation جاهز.\\n"
-        "السماح المحلي: مفعّل\\n"
-        "مهارة فهم الشاشة: مفعّلة\\n"
-        "الخصوصية: مسموح\\n"
+        "UI Automation جاهز.\n"
+        "السماح المحلي: مفعّل\n"
+        "مهارة فهم الشاشة: مفعّلة\n"
+        "الخصوصية: مسموح\n"
         "إيقاف الطوارئ: متوقف",
         "en",
     )
     assert windows == (
-        "UI Automation is ready.\\n"
-        "Local permission: Enabled\\n"
-        "Screen understanding skill: Enabled\\n"
-        "Privacy: Allowed\\n"
+        "UI Automation is ready.\n"
+        "Local permission: Enabled\n"
+        "Screen understanding skill: Enabled\n"
+        "Privacy: Allowed\n"
         "Emergency stop: Disabled"
     )
 
