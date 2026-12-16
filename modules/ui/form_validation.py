@@ -81,8 +81,12 @@ class FormSchema:
         if name not in self.fields:
             raise KeyError(name)
         rule = self.fields[name]
-        normalized = self.normalize(name, value)
         issues: list[ValidationIssue] = []
+        try:
+            normalized = self.normalize(name, value)
+        except Exception:
+            normalized = value
+            issues.append(ValidationIssue(name, "normalization_failed", f"{rule.label or name}: تعذر تجهيز القيمة للتحقق."))
         text = str(normalized) if normalized is not None else ""
         label = rule.label or name
         empty = normalized is None or (isinstance(normalized, str) and not normalized.strip())
