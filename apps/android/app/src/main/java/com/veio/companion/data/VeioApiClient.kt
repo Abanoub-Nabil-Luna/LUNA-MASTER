@@ -13,7 +13,15 @@ data class PairResult(val token: String, val deviceId: String)
 
 class VeioApiClient(
     private val connectTimeoutMs: Int = 8_000,
-    private val readTimeoutMs: Int = 25_000
+    private val readTimeoutMs: Int = 25_000,
+    /**
+     * موقِّع الطلبات الاختياري (نظام #6 security_governance): الأجهزة المربوطة
+     * حديثًا تستلم مفتاح HMAC-SHA256 عند الاقتران ويصبح التوقيع إلزاميًا
+     * fail-closed على الخادم، والأجهزة الأقدم بلا مفتاح تعمل بدونه كما هي.
+     * عند التمرير تُضاف ترويسات X-VEIO-* الخمس لكل طلب آليًا (المسار الموقَّع
+     * بدون query) على نفس بايتات الجسم المكتوبة فعليًا.
+     */
+    private val requestSigner: RequestSigner? = null
 ) {
     fun pair(baseUrl: String, code: String, deviceName: String): PairResult {
         val response = request(
@@ -165,10 +173,18 @@ class VeioApiClient(
             if (!token.isNullOrBlank()) {
                 connection.setRequestProperty("Authorization", "Bearer " + token)
             }
+            // بايتات الجسم تُحسب مرة واحدة: التوقيع يجب أن يغطي نفس البايتات المكتوبة.
+            val bodyBytes = body?.toString()?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
+            requestSigner?.let { signer ->
+                val signedHeaders = signer.signingHeaders(method, path, bodyBytes)
+                for ((headerName, headerValue) in signedHeaders) {
+                    connection.setRequestProperty(headerName, headerValue)
+                }
+            }
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                connection.outputStream.use { it.write(bodyBytes) }
             }
 
             val status = connection.responseCode
