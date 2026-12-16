@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 import re
 from types import MappingProxyType
+from urllib.parse import urlsplit
 
 
 Normalizer = Callable[[Any], Any]
@@ -56,6 +57,23 @@ class FieldValidation:
     @property
     def valid(self) -> bool:
         return not self.issues
+
+
+def validate_http_url(value: Any) -> str | None:
+    """Validate a public HTTP(S) URL without accepting embedded credentials."""
+    try:
+        raw = str(value or "").strip()
+        if any(char.isspace() for char in raw):
+            return "الرابط لا يمكن أن يحتوي على مسافات."
+        parsed = urlsplit(raw)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return "أدخل رابطًا كاملًا يبدأ بـ http:// أو https://."
+        if parsed.username or parsed.password:
+            return "لا تضع بيانات تسجيل الدخول داخل الرابط."
+        _ = parsed.port
+        return None
+    except Exception:
+        return "صيغة الرابط غير صالحة."
 
 
 class FormSchema:
@@ -316,5 +334,5 @@ def bind_combo_field(widget: Any, state: FormState, field_name: str, error_label
 
 __all__ = [
     "FieldBinding", "FieldRule", "FieldValidation", "FormSchema", "FormState",
-    "ValidationIssue", "bind_combo_field", "bind_text_field",
+    "ValidationIssue", "bind_combo_field", "bind_text_field", "validate_http_url",
 ]
