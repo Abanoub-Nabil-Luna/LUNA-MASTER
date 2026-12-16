@@ -30,6 +30,11 @@ from .notifications import (
     NotificationFilter, NotificationLevel, NotificationBellButton,
     NotificationCenterWidget, NotificationStore,
 )
+from .shortcuts import (
+    ShortcutCaptureDialog, ShortcutConflict, ShortcutConflictError,
+    ShortcutError, ShortcutProfile, ShortcutProfiles, ShortcutRegistry,
+    ShortcutRow, ShortcutScope, ShortcutSettingsWidget, ShortcutSpec,
+)
 
 __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "StateBanner", "bind", "bound", "ActionButton", "CopyableValue",
@@ -48,6 +53,9 @@ __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "Notification", "NotificationCard", "NotificationController", "NotificationEvent",
            "NotificationFilter", "NotificationLevel", "NotificationBellButton",
            "NotificationCenterWidget", "NotificationStore",
+           "ShortcutCaptureDialog", "ShortcutConflict", "ShortcutConflictError",
+           "ShortcutError", "ShortcutProfile", "ShortcutProfiles", "ShortcutRegistry",
+           "ShortcutRow", "ShortcutScope", "ShortcutSettingsWidget", "ShortcutSpec",
            "_AgentJobCompletionBridge", "_IntegrationTestBridge",
            "_ReminderDeliveryBridge", "_SourcesVisibilityFilter",
            "bind_bridges"]
