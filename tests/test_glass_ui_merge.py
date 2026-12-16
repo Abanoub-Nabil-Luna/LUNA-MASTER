@@ -137,7 +137,7 @@ def test_english_suggestions_send_english_prompts_and_arabic_reminder_is_well_fo
     from lok_ui_kit import SUGGESTION_POOL
 
     assert all(
-        not any("\\u0600" <= char <= "\\u06ff" for char in prompt)
+        not any(chr(0x0600) <= char <= chr(0x06FF) for char in prompt)
         for _label, prompt in SUGGESTION_POOL["en"]
     )
     arabic_prompts = [prompt for _label, prompt in SUGGESTION_POOL["ar"]]
