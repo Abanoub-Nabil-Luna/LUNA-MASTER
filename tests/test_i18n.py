@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from modules.ui.i18n import InterfaceLanguageManager, translate_text
@@ -60,7 +62,6 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     late_button = QPushButton("إغلاق", body)
     layout.addWidget(late_button)
     app.processEvents()
-    manager.refresh()
     assert late_button.text() == "Close"
 
     # Text assigned by runtime code while English is active is also reversible.
@@ -79,3 +80,17 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
 
     root.close()
     app.processEvents()
+
+
+
+def test_main_language_toggle_persists_language_and_uses_the_translation_manager():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "main.py").read_text(encoding="utf-8")
+    assert "from modules.ui.i18n import InterfaceLanguageManager" in source
+    assert "def _current_interface_language():" in source
+    assert "def apply_interface_language(language):" in source
+    assert "PARTIAL_FEATURES.state['ui_language'] = normalized" in source
+    assert "apply_layout_direction('ltr' if normalized == 'en' else 'rtl')" in source
+    assert "lang_toggle.clicked.connect(_toggle_interface_language)" in source
+    assert "_ui_language_manager = InterfaceLanguageManager(" in source
+    assert "settings_manage_tabs.currentChanged.connect" in source
