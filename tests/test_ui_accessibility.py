@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import sys
 import types
+from pathlib import Path
 
 import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
 
 from modules.ui.accessibility import (
     AccessibilityContract,
