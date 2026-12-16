@@ -4,16 +4,16 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from threading import RLock
 from types import MappingProxyType
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from PySide6.QtCore import Qt, Signal, QObject
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton, QSplitter,
-    QStackedWidget, QTabBar, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QSplitter, QStackedWidget, QTabBar,
+    QVBoxLayout, QWidget,
 )
 
 from .accessibility import AccessibilityContract, apply_accessibility_contract
-from .controls import ActionButton, IconActionButton, StatusBadge
+from .controls import IconActionButton, StatusBadge
 from .navigation import (
     BreadcrumbBar, NavigationController, NavigationGroup, NavigationRailItem,
     NavigationRegistry, RouteSpec,
@@ -81,19 +81,15 @@ class WorkspaceTabModel(QObject):
         with self._lock:
             existing = next((item for item in self._tabs if item.tab_id == tab.tab_id), None)
             if existing is not None:
-                index = self._tabs.index(existing)
-                self._tabs[index] = tab
+                self._tabs.remove(existing)
+                self._insert_tab_locked(tab)
             else:
                 if len(self._tabs) >= self._max_tabs:
                     candidate = next((item for item in self._tabs if item.closable and not item.pinned and not item.dirty), None)
                     if candidate is None:
                         raise WorkspaceError("workspace tab limit reached")
                     self._tabs.remove(candidate)
-                if tab.pinned:
-                    first_unpinned = next((i for i, item in enumerate(self._tabs) if not item.pinned), len(self._tabs))
-                    self._tabs.insert(first_unpinned, tab)
-                else:
-                    self._tabs.append(tab)
+                self._insert_tab_locked(tab)
             if select:
                 self._selected = tab.tab_id
         self.changed.emit()
@@ -122,11 +118,8 @@ class WorkspaceTabModel(QObject):
         updated = replace(current, **changes)
         with self._lock:
             index = next(i for i, item in enumerate(self._tabs) if item.tab_id == current.tab_id)
-            self._tabs[index] = updated
-            if updated.pinned:
-                pinned_count = sum(item.pinned for item in self._tabs)
-                self._tabs.pop(index)
-                self._tabs.insert(max(0, pinned_count - 1), updated)
+            self._tabs.pop(index)
+            self._insert_tab_locked(updated)
         self.changed.emit()
         return updated
 
@@ -169,6 +162,13 @@ class WorkspaceTabModel(QObject):
             self._tabs.insert(target, tab)
         self.changed.emit()
         return True
+
+    def _insert_tab_locked(self, tab: WorkspaceTab) -> None:
+        if tab.pinned:
+            index = sum(item.pinned for item in self._tabs)
+            self._tabs.insert(index, tab)
+        else:
+            self._tabs.append(tab)
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
@@ -234,11 +234,7 @@ class WorkspaceTabBar(QWidget):
         if selected_index >= 0:
             self.tabs.setCurrentIndex(selected_index)
         self.tabs.blockSignals(False)
-        for index, item in enumerate(self.model.tabs()):
-            self.tabs.setTabButton(
-                index, QTabBar.ButtonPosition.RightSide,
-                None if item.closable else QWidget(self.tabs),
-            )
+
 
     def _select_id(self, tab_id: str) -> None:
         for index in range(self.tabs.count()):
@@ -327,8 +323,9 @@ class WorkspaceSidebar(QFrame):
         self.setObjectName("veioWorkspaceSidebar")
         self._groups: dict[str, NavigationGroup] = {}
         self._items: dict[str, NavigationRailItem] = {}
-        self._collapsed = bool(collapsed)
+        self._collapsed = not bool(collapsed)
         self.toggle_button = IconActionButton("طي القائمة الجانبية", self, description="طي أو توسيع القائمة الجانبية")
+        self.toggle_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self.toggle_button.setText("‹")
         self.toggle_button.clicked.connect(self.toggle)
         self.body = QWidget(self)
@@ -352,7 +349,11 @@ class WorkspaceSidebar(QFrame):
         item.activated.connect(self.route_requested)
         group.add_item(item)
         self._items[str(route_id)] = item
+        item.setProperty("workspaceFullText", item.text())
+        item.setProperty("workspaceIconText", route_id[:1].upper())
         if self._collapsed:
+            item.setText(str(item.property("workspaceIconText")))
+            item.setToolTip(title)
             item.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         return item
 
@@ -363,20 +364,26 @@ class WorkspaceSidebar(QFrame):
 
     def set_collapsed(self, collapsed: bool) -> None:
         value = bool(collapsed)
-        if value == self._collapsed:
-            self.body.setVisible(not value)
-            return
+        changed = value != self._collapsed
         self._collapsed = value
-        self.body.setVisible(not value)
+        self.body.setVisible(True)
         self.setFixedWidth(64 if value else 248)
-        for item in self._items.values():
+        for group in self._groups.values():
+            group.header.setVisible(not value)
+        for route_id, item in self._items.items():
+            item.setText(
+                str(item.property("workspaceIconText")) if value
+                else str(item.property("workspaceFullText"))
+            )
+            item.setToolTip(str(item.property("workspaceFullText")) if value else "")
             item.setToolButtonStyle(
                 Qt.ToolButtonStyle.ToolButtonIconOnly if value
                 else Qt.ToolButtonStyle.ToolButtonTextBesideIcon
             )
         self.toggle_button.setText("›" if value else "‹")
         self.toggle_button.setAccessibleName("توسيع القائمة الجانبية" if value else "طي القائمة الجانبية")
-        self.collapsed_changed.emit(value)
+        if changed:
+            self.collapsed_changed.emit(value)
 
     def toggle(self) -> None:
         self.set_collapsed(not self._collapsed)
@@ -502,12 +509,15 @@ class WorkspaceShell(QWidget):
         self.tab_bar.tab_selected.connect(self._on_tab_selected)
         self.tab_bar.tab_close_requested.connect(self._on_tab_close)
         self.tab_close_requested.connect(self._on_tab_close)
-        splitter = QHBoxLayout()
-        splitter.setContentsMargins(0, 0, 0, 0)
-        splitter.addWidget(self.sidebar)
-        splitter.addWidget(self.stack, 1)
+        self.splitter = QSplitter(Qt.Orientation.Horizontal, self)
+        self.splitter.addWidget(self.sidebar)
+        self.splitter.addWidget(self.stack)
+        self.splitter.setStretchFactor(0, 0)
+        self.splitter.setStretchFactor(1, 1)
         body = QWidget(self)
-        body.setLayout(splitter)
+        body_layout = QVBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.addWidget(self.splitter)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 10, 12, 10)
         layout.setSpacing(8)
@@ -515,8 +525,8 @@ class WorkspaceShell(QWidget):
         layout.addWidget(self.tab_bar)
         layout.addWidget(body, 1)
         layout.addWidget(self.status_bar)
-        self._restore_layout()
         self._build_sidebar()
+        self._restore_layout()
         apply_accessibility_contract(
             self,
             AccessibilityContract(name="مساحة عمل VEIO", description="التنقل بين صفحات VEIO المفتوحة", role="application"),
@@ -554,11 +564,14 @@ class WorkspaceShell(QWidget):
             self.navigation.navigate(route_id)
 
     def _on_tab_close(self, route_id: str) -> None:
-        if route_id == self.navigation.current_route:
-            remaining = [item for item in self.tabs_model.tabs() if item.tab_id != route_id]
-            if remaining:
-                self.navigation.navigate(remaining[-1].tab_id, record=True)
-        self.tabs_model.close(route_id)
+        was_current = route_id == self.navigation.current_route
+        if was_current and len(self.tabs_model.tabs()) <= 1:
+            self.status_bar.set_status("warning", "تبويب مطلوب", "لا يمكن إغلاق آخر صفحة مفتوحة")
+            return
+        if not self.tabs_model.close(route_id):
+            return
+        if was_current and self.tabs_model.selected_id:
+            self.navigation.navigate(self.tabs_model.selected_id, record=True)
         self.navigation.evict(route_id)
         self._save_layout()
 
@@ -576,6 +589,7 @@ class WorkspaceShell(QWidget):
         state = WorkspaceLayoutState(
             sidebar_collapsed=self.sidebar.collapsed(),
             sidebar_width=self.sidebar.width(),
+            splitter_sizes=tuple(self.splitter.sizes()),
             active_route=self.navigation.current_route or "",
             open_tabs=tuple(item.tab_id for item in self.tabs_model.tabs()),
         )
@@ -588,6 +602,18 @@ class WorkspaceShell(QWidget):
             return
         self.sidebar.set_collapsed(state.sidebar_collapsed)
         self.sidebar.setFixedWidth(state.sidebar_width)
+        if state.splitter_sizes:
+            self.splitter.setSizes(list(state.splitter_sizes))
+        for route_id in state.open_tabs:
+            try:
+                self.open_route(route_id)
+            except Exception:
+                continue
+        if state.active_route and state.active_route != self.navigation.current_route:
+            try:
+                self.open_route(state.active_route)
+            except Exception:
+                pass
 
     def _save_layout(self) -> None:
         self.save_layout()
@@ -601,7 +627,9 @@ class WorkspaceController(QObject):
     def __init__(self, shell: WorkspaceShell, parent=None) -> None:
         super().__init__(parent or shell)
         self.shell = shell
-        self._zoom = 1.0
+        saved = shell.layout_store.load(shell.workspace_id)
+        self._zoom = saved.zoom if saved is not None else 1.0
+        self.set_zoom(self._zoom)
 
     @property
     def zoom(self) -> float:
@@ -610,6 +638,15 @@ class WorkspaceController(QObject):
     def set_zoom(self, value: float) -> float:
         self._zoom = max(0.75, min(1.5, float(value)))
         self.shell.setProperty("workspaceZoom", self._zoom)
+        for widget in (self.shell, *self.shell.findChildren(QWidget)):
+            base_font = widget.property("workspaceBaseFont")
+            if base_font is None:
+                base_font = widget.font()
+                widget.setProperty("workspaceBaseFont", base_font)
+            font = base_font
+            if font.pointSizeF() > 0:
+                font.setPointSizeF(max(6.0, base_font.pointSizeF() * self._zoom))
+                widget.setFont(font)
         self.shell.style().unpolish(self.shell)
         self.shell.style().polish(self.shell)
         self.zoom_changed.emit(self._zoom)
