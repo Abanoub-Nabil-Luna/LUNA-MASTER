@@ -1,6 +1,7 @@
 """First-class Projects workspace page built on the existing ProjectWorkspaceStore."""
 from __future__ import annotations
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -12,11 +13,23 @@ from PySide6.QtWidgets import (
 
 from . import line_icons
 from .accessibility import AccessibilityContract, apply_accessibility_contract
-from .form_validation import FieldRule, FormSchema, FormState, bind_text_field
+from .form_validation import FieldRule, FormSchema, FormState, bind_combo_field, bind_text_field
 from .projects_model import (
     FILTERS, FILTER_LABELS_AR, STATUS_LABELS_AR, card_model,
     filter_projects, grid_columns, parse_tags, validate_name,
 )
+
+
+def _validate_project_link(value):
+    try:
+        parsed = urlsplit(str(value).strip())
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return "أدخل رابطًا كاملًا يبدأ بـ http:// أو https://."
+        if any(char.isspace() for char in str(value)):
+            return "الرابط لا يمكن أن يحتوي على مسافات."
+        return None
+    except Exception:
+        return "صيغة الرابط غير صالحة."
 
 
 class _NewProjectDialog(QDialog):
@@ -418,6 +431,23 @@ class ProjectsWorkspacePage(QWidget):
         link_row.addWidget(add_link)
         links.addWidget(self.f_links)
         links.addLayout(link_row)
+
+        self._detail_form_state = FormState(FormSchema({
+            "name": FieldRule(required=True, min_length=1, max_length=120, label="اسم المشروع"),
+            "description": FieldRule(max_length=500, label="وصف المشروع"),
+            "instructions": FieldRule(max_length=4000, label="تعليمات المشروع"),
+            "tags": FieldRule(max_length=500, label="وسوم المشروع"),
+            "status": FieldRule(required=True, choices=("active", "paused", "archived"), label="حالة المشروع"),
+            "link": FieldRule(max_length=2048, validator=_validate_project_link, label="رابط المشروع"),
+        }))
+        self._detail_bindings = [
+            bind_text_field(self.f_name, self._detail_form_state, "name"),
+            bind_text_field(self.f_description, self._detail_form_state, "description"),
+            bind_text_field(self.f_instructions, self._detail_form_state, "instructions"),
+            bind_text_field(self.f_tags, self._detail_form_state, "tags"),
+            bind_combo_field(self.f_status, self._detail_form_state, "status"),
+            bind_text_field(self.f_link, self._detail_form_state, "link"),
+        ]
         form.addStretch(1)
         return page
 
@@ -526,6 +556,17 @@ class ProjectsWorkspacePage(QWidget):
             label = row.get("label") or ""
             url = str(row.get("url", ""))
             self.f_links.addItem(f"{label} — {url}" if label else url)
+        self.f_link.clear()
+        self._detail_form_state.reset({
+            "name": self.f_name.text(),
+            "description": self.f_description.toPlainText(),
+            "instructions": self.f_instructions.toPlainText(),
+            "tags": self.f_tags.text(),
+            "status": self.f_status.currentData(),
+            "link": "",
+        })
+        for binding in self._detail_bindings:
+            binding.refresh(())
 
     def _current_name(self):
         return self.f_name.text().strip() or self._current_id or ""
@@ -533,20 +574,35 @@ class ProjectsWorkspacePage(QWidget):
     def _save(self):
         if not self._current_id:
             return
-        error = validate_name(self.f_name.text())
-        if error:
-            QMessageBox.information(self, "حفظ المشروع", error)
+        self._detail_form_state.update("name", self.f_name.text())
+        self._detail_form_state.update("description", self.f_description.toPlainText())
+        self._detail_form_state.update("instructions", self.f_instructions.toPlainText())
+        self._detail_form_state.update("tags", self.f_tags.text())
+        self._detail_form_state.update("status", self.f_status.currentData())
+        issues = self._detail_form_state.validate_all()
+        if issues:
+            issue = issues[0]
+            QMessageBox.information(self, "حفظ المشروع", issue.message)
+            field = {
+                "name": self.f_name,
+                "description": self.f_description,
+                "instructions": self.f_instructions,
+                "tags": self.f_tags,
+                "status": self.f_status,
+            }.get(issue.field, self.f_name)
+            field.setFocus()
             return
         if not self._allowed("حفظ تعديلات المشروع " + self._current_name()):
             return
+        values = self._detail_form_state.values(normalized=True)
         try:
             project = self._store.update_project(
                 self._current_id,
-                name=self.f_name.text().strip(),
-                description=self.f_description.toPlainText().strip(),
-                instructions=self.f_instructions.toPlainText().strip(),
-                tags=parse_tags(self.f_tags.text()),
-                status=self.f_status.currentData(),
+                name=values["name"],
+                description=values["description"],
+                instructions=values["instructions"],
+                tags=parse_tags(values["tags"]),
+                status=values["status"],
             )
         except Exception as error:
             QMessageBox.warning(self, "حفظ المشروع", f"تعذّر الحفظ:\n{error}")
@@ -588,8 +644,16 @@ class ProjectsWorkspacePage(QWidget):
         self._changed("تمت إزالة الملف")
 
     def _add_link(self):
-        url = self.f_link.text().strip()
-        if not url or not self._current_id:
+        if not self._current_id:
+            return
+        self._detail_form_state.update("link", self.f_link.text())
+        issues = self._detail_form_state.validate_field("link")
+        if issues:
+            QMessageBox.information(self, "إضافة رابط", issues[0].message)
+            self.f_link.setFocus()
+            return
+        url = str(self._detail_form_state.values(normalized=True)["link"] or "").strip()
+        if not url:
             return
         if not self._allowed("إضافة رابط إلى المشروع " + self._current_name()):
             return
