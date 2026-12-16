@@ -17,8 +17,13 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QFormLayout, QHBoxLayout,
                                QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
+from modules.ui.i18n import active_language, translate_text
 from loky_automation_planner import (AutomationPlan, AutomationStep,
                                      TRIGGER_EVENT, TRIGGER_MANUAL, TRIGGER_SCHEDULE)
+
+
+def _tr(value: str) -> str:
+    return translate_text(value, active_language())
 
 
 TRIGGER_LABELS = [
@@ -54,12 +59,14 @@ def build_workflow_spec(plan_id: str, name: str, trigger: str,
 def format_preview(result: Any) -> str:
     """نص معاينة من مخرجات build_and_preview — أخطاء صريحة أو تسلسل الخطوات."""
     if not isinstance(result, dict):
-        return 'لا نتيجة معاينة.'
+        return _tr('لا نتيجة معاينة.')
     if not result.get("ok"):
-        errors = result.get("errors") or ["خطأ غير معروف."]
-        return '❌ فشل التحقق:\n' + '\n'.join('- ' + str(e) for e in errors)
-    header = ("المشغّل: " + str(result.get("trigger", "manual"))
-              + " — الخطة: " + str(result.get("name", "?")))
+        errors = result.get("errors") or [_tr("خطأ غير معروف.")]
+        return _tr('❌ فشل التحقق:\n') + '\n'.join('- ' + str(e) for e in errors)
+    trigger_value = str(result.get("trigger", "manual"))
+    trigger_label = next((label for value, label in TRIGGER_LABELS if value == trigger_value), trigger_value)
+    header = (_tr("المشغّل: ") + _tr(trigger_label)
+              + _tr(" — الخطة: ") + str(result.get("name", "?")))
     lines = [header]
     for idx, entry in enumerate(result.get("preview") or [], 1):
         params = entry.get("params") if isinstance(entry, dict) else None
@@ -67,7 +74,7 @@ def format_preview(result: Any) -> str:
         lines.append(str(idx) + ". [" + str(entry.get("step")) + "] "
                      + str(entry.get("action")) + params_text)
     if len(lines) == 1:
-        lines.append('(لا خطوات)')
+        lines.append(_tr('(لا خطوات)'))
     return '\n'.join(lines)
 
 
@@ -93,33 +100,33 @@ class WorkflowBuilderPanel(QWidget):
         form.setHorizontalSpacing(12)
         form.setVerticalSpacing(6)
         self.name_edit = QLineEdit(); self.name_edit.setObjectName('wfName')
-        self.name_edit.setPlaceholderText('اسم الخطة (مطلوب)')
+        self.name_edit.setPlaceholderText(_tr('اسم الخطة (مطلوب)'))
         self.plan_id_edit = QLineEdit(); self.plan_id_edit.setObjectName('wfPlanId')
-        self.plan_id_edit.setPlaceholderText('معرّف فريد — يُولَّد تلقائيًا لو تُرك فارغًا')
+        self.plan_id_edit.setPlaceholderText(_tr('معرّف فريد — يُولَّد تلقائيًا لو تُرك فارغًا'))
         self.trigger_combo = QComboBox(); self.trigger_combo.setObjectName('wfTriggerCombo')
         for value, label in TRIGGER_LABELS:
-            self.trigger_combo.addItem(label, value)
+            self.trigger_combo.addItem(_tr(label), value)
         self.event_name_edit = QLineEdit(); self.event_name_edit.setObjectName('wfEventName')
-        self.event_name_edit.setPlaceholderText('اسم الحدث (لمشغّل الحدث)')
+        self.event_name_edit.setPlaceholderText(_tr('اسم الحدث (لمشغّل الحدث)'))
         self.event_name_edit.setEnabled(False)
         self.trigger_combo.currentIndexChanged.connect(
             lambda _i: self.event_name_edit.setEnabled(self.current_trigger() == TRIGGER_EVENT))
-        form.addRow('الاسم', self.name_edit)
-        form.addRow('المعرّف', self.plan_id_edit)
-        form.addRow('المشغّل', self.trigger_combo)
-        form.addRow('اسم الحدث', self.event_name_edit)
+        form.addRow(_tr('الاسم'), self.name_edit)
+        form.addRow(_tr('المعرّف'), self.plan_id_edit)
+        form.addRow(_tr('المشغّل'), self.trigger_combo)
+        form.addRow(_tr('اسم الحدث'), self.event_name_edit)
         root.addLayout(form)
 
         body = QHBoxLayout()
         body.setSpacing(10)
 
-        steps_col = QVBoxLayout(); steps_col.addWidget(QLabel('الخطوات (الترتيب = التسلسل الافتراضي)'))
+        steps_col = QVBoxLayout(); steps_col.addWidget(QLabel(_tr('الخطوات (الترتيب = التسلسل الافتراضي)')))
         self.steps_list = QListWidget(); self.steps_list.setObjectName('wfStepsList')
         self.steps_list.currentRowChanged.connect(self._load_editor)
         steps_col.addWidget(self.steps_list, 1)
         btns = QHBoxLayout()
-        self.add_button = QPushButton('＋ إضافة'); self.add_button.setObjectName('wfAddStep')
-        self.remove_button = QPushButton('− حذف'); self.remove_button.setObjectName('wfRemoveStep')
+        self.add_button = QPushButton(_tr('＋ إضافة')); self.add_button.setObjectName('wfAddStep')
+        self.remove_button = QPushButton(_tr('− حذف')); self.remove_button.setObjectName('wfRemoveStep')
         self.up_button = QPushButton('↑'); self.up_button.setObjectName('wfMoveUp')
         self.down_button = QPushButton('↓'); self.down_button.setObjectName('wfMoveDown')
         for b in (self.add_button, self.remove_button, self.up_button, self.down_button):
@@ -127,30 +134,30 @@ class WorkflowBuilderPanel(QWidget):
         steps_col.addLayout(btns)
         body.addLayout(steps_col, 1)
 
-        editor_col = QVBoxLayout(); editor_col.addWidget(QLabel('محرر الخطوة'))
+        editor_col = QVBoxLayout(); editor_col.addWidget(QLabel(_tr('محرر الخطوة')))
         self.step_id_edit = QLineEdit(); self.step_id_edit.setObjectName('wfStepId')
         self.action_combo = QComboBox(); self.action_combo.setObjectName('wfActionCombo')
         for action in self._allowed:
             self.action_combo.addItem(action, action)
         self.params_edit = QPlainTextEdit(); self.params_edit.setObjectName('wfParamsEdit')
-        self.params_edit.setPlaceholderText('معاملات JSON: {"name": "قيمة"}')
+        self.params_edit.setPlaceholderText(_tr('معاملات JSON: {"name": "قيمة"}'))
         self.params_edit.setMaximumHeight(110)
         self.next_combo = QComboBox(); self.next_combo.setObjectName('wfNextCombo')
-        self.apply_button = QPushButton('✔ تحديث الخطوة المحددة'); self.apply_button.setObjectName('wfApplyStep')
-        editor_col.addWidget(QLabel('المعرّف')); editor_col.addWidget(self.step_id_edit)
-        editor_col.addWidget(QLabel('الفعل المسموح')); editor_col.addWidget(self.action_combo)
-        editor_col.addWidget(QLabel('المعاملات (JSON)')); editor_col.addWidget(self.params_edit)
-        editor_col.addWidget(QLabel('الخطوة التالية')); editor_col.addWidget(self.next_combo)
+        self.apply_button = QPushButton(_tr('✔ تحديث الخطوة المحددة')); self.apply_button.setObjectName('wfApplyStep')
+        editor_col.addWidget(QLabel(_tr('المعرّف'))); editor_col.addWidget(self.step_id_edit)
+        editor_col.addWidget(QLabel(_tr('الفعل المسموح'))); editor_col.addWidget(self.action_combo)
+        editor_col.addWidget(QLabel(_tr('المعاملات (JSON)'))); editor_col.addWidget(self.params_edit)
+        editor_col.addWidget(QLabel(_tr('الخطوة التالية'))); editor_col.addWidget(self.next_combo)
         editor_col.addWidget(self.apply_button)
         editor_col.addStretch(1)
         body.addLayout(editor_col, 1)
         root.addLayout(body, 1)
 
         actions_row = QHBoxLayout()
-        self.preview_button = QPushButton('▶ معاينة قبل التنفيذ'); self.preview_button.setObjectName('wfPreviewButton')
-        self.save_button = QPushButton('💾 حفظ الخطة'); self.save_button.setObjectName('wfSaveButton')
+        self.preview_button = QPushButton(_tr('▶ معاينة قبل التنفيذ')); self.preview_button.setObjectName('wfPreviewButton')
+        self.save_button = QPushButton(_tr('💾 حفظ الخطة')); self.save_button.setObjectName('wfSaveButton')
         self.save_button.setEnabled(False)
-        self.dry_run_button = QPushButton('تشغيل تجريبي (dry-run)'); self.dry_run_button.setObjectName('wfDryRunButton')
+        self.dry_run_button = QPushButton(_tr('تشغيل تجريبي (dry-run)')); self.dry_run_button.setObjectName('wfDryRunButton')
         self.dry_run_button.setEnabled(False)
         for w in (self.preview_button, self.save_button, self.dry_run_button):
             actions_row.addWidget(w)
@@ -159,10 +166,10 @@ class WorkflowBuilderPanel(QWidget):
 
         self.preview_text = QPlainTextEdit(); self.preview_text.setObjectName('wfPreviewText')
         self.preview_text.setReadOnly(True)
-        self.preview_text.setPlaceholderText('اضغط «معاينة» لعرض تسلسل الخطوات قبل أي تنفيذ.')
+        self.preview_text.setPlaceholderText(_tr('اضغط «معاينة» لعرض تسلسل الخطوات قبل أي تنفيذ.'))
         root.addWidget(self.preview_text, 1)
 
-        self.status_label = QLabel('جاهز — ابنِ الخطوات ثم عاين قبل الحفظ.')
+        self.status_label = QLabel(_tr('جاهز — ابنِ الخطوات ثم عاين قبل الحفظ.'))
         self.status_label.setObjectName('wfStatusLabel'); self.status_label.setWordWrap(True)
         root.addWidget(self.status_label)
 
@@ -179,7 +186,7 @@ class WorkflowBuilderPanel(QWidget):
     def _item_text(self, step: Dict[str, Any]) -> str:
         params = step.get("params") or {}
         text = (str(step.get("step_id", "?")) + " — " + str(step.get("action", "?"))
-                + " (" + str(len(params)) + " معامل)")
+                + " (" + str(len(params)) + _tr(" معامل)"))
         nxt = step.get("next_step")
         if nxt:
             text += " → " + str(nxt)
@@ -188,7 +195,7 @@ class WorkflowBuilderPanel(QWidget):
     def _refresh_next_combo(self, selected_next: str | None = None) -> None:
         self.next_combo.blockSignals(True)
         self.next_combo.clear()
-        self.next_combo.addItem('— تلقائي: الخطوة التالية بالترتيب —', '')
+        self.next_combo.addItem(_tr('— تلقائي: الخطوة التالية بالترتيب —'), '')
         for i in range(self.steps_list.count()):
             data = self.steps_list.item(i).data(Qt.UserRole) or {}
             sid = str(data.get("step_id") or "")
@@ -228,44 +235,44 @@ class WorkflowBuilderPanel(QWidget):
         self.steps_list.addItem(item)
         self.steps_list.setCurrentRow(self.steps_list.count() - 1)
         self._refresh_next_combo()
-        self.status_label.setText("أُضيفت الخطوة «" + str(new_step["step_id"]) + "» — عدّلها ثم اضغط تحديث.")
+        self.status_label.setText(_tr("أُضيفت الخطوة «") + str(new_step["step_id"]) + _tr("» — عدّلها ثم اضغط تحديث."))
         return new_step
 
     def apply_step(self) -> bool:
         row = self.steps_list.currentRow()
         item = self.steps_list.item(row) if row >= 0 else None
         if item is None:
-            self.status_label.setText('اختر خطوة من القائمة أولًا.')
+            self.status_label.setText(_tr('اختر خطوة من القائمة أولًا.'))
             return False
         step = dict(item.data(Qt.UserRole) or {})
         sid = self.step_id_edit.text().strip()
         if not sid:
-            self.status_label.setText('معرّف الخطوة مطلوب.')
+            self.status_label.setText(_tr('معرّف الخطوة مطلوب.'))
             return False
         action = self.action_combo.currentData()
         if not action:
-            self.status_label.setText('اختر فعلًا مسموحًا.')
+            self.status_label.setText(_tr('اختر فعلًا مسموحًا.'))
             return False
         try:
             params = json.loads(self.params_edit.toPlainText() or '{}')
         except (ValueError, TypeError):
-            self.status_label.setText('المعاملات ليست JSON صالحًا — مثال: {"name": "قيمة"}.')
+            self.status_label.setText(_tr('المعاملات ليست JSON صالحًا — مثال: {"name": "قيمة"}.'))
             return False
         if not isinstance(params, dict):
-            self.status_label.setText('المعاملات يجب أن تكون كائن JSON ({}).')
+            self.status_label.setText(_tr('المعاملات يجب أن تكون كائن JSON ({}).'))
             return False
         step.update({"step_id": sid, "action": str(action), "params": params,
                      "next_step": (self.next_combo.currentData() or "")})
         item.setData(Qt.UserRole, step)
         item.setText(self._item_text(step))
         self._refresh_next_combo()
-        self.status_label.setText('حُدّثت الخطوة «' + sid + '» — عاين قبل الحفظ.')
+        self.status_label.setText(_tr('حُدّثت الخطوة «') + sid + _tr('» — عاين قبل الحفظ.'))
         return True
 
     def remove_step(self) -> None:
         row = self.steps_list.currentRow()
         if row < 0:
-            self.status_label.setText('لا خطوة محددة للحذف.')
+            self.status_label.setText(_tr('لا خطوة محددة للحذف.'))
             return
         item = self.steps_list.takeItem(row)
         sid = ""
@@ -273,7 +280,7 @@ class WorkflowBuilderPanel(QWidget):
             data = item.data(Qt.UserRole) or {}
             sid = str(data.get("step_id") or "")
         self._refresh_next_combo()
-        self.status_label.setText("حُذفت الخطوة «" + sid + "»." if sid else "حُذفت الخطوة.")
+        self.status_label.setText(_tr("حُذفت الخطوة «") + sid + _tr("».") if sid else _tr("حُذفت الخطوة."))
 
     def move_step(self, delta: int) -> None:
         row = self.steps_list.currentRow()
@@ -312,14 +319,14 @@ class WorkflowBuilderPanel(QWidget):
         ok = bool(self._last_result.get("ok"))
         self.save_button.setEnabled(ok)
         self.status_label.setText(
-            '✅ المعاينة جاهزة — راجع التسلسل ثم احفظ إن كان مطابقًا لقصدك.' if ok
-            else '❌ فشل التحقق — صحّح الأخطاء الظاهرة ثم أعد المعاينة.')
+            _tr('✅ المعاينة جاهزة — راجع التسلسل ثم احفظ إن كان مطابقًا لقصدك.') if ok
+            else _tr('❌ فشل التحقق — صحّح الأخطاء الظاهرة ثم أعد المعاينة.'))
         return self._last_result
 
     def save(self) -> str:
         spec = self._last_spec
         if not self._last_result.get("ok") or not isinstance(spec, dict):
-            self.status_label.setText('عاين الخطة بنجاح أولًا — الحفظ لا يتم بدون معاينة سليمة.')
+            self.status_label.setText(_tr('عاين الخطة بنجاح أولًا — الحفظ لا يتم بدون معاينة سليمة.'))
             return ''
         steps = [AutomationStep(step_id=str(s.get("step_id")), action=str(s.get("action")),
                                 params=dict(s.get("params") or {}),
@@ -332,34 +339,34 @@ class WorkflowBuilderPanel(QWidget):
         try:
             self._planner.create_plan(plan)
         except Exception as exc:
-            self.status_label.setText(f"تعذّر حفظ الخطة: {exc}")
+            self.status_label.setText(_tr("تعذّر حفظ الخطة: ") + str(exc))
             return ''
         self.dry_run_button.setEnabled(True)
         self.save_button.setEnabled(False)
-        self.status_label.setText(f"✅ حُفظت الخطة «{plan.plan_id}» — التشغيل عبر محرك الأتمتة (dry-run متاح).")
+        self.status_label.setText(_tr("✅ حُفظت الخطة «") + str(plan.plan_id) + _tr("» — التشغيل عبر محرك الأتمتة (dry-run متاح)."))
         return str(plan.plan_id)
 
     def dry_run(self) -> list:
         plan_id = str(self._last_result.get("plan_id") or "")
         if not plan_id:
-            self.status_label.setText('احفظ الخطة أولًا ثم شغّل التجربة الجافة.')
+            self.status_label.setText(_tr('احفظ الخطة أولًا ثم شغّل التجربة الجافة.'))
             return []
         try:
             seq = self._planner.dry_run(plan_id)
         except Exception as exc:
-            self.status_label.setText(f"تعذّر dry-run: {exc}")
+            self.status_label.setText(_tr("تعذّر dry-run: ") + str(exc))
             return []
         self.preview_text.setPlainText(format_preview({
             "ok": True, "name": self._last_result.get("name"),
             "trigger": self._last_result.get("trigger"), "preview": seq}))
-        self.status_label.setText('تشغيل تجريبي: نفس التسلسل بلا تنفيذ فعلي.')
+        self.status_label.setText(_tr('تشغيل تجريبي: نفس التسلسل بلا تنفيذ فعلي.'))
         return list(seq or [])
 
 
 class WorkflowBuilderDialog(QDialog):
     def __init__(self, planner, allowed_actions, parent=None):
         super().__init__(parent)
-        self.setWindowTitle('منشئ سير العمل المرئي — معاينة قبل التنفيذ')
+        self.setWindowTitle(_tr('منشئ سير العمل المرئي — معاينة قبل التنفيذ'))
         self.setMinimumSize(780, 600)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(8, 8, 8, 8)
