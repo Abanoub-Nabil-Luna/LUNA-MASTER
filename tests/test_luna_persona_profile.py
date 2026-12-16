@@ -17,6 +17,7 @@ from luna_persona_profile import (
     MEMORY_KINDS,
     PersonaProfileError,
     PersonaProfile,
+    build_avatar_persona_profile,
     from_components,
     load,
     save,
@@ -171,3 +172,51 @@ class TestIntegrationWithExistingModules:
 
     def test_profile_is_dataclass_instance(self):
         assert isinstance(from_components(), PersonaProfile)
+
+
+def test_avatar_persona_profile_uses_the_same_saved_slider_values():
+    profile = build_avatar_persona_profile({
+        "persona": {
+            "humor": 100,
+            "bluntness": 100,
+            "detail": 100,
+            "formality": 0,
+        }
+    })
+    assert profile == {
+        "expression": 1.16,
+        "head": 1.12,
+        "hands": 1.16,
+    }
+
+
+def test_avatar_persona_profile_accepts_validated_persona_profile():
+    saved = from_components(
+        persona_state={
+            "persona": {
+                "humor": 0,
+                "bluntness": 0,
+                "detail": 0,
+                "formality": 100,
+            }
+        }
+    )
+    profile = build_avatar_persona_profile(saved)
+    assert profile == {
+        "expression": 0.70,
+        "head": 0.76,
+        "hands": 0.74,
+    }
+
+
+def test_avatar_persona_profile_clamps_corrupt_values_and_is_bounded():
+    profile = build_avatar_persona_profile({
+        "persona_sliders": {
+            "humor": "invalid",
+            "bluntness": 1000,
+            "detail": -20,
+            "formality": None,
+        }
+    })
+    assert all(0.65 <= value <= 1.2 for value in profile.values())
+    assert set(profile) == {"expression", "head", "hands"}
