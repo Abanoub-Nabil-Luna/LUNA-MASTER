@@ -743,6 +743,28 @@ def _luna_model_complete_with_info(messages, **kwargs):
     return MODEL_ROUTER.complete_with_info(messages, **kwargs)
 
 
+def _update_last_call_chip():
+    """يعرض ملخص آخر نداء (المزود والنموذج الفعليان + الزمن + التكلفة التقديرية) على شريحة النموذج — بلا أسرار.
+
+    نظام #26: آخر نداء أصبح مرئيًا في واجهة المحادثة عبر تلميح شريحة النموذج.
+    التكلفة من estimate_last_cost الحقيقية فقط — بلا استخدام مُعلن أو سعر مرجعي
+    تُعرض الحالة الصادقة بدل رقم مخترع. عرض فقط: أي فشل لا يكسر المحادثة.
+    """
+    try:
+        from modules.ui.last_call_display import format_last_call
+        chip = globals().get('model_chip')
+        if chip is None:
+            return
+        base = (f"المزود: {MODEL_ROUTER.provider} | نموذج المحادثة الحالي: {MODEL_ROUTER.model}"
+                " — اضغط لتغيير الموديل")
+        extra = format_last_call(MODEL_ROUTER.last_call_summary(), MODEL_ROUTER.estimate_last_cost())
+        if extra:
+            base = f"{base} | {extra}"
+        chip.setToolTip(base)
+    except Exception:
+        pass  # الملخص عرض فقط — لا يكسر المحادثة أبدًا
+
+
 # --- طبقة تكامل الأساس (composition root صغير) — تهيئة وإيقاف صريحان، بلا موجّه ثانٍ ---
 # يُسجّل MODEL_ROUTER الحقيقي وذاكرة سياق المحادثة الحقيقية كما هما — لا نسخة ثانية ولا استبدال JSON.
 from modules.integration import AppFoundation, ExecutionGate
@@ -7625,6 +7647,7 @@ def _mobile_chat(text, history, mode='chat', images=None, profile=''):
     completion = MODEL_ROUTER.complete_with_info(
         context, temperature=0.3 if study else 0.7, max_tokens=4000 if study else 1200,
         purpose='study' if study else 'chat')
+    _update_last_call_chip()  # نظام #26: ملخص آخر نداء يظهر على شريحة النموذج بعد كل رد
     return completion['text'] or 'لم يصل رد.'
 
 
