@@ -379,3 +379,138 @@ def test_main_shell_settings_copy_and_dynamic_status_segments_are_reversible():
     for literal in ("gemini-3.8-flash", "deepseek", "CV.pdf", "invoice.pdf", "violet_glass"):
         assert translate_text(literal, "en") == literal
         assert translate_text(literal, "ar") == literal
+
+
+
+def test_study_menu_artifact_settings_and_command_palette_secondary_copy():
+    examples = (
+        ("مقارنة مفاهيم", "Compare concepts"),
+        ("اكتب المفهوم الأول:", "Enter the first concept:"),
+        ("افتح مركز الدراسة", "Open Study Center"),
+        ("اختبار تكيفي 10 أسئلة", "10-question adaptive test"),
+        ("اسم الجهاز المربوط الذي ستمنحه صلاحية study:sync:", "Name of the connected device to grant study:sync permission:"),
+        ("معاينة معزولة للإصدار المحدد", "Preview selected version in isolation"),
+        ("قارن الإصدارين", "Compare versions"),
+        ("المفتاح صالح", "Key is valid"),
+        ("الرصيد غير كافٍ", "Insufficient balance"),
+        ("تم حفظ صوت LUNA للاستخدام في الردود القادمة.", "LUNA's voice was saved for future replies."),
+        ("لا توجد نتائج مطابقة — جرّب كلمة أخرى.", "No matching results — try another term."),
+        ("موافقات معلقة: لا شيء", "Pending approvals: none"),
+        ("مركز الدراسة", "Study center"),
+        ("المهام", "Tasks"),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+
+def test_secondary_dynamic_feedback_preserves_user_paths_and_provider_data():
+    examples = (
+        ("تمت إضافة: ملاحظات.txt", "Added: ملاحظات.txt"),
+        ("تم إرفاق: تقرير.pdf", "Attached: تقرير.pdf"),
+        ("فشل فحص DeepSeek: HTTP 503", "DeepSeek check failed: HTTP 503"),
+        ("تعذر تحميل Windows UIA: pywinauto missing", "Could not load Windows UIA: pywinauto missing"),
+        ("حزمة VoiceTuT جاهزة محليًا: C:/VoiceTuT", "VoiceTuT package is ready locally: C:/VoiceTuT"),
+        ("تعذر تجهيز المعاينة المعزولة: QtWebEngine missing", "Could not prepare isolated preview: QtWebEngine missing"),
+        ("تعذر قراءة المشاريع: PermissionError", "Could not read projects: PermissionError"),
+        ("وضع الخصوصية الحالي: private", "Current privacy mode: private"),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+
+def test_composer_panel_summaries_translate_labels_but_preserve_memory_and_review_content(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QWidget
+    from modules.ui.composer_chips import translate_composer_panel_summary
+    from modules.ui.composer_chip_state import ComposerChipState
+
+    app = QApplication.instance() or QApplication([])
+    root = QWidget()
+    manager = InterfaceLanguageManager(app, root, language="en")
+
+    memory_payload = ComposerChipState().build_memory_payload(
+        [{
+            "text": "معلومة عربية كتبها المستخدم",
+            "source_session": "جلسة فريق العمل",
+            "date": "2026-12-16",
+            "conflict": False,
+            "superseded": False,
+        }],
+        enabled=True,
+    )
+    memory_text = translate_composer_panel_summary(
+        ComposerChipState.format_memory_summary(memory_payload)
+    )
+    assert memory_text.startswith("Retrieved 1 items from 1 conversations: ")
+    assert "جلسة فريق العمل" in memory_text
+    assert "معلومة عربية كتبها المستخدم" in memory_text
+
+    team_text = translate_composer_panel_summary(
+        ComposerChipState.format_team_summary({
+            "id": "team-7",
+            "status": "جاهز",
+            "tasks": [{"role": "باحث", "state": "جاهز", "depends_on": ["a", "b"]}],
+            "review_output": "مراجعة عربية من النموذج",
+            "note": "ملاحظة كتبها المستخدم",
+        })
+    )
+    assert team_text.startswith("Team team-7 — status: Ready")
+    assert "(Dependencies: 2)" in team_text
+    assert "Review: مراجعة عربية من النموذج" in team_text
+    assert "Note: ملاحظة كتبها المستخدم" in team_text
+
+    provider_text = translate_composer_panel_summary(
+        ComposerChipState.format_providers({
+            "roles": [
+                {"role": "research", "provider": "deepseek", "ready": True},
+                {"role": "writer", "provider": "gemini", "ready": False},
+            ],
+            "allow_cloud": False,
+        })
+    )
+    assert provider_text.startswith("Ready providers: 1 — ready roles: 1/2")
+    assert "deepseek" in provider_text and "gemini" in provider_text
+    assert "(ready)" in provider_text and "(not ready)" in provider_text
+    assert "Privacy mode: local routes only." in provider_text
+
+    manager.set_language("ar")
+    root.close()
+    app.processEvents()
+
+
+def test_taskboard_english_snapshot_escapes_dynamic_approval_text(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QWidget
+    from modules.ui.taskboard_bridge import format_snapshot
+
+    app = QApplication.instance() or QApplication([])
+    root = QWidget()
+    manager = InterfaceLanguageManager(app, root, language="en")
+    html = format_snapshot({
+        "counts": {},
+        "pending_approvals": [
+            {"action": "<script>alert(1)</script>", "permission": "read&write"}
+        ],
+        "decisions": [],
+        "sources": [{"id": "github-main", "status": "ready"}],
+    })
+    assert "<b>Tasks</b> — No mirrored tasks yet" in html
+    assert "<b>Pending approvals</b>" in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "read&amp;write" in html
+    assert "<b>Sources</b> — Ready: 1" in html
+    manager.set_language("ar")
+    root.close()
+    app.processEvents()
+
+
+def test_legacy_projects_panel_and_windows_status_copy_are_localized():
+    assert translate_text("＋ مشروع", "en") == "＋ Project"
+    assert translate_text("محادثة عامة", "en") == "General conversation"
+    assert translate_text("لا مشاريع بعد — أنشئ مشروعك الأول.", "en") == "No projects yet — create your first project."
+    assert translate_text("UI Automation جاهز.", "en") == "UI Automation is ready."
+    assert translate_text("لا توجد نوافذ مرئية.", "en") == "No visible windows."
