@@ -212,3 +212,25 @@ def test_extension_shortcut_opens_the_skills_and_plugins_subtab():
     route_end = main.index("def open_settings_feature_group(", route_start)
     route = main[route_start:route_end]
     assert "_apps_tab_index = 2 if normalized_section in ('plugins', 'skills')" in route
+
+
+
+def test_topbar_model_picker_includes_registered_models_without_saving_secrets():
+    main = _source("main.py")
+    group_one = _source("modules/core/features/loky_group1.py")
+    assert "for _record in GROUP_ONE.list_models():" in main
+    assert "'registered_model_id': str(_record.get('id') or '')" in main
+    assert "select_chat_provider(p, m, e, k, r or None)" in main
+    assert "endpoint=endpoint or None" in main
+    assert "api_key_env=api_key_env or None" in main
+    assert "'registered_model_id': _registered_model_id" in main
+    assert "clear_active_model()" in main
+    assert "def clear_active_model(self)" in group_one
+    assert "normalize_provider(" in group_one
+    assert "from modules.core.providers.provider_registry import PROVIDER_LABELS, normalize_provider" in group_one
+    restore_start = main.index("_saved_registered_model_id =")
+    restore_end = main.index("MODEL = MODEL_ROUTER.model", restore_start)
+    restore = main[restore_start:restore_end]
+    assert "registered_model_id" in restore
+    assert "_saved_registered_model.get('endpoint')" in restore
+    assert "_saved_registered_model.get('api_key_env')" in restore
