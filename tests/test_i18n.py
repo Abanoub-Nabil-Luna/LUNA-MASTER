@@ -511,3 +511,33 @@ def test_long_github_and_google_setup_instructions_are_localized():
     assert "GITHUB_TOKEN" in rendered
     assert "integrations.json" in rendered
     assert translate_text(rendered, "ar") == github_copy
+
+
+
+def test_dynamic_segment_prefix_contract_contains_only_strings():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "ui" / "i18n.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    assignment = next(
+        node for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "_DYNAMIC_SEGMENT_PREFIXES" for target in node.targets)
+    )
+    prefixes = ast.literal_eval(assignment.value)
+    assert prefixes
+    assert all(isinstance(prefix, str) and prefix for prefix in prefixes)
+    assert len(prefixes) == len(set(prefixes))
+    assert "undefined" not in source
+
+
+def test_dynamic_status_prefixes_translate_in_both_directions():
+    pairs = (
+        ("الوصف: A user-owned description", "Description: A user-owned description"),
+        ("اسم المهارة: local-skill", "Skill name: local-skill"),
+        ("التطبيق: slack-prod", "Application: slack-prod"),
+        ("الخادم: https://mcp.example.test", "Server: https://mcp.example.test"),
+        ("فشل الاتصال؛ راجع العنوان ومفتاح API وسجل الخادم.", "Connection failed; check the endpoint, API key and server log."),
+    )
+    for arabic, english in pairs:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
