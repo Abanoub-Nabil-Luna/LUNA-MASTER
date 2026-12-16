@@ -33,6 +33,9 @@ from modules.integration.oauth_diagnostics import (
 from modules.integration.connection_usage import (
     ConnectionUsageLedger, UsageDecision, UsageLease, UsagePolicy,
 )
+from modules.integration.persistent_connection_usage import (
+    PersistentConnectionUsageLedger,
+)
 from modules.integration.connection_backup import (
     BackupImportPlan, BackupImportResult, ConnectionBackupManager,
 )
@@ -107,6 +110,7 @@ class ConnectionControlPlane:
         provider_registry: ProviderRegistry | None = None,
         scope_policy: ConnectionScopePolicy | None = None,
         usage_policy: UsagePolicy | None = None,
+        usage_store_path: str | None = None,
         health_policy: HealthPolicy | None = None,
         privacy_mode: Callable[[], bool] | None = None,
         trusted_provider: Callable[[str], bool] | None = None,
@@ -139,7 +143,18 @@ class ConnectionControlPlane:
             clock_options["monotonic"] = monotonic
         if wall_clock is not None:
             clock_options["wall_clock"] = wall_clock
-        self.usage = ConnectionUsageLedger(usage_policy or UsagePolicy(), **clock_options)
+        self.usage = (
+            PersistentConnectionUsageLedger(
+                usage_store_path,
+                usage_policy or UsagePolicy(),
+                **({"wall_clock": wall_clock} if wall_clock is not None else {}),
+            )
+            if usage_store_path is not None
+            else ConnectionUsageLedger(
+                usage_policy or UsagePolicy(),
+                **clock_options,
+            )
+        )
         self.health = ConnectionHealthMonitor(
             connection_manager,
             policy=health_policy,
@@ -307,8 +322,11 @@ class ConnectionControlPlane:
         if not isinstance(lease, UsageLease):
             raise ControlPlaneError("UsageLease is required")
         with self._lock:
-            if lease.lease_id not in self._reservation_ids:
-                return False
+            locally_reserved = lease.lease_id in self._reservation_ids
+            if not locally_reserved:
+                owns = getattr(self.usage, "owns_lease", None)
+                if not callable(owns) or not owns(lease):
+                    return False
             try:
                 settled = self.usage.settle(
                     lease, success=success, consumed_units=consumed_units
@@ -318,7 +336,7 @@ class ConnectionControlPlane:
                     f"Usage settlement failed ({type(exc).__name__})."
                 ) from None
             if settled:
-                self._reservation_ids.remove(lease.lease_id)
+                self._reservation_ids.discard(lease.lease_id)
             return settled
 
     def release_action(self, lease: UsageLease) -> bool:
@@ -326,8 +344,11 @@ class ConnectionControlPlane:
         if not isinstance(lease, UsageLease):
             raise ControlPlaneError("UsageLease is required")
         with self._lock:
-            if lease.lease_id not in self._reservation_ids:
-                return False
+            locally_reserved = lease.lease_id in self._reservation_ids
+            if not locally_reserved:
+                owns = getattr(self.usage, "owns_lease", None)
+                if not callable(owns) or not owns(lease):
+                    return False
             try:
                 released = self.usage.release(lease)
             except Exception as exc:
@@ -335,8 +356,20 @@ class ConnectionControlPlane:
                     f"Usage release failed ({type(exc).__name__})."
                 ) from None
             if released:
-                self._reservation_ids.remove(lease.lease_id)
+                self._reservation_ids.discard(lease.lease_id)
             return released
+
+    def pending_usage_leases(self, *, limit: int = 1000) -> tuple[UsageLease, ...]:
+        """List outstanding persisted reservations for explicit recovery after restart."""
+        list_pending = getattr(self.usage, "list_pending", None)
+        if not callable(list_pending):
+            return ()
+        try:
+            return list_pending(limit=limit)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Pending usage lease recovery failed ({type(exc).__name__})."
+            ) from None
 
     def health_check(
         self,
