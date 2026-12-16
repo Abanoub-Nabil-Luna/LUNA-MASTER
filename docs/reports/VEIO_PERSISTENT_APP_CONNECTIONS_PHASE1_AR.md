@@ -137,3 +137,11 @@ python -m py_compile modules/integration/veio_connectors.py
 - Writes are atomic, cross-process locked and protected by a compare-and-swap digest. Corrupt/unsupported files fail closed and are never silently reset.
 - Desktop startup requires a durable profile store before policy-profile mutations can be applied. An in-memory-only runtime cannot silently lose a user's selected security policy.
 - Policy profile mutation/import restores the previous in-memory catalog if the durable save fails.
+
+
+## Policy profile diagnostics and drift detection
+
+- The read-only diagnostics report now inspects the active policy profile and its persisted catalog.
+- It flags invalid active policy settings, administrative-scope allowances, a privacy profile with unreviewed-provider access, abandoned profile plans, missing persistent stores and memory/disk drift.
+- The diagnostic collector does not import, repair or overwrite policy catalogs. It only reads and reports.
+- Added tests for profile-store atomicity, stale-write rejection, restart persistence and diagnostics of external disk changes.
