@@ -7,11 +7,12 @@ from enum import Enum
 from threading import RLock
 from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping, Protocol
+from weakref import ref as weakref_ref
 from uuid import uuid4
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from .accessibility import AccessibilityContract, apply_accessibility_contract
@@ -265,11 +266,10 @@ class CommandStack(QObject):
         return True
 
     def clear(self) -> None:
-        if self._busy:
-            raise CommandError("cannot clear while executing")
+        if self._busy or self._groups:
+            raise CommandError("cannot clear while executing or grouping commands")
         self._undo.clear()
         self._redo.clear()
-        self._groups.clear()
         self._emit_changed()
 
     def snapshot(self) -> dict[str, Any]:
@@ -414,7 +414,7 @@ class ActionHistoryStore:
         ]
         return result[:max(0, int(limit))] if limit is not None else result
 
-    def subscribe(self, callback: Callable[[ActionRecord], Any]) -> str:
+    def subscribe(self, callback: Callable[[ActionRecord | None], Any]) -> str:
         if not callable(callback):
             raise TypeError("action history listener must be callable")
         token = uuid4().hex
@@ -432,7 +432,9 @@ class ActionHistoryStore:
             self._records.clear()
             self._order.clear()
             self._revision += 1
-            return count
+            listeners = tuple(self._listeners.values())
+        self._notify(listeners, None)
+        return count
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
@@ -459,7 +461,7 @@ class ActionHistoryStore:
         }
 
     @staticmethod
-    def _notify(listeners, record: ActionRecord) -> None:
+    def _notify(listeners, record: ActionRecord | None) -> None:
         for callback in listeners:
             try:
                 callback(record)
@@ -516,6 +518,7 @@ class ActionHistoryWidget(QWidget):
     """Searchable action timeline with outcome filters and safe diagnostics."""
 
     record_selected = Signal(object)
+    store_changed = Signal()
 
     def __init__(self, store: ActionHistoryStore, parent=None) -> None:
         super().__init__(parent)
@@ -533,6 +536,7 @@ class ActionHistoryWidget(QWidget):
             ("failed", "فشل"),
             ("cancelled", "ملغي"),
         ), exclusive=True)
+        self.filters.set_selected(("all",))
         self.filters.selection_changed.connect(lambda _value: self.refresh())
         self.rows_host = QWidget(self)
         self.rows_layout = QVBoxLayout(self.rows_host)
@@ -540,7 +544,7 @@ class ActionHistoryWidget(QWidget):
         self.rows_layout.setSpacing(6)
         self.empty = EmptyState("لا يوجد سجل إجراءات", "ستظهر هنا المهام والتغييرات التي نفذها التطبيق")
         self.count_badge = StatusBadge("0 إجراء", self)
-        self.scroll = __import__("PySide6.QtWidgets", fromlist=["QScrollArea"]).QScrollArea(self)
+        self.scroll = QScrollArea(self)
         self.scroll.setWidgetResizable(True)
         self.scroll.setWidget(self.rows_host)
         layout = QVBoxLayout(self)
@@ -551,8 +555,9 @@ class ActionHistoryWidget(QWidget):
         layout.addWidget(self.scroll, 1)
         self_ref = weakref_ref(self)
         self._subscription = store.subscribe(
-            lambda record: self_ref() and self_ref().refresh()
+            lambda _record: self_ref() and self_ref().store_changed.emit()
         )
+        self.store_changed.connect(self.refresh)
         self.destroyed.connect(
             lambda *_args, source=store, token=self._subscription: source.unsubscribe(token)
         )
