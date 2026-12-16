@@ -56,7 +56,7 @@ def _validate_email(value: Any) -> str | None:
     if not text:
         return None
     import re
-    if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", text):
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", text):
         return "أدخل عنوان بريد إلكتروني صالحًا."
     return None
 
