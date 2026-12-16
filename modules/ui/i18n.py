@@ -3267,6 +3267,15 @@ _AR_TO_EN.update({
     " يجب أن تكون نصية.": " must be text.",
 })
 
+_AR_TO_EN.update({
+    "Aggregate statistics only; source rows and category values are not returned.": "إحصاءات مجمعة فقط؛ لا تُعاد الصفوف المصدرية أو قيم الفئات.",
+    "العمود غير موجود: ": "Column not found: ",
+    "العمود يحتاج 5 قيم رقمية على الأقل للتوزيع.": "The column needs at least 5 numeric values for distribution.",
+    "لا توجد قيم رقمية مقترنة بمجموعات غير فارغة.": "No numeric values are paired with non-empty groups.",
+    "عدد المجموعات يتجاوز الحد (": "Number of groups exceeds the limit (",
+    "). صغّر البيانات أو حدد لاحقًا.": "). Reduce the data or narrow the selection.",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
