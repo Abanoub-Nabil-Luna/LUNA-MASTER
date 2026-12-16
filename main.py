@@ -744,7 +744,10 @@ except Exception as _provider_registry_init_error:
 
 # Append-only local activity ledger; no account identifiers or credential values.
 try:
-    from modules.integration.connection_activity import ConnectionActivityLedger
+    from modules.integration.connection_activity import (
+        ConnectionActivityLedger,
+        project_connection_activity_payload,
+    )
     APP_CONNECTION_ACTIVITY = ConnectionActivityLedger(
         _USER_SKILLS_ROOT.parent / 'connection_activity.json'
     )
@@ -763,7 +766,7 @@ def _audit_connection_activity(event_name, payload):
         try:
             APP_CONNECTION_ACTIVITY.append(
                 str(event_name),
-                payload if isinstance(payload, dict) else {},
+                project_connection_activity_payload(payload),
             )
         except Exception as _activity_append_error:
             # Never reset a corrupt audit ledger or block the user's action.

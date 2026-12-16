@@ -53,6 +53,18 @@ _ALLOWED_FIELDS = frozenset({
 })
 
 
+def project_connection_activity_payload(payload: Mapping[str, object] | None) -> dict:
+    """Return only fields permitted by the local activity-ledger privacy contract.
+
+    The adapter uses this projection before append so personal, secret, or
+    unfamiliar fields cannot make an otherwise useful audit event disappear.
+    The ledger still validates every retained value independently.
+    """
+    if not isinstance(payload, Mapping):
+        return {}
+    return {key: payload[key] for key in _ALLOWED_FIELDS if key in payload}
+
+
 class ConnectionActivityError(RuntimeError):
     """Malformed, tampered or unsafe connection activity log."""
 
@@ -571,6 +583,7 @@ __all__ = [
     "ConnectionActivityLedger",
     "ConnectionActivityPage",
     "ConnectionActivityVerification",
+    "project_connection_activity_payload",
     "GENESIS_DIGEST",
     "LEDGER_FORMAT",
     "LEDGER_VERSION",

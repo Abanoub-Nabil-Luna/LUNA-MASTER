@@ -13,7 +13,42 @@ from modules.integration.connection_activity import (
     GENESIS_DIGEST,
     ConnectionActivityError,
     ConnectionActivityLedger,
+    project_connection_activity_payload,
 )
+
+
+
+
+def test_application_audit_projection_keeps_only_allowlisted_operational_fields(tmp_path):
+    payload = {
+        "provider": "slack",
+        "action": "messages.send",
+        "decision": "deny",
+        "reason_code": "scope_missing",
+        "reason": "free-form explanation must not be persisted",
+        "account_fingerprint": "opaque-account-hash",
+        "request_digest": "opaque-request-hash",
+        "email": "private-user@example.test",
+        "access_token": "never-store-this",
+        "extra_context": "drop this",
+    }
+    projected = project_connection_activity_payload(payload)
+    assert projected == {
+        "provider": "slack",
+        "action": "messages.send",
+        "decision": "deny",
+        "reason_code": "scope_missing",
+    }
+
+    ledger = _ledger(tmp_path / "activity.json")
+    event = ledger.append("connection_scope_preflight", projected)
+    stored = (tmp_path / "activity.json").read_text(encoding="utf-8")
+    assert event.provider == "slack"
+    assert event.action == "messages.send"
+    assert "private-user@example.test" not in stored
+    assert "never-store-this" not in stored
+    assert "opaque-account-hash" not in stored
+    assert "free-form explanation" not in stored
 
 
 class _Clock:
