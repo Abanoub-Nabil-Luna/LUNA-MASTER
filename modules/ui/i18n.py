@@ -1393,6 +1393,8 @@ _AR_TO_EN = {
     "شغّل قياسًا تجريبيًا محليًا لقدرات لونا ثم احفظ خط أساس وقارن نتائج جديدة به": "Run a local benchmark of LUNA capabilities, save a baseline and compare new results with it",
     "المتصفح": "Browser",
     "عرض": "View",
+    "أدوات المجموعة الثانية مضافة فوق المجموعة الأولى دون استبدالها. لكل ميزة مفتاح تشغيل مستقل. بعض الوظائف تعمل محليًا، وبعضها يوضح المتطلبات غير المتاحة بدل ادعاء تنفيذها.": "Group 2 tools extend Group 1 without replacing it. Each feature has its own switch. Some functions run locally; others explain unavailable requirements rather than claiming to execute.",
+    "المجموعة الثالثة مضافة فوق المجموعتين السابقتين. كل ميزة لها مفتاح مستقل. الإجراءات التي تغيّر الملفات تعرض معاينة أو تحتاج تأكيدًا، والإضافات لا تشغّل كودًا خارجيًا.": "Group 3 extends the previous two groups. Every feature has its own switch. File-changing actions show a preview or require confirmation, and extensions do not run external code.",
     # Shared dialogs and status messages
     "تأكيد": "Confirm",
     "موافق": "OK",
