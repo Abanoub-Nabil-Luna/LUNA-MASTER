@@ -201,10 +201,11 @@ def message_at(index):
 
 
 def flash_hint(text):
-    text = _tr(text)
-    chat_hint.setText(text)
-    show_state_banner('success' if str(text).startswith(('تم', 'Added', 'Attached', 'File', 'Code', 'Response')) else 'empty', str(text), timeout_ms=2600)
-    QTimer.singleShot(2200, lambda: chat_hint.setText(UI.DEFAULT_HINT))
+    is_success = str(text).startswith('تم')
+    rendered = _tr(text)
+    chat_hint.setText(rendered)
+    show_state_banner('success' if is_success else 'empty', rendered, timeout_ms=2600)
+    QTimer.singleShot(2200, lambda: chat_hint.setText(_tr(UI.DEFAULT_HINT)))
 
 
 def tick_typing():
