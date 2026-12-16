@@ -8362,14 +8362,18 @@ def open_settings_section(section='general'):
     target = {
         'general': 0, 'audio': 1, 'improve': 2,
         'manage': 3, 'features': 3, 'integrations': 3, 'plugins': 3,
-        'apps': 3, 'runtime': 3, 'control_room': 3, 'agents': 3, 'memory': 3,
+        'apps': 3, 'models': 3, 'skills': 3, 'runtime': 3, 'control_room': 3, 'agents': 3, 'memory': 3,
         'windows': 4, 'focus': 5,
     }.get(normalized_section, 0)
     settings_tabs.setCurrentIndex(target)
     if normalized_section == 'features':
         settings_manage_tabs.setCurrentIndex(0)
-    elif normalized_section in ('plugins', 'apps'):
+    elif normalized_section in ('plugins', 'apps', 'models', 'skills'):
         settings_manage_tabs.setCurrentIndex(1)
+        _apps_tabs = settings_manage_apps_page.findChild(QTabWidget, 'appsCenterTabs')
+        if _apps_tabs is not None:
+            _apps_tab_index = 2 if normalized_section in ('plugins', 'skills') else 1 if normalized_section == 'models' else 0
+            _apps_tabs.setCurrentIndex(_apps_tab_index)
     elif normalized_section == 'integrations':
         settings_manage_tabs.setCurrentIndex(2)
     elif normalized_section in ('runtime', 'control_room'):
