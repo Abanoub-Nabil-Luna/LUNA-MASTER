@@ -503,14 +503,14 @@ def test_taskboard_english_snapshot_escapes_dynamic_approval_text(monkeypatch):
     root = QWidget()
     manager = InterfaceLanguageManager(app, root, language="en")
     html = format_snapshot({
-        "counts": {},
+        "counts": {"running": 2, "completed": 1},
         "pending_approvals": [
             {"action": "<script>alert(1)</script>", "permission": "read&write"}
         ],
         "decisions": [],
         "sources": [{"id": "github-main", "status": "ready"}],
     })
-    assert "<b>Tasks</b> — No mirrored tasks yet" in html
+    assert "<b>Tasks</b> — Completed: 1 · Running: 2" in html
     assert "<b>Pending approvals</b>" in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
     assert "read&amp;write" in html
