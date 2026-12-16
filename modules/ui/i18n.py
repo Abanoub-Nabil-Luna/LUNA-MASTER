@@ -3101,6 +3101,8 @@ _DYNAMIC_SEGMENT_TRANSLATIONS = (
     ("اقتصادي", "Power saving"),
     ("متوازن", "Balanced"),
     ("أعلى جودة", "Highest quality"),
+    (" عنصرًا من ", " items from "),
+    (" محادثة: ", " conversations: "),
 )
 _DYNAMIC_SEGMENT_PREFIXES = (
     "Provider: ", "المزود: ", "Theme ", "الثيم ",
@@ -3125,8 +3127,8 @@ _DYNAMIC_SEGMENT_PREFIXES = (
     "وضع الخصوصية الحالي: ",
     "حزمة VoiceTuT جاهزة محليًا: ",
     "تعذر تحميل Windows UIA: ",
-    ("تم تطبيق وضع أداء الأفاتار: ", undefined),
-    ("تم تطبيق وضع أداء الأفاتار ", undefined),
+    "تم تطبيق وضع أداء الأفاتار: ",
+    "تم تطبيق وضع أداء الأفاتار ",
 )
 def translate_block(value: object, language: str = "ar") -> str:
     """Translate system-generated multi-line status text line by line.
