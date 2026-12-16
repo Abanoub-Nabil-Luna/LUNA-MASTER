@@ -352,6 +352,7 @@ def probe_deepseek_account(
     if (
         parsed.scheme.lower() != "https"
         or parsed.hostname != "api.deepseek.com"
+        or parsed.port not in (None, 443)
         or parsed.username is not None
         or parsed.password is not None
         or parsed.query
