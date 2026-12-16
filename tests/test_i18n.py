@@ -13,6 +13,8 @@ def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_con
     assert translate_text("New project", "ar") == "مشروع جديد"
     assert translate_text("Appearance", "ar") == "المظهر"
     assert translate_text("Model", "ar") == "النموذج"
+    assert translate_text("LUNA-notes.pdf — اضغط للإزالة", "en") == "LUNA-notes.pdf — click to remove"
+    assert translate_text("LUNA-notes.pdf — click to remove", "ar") == "LUNA-notes.pdf — اضغط للإزالة"
     user_text = "دي رسالة كتبها المستخدم ومش موجودة في قاموس الواجهة"
     assert translate_text(user_text, "en") == user_text
 
@@ -28,7 +30,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     pytest.importorskip("PySide6")
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (
-        QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPushButton,
+        QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPushButton, QToolButton,
         QTabWidget, QVBoxLayout, QWidget,
     )
 
@@ -41,6 +43,10 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     label = QLabel("نظرة سريعة", body)
     button = QPushButton("محادثة جديدة", body)
     button.setToolTip("إدارة النماذج")
+    protected_button = QToolButton(body)
+    protected_button.setText("محادثة جديدة")
+    protected_button.setToolTip("LUNA-notes.pdf — اضغط للإزالة")
+    protected_button.setProperty("veioI18nSkipText", True)
     protected_label = QLabel("مشروع جديد", body)
     protected_label.setProperty("veioI18nSkip", True)
     combo = QComboBox(body)
@@ -49,7 +55,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     tabs.addTab(QWidget(), "التطبيقات")
     menu = QMenu("القائمة الرئيسية والخيارات", root)
     action = menu.addAction("إظهار / إخفاء سجل المحادثات")
-    for widget in (label, button, protected_label, combo, tabs):
+    for widget in (label, button, protected_button, protected_label, combo, tabs):
         layout.addWidget(widget)
 
     manager = InterfaceLanguageManager(app, root, language="en")
@@ -58,6 +64,8 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert label.text() == "Quick overview"
     assert button.text() == "New chat"
     assert protected_label.text() == "مشروع جديد"
+    assert protected_button.text() == "محادثة جديدة"
+    assert protected_button.toolTip() == "LUNA-notes.pdf — click to remove"
     assert button.toolTip() == "Manage models"
     assert combo.itemText(0) == "All apps"
     assert tabs.tabText(0) == "Apps"
@@ -91,6 +99,8 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert label.text() == "نظرة سريعة"
     assert button.text() == "مشروع جديد"
     assert protected_label.text() == "مشروع جديد"
+    assert protected_button.text() == "محادثة جديدة"
+    assert protected_button.toolTip() == "LUNA-notes.pdf — اضغط للإزالة"
     assert combo.itemText(0) == "كل التطبيقات"
     assert tabs.tabText(0) == "التطبيقات"
     assert combo.itemText(1) == "مؤرشف"
