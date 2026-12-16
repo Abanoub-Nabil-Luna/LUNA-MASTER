@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+import os
+
+import pytest
+
+from modules.ui.i18n import InterfaceLanguageManager, translate_text
+
+
+def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_content():
+    assert translate_text("محادثة جديدة", "en") == "New chat"
+    assert translate_text("مشروع جديد", "en") == "New project"
+    assert translate_text("New project", "ar") == "مشروع جديد"
+    user_text = "دي رسالة كتبها المستخدم ومش موجودة في قاموس الواجهة"
+    assert translate_text(user_text, "en") == user_text
+
+
+def test_unknown_provider_names_and_model_ids_are_not_rewritten():
+    assert translate_text("deepseek-chat", "en") == "deepseek-chat"
+    assert translate_text("Gemini 3.8 Flash", "en") == "Gemini 3.8 Flash"
+    assert translate_text("project-2026-12-16", "en") == "project-2026-12-16"
+
+
+def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import (
+        QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPushButton,
+        QTabWidget, QVBoxLayout, QWidget,
+    )
+
+    app = QApplication.instance() or QApplication([])
+    root = QMainWindow()
+    body = QWidget(root)
+    layout = QVBoxLayout(body)
+    root.setCentralWidget(body)
+
+    label = QLabel("نظرة سريعة", body)
+    button = QPushButton("محادثة جديدة", body)
+    button.setToolTip("إدارة النماذج")
+    combo = QComboBox(body)
+    combo.addItem("كل التطبيقات", "all")
+    tabs = QTabWidget(body)
+    tabs.addTab(QWidget(), "التطبيقات")
+    menu = QMenu("القائمة الرئيسية والخيارات", root)
+    action = menu.addAction("إظهار / إخفاء سجل المحادثات")
+    for widget in (label, button, combo, tabs):
+        layout.addWidget(widget)
+
+    manager = InterfaceLanguageManager(app, root, language="en")
+    manager.refresh()
+
+    assert label.text() == "Quick overview"
+    assert button.text() == "New chat"
+    assert button.toolTip() == "Manage models"
+    assert combo.itemText(0) == "All apps"
+    assert tabs.tabText(0) == "Apps"
+    assert menu.title() == "Main menu and options"
+    assert action.text() == "Show / hide chat history"
+
+    # Runtime-created widgets are observed by the QApplication event filter.
+    late_button = QPushButton("إغلاق", body)
+    layout.addWidget(late_button)
+    app.processEvents()
+    manager.refresh()
+    assert late_button.text() == "Close"
+
+    # Text assigned by runtime code while English is active is also reversible.
+    button.setText("مشروع جديد")
+    manager.refresh()
+    assert button.text() == "New project"
+
+    manager.set_language("ar")
+    assert label.text() == "نظرة سريعة"
+    assert button.text() == "مشروع جديد"
+    assert combo.itemText(0) == "كل التطبيقات"
+    assert tabs.tabText(0) == "التطبيقات"
+    assert menu.title() == "القائمة الرئيسية والخيارات"
+    assert action.text() == "إظهار / إخفاء سجل المحادثات"
+    assert late_button.text() == "إغلاق"
+
+    root.close()
+    app.processEvents()
