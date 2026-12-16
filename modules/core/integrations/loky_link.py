@@ -45,7 +45,7 @@ DEFAULT_DEVICE_SCOPES = frozenset({"chat", "history", "memory:read", "memory:wri
 # صلاحيات الكمبيوتر المقسّمة (security_governance): النطاق الرئيسي pc:control
 # يمنح كل الفئات (توافقًا مع الأجهزة القديمة)، وكل فئة تُمنح منفصلة لكل جهاز.
 PC_DEVICE_SCOPES = frozenset({"pc:files", "pc:input", "pc:power", "pc:screen"})
-VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync"} | PC_DEVICE_SCOPES
+VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync", "voice:send"} | PC_DEVICE_SCOPES
 MAX_BODY = 64 * 1024
 MAX_BODY_PC = 12 * 1024 * 1024          # رفع ملف للكمبيوتر (حد الملف 8 ميجا بعد base64)
 MAX_BODY_IMAGES = 12 * 1024 * 1024      # شات بصور (الموبايل بيصغّرها قبل الإرسال)
@@ -56,6 +56,11 @@ MAX_PDF_B64 = 9 * 1024 * 1024          # ملف PDF (الموبايل بيحدّ
 MAX_PROFILE = 1500
 _IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
 _B64_RE = re.compile(r"^[A-Za-z0-9+/=\s]+$")
+_VOICE_MIMES = {"audio/ogg", "audio/mp4", "audio/mpeg", "audio/webm"}
+MAX_BODY_VOICE = 6 * 1024 * 1024          # رسالة صوتية من الموبايل (حد base64 4 ميجا)
+MAX_VOICE_B64 = 4 * 1024 * 1024
+MAX_VOICE_MS = 10 * 60 * 1000             # أقصى مدة رسالة صوتية (10 دقائق)
+
 _TAILSCALE = ipaddress.ip_network("100.64.0.0/10")   # شبكة Tailscale (للوصول من برّه البيت)
 MAX_TEXT = 4000
 MAX_HISTORY = 200
@@ -522,6 +527,40 @@ class LinkManager:
         return answer
 
     # ---------- التحكم في الكمبيوتر من الموبايل (مقفول افتراضيًا) ----------
+    # ---------- الرسائل الصوتية من الموبايل (مقفولة افتراضيًا بنطاق صريح) ----------
+
+    @staticmethod
+    def _clean_voice(payload) -> dict:
+        """تحقق حمولة الرسالة الصوتية: النوع، الحجم بعد base64، المدة."""
+        if not isinstance(payload, dict):
+            raise ValueError("الرسالة الصوتية غير صالحة.")
+        mime = str(payload.get("mime") or "audio/ogg").lower()
+        data = str(payload.get("data") or "")
+        if mime not in _VOICE_MIMES:
+            raise ValueError("صيغة الصوت غير مدعومة (OGG أو M4A أو MP3 أو WebM بس).")
+        duration = payload.get("duration_ms")
+        if not isinstance(duration, int) or isinstance(duration, bool) or duration < 0 or duration > MAX_VOICE_MS:
+            duration = 0
+        if not data or len(data) > MAX_VOICE_B64 or not _B64_RE.match(data):
+            raise ValueError("الرسالة الصوتية مش صالحة أو كبيرة قوي.")
+        return {"mime": mime, "data": "".join(data.split()), "duration_ms": duration}
+
+    def voice_note(self, body: dict, device: dict) -> dict:
+        """استقبال رسالة صوتية من جهاز مربوط — يحتاج نطاق voice:send من المالك
+        ومعالجًا مسجلًا باسم voice_note في handlers، وإلا يفشل fail-closed."""
+        self._require_device_scope(device, "voice:send")
+        payload = self._clean_voice(body.get("voice"))
+        handler = self.h.get("voice_note")
+        if not callable(handler):
+            raise RuntimeError("voice_note_unavailable")
+        result = handler(payload=payload, device_id=str(device.get("id", "")))
+        if not isinstance(result, dict):
+            result = {}
+        answer = {"ok": True, "mime": payload["mime"],
+                  "bytes": len(payload["data"]), "duration_ms": payload["duration_ms"]}
+        answer.update(result)
+        return answer
+
     @property
     def pc_control(self) -> bool:
         return bool(self.settings.get("pc_control"))
@@ -792,6 +831,12 @@ class _Handler(BaseHTTPRequestHandler):
             if method == "POST" and route == "/v1/memory/delete":
                 self.mgr._require_device_scope(device, "memory:write")
                 return self._send(200, {"message": self.mgr.h["delete_fact"](str(self._body().get("keyword", "")))})
+            if method == "POST" and route == "/v1/voice":
+                self.mgr._require_device_scope(device, "voice:send")
+                handler = self.mgr.h.get("voice_note")
+                if not callable(handler):
+                    return self._send(503, {"error": "استقبال الرسائل الصوتية غير متاح هنا."})
+                return self._send(200, self.mgr.voice_note(self._body(MAX_BODY_VOICE), device=device))
             if method == "GET" and route == "/v1/pc/status":
                 pc_scopes = self.mgr._device_scopes(device)
                 allowed = "pc:control" in pc_scopes or bool(pc_scopes & PC_DEVICE_SCOPES)
