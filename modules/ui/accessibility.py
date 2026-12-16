@@ -370,10 +370,117 @@ def summarize_issues(issues: Sequence[AccessibilityIssue]) -> dict[str, Any]:
     }
 
 
+def infer_accessible_name(widget: Any) -> str:
+    """Infer a safe fallback name from visible label/help metadata only.
+
+    The function intentionally never reads text-editor contents, selected
+    values, model data, file contents or application state.
+    """
+    if widget is None:
+        return ""
+    existing = str(_safe_call(widget, "accessibleName", "") or "").strip()
+    if existing:
+        return existing[:160]
+    for method_name in ("text", "toolTip", "placeholderText", "statusTip"):
+        candidate = str(_safe_call(widget, method_name, "") or "").strip()
+        if candidate:
+            return candidate[:160]
+    object_name = str(_safe_call(widget, "objectName", "") or "").strip()
+    if not object_name:
+        return ""
+    words = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", object_name)
+    words = re.sub(r"[_-]+", " ", words)
+    words = " ".join(words.split())
+    if words.casefold() in {
+        "button", "widget", "frame", "label", "container", "page",
+        "dialog", "layout", "panel", "unknown",
+    }:
+        return ""
+    return words[:160]
+
+
+def apply_fallback_accessibility(widget: Any) -> bool:
+    """Set a missing accessible name from safe labels; never overwrite a name."""
+    if widget is None or str(_safe_call(widget, "accessibleName", "") or "").strip():
+        return False
+    name = infer_accessible_name(widget)
+    setter = getattr(widget, "setAccessibleName", None)
+    if not name or not callable(setter):
+        return False
+    setter(name)
+    description = str(
+        _safe_call(widget, "toolTip", "") or _safe_call(widget, "statusTip", "") or ""
+    ).strip()
+    if description and description != name:
+        set_description = getattr(widget, "setAccessibleDescription", None)
+        if callable(set_description):
+            set_description(description[:500])
+    return True
+
+
+def install_accessibility_autolabeler(root: Any) -> Any:
+    """Install a lightweight Qt event filter that labels existing and new controls.
+
+    Explicit names always win. The event filter only supplies a fallback from
+    visible text, tooltip, placeholder or a meaningful objectName. It does not
+    modify geometry, styles, shortcuts, focus order or action callbacks.
+    """
+    if root is None:
+        return None
+    try:
+        from PySide6.QtCore import QEvent, QObject, QTimer
+    except ImportError:
+        return None
+
+    class _AutoLabeler(QObject):
+        def __init__(self, target: Any):
+            super().__init__(target)
+            self._root = target
+            target.installEventFilter(self)
+            self.scan(target)
+
+        def scan(self, target: Any) -> int:
+            changed = 0
+            for widget in [target, *_children(target)]:
+                try:
+                    changed += int(apply_fallback_accessibility(widget))
+                except Exception:
+                    continue
+            return changed
+
+        def eventFilter(self, watched: Any, event: Any) -> bool:
+            try:
+                event_type = event.type()
+                if event_type == QEvent.Type.ChildAdded:
+                    candidate = event.child()
+                elif event_type == QEvent.Type.Show:
+                    candidate = watched
+                else:
+                    candidate = None
+                if candidate is not None:
+                    QTimer.singleShot(0, lambda item=candidate: self.scan(item))
+            except Exception:
+                pass
+            return False
+
+    try:
+        existing = getattr(root, "_veio_accessibility_labeler", None)
+        if existing is not None:
+            existing.scan(root)
+            return existing
+        manager = _AutoLabeler(root)
+        setattr(root, "_veio_accessibility_labeler", manager)
+        return manager
+    except Exception:
+        return None
+
+
 __all__ = [
     "AccessibilityContract", "AccessibilityError", "AccessibilityIssue",
     "ShortcutBinding", "apply_accessibility_contract", "audit_widget_tree",
-    "normalize_shortcut", "register_shortcut", "set_tab_order",
-    "shortcut_snapshot", "summarize_issues", "unregister_shortcut",
+    "apply_fallback_accessibility", "infer_accessible_name",
+    "install_accessibility_autolabeler", "normalize_shortcut",
+    "register_shortcut", "set_tab_order", "shortcut_snapshot",
+    "summarize_issues", "unregister_shortcut",
     "validate_contract", "widget_metadata",
 ]
