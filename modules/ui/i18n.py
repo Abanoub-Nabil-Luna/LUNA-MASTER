@@ -416,27 +416,39 @@ class InterfaceLanguageManager(QObject):
         if obj is None:
             return
         if isinstance(obj, QComboBox):
-            original = getattr(obj, "_veio_i18n_items_source", None)
-            if original is None:
-                original = []
+            original = getattr(obj, "_veio_i18n_items_source", None) or []
+            last = getattr(obj, "_veio_i18n_items_last", None) or []
             while len(original) < obj.count():
                 original.append(obj.itemText(len(original)))
-            setattr(obj, "_veio_i18n_items_source", original)
-            for index, source in enumerate(original[:obj.count()]):
-                rendered = translate_text(source, self.language)
-                if obj.itemText(index) != rendered:
+            while len(last) < obj.count():
+                last.append(None)
+            for index in range(obj.count()):
+                current = obj.itemText(index)
+                if last[index] is not None and current != last[index]:
+                    original[index] = _EN_TO_AR.get(current, current)
+                rendered = translate_text(original[index], self.language)
+                if current != rendered:
                     obj.setItemText(index, rendered)
+                last[index] = rendered
+            setattr(obj, "_veio_i18n_items_source", original)
+            setattr(obj, "_veio_i18n_items_last", last)
         if isinstance(obj, QTabWidget):
-            original_tabs = getattr(obj, "_veio_i18n_tabs_source", None)
-            if original_tabs is None:
-                original_tabs = []
+            original_tabs = getattr(obj, "_veio_i18n_tabs_source", None) or []
+            last_tabs = getattr(obj, "_veio_i18n_tabs_last", None) or []
             while len(original_tabs) < obj.count():
                 original_tabs.append(obj.tabText(len(original_tabs)))
-            setattr(obj, "_veio_i18n_tabs_source", original_tabs)
-            for index, source in enumerate(original_tabs[:obj.count()]):
-                rendered = translate_text(source, self.language)
-                if obj.tabText(index) != rendered:
+            while len(last_tabs) < obj.count():
+                last_tabs.append(None)
+            for index in range(obj.count()):
+                current = obj.tabText(index)
+                if last_tabs[index] is not None and current != last_tabs[index]:
+                    original_tabs[index] = _EN_TO_AR.get(current, current)
+                rendered = translate_text(original_tabs[index], self.language)
+                if current != rendered:
                     obj.setTabText(index, rendered)
+                last_tabs[index] = rendered
+            setattr(obj, "_veio_i18n_tabs_source", original_tabs)
+            setattr(obj, "_veio_i18n_tabs_last", last_tabs)
         if isinstance(obj, QAction):
             self._set_text_value(obj, obj.text, obj.setText, "text")
         if isinstance(obj, QMenu):
