@@ -38,7 +38,7 @@ class ShortcutScope(str, Enum):
 
 def _normalize_sequence(value: str) -> str:
     raw = normalize_shortcut(value) if str(value or "").strip() else ""
-    return re.sub(r"\\s*\\+\\s*", "+", raw)
+    return re.sub(r"\s*\+\s*", "+", raw)
 
 
 @dataclass(frozen=True, slots=True)
