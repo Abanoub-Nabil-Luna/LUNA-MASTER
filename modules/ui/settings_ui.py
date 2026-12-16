@@ -183,7 +183,7 @@ class SettingsSchema:
         normalized = dict(candidate)
         for key in values:
             if key in self.settings:
-                normalized[key] = self.validate_value(key, candidate[key], candidate)
+                normalized[key] = self.validate_value(key, candidate[key], normalized)
         return normalized
 
     def defaults(self) -> dict[str, Any]:
@@ -251,10 +251,11 @@ class SettingsStore:
                 raise SettingsConflictError("settings changed since this transaction began")
             candidate = dict(self._values)
             candidate.update(dict(changes))
-            normalized = {
-                key: self.schema.validate_value(key, value, candidate)
-                for key, value in changes.items()
-            }
+            normalized = {}
+            for key, value in changes.items():
+                normalized[key] = self.schema.validate_value(key, value, {
+                    **candidate, **normalized,
+                })
             changed = tuple(
                 key for key, value in normalized.items()
                 if self._values.get(key) != value
@@ -346,7 +347,9 @@ class SettingsDraft:
 
     def set(self, key: str, value: Any) -> None:
         identity = str(key)
-        normalized = self.store.schema.validate_value(identity, value, self._values)
+        candidate = dict(self._values)
+        candidate[identity] = value
+        normalized = self.store.schema.validate_value(identity, value, candidate)
         self._values[identity] = normalized
         self._touched.add(identity)
 
@@ -646,6 +649,7 @@ class SettingsPageWidget(QWidget):
         self.controller.dirty_changed.connect(self._on_dirty_changed)
         self.controller.failed.connect(self.status_label.setText)
         self._build()
+        self._sync_dependencies()
         page_ref = weakref_ref(self)
         def _notify_external(event: SettingsEvent) -> None:
             page = page_ref()
@@ -747,6 +751,7 @@ class SettingsPageWidget(QWidget):
             self.settings_saved.emit(self.store.revision)
             for key, row in self.rows.items():
                 row.set_value(self.store.get(key))
+            self._sync_dependencies()
 
     def _discard(self) -> None:
         self.controller.rollback()
