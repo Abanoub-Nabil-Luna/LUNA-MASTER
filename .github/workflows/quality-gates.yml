@@ -44,6 +44,12 @@ jobs:
       - name: Ruff (error rules)
         run: python -m ruff check .
 
+      - name: Static Qt control inventory
+        run: python scripts/audit_ui_controls.py --root . --output artifacts/ui-control-audit.json
+
+      - name: UI control audit regression tests
+        run: python -m pytest tests/test_ui_control_audit.py -q
+
       - name: Architecture, secrets and traceability tests
         run: |
           python -m pytest tests/test_architecture_guards.py \
@@ -105,5 +111,14 @@ jobs:
         with:
           name: quality-coverage-sample
           path: coverage.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload UI control inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-control-inventory
+          path: artifacts/ui-control-audit.json
           if-no-files-found: ignore
           retention-days: 7
