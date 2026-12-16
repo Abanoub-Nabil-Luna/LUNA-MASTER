@@ -848,6 +848,119 @@ class ConnectionDiagnostics:
                 ))
         return count
 
+    def _profile_diagnostics(self, findings: list[DiagnosticFinding]) -> str:
+        manager = getattr(self.control_plane, "policy_profiles", None)
+        if manager is None:
+            findings.append(self._finding(
+                code="policy_profile_manager_missing",
+                severity=DiagnosticSeverity.ERROR,
+                area=DiagnosticArea.POLICY,
+                summary="The named connector policy profile manager is unavailable.",
+                remediation="Restore the profile manager wiring before changing integration policy.",
+            ))
+            return ""
+        try:
+            active = manager.active_profile
+            profiles = manager.list_profiles()
+            issues = manager.validate_profile(active)
+            if issues:
+                findings.append(self._finding(
+                    code="active_policy_profile_invalid",
+                    severity=DiagnosticSeverity.CRITICAL,
+                    area=DiagnosticArea.POLICY,
+                    summary="The active connector policy profile violates its own validation rules.",
+                    remediation="Switch to a known built-in profile and inspect the custom profile before reactivating it.",
+                    evidence={"count": len(issues), "code": "profile_validation"},
+                ))
+            if active.allow_admin_scopes or active.max_scope_access.value == "admin":
+                findings.append(self._finding(
+                    code="active_profile_admin_scope_enabled",
+                    severity=DiagnosticSeverity.CRITICAL,
+                    area=DiagnosticArea.POLICY,
+                    summary="The active policy profile allows administrative OAuth access.",
+                    remediation="Activate a built-in profile that denies administrative scopes.",
+                ))
+            if active.privacy_mode and active.allow_unreviewed_providers:
+                findings.append(self._finding(
+                    code="privacy_profile_allows_unreviewed_provider",
+                    severity=DiagnosticSeverity.CRITICAL,
+                    area=DiagnosticArea.POLICY,
+                    summary="The active privacy profile allows unreviewed providers.",
+                    remediation="Disable unreviewed provider access or leave privacy mode only after explicit user review.",
+                ))
+            pending = len(manager.pending_plans())
+            if pending > 50:
+                findings.append(self._finding(
+                    code="policy_profile_plan_backlog",
+                    severity=DiagnosticSeverity.WARNING,
+                    area=DiagnosticArea.POLICY,
+                    summary="The policy profile manager has an unusually large pending-plan backlog.",
+                    remediation="Cancel abandoned or expired policy profile plans.",
+                    evidence={"pending": pending},
+                ))
+            store = getattr(self.control_plane, "policy_profile_store", None)
+            expected_digest = getattr(self.control_plane, "_policy_profiles_persisted_digest", "")
+            if store is None:
+                if getattr(self.control_plane, "require_policy_profile_persistence", False):
+                    findings.append(self._finding(
+                        code="policy_profile_store_missing",
+                        severity=DiagnosticSeverity.CRITICAL,
+                        area=DiagnosticArea.STORAGE,
+                        summary="The runtime requires persistent policy profiles but no store is attached.",
+                        remediation="Attach the per-user profile store before enabling profile changes.",
+                    ))
+                else:
+                    findings.append(self._finding(
+                        code="policy_profile_store_not_configured",
+                        severity=DiagnosticSeverity.WARNING,
+                        area=DiagnosticArea.STORAGE,
+                        summary="Policy profile changes are currently kept in memory only.",
+                        remediation="Configure the per-user profile store so active security policy survives restarts.",
+                    ))
+                disk_digest = ""
+            else:
+                try:
+                    disk_digest = store.digest()
+                    if disk_digest != expected_digest:
+                        findings.append(self._finding(
+                            code="policy_profile_memory_disk_drift",
+                            severity=DiagnosticSeverity.CRITICAL,
+                            area=DiagnosticArea.STORAGE,
+                            summary="The persisted policy profile catalog differs from the version loaded by VEIO.",
+                            remediation="Reload and review the external profile change before applying any new policy mutation.",
+                            evidence={
+                                "digest_prefix": disk_digest[:12],
+                                "version": active.version,
+                            },
+                        ))
+                except Exception as exc:
+                    findings.append(self._finding(
+                        code="policy_profile_store_unreadable",
+                        severity=DiagnosticSeverity.CRITICAL,
+                        area=DiagnosticArea.STORAGE,
+                        summary="The persistent policy profile catalog could not be verified.",
+                        remediation="Preserve the catalog file and restore a verified copy before applying profile changes.",
+                        evidence={"reason_code": type(exc).__name__},
+                    ))
+                    disk_digest = ""
+            return _digest({
+                "active_profile": active.to_dict(),
+                "profile_ids": [item.profile_id for item in profiles],
+                "catalog_digest": manager.catalog_digest(),
+                "persisted_digest": disk_digest,
+                "pending_plan_count": pending,
+            })
+        except Exception as exc:
+            findings.append(self._finding(
+                code="policy_profile_diagnostics_failed",
+                severity=DiagnosticSeverity.ERROR,
+                area=DiagnosticArea.POLICY,
+                summary="The policy profile catalog could not be inspected.",
+                remediation="Inspect profile manager state and the persisted profile file.",
+                evidence={"reason_code": type(exc).__name__},
+            ))
+            return ""
+
     def _policy_diagnostics(self, findings: list[DiagnosticFinding]) -> str:
         policy = self.control_plane.scope_policy
         try:
@@ -926,6 +1039,7 @@ class ConnectionDiagnostics:
         usage_keys, usage_digest, pending_usage = self._usage_diagnostics(findings)
         activity_digest = self._activity_diagnostics(findings)
         oauth_checked = self._oauth_diagnostics(findings) if include_oauth else 0
+        profile_digest = self._profile_diagnostics(findings)
         policy_digest = self._policy_diagnostics(findings)
         if selected:
             findings = [
@@ -975,6 +1089,7 @@ class ConnectionDiagnostics:
             "health": health_digest,
             "usage": usage_digest,
             "activity": activity_digest,
+            "policy_profiles": profile_digest,
             "policy": policy_digest,
             "usage_keys": usage_keys,
         })
