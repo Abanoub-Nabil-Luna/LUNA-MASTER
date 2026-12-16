@@ -12,11 +12,12 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from enum import Enum
 from threading import Event, RLock
+from types import MappingProxyType
 from time import monotonic
 from typing import Any, Callable, Iterable, Mapping
 from uuid import uuid4
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal, Slot, Qt
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal, Slot
 
 
 class InteractionError(RuntimeError):
@@ -107,7 +108,7 @@ class ActionSpec:
         object.__setattr__(self, "keywords", tuple(
             str(item).strip() for item in self.keywords if str(item).strip()
         ))
-        object.__setattr__(self, "metadata", dict(self.metadata or {}))
+        object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata or {})))
         if self.destructive and not self.confirmation.strip():
             object.__setattr__(self, "confirmation", "هل تريد تنفيذ هذا الإجراء؟")
 
@@ -652,6 +653,9 @@ class UiTaskRunner(QObject):
     ) -> TaskHandle:
         if not callable(callback):
             raise TypeError("background callback must be callable")
+        reserved = {"cancellation", "progress"}.intersection(kwargs)
+        if reserved:
+            raise ValueError("reserved background callback arguments: " + ", ".join(sorted(reserved)))
         key = _clean_identifier(task_id or uuid4().hex)
         with self._lock:
             if key in self._handles:
