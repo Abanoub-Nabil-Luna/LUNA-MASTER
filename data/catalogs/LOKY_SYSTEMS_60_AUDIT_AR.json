@@ -224,7 +224,8 @@
           "apps/android/app/src/main/java/com/veio/companion/data/EndpointValidator.kt",
           "apps/android/app/src/main/java/com/veio/companion/data/TokenVault.kt",
           "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
-          "apps/android/app/src/main/AndroidManifest.xml"
+          "apps/android/app/src/main/AndroidManifest.xml",
+          "modules/core/integrations/loky_link_security.py"
         ],
         "test_files": [
           "tests/test_safety_and_pdf_layout.py",
@@ -235,14 +236,13 @@
           "tests/test_agent_skills.py",
           "tests/test_veio_link_transport.py",
           "tests/test_pc_remote.py",
-          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt",
+          "tests/test_loky_link_security.py"
         ]
       },
-      "next_step_ar": "تشغيل Android CI ثم Emulator/هاتف، وrequest signing + nonce، واستكمال DPAPI على Windows فعلي.",
-      "notes_ar": "صلاحيات الكمبيوتر انقسمت من فئة عامة واحدة إلى أربع فئات بأقل صلاحية لازمة: computer_files (متوسط)، computer_input (عالٍ: نقرة/كتابة/مفاتيح/سحب)، computer_power (حرج: إيقاف/إعادة تشغيل)، computer_screen (متوسط: لقطة/قراءة شاشة)، مع موجه computer_permission_for يرجع الفئة العامة app_control عند غير المعروف. موصول فعليًا: بوابة إدخال وكيل الكمبيوتر وبوابة لقطة الشاشة وبوابات UIA (استدعاء/كتابة/مفاتيح/تركيز) عبر الفئات الدقيقة، وكل الفئات تتطلب موافقة صريحة.",
+      "next_step_ar": "دعم التوقيع في عميل Android (signing + nonce/sequence)، تخزين الأسرار DPAPI، سياسة ثقة الإضافات، certificate pinning، ثم اختبار TLS والاقتران والتوقيع والصلاحيات المقسّمة على Windows وهاتف فعلي.",
+      "notes_ar": "صلاحيات الكمبيوتر انقسمت من فئة عامة واحدة إلى أربع فئات بأقل صلاحية لازمة: computer_files (متوسط)، computer_input (عالٍ: نقرة/كتابة/مفاتيح/سحب)، computer_power (حرج: إيقاف/إعادة تشغيل)، computer_screen (متوسط: لقطة/قراءة شاشة)، مع موجه computer_permission_for يرجع الفئة العامة app_control عند غير المعروف. موصول فعليًا: بوابة إدخال وكيل الكمبيوتر وبوابة لقطة الشاشة وبوابات UIA (استدعاء/كتابة/مفاتيح/تركيز) عبر الفئات الدقيقة، وكل الفئات تتطلب موافقة صريحة. توقيع طلبات الربط (HMAC+نونس+تسلسل+طابع زمني) وتدوير المفاتيح بمهلة، وصلاحيات pc:files/pc:input/pc:power/pc:screen الموصولة بعميل الهاتف، منفذة ومدموجة في PR #402 (اختباراتها مكتوبة ولم تُشغَّل آليًا — CI محجوب بفوترة)؛ بقيت بنود الجهاز وعميل Android وDPAPI وثقة الإضافات.",
       "missing_components_ar": [
-        "Request signing + nonce/sequence/timestamp لمنع replay وتدوير مفاتيح الأجهزة.",
-        "تقسيم صلاحيات التحكم إلى ملفات/إدخال/طاقة/شاشة وتوصيلها بعميل الهاتف.",
         "اختبار TLS والاقتران والصلاحيات على Windows وهاتف فعلي.",
         "تخزين الأسرار عبر Windows Credential Manager/DPAPI.",
         "سياسة ثقة حزم/إضافات كاملة (تواقيع + أصل الحزمة).",
