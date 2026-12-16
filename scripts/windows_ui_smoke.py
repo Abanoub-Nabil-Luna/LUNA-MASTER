@@ -320,9 +320,14 @@ def run_glass_smoke(rail_panel: QFrame, screenshots: list,
     if mode:
         result["clear_succeeded"] = bool(glass.clear_widget_blur(rail_panel))
         result["checks"]["clear_native_blur"] = result["clear_succeeded"]
+        if not result["clear_succeeded"]:
+            raise AssertionError("Native Windows blur could not be cleared from the test widget.")
         result["reapply_mode"] = glass.apply_widget_blur(
             rail_panel, dark=True, bg_hex="#0D1A24", alpha=146
-        ) or "fallback"
+        ) or ""
+        result["checks"]["reapply_native_blur"] = bool(result["reapply_mode"])
+        if not result["checks"]["reapply_native_blur"]:
+            raise AssertionError("Native Windows blur could not be reapplied after clearing.")
     else:
         result["checks"]["safe_fallback"] = True
     return result
@@ -495,8 +500,12 @@ def main() -> int:
             report["glass"]["native_blur_applied"]
             or report["glass"]["status"] in ("fallback", "skipped_by_configuration")
         )
-        if args.require_blur and report["glass"]["status"] == "fallback":
-            errors.append(report["glass"]["fallback_reason"])
+        if args.require_blur and not report["glass"].get("native_blur_applied", False):
+            errors.append(
+                "Native Windows blur was required but not applied "
+                f"(status={report['glass'].get('status', 'unknown')}, "
+                f"mode={report['glass'].get('actual_mode', 'none')})."
+            )
     except Exception as error:
         errors.append(f"Glass: {type(error).__name__}: {error}")
         report["glass"] = {"status": "failed", "error": str(error)}
