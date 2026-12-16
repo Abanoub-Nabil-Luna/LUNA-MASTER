@@ -724,6 +724,11 @@ def test_taskboard_source_setup_states_are_localized_without_changing_source_ids
 
 
 def test_dynamic_ui_counters_translate_with_correct_singular_plural_and_reverse():
+    assert translate_text("١ محادثة محفوظة", "en") == "1 saved conversation"
+    assert translate_text("٣ محادثة محفوظة", "en") == "3 saved conversations"
+    assert translate_text("1 saved conversation", "ar") == "١ محادثة محفوظة"
+    assert translate_text("3 saved conversations", "ar") == "٣ محادثة محفوظة"
+
     assert translate_text("١ مشروع", "en") == "1 project"
     assert translate_text("٣ مشروع", "en") == "3 projects"
     assert translate_text("1 project", "ar") == "١ مشروع"
@@ -823,3 +828,32 @@ def test_remaining_static_labels_in_apps_projects_and_taskboard_are_bilingual():
     for arabic, english in examples:
         assert translate_text(arabic, "en") == english
         assert translate_text(english, "ar") == arabic
+
+
+
+def test_main_shell_dialog_and_vision_copy_are_bilingual():
+    examples = (
+        ("انتظر انتهاء الرد الحالي قبل تغيير المشروع.", "Wait for the current response to finish before changing projects."),
+        ("إعادة تسمية", "Rename"),
+        ("اسم المحادثة:", "Conversation name:"),
+        ("اختيار صورة لتحليلها", "Choose an image to analyze"),
+        (
+            "الصور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)",
+            "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)",
+        ),
+    )
+    for arabic, english in examples:
+        assert translate_text(arabic, "en") == english
+        assert translate_text(english, "ar") == arabic
+
+
+def test_main_provider_status_translates_labels_without_touching_provider_or_model_ids():
+    status = (
+        "المزود: DeepSeek  ·  النموذج: deepseek-chat  ·  يحتاج DEEPSEEK_API_KEY"
+    )
+    assert translate_text(status, "en") == (
+        "Provider: DeepSeek  ·  Model: deepseek-chat  ·  Needs DEEPSEEK_API_KEY"
+    )
+    assert translate_text(
+        "المزود: Ollama  ·  النموذج: llama3.2  ·  يحتاج تشغيل Ollama محليًا", "en"
+    ) == "Provider: Ollama  ·  Model: llama3.2  ·  Needs run Ollama locally"
