@@ -553,7 +553,7 @@ def main() -> int:
     stage_layout.addWidget(stage_title)
     stage_layout.addStretch(1)
     rail_panel = QFrame(glass_stage)
-    rail_panel.setObjectName("railBlurPreview")
+    rail_panel.setObjectName("dashboardRail")
     rail_panel.setStyleSheet(
         "QFrame#railBlurPreview { background-color: rgba(8, 20, 33, 146);"
         "border: 1px solid rgba(210,235,255,130); border-radius: 14px; }"
