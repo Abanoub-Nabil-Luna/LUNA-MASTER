@@ -322,3 +322,29 @@ def test_activity_audit_projection_drops_personal_and_unknown_fields():
         assert field in helper
     for field in ("'account'", "'email'", "'access_token'", "'refresh_token'", "'payload'"):
         assert field not in helper
+
+
+def test_oauth_flow_guard_and_provider_lifecycle_are_composed_in_control_plane():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "OAuthFlowGuard(" in source
+    assert "def begin_oauth_flow(" in source
+    assert "def validate_oauth_callback(" in source
+    assert "ProviderLifecycleManager(" in source
+    assert "def prepare_provider_install(" in source
+    assert "def apply_provider_mutation(" in source
+
+
+def test_oauth_flow_guard_is_not_a_replacement_for_existing_mcp_sdk_oauth():
+    source = (ROOT / "modules" / "core" / "integrations" / "luna_oauth.py").read_text(encoding="utf-8")
+    assert "OAuthClientProvider(" in source
+    guard = (ROOT / "modules" / "integration" / "oauth_flow_guard.py").read_text(encoding="utf-8")
+    assert "does not perform HTTP requests or token exchange" in guard
+    assert "code_challenge_method" in guard
+
+
+def test_provider_lifecycle_never_auto_promotes_user_defined_manifest_during_install():
+    source = (ROOT / "modules" / "integration" / "provider_lifecycle.py").read_text(encoding="utf-8")
+    install = _block(source, "def prepare_install(", "def prepare_update(")
+    assert "trust=ProviderTrust.USER_DEFINED" in install
+    assert "enabled=False" in install
+    assert "prepare_review" in source
