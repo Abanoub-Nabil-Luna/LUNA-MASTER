@@ -129,3 +129,11 @@ python -m py_compile modules/integration/veio_connectors.py
 - Custom profiles can be created, updated, activated and deleted only through short-lived digest-confirmed mutation plans. Built-in profiles are immutable on import.
 - The repository batch must exceed 10,000 nonblank, non-comment production Python additions before it is presented as ready for a single merge. Tests, docs and workflow lines are counted separately.
 - Runtime CI and Windows desktop verification have not yet been confirmed; no test is described as passing until GitHub Actions reports a completed successful job.
+
+
+## Persistent profile catalog
+
+- The selected connector policy profile and custom profile definitions now persist to a separate per-user JSON catalog.
+- Writes are atomic, cross-process locked and protected by a compare-and-swap digest. Corrupt/unsupported files fail closed and are never silently reset.
+- Desktop startup requires a durable profile store before policy-profile mutations can be applied. An in-memory-only runtime cannot silently lose a user's selected security policy.
+- Policy profile mutation/import restores the previous in-memory catalog if the durable save fails.
