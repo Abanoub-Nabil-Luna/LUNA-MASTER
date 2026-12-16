@@ -15,6 +15,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QWidget
 
 from . import line_icons
+from .accessibility import AccessibilityContract, apply_accessibility_contract
 
 
 _STATUS_AR = {
@@ -65,6 +66,15 @@ class LunaStatusPill(QLabel):
         self._state = state
         labels = _STATUS_AR if self._rtl else _STATUS_EN
         self.setText("●  " + labels[state])
+        apply_accessibility_contract(
+            self,
+            AccessibilityContract(
+                name="حالة LUNA: " + labels[state],
+                description="الحالة الحالية للمساعدة الذكية",
+                role="status",
+                focusable=False,
+            ),
+        )
         self.setProperty("state", state)
         self.style().unpolish(self)
         self.style().polish(self)
@@ -120,6 +130,10 @@ class PlusMenu:
                 self._icon_actions.append((action, icon))
             if tip:
                 action.setToolTip(tip)
+            apply_accessibility_contract(
+                action,
+                AccessibilityContract(name=text, description=tip or text, role="menu_item", focusable=False),
+            )
             action.triggered.connect(lambda checked=False, cb=callback: cb())
             self.menu.addAction(action)
             return action
@@ -129,6 +143,10 @@ class PlusMenu:
             action.setCheckable(True)
             action.setChecked(checked)
             action.setToolTip(tip)
+            apply_accessibility_contract(
+                action,
+                AccessibilityContract(name=text, description=tip, role="menu_item", focusable=False),
+            )
             action.toggled.connect(lambda value, k=key: self._toggled(k, value))
             self._icon_actions.append((action, icon))
             self.menu.addAction(action)
@@ -144,6 +162,10 @@ class PlusMenu:
         more = self.menu.addMenu("أدوات أخرى")
         more.setObjectName("composerMenu")
         self._icon_actions.append((more.menuAction(), "more"))
+        apply_accessibility_contract(
+            more.menuAction(),
+            AccessibilityContract(name="أدوات أخرى", description="أدوات إضافية لصندوق الكتابة", role="menu_item", focusable=False),
+        )
         added = False
         for text, callback in (("أدوات الدراسة", study_tools), ("محادثة صوتية مباشرة", live_voice)):
             if callback is not None:
@@ -242,7 +264,15 @@ class AttachmentChips(QWidget):
             button.setObjectName("attachChip")
             button.setCursor(Qt.PointingHandCursor)
             button.setProperty("veioI18nSkipText", True)
-            button.setToolTip(f"{name} — اضغط للإزالة")
+            apply_accessibility_contract(
+                button,
+                AccessibilityContract(
+                    name=f"إزالة المرفق: {name[:140]}",
+                    description="إزالة هذا الملف من الرسالة الحالية",
+                    tooltip=f"{name} — اضغط للإزالة",
+                    role="attachment",
+                ),
+            )
             button.clicked.connect(lambda checked=False, item=attachment: self._on_remove(item))
             self._row.addWidget(button)
         if self._row.count():
@@ -353,6 +383,15 @@ class RailController(QObject):
                 button.setToolButtonStyle(Qt.ToolButtonIconOnly if collapsed else Qt.ToolButtonTextBesideIcon)
             else:
                 button.setText(glyph if collapsed else f"{glyph}   {label}")
+            apply_accessibility_contract(
+                button,
+                AccessibilityContract(
+                    name=str(label),
+                    description="الانتقال إلى صفحة " + str(label),
+                    tooltip=str(label) if collapsed else "",
+                    role="navigation",
+                ),
+            )
         for widget in self.hide_when_collapsed:
             widget.setVisible(not collapsed)
 

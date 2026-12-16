@@ -10,6 +10,11 @@
 """
 import re
 
+try:
+    from .accessibility import AccessibilityContract, apply_accessibility_contract
+except ImportError:  # compatibility: legacy tests import this module from modules/ui directly
+    from accessibility import AccessibilityContract, apply_accessibility_contract
+
 _ARABIC_FOLD = str.maketrans({'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ة': 'ه', 'ى': 'ي'})
 _ARABIC_MARKS = re.compile('[\u0640\u064B-\u0652\u0670]')
 
@@ -73,6 +78,11 @@ if QT_AVAILABLE:
             self.input.setObjectName('commandPaletteInput')
             self.input.setPlaceholderText('ابحث عن أمر أو صفحة…  (Esc للإغلاق)')
             self.input.setClearButtonEnabled(True)
+            apply_accessibility_contract(self.input, AccessibilityContract(
+                name="البحث عن أمر", description="اكتب اسم صفحة أو أمر للتنقل السريع",
+                tooltip="اكتب للبحث، واستخدم السهمين للتنقل وEnter للتنفيذ",
+                role="search",
+            ))
             self.input.textChanged.connect(self._refresh)
             self.input.installEventFilter(self)
             layout.addWidget(self.input)
@@ -82,6 +92,11 @@ if QT_AVAILABLE:
             self.list.setUniformItemSizes(False)
             self.list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
             self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            apply_accessibility_contract(self.list, AccessibilityContract(
+                name="نتائج لوحة الأوامر",
+                description="قائمة الأوامر المطابقة؛ استخدم الأسهم ثم Enter للتنفيذ",
+                role="list",
+            ))
             self.list.itemActivated.connect(self._activate_item)
             self.list.itemClicked.connect(self._activate_item)
             layout.addWidget(self.list, 1)
@@ -121,6 +136,10 @@ if QT_AVAILABLE:
                 item.setSizeHint(QSize(0, 56))
                 empty = QLabel('لا توجد نتائج مطابقة — جرّب كلمة أخرى.')
                 empty.setObjectName('commandPaletteEmpty')
+                apply_accessibility_contract(empty, AccessibilityContract(
+                    name="لا توجد نتائج", description="غيّر عبارة البحث لعرض أوامر أخرى",
+                    role="status", focusable=False,
+                ))
                 self.list.setItemWidget(item, empty)
                 self.list.addItem(item)
                 return
@@ -136,6 +155,9 @@ if QT_AVAILABLE:
             item.setSizeHint(QSize(0, 30))
             header = QLabel(section)
             header.setObjectName('commandSectionLabel')
+            apply_accessibility_contract(header, AccessibilityContract(
+                name="قسم " + str(section)[:120], role="heading", focusable=False,
+            ))
             self.list.setItemWidget(item, header)
             self.list.addItem(item)
 
@@ -147,13 +169,30 @@ if QT_AVAILABLE:
             row_layout = QHBoxLayout(row)
             row_layout.setContentsMargins(16, 0, 16, 0)
             row_layout.setSpacing(10)
-            label = QLabel(command.get('label', ''))
+            command_label = str(command.get('label', '') or '').strip()[:160]
+            command_hint = str(command.get('hint', '') or '').strip()[:120]
+            command_description = str(command.get('description') or command_hint or "تنفيذ هذا الأمر")[:500]
+            item.setText(command_label)
+            apply_accessibility_contract(row, AccessibilityContract(
+                name=command_label or "أمر بدون اسم",
+                description=command_description,
+                tooltip=command_hint,
+                role="command",
+                focusable=False,
+            ))
+            label = QLabel(command_label)
             label.setObjectName('commandRowLabel')
+            apply_accessibility_contract(label, AccessibilityContract(
+                name=command_label or "أمر بدون اسم", role="label", focusable=False,
+            ))
             row_layout.addWidget(label)
             row_layout.addStretch(1)
-            if command.get('hint'):
-                hint = QLabel(command.get('hint', ''))
+            if command_hint:
+                hint = QLabel(command_hint)
                 hint.setObjectName('commandRowHint')
+                apply_accessibility_contract(hint, AccessibilityContract(
+                    name="اختصار الأمر", description=command_hint, role="hint", focusable=False,
+                ))
                 row_layout.addWidget(hint)
             self.list.setItemWidget(item, row)
             item.setData(COMMAND_ROLE, len(self._rows))
