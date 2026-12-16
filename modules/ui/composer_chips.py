@@ -133,7 +133,10 @@ def update_team_panel(panel: QFrame, team_status: dict) -> None:
         return
     body = panel.findChild(QLabel, "teamPanelBody")
     if body is not None:
-        body.setText(translate_block(ComposerChipState.format_team_summary(team_status or {}), active_language()))
+        summary = ComposerChipState.format_team_summary(team_status or {})
+    if active_language() == "en":
+        summary = summary.replace(" (اعتماديات: ", " (Dependencies: ")
+    body.setText(translate_block(summary, active_language()))
 
 
 def update_team_providers(panel: QFrame, availability: dict) -> None:
