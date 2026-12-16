@@ -15,6 +15,8 @@
 """
 from __future__ import annotations
 
+from modules.ui.i18n import active_language, translate_text
+
 import base64
 import html as _html
 
@@ -294,9 +296,9 @@ if QT_AVAILABLE:
                 document = build_isolated_html(
                     str(record.get('kind', '')), str(record.get('content', '') or ''))
             except Exception as exc:
-                self.status_label.setText(f'تعذر تجهيز المعاينة المعزولة: {exc}')
+                self.status_label.setText(translate_text(f'تعذر تجهيز المعاينة المعزولة: {exc}', active_language()))
                 return
-            self.status_label.setText(describe_preview_isolation())
+            self.status_label.setText(translate_text(describe_preview_isolation(), active_language()))
             if self.view is not None:
                 self.view.setHtml(document, QUrl('about:blank'))
             else:
@@ -307,13 +309,13 @@ if QT_AVAILABLE:
             from_version = self.diff_from.currentData()
             to_version = self.diff_to.currentData()
             if not artifact_id or from_version is None or to_version is None:
-                self.diff_view.setPlainText('اختر ناتجًا له إصداران على الأقل للمقارنة.')
+                self.diff_view.setPlainText(translate_text('اختر ناتجًا له إصداران على الأقل للمقارنة.', active_language()))
                 return
             try:
                 result = self.store.diff_versions(artifact_id, int(from_version), int(to_version))
                 self.diff_view.setPlainText(result.get('diff', ''))
             except Exception as exc:
-                self.diff_view.setPlainText(f'تعذر المقارنة: {exc}')
+                self.diff_view.setPlainText(translate_text(f'تعذر المقارنة: {exc}', active_language()))
 
     # حيازة مرجعية تمنع حذف النافذة المفتوحة من الذاكرة قبل إغلاقها.
     _OPEN_DIALOGS: list = []
