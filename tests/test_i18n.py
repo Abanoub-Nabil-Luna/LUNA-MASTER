@@ -717,5 +717,6 @@ def test_taskboard_source_setup_states_are_localized_without_changing_source_ids
     assert translate_text("يحتاج إعدادًا", "en") == "Needs setup"
     assert translate_text("لم يُستقصأ بعد", "en") == "Not polled yet"
     assert translate_text("جاهز", "en") == "Ready"
+    assert translate_text("خطأ", "en") == "Error"
     assert translate_text("failed", "en") == "Failed"
     assert translate_text("github-main", "en") == "github-main"
