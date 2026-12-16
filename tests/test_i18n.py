@@ -205,7 +205,7 @@ def test_static_arabic_copy_in_all_skill_groups_and_control_room_has_english_tra
     )
     for definition in group_builders:
         start = main_source.index(definition)
-        end = main_source.find("\\ndef ", start + len(definition))
+        end = main_source.find("\ndef ", start + len(definition))
         if end < 0:
             end = len(main_source)
         sources.append((main_path, main_source[start:end]))
@@ -229,9 +229,9 @@ def test_static_arabic_copy_in_all_skill_groups_and_control_room_has_english_tra
                 continue
             if not isinstance(value, str):
                 continue
-            if not any("\\u0600" <= char <= "\\u06ff" for char in value):
+            if not any("\u0600" <= char <= "\u06ff" for char in value):
                 continue
-            if value in protected_content or "{" in value or "}" in value or "\\n" in value:
+            if value in protected_content or "{" in value or "}" in value or "\n" in value:
                 continue
             assert translate_text(value, "en") != value, (
                 f"Missing English UI translation in {path.name}: {value!r}"
