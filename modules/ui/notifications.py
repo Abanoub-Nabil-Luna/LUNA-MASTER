@@ -336,12 +336,13 @@ class NotificationCard(QFrame):
         layout.addLayout(top)
         layout.addWidget(self.body_label)
         layout.addWidget(self.source_label)
+        self.action_button = None
         if item.action_id:
-            action = ActionButton(item.action_label or "فتح", self)
-            action.clicked.connect(
+            self.action_button = ActionButton(item.action_label or "فتح", self)
+            self.action_button.clicked.connect(
                 lambda: self.action_requested.emit(item.notification_id, item.action_id)
             )
-            layout.addWidget(action)
+            layout.addWidget(self.action_button)
         apply_accessibility_contract(
             self,
             AccessibilityContract(
