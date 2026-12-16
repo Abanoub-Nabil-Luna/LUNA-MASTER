@@ -73,7 +73,7 @@ def test_dialog_gets_glass_surface(qapp):
 def test_main_window_is_skipped(qapp):
     glass = _FakeGlass()
     main = QWidget()
-    obs = _observer(qapp, glass=glass, main_window=main)
+    _observer(qapp, glass=glass, main_window=main)
     main.show()
     qapp.processEvents()
     assert glass.applied == []
@@ -112,15 +112,13 @@ def test_custom_stylesheet_is_respected(qapp):
 def test_theme_refresh_reapplies_with_new_flags(qapp):
     ui = _FakeUI("frost_dark")
     glass = _FakeGlass()
-    _observer(qapp, ui=ui, glass=glass)
+    obs = _observer(qapp, ui=ui, glass=glass)
     dlg = QDialog()
     dlg.show()
     qapp.processEvents()
     assert "|1]" in dlg.styleSheet()
     ui._theme = "frost"  # ثيم فاتح
-    real = FrostSurfaceObserver(qapp, None, ui, glass)
-    qapp.removeEventFilter(real)  # لا نريد تطبيقًا إضافيًا في هذا الاختبار
-    real.refresh()
+    obs.refresh()  # نفس المراقب يتتبع النافذة ويعيد بناء QSS بالأعلام الجديدة
     assert len(glass.refreshed) == 1
     assert "|0]" in dlg.styleSheet()  # صار فاتحًا
 

@@ -69,7 +69,12 @@ class FrostSurfaceObserver(QObject):
             # احترام التنسيق المخصص — لا نستبدل stylesheet نافذة تعتنى بنفسها
             obj.setProperty(_APPLIED_PROPERTY, "custom")
             return
-        mode = self._apply_glass(obj)
+        try:
+            mode = self._apply_glass(obj)
+        except Exception:
+            # فشل الخلفية لا يجب أن يُعاد مع كل ظهور — علِّم وتوقف
+            obj.setProperty(_APPLIED_PROPERTY, "unavailable")
+            return
         if mode:
             obj.setProperty(_APPLIED_PROPERTY, True)
             self._tracked.append((weakref.ref(obj), mode))
