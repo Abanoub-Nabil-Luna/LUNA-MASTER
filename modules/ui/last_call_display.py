@@ -10,23 +10,29 @@ from __future__ import annotations
 
 from typing import Any
 
+from modules.ui.i18n import active_language, translate_text
+
+
+def _tr(value: str) -> str:
+    return translate_text(value, active_language())
+
 
 def format_last_call(summary: Any, cost: Any) -> str:
     """يحوّل ملخصي آخر نداء والتكلفة إلى سطر عرض واحد — أو سلسلة فارغة إن لا شيء."""
     if not isinstance(summary, dict) or not summary.get("model"):
         return ""
     parts: list[str] = [
-        f"آخر نداء: {summary.get('provider')}/{summary.get('model')}",
-        f"{float(summary.get('total_seconds') or 0):.1f}ث",
+        _tr("آخر نداء: ") + f"{summary.get('provider')}/{summary.get('model')}",
+        f"{float(summary.get('total_seconds') or 0):.1f} " + ("s" if active_language() == "en" else "ث"),
     ]
     if summary.get("fallback_used"):
-        parts.append("fallback")
+        parts.append("Fallback" if active_language() == "en" else "بديل")
     if isinstance(cost, dict):
         if cost.get("status") == "ok" and cost.get("cost_usd") is not None:
-            approx = "تقريبية" if cost.get("approximate") else "معلنة"
-            parts.append(f"تكلفة تقديرية ≈{float(cost['cost_usd']):.4f}$ ({approx})")
+            approx = _tr("تقريبية") if cost.get("approximate") else _tr("معلنة")
+            parts.append(_tr("تكلفة تقديرية ≈") + f"{float(cost['cost_usd']):.4f}$ ({approx})")
         elif cost.get("note"):
-            parts.append(f"التكلفة: {cost['note']}")
+            parts.append(_tr("التكلفة: ") + str(cost["note"]))
     return " · ".join(parts)
 
 

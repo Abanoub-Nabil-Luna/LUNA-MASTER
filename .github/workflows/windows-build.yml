@@ -115,6 +115,11 @@ jobs:
           modules/ui/windows_status.py
           modules/ui/glass_chat.py
           modules/ui/projects_workspace_page.py
+          modules/ui/last_call_display.py
+          modules/ui/local_data_analysis_ui.py
+          modules/ui/local_plugin_discovery.py
+          modules/ui/observability_panel.py
+          modules/ui/workflow_builder.py
           modules/core/luna_docling.py
           modules/core/luna_system_diagnostics.py
           modules/core/luna_windows_sandbox.py

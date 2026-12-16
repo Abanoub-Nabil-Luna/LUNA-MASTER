@@ -10,10 +10,28 @@ detect_anomalies(). قراءة فقط — لا قرارات ولا إجراءا�
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QFrame, QHBoxLayout, QLabel, QVBoxLayout
+
+from modules.ui.i18n import active_language, translate_text
+
+
+def _tr(value: str) -> str:
+    return translate_text(value, active_language())
+
+
+def _format_anomaly_note(entry: dict) -> str:
+    note = str(entry.get("note") or "")
+    if note and active_language() == "en":
+        match = re.fullmatch(r"صفحة (.+?) تجاوزت ([0-9]+(?:\.[0-9]+)?) (?:ثانية|ثوانٍ?|ثوان)\.", note)
+        if match:
+            return f"Page {match.group(1)} exceeded {match.group(2)} seconds."
+    if note:
+        return note
+    return _tr(str(entry.get("kind") or "شاذ"))
 
 
 def _format_bytes(value: Any) -> str:
@@ -23,7 +41,7 @@ def _format_bytes(value: Any) -> str:
         return '—'
     for unit in ('بايت', 'ك.ب', 'م.ب', 'ج.ب'):
         if n < 1024.0 or unit == 'ج.ب':
-            return f'{n:.0f} {unit}' if unit == 'بايت' else f'{n:.1f} {unit}'
+            return f'{n:.0f} {_tr(unit)}' if unit == 'بايت' else f'{n:.1f} {_tr(unit)}'
         n /= 1024.0
     return '—'
 
@@ -35,8 +53,11 @@ def _format_secs(value: Any) -> str:
         return '—'
     if secs >= 60.0:
         minutes, rest = divmod(secs, 60.0)
-        return f'{int(minutes)} د {rest:.0f} ث'
-    return f'{secs:.1f} ث'
+        minute_unit = "m" if active_language() == "en" else "د"
+        second_unit = "s" if active_language() == "en" else "ث"
+        return f'{int(minutes)} {minute_unit} {rest:.0f} {second_unit}'
+    second_unit = "s" if active_language() == "en" else "ث"
+    return f'{secs:.1f} {second_unit}'
 
 
 class ObservabilityCard(QFrame):
@@ -52,13 +73,13 @@ class ObservabilityCard(QFrame):
 
         header_row = QHBoxLayout(); header_row.setSpacing(11)
         icon_tile = QLabel('◉'); icon_tile.setObjectName('cardIcon'); icon_tile.setAlignment(Qt.AlignCenter); icon_tile.setFixedSize(40, 40)
-        title = QLabel('الرصد وحالة النظام'); title.setObjectName('cardTitle')
+        title = QLabel(_tr('الرصد وحالة النظام')); title.setObjectName('cardTitle')
         self.state_badge = QLabel('OFF'); self.state_badge.setObjectName('cardState'); self.state_badge.setAlignment(Qt.AlignCenter)
         self.state_badge.setProperty('active', False)
         header_row.addWidget(icon_tile, 0, Qt.AlignTop); header_row.addWidget(title, 1); header_row.addWidget(self.state_badge, 0, Qt.AlignTop)
         lay.addLayout(header_row)
 
-        desc = QLabel('سجل مراقبة موحّد: الإقلاع، أزمنة الصفحات، الموارد، والشواذ الإرشادية — قراءة فقط.')
+        desc = QLabel(_tr('سجل مراقبة موحّد: الإقلاع، أزمنة الصفحات، الموارد، والشواذ الإرشادية — قراءة فقط.'))
         desc.setObjectName('cardDescription'); desc.setWordWrap(True)
         lay.addWidget(desc)
 
@@ -77,12 +98,12 @@ class ObservabilityCard(QFrame):
         self.note_label.setVisible(False)
         lay.addWidget(self.note_label)
 
-        self.anomalies_title = QLabel('شواذ إرشادية'); self.anomalies_title.setObjectName('obsAnomaliesTitle')
+        self.anomalies_title = QLabel(_tr('شواذ إرشادية')); self.anomalies_title.setObjectName('obsAnomaliesTitle')
         self.anomalies_title.setVisible(False)
         lay.addWidget(self.anomalies_title)
         self.anomalies_box = QVBoxLayout(); self.anomalies_box.setSpacing(3)
         lay.addLayout(self.anomalies_box)
-        self.no_anomaly_label = QLabel('لا شواذ مرصودة حاليًا.'); self.no_anomaly_label.setObjectName('obsNoAnomalies')
+        self.no_anomaly_label = QLabel(_tr('لا شواذ مرصودة حاليًا.')); self.no_anomaly_label.setObjectName('obsNoAnomalies')
         lay.addWidget(self.no_anomaly_label)
         lay.addStretch(1)
 
@@ -99,36 +120,36 @@ class ObservabilityCard(QFrame):
         slowest = snapshot.get('slowest_page') or {}
         anomalies = snapshot.get('anomalies') or []
 
-        self.boot_label.setText(f"الإقلاع: {_format_secs(boot)}")
+        self.boot_label.setText(_tr("الإقلاع: ") + _format_secs(boot))
         cpu = health.get('cpu_percent')
-        self.cpu_label.setText(f'المعالج: {cpu}%' if isinstance(cpu, (int, float)) else 'المعالج: —')
+        self.cpu_label.setText(_tr("المعالج: ") + (f"{cpu}%" if isinstance(cpu, (int, float)) else "—"))
         used = memory.get('used_bytes'); total = memory.get('total_bytes'); pct = memory.get('percent')
         if isinstance(used, (int, float)) and isinstance(total, (int, float)) and total > 0:
-            ram = f"الذاكرة: {_format_bytes(used)} / {_format_bytes(total)}"
+            ram = _tr("الذاكرة: ") + f"{_format_bytes(used)} / {_format_bytes(total)}"
             if isinstance(pct, (int, float)):
                 ram += f' ({pct}%)'
             self.ram_label.setText(ram)
         else:
-            self.ram_label.setText('الذاكرة: —')
-        pages_text = f'الصفحات: {pages_total} تحميل'
+            self.ram_label.setText(_tr("الذاكرة: —"))
+        pages_text = _tr("الصفحات: ") + f"{pages_total}" + _tr(" تحميل")
         if slowest.get('page'):
-            pages_text += f" — أبطأها {slowest.get('page')} {_format_secs(slowest.get('seconds'))}"
+            pages_text += _tr(" — أبطأها ") + f"{slowest.get('page')} {_format_secs(slowest.get('seconds'))}"
         self.pages_label.setText(pages_text)
 
         has_data = boot is not None or pages_total > 0 or bool(resources.get('available'))
         self._set_state('LIVE' if has_data else 'OFF')
         if not has_data:
-            self.note_label.setText('لا بيانات رصد بعد — تُملأ مع استعمال التطبيق.')
+            self.note_label.setText(_tr('لا بيانات رصد بعد — تُملأ مع استعمال التطبيق.'))
         self.note_label.setVisible(not has_data)
 
         self._render_anomalies(anomalies)
 
     def set_unavailable(self, reason: str = "") -> None:
         self._set_state('OFF')
-        self.note_label.setText('الرصد غير متاح الآن' + (f' ({reason})' if reason else '') + '.')
+        self.note_label.setText(_tr('الرصد غير متاح الآن') + (f' ({reason})' if reason else '') + '.')
         self.note_label.setVisible(True)
-        self.boot_label.setText('الإقلاع: —'); self.cpu_label.setText('المعالج: —')
-        self.ram_label.setText('الذاكرة: —'); self.pages_label.setText('الصفحات: —')
+        self.boot_label.setText(_tr("الإقلاع: —")); self.cpu_label.setText(_tr("المعالج: —"))
+        self.ram_label.setText(_tr("الذاكرة: —")); self.pages_label.setText(_tr("الصفحات: —"))
         self._render_anomalies([])
 
     def refresh(self) -> None:
@@ -155,7 +176,7 @@ class ObservabilityCard(QFrame):
             self.no_anomaly_label.setVisible(False)
             self.anomalies_title.setVisible(True)
             for entry in rows[:10]:
-                row = QLabel(f"⚠ {entry.get('note') or entry.get('kind', 'شاذ')}")
+                row = QLabel("⚠ " + _format_anomaly_note(entry))
                 row.setObjectName('obsAnomaly'); row.setWordWrap(True)
                 self.anomalies_box.addWidget(row)
         else:
