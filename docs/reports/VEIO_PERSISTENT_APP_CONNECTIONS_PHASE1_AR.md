@@ -120,3 +120,12 @@ python -m py_compile modules/integration/veio_connectors.py
 - Custom profile create/update/activate/delete operations use short-lived digest-bound plans. Built-in profiles cannot be overwritten or deleted.
 - Profile settings can be exported/imported as a digest-verified document with no account or credential data.
 - The control plane exposes profile evaluation, usage ceilings and confirmed lifecycle operations; it does not bypass the connection scope guard or execution permission gate.
+
+
+## Final production additions and validation boundary
+
+- The named policy-profile catalog is available through the control plane, with Strict, Balanced, Read Only and Reviewed Developer presets.
+- Profile evaluation is an additional ceiling only; every provider operation must still pass the existing connection scope guard and central VEIO permission gate.
+- Custom profiles can be created, updated, activated and deleted only through short-lived digest-confirmed mutation plans. Built-in profiles are immutable on import.
+- The repository batch must exceed 10,000 nonblank, non-comment production Python additions before it is presented as ready for a single merge. Tests, docs and workflow lines are counted separately.
+- Runtime CI and Windows desktop verification have not yet been confirmed; no test is described as passing until GitHub Actions reports a completed successful job.
