@@ -226,7 +226,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import (Qt, QTimer, QThread, Signal, Slot, QUrl, QPointF, QRectF, QObject,
                             QPropertyAnimation, QEasingCurve, QAbstractAnimation, QEvent)
 from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktopServices, QIcon,
-                           QPainter, QPainterPath, QRadialGradient, QPen, QShortcut, QKeySequence,
+                           QPainter, QPainterPath, QRadialGradient, QPen,
                            QFontDatabase, QCursor)
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from modules.ui.widgets import (ControlHud, HeroOrbButton, MessageInput,
