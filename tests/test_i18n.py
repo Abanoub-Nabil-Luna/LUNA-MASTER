@@ -24,6 +24,7 @@ def test_unknown_provider_names_and_model_ids_are_not_rewritten():
 def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkeypatch):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     pytest.importorskip("PySide6")
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (
         QApplication, QComboBox, QLabel, QMainWindow, QMenu, QPushButton,
         QTabWidget, QVBoxLayout, QWidget,
@@ -57,6 +58,8 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert tabs.tabText(0) == "Apps"
     assert menu.title() == "Main menu and options"
     assert action.text() == "Show / hide chat history"
+    assert root.layoutDirection() == Qt.LeftToRight
+    assert button.layoutDirection() == Qt.LeftToRight
 
     # Runtime-created widgets are observed by the QApplication event filter.
     late_button = QPushButton("إغلاق", body)
@@ -77,6 +80,9 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert menu.title() == "القائمة الرئيسية والخيارات"
     assert action.text() == "إظهار / إخفاء سجل المحادثات"
     assert late_button.text() == "إغلاق"
+    assert root.layoutDirection() == Qt.RightToLeft
+    assert button.layoutDirection() == Qt.RightToLeft
+    assert late_button.layoutDirection() == Qt.RightToLeft
 
     root.close()
     app.processEvents()
