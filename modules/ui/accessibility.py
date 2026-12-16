@@ -301,13 +301,18 @@ def _class_chain(widget: Any) -> set[str]:
 
 
 def _children(widget: Any) -> list[Any]:
-    children = _safe_call(widget, "findChildren", None)
-    if children is None:
-        return []
-    try:
-        return list(children())
-    except Exception:
-        return []
+    """Return descendants recursively without requiring a Qt type argument."""
+    result: list[Any] = []
+    seen = {id(widget)}
+    pending = list(_safe_call(widget, "children", []) or [])
+    while pending:
+        child = pending.pop(0)
+        if child is None or id(child) in seen:
+            continue
+        seen.add(id(child))
+        result.append(child)
+        pending.extend(_safe_call(child, "children", []) or [])
+    return result
 
 
 def audit_widget_tree(root: Any, *, minimum_target: int = 28) -> list[AccessibilityIssue]:
