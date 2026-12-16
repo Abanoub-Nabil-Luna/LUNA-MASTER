@@ -1223,7 +1223,7 @@ topbar_holder_layout.setContentsMargins(12, 8, 12, 0); topbar_holder_layout.setS
 topbar = QFrame(); topbar.setObjectName('topbar')
 header = QHBoxLayout(topbar)
 topbar_holder_layout.addWidget(topbar)
-topbar.setFixedHeight(48)  # Stitch: h-12
+topbar.setFixedHeight(52)  # floating frosted header
 header.setContentsMargins(12, 0, 14, 0); header.setSpacing(10)
 sidebar_toggle = QPushButton(''); sidebar_toggle.setObjectName('topIcon')
 sidebar_toggle.setToolTip('إظهار / إخفاء سجل المحادثات'); sidebar_toggle.setCursor(Qt.PointingHandCursor)
@@ -1554,6 +1554,10 @@ def apply_layout_direction(direction=None):
     UI.set_layout_direction(direction)
     app.setStyleSheet(UI.WINDOW_QSS)
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
+    if 'luna_status' in globals():
+        luna_status.set_rtl(direction == 'rtl')
+    if 'roll_suggestions' in globals():
+        roll_suggestions()
     lang_toggle.setText('EN' if direction == 'rtl' else 'ع')
     lang_toggle.setToolTip('التبديل إلى الإنجليزية LTR' if direction == 'rtl' else 'التبديل إلى العربية RTL')
     return direction
@@ -2242,6 +2246,25 @@ for _i, (_label, _prompt) in enumerate(UI.SUGGESTIONS):
     _chip.setProperty('prompt', _prompt)
     chips_grid.addWidget(_chip, _i // 2, _i % 2)
     suggestion_buttons.append(_chip)
+
+
+_suggest_state = {'n': 0, 'base': __import__('secrets').token_hex(4)}
+
+
+def roll_suggestions():
+    """Pick fresh, stable suggestion chips for this empty-chat session."""
+    _suggest_state['n'] += 1
+    lang = 'en' if _active_layout_direction() == 'ltr' else 'ar'
+    picks = UI.pick_suggestions(
+        f"{_suggest_state['base']}:{_suggest_state['n']}",
+        len(suggestion_buttons), lang,
+    )
+    for chip, (label, prompt) in zip(suggestion_buttons, picks):
+        chip.setText(label)
+        chip.setProperty('prompt', prompt)
+        chip.setToolTip(str(prompt).strip())
+
+
 empty_layout.addLayout(chips_grid)
 empty_layout.addStretch(3)
 
@@ -2826,9 +2849,13 @@ def new_chat():
     if worker is not None and worker.isRunning():
         return
     if not active_session().get('messages'):  # المحادثة الحالية فارغة أصلاً
+        if 'roll_suggestions' in globals():
+            roll_suggestions()
         message_input.setFocus()
         return
     s = new_session_data(); chat_data()['sessions'].append(s); chat_data()['active_id'] = s['id']
+    if 'roll_suggestions' in globals():
+        roll_suggestions()
     persist_chats(); render_active_session(); message_input.setFocus()
 
 
@@ -2941,7 +2968,8 @@ chat_list.itemClicked.connect(load_chat_session)
 sidebar_toggle.clicked.connect(lambda checked=False: sidebar.setVisible(not sidebar.isVisible()))
 palette_button.clicked.connect(lambda checked=False: _open_command_palette())
 for _chip in suggestion_buttons:
-    _chip.clicked.connect(lambda checked=False, text=_chip.property('prompt'): use_suggestion(text))
+    _chip.clicked.connect(lambda checked=False, chip=_chip: use_suggestion(chip.property('prompt')))
+roll_suggestions()
 render_active_session()
 sync_overview_panel()
 
