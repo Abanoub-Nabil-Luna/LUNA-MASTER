@@ -268,6 +268,7 @@ class PanelManager(QWidget):
                 if not isinstance(content, QWidget):
                     raise TypeError("panel factory must return QWidget")
                 frame = PanelFrame(spec, content, self)
+                frame.setMinimumSize(*spec.minimum_size)
                 frame.close_requested.connect(self.close)
                 frame.collapse_requested.connect(self._on_collapse)
                 self._frames[key] = frame
@@ -321,10 +322,12 @@ class PanelManager(QWidget):
 
     def remove(self, panel_id: str) -> bool:
         key = str(panel_id)
-        frame = self._frames.pop(key, None)
+        frame = self._frames.get(key)
         if frame is None:
             return False
-        self.close(key)
+        if key in self._visible:
+            self.close(key)
+        self._frames.pop(key, None)
         self._remove_from_zone(frame)
         floating = self._floating.pop(key, None)
         if floating is not None:
@@ -398,7 +401,9 @@ class PanelManager(QWidget):
 
     def restore(self, state: PanelLayoutState) -> None:
         for entry in state.entries:
-            if entry.panel_id not in self.registry._items:
+            try:
+                self.registry.get(entry.panel_id)
+            except KeyError:
                 continue
             self._placements[entry.panel_id] = entry.placement
             self._sizes[entry.panel_id] = entry.size
@@ -414,9 +419,7 @@ class PanelManager(QWidget):
 
     def close_all(self) -> int:
         keys = tuple(self._visible)
-        for key in keys:
-            self.close(key)
-        return len(keys)
+        return sum(1 for key in keys if self.close(key))
 
     def _ensure_frame(self, key: str) -> PanelFrame:
         existing = self._frames.get(key)
@@ -427,6 +430,7 @@ class PanelManager(QWidget):
         if not isinstance(content, QWidget):
             raise TypeError("panel factory must return QWidget")
         frame = PanelFrame(spec, content, self)
+        frame.setMinimumSize(*spec.minimum_size)
         frame.close_requested.connect(self.close)
         frame.collapse_requested.connect(self._on_collapse)
         self._frames[key] = frame
