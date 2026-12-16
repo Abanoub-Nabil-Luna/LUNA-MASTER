@@ -770,3 +770,19 @@ def test_control_plane_requires_explicit_revocation_before_provider_removal():
     assert result.revoked_connections == 1
     assert registry.resolve("custom_docs") is None
     assert manager.list("custom_docs")[0]["status"] == "revoked"
+
+
+def test_desktop_policy_rejects_provider_mutations_when_persistent_store_is_unavailable():
+    plane = ConnectionControlPlane(
+        _manager(),
+        require_provider_persistence=True,
+    )
+    plan = plane.prepare_provider_install(_lifecycle_provider())
+    with pytest.raises(ControlPlaneError, match="persistence is unavailable"):
+        plane.apply_provider_mutation(plan, confirm_digest=plan.plan_digest)
+    assert plane.provider_registry.resolve("custom_docs") is None
+
+
+def test_control_plane_requires_boolean_provider_persistence_policy():
+    with pytest.raises(ControlPlaneError, match="require_provider_persistence"):
+        ConnectionControlPlane(_manager(), require_provider_persistence="yes")
