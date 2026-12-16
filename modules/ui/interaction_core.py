@@ -500,7 +500,7 @@ class OperationLedger:
         with self._lock:
             if item.task_id in self._items:
                 raise ValueError("duplicate task id")
-            self._items[item.task_id] = item
+            self._items[item.task_id] = replace(item)
             self._order.append(item.task_id)
             self._trim()
 
@@ -668,7 +668,11 @@ class UiTaskRunner(QObject):
             handle = TaskHandle(key, token)
             self._handles[key] = handle
         runnable = _TaskRunnable(key, callback, args, dict(kwargs), token, self._signals)
-        self._pool.start(runnable)
+        try:
+            self._pool.start(runnable)
+        except Exception:
+            self._forget(key)
+            raise
         return handle
 
     def cancel(self, task_id: str, reason: str = "cancelled") -> bool:
