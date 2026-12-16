@@ -255,3 +255,14 @@ def test_form_schema_rules_cannot_be_mutated_after_creation():
     schema = project_schema()
     with pytest.raises(TypeError):
         schema.fields["name"] = FieldRule()
+
+
+
+def test_normalizer_failure_becomes_a_validation_issue():
+    def broken(_value):
+        raise RuntimeError("private normalizer details")
+
+    schema = FormSchema({"field": FieldRule(normalizer=broken)})
+    result = schema.validate_field("field", "value")
+    assert result.issues[0].code == "normalization_failed"
+    assert "private normalizer details" not in result.issues[0].message
