@@ -697,6 +697,11 @@ class InterfaceLanguageManager(QObject):
     def _translate_object(self, obj) -> None:
         if obj is None:
             return
+        try:
+            if bool(obj.property("veioI18nSkip")):
+                return
+        except (AttributeError, RuntimeError):
+            pass
         if isinstance(obj, QComboBox):
             original = getattr(obj, "_veio_i18n_items_source", None) or []
             last = getattr(obj, "_veio_i18n_items_last", None) or []
