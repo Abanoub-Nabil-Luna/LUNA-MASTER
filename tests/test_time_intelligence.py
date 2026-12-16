@@ -27,7 +27,9 @@ from features.loky_time_intelligence import (  # noqa: E402
     suggest,
 )
 
-NOW = datetime(2026, 12, 15, 9, 0, 0, tzinfo=timezone.utc)
+# مرجع زمني حي (مقصوص للساعة): مدقق «المستقبل» في add_session يقارن بالساعة
+# الحقيقية، فثبت تاريخ معين يتحول إلى ماضٍ مع مرور الأيام ويفشل الاختبار زمنيًا.
+NOW = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
 
 
 def test_feature_identity():
@@ -111,7 +113,7 @@ def test_ledger_weekly_report_is_windowed_and_honest(tmp_path):
     report = ledger.weekly_report(now=NOW)
     assert report["sessions"] == 2
     assert report["total_minutes"] == 90
-    assert report["best_day"] == "2026-12-13"  # أكبر دقائق لا أحدث يوم
+    assert report["best_day"] == (NOW - timedelta(days=2)).date().isoformat()  # أكبر دقائق لا أحدث يوم
     assert report["average_minutes"] == 45
     assert "90 دقيقة" in ledger.report_text(now=NOW)
 

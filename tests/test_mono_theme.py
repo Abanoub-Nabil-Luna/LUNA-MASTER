@@ -16,8 +16,8 @@ def test_mono_themes_expose_all_roles():
         assert not missing, f'{name} missing roles: {missing}'
 
 
-def test_mono_themes_are_default_and_listed():
-    assert D.DEFAULT_THEME == 'veio_night'
+def test_mono_themes_are_listed_and_default_theme_is_glass():
+    assert D.DEFAULT_THEME == 'violet_glass'
     assert 'mono_light' in D.THEME_NAMES and 'mono_dark' in D.THEME_NAMES
     assert D.THEME_LABELS['mono_light'] and D.THEME_LABELS['mono_dark']
 
