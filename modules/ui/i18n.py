@@ -6,7 +6,7 @@ up when Qt creates/shows them; dynamic labels are re-evaluated on show.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject, QTimer
+from PySide6.QtCore import QEvent, QObject, QTimer, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QAbstractButton, QComboBox, QGroupBox, QLabel, QLineEdit, QMenu,
@@ -458,11 +458,18 @@ class InterfaceLanguageManager(QObject):
         root = root or self.root
         if root is None:
             return
-        self._translate_object(root)
+        direction = Qt.RightToLeft if self.language == "ar" else Qt.LeftToRight
+        if isinstance(root, QWidget):
+            root.setLayoutDirection(direction)
         try:
+            widgets = root.findChildren(QWidget)
             descendants = root.findChildren(QObject)
         except Exception:
+            widgets = []
             descendants = []
+        for widget in widgets:
+            widget.setLayoutDirection(direction)
+        self._translate_object(root)
         for child in descendants:
             self._translate_object(child)
 
