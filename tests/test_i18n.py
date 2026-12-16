@@ -128,3 +128,16 @@ def test_main_language_toggle_persists_language_and_uses_the_translation_manager
     assert "lang_toggle.clicked.connect(_toggle_interface_language)" in source
     assert "_ui_language_manager = InterfaceLanguageManager(" in source
     assert "settings_manage_tabs.currentChanged.connect" in source
+
+
+
+def test_dynamic_chat_titles_protect_user_names_and_translate_only_the_empty_default():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "main.py").read_text(encoding="utf-8")
+    start = source.index("def sync_chat_title():")
+    end = source.index("\n\n_reply_reveal", start)
+    block = source[start:end]
+    assert "is_empty_title = title_text == UI.EMPTY_TITLE" in block
+    assert "chat_title_label.setProperty('veioI18nSkip', not is_empty_title)" in block
+    assert "'New chat'" in block
+    assert "else title_text" in block
