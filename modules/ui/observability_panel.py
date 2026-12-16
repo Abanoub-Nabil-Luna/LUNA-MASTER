@@ -10,6 +10,7 @@ detect_anomalies(). قراءة فقط — لا قرارات ولا إجراءا�
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from PySide6.QtCore import Qt
@@ -20,6 +21,17 @@ from modules.ui.i18n import active_language, translate_text
 
 def _tr(value: str) -> str:
     return translate_text(value, active_language())
+
+
+def _format_anomaly_note(entry: dict) -> str:
+    note = str(entry.get("note") or "")
+    if note and active_language() == "en":
+        match = re.fullmatch(r"صفحة (.+?) تجاوزت ([0-9]+(?:\\.[0-9]+)?) (?:ثانية|ثوانٍ?|ثوان)\\.", note)
+        if match:
+            return f"Page {match.group(1)} exceeded {match.group(2)} seconds."
+    if note:
+        return note
+    return _tr(str(entry.get("kind") or "شاذ"))
 
 
 def _format_bytes(value: Any) -> str:
@@ -164,7 +176,7 @@ class ObservabilityCard(QFrame):
             self.no_anomaly_label.setVisible(False)
             self.anomalies_title.setVisible(True)
             for entry in rows[:10]:
-                row = QLabel("⚠ " + str(entry.get("note") or entry.get("kind") or _tr("شاذ")))
+                row = QLabel("⚠ " + _format_anomaly_note(entry))
                 row.setObjectName('obsAnomaly'); row.setWordWrap(True)
                 self.anomalies_box.addWidget(row)
         else:
