@@ -594,8 +594,15 @@ def test_projects_and_memory_panels_translate_labels_not_user_owned_text(monkeyp
     }
     update_memory_panel(root, memory_payload)
     memory_text = memory_body.text()
-    assert memory_text.startswith("Retrieved 1 items from 1 conversations: Session-42")
+    assert memory_body.textFormat() == Qt.TextFormat.PlainText
+    assert memory_text.startswith("Retrieved 1 item from 1 conversation: Session-42")
     assert "الوصف: this remembered user content must remain unchanged" in memory_text
+
+    plural_payload = dict(memory_payload)
+    plural_payload["items"] = memory_payload["items"] * 2
+    plural_payload["sources"] = ["Session-42", "Session-43"]
+    update_memory_panel(root, plural_payload)
+    assert memory_body.text().startswith("Retrieved 2 items from 2 conversations: ")
 
     team_body = QLabel(root)
     team_body.setObjectName("teamPanelBody")
@@ -612,6 +619,7 @@ def test_projects_and_memory_panels_translate_labels_not_user_owned_text(monkeyp
     }
     update_team_panel(root, team_payload)
     team_text = team_body.text()
+    assert team_body.textFormat() == Qt.TextFormat.PlainText
     assert team_text.splitlines()[0] == "Team team-42 — Status: running"
     assert "planner — queued (Dependencies: 1)" in team_text
     assert "الوصف: reviewer-authored text must remain unchanged" in team_text
@@ -666,3 +674,47 @@ def test_feature_center_group_five_and_governance_descriptions_are_bilingual():
     for value in required_copy:
         assert value in feature_source
         assert translate_text(value, "en") != value
+
+
+
+def test_taskboard_snapshot_localizes_headings_and_escapes_dynamic_values(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QWidget
+    from modules.ui.taskboard_bridge import format_snapshot
+
+    app = QApplication.instance() or QApplication([])
+    root = QWidget()
+    manager = InterfaceLanguageManager(app, root, language="en")
+    snapshot = {
+        "counts": {"running": 2, "completed": 1},
+        "pending_approvals": [
+            {"action": "<script>alert(1)</script>", "permission": "read&write"}
+        ],
+        "decisions": [{"decision": "قرار كتبته آلية أخرى"}],
+        "sources": [{"id": "github-main", "status": "ready"}],
+    }
+    html = format_snapshot(snapshot)
+    assert "<b>Tasks</b> — Completed: 1 · Running: 2" in html
+    assert "<b>Pending approvals</b>" in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "read&amp;write" in html
+    assert "<b>Latest proactive decisions</b>" in html
+    assert "قرار كتبته آلية أخرى" in html
+    assert "<b>Sources</b> — Ready: 1" in html
+    assert "github-main" in html
+
+    manager.set_language("ar")
+    arabic = format_snapshot(snapshot)
+    assert "<b>المهام</b>" in arabic
+    assert "github-main" in arabic
+    root.close()
+    app.processEvents()
+
+
+def test_taskboard_source_setup_states_are_localized_without_changing_source_ids():
+    assert translate_text("يحتاج إعدادًا", "en") == "Needs setup"
+    assert translate_text("لم يُستقصأ بعد", "en") == "Not polled yet"
+    assert translate_text("جاهز", "en") == "Ready"
+    assert translate_text("failed", "en") == "Failed"
+    assert translate_text("github-main", "en") == "github-main"
