@@ -72,7 +72,8 @@ jobs:
             tests/test_connection_activity.py
             tests/test_persistent_connection_usage.py
             tests/test_provider_lifecycle.py
-            tests/test_oauth_flow_guard.py \
+            tests/test_oauth_flow_guard.py
+            tests/test_connection_diagnostics.py \
             tests/test_connection_health.py \
             tests/test_connection_reconciler.py \
             tests/test_connection_scope_policy.py \
