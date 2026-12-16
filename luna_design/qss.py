@@ -1801,6 +1801,115 @@ QMenu#composerMenu::item:selected {{ background-color: {t['hover']}; }}
 QMenu#composerMenu::item:checked {{ color: {t['accent']}; }}
 QMenu#composerMenu::separator {{ height: 1px; background: {_rgba(t['border'], .6)}; margin: 6px 9px; }}
 QFrame#dashboardRail {{ border-radius: 20px; }}
+
+QWidget#topbarHolder {{ background: transparent; }}
+QFrame#topbar {{
+    background-color: {_rgba(t['surface'], .62)};
+    border: 1px solid {_rgba(t['border'], .60)};
+    border-radius: 18px;
+}}
+QLabel#chatTitle {{
+    color: {t['text']}; background: transparent; font-weight: 650;
+    padding: 0 6px;
+}}
+QToolButton#providerSelector {{
+    background-color: {_rgba(t['surface_alt'], .58)};
+    border: 1px solid {_rgba(t['border'], .65)};
+    border-radius: 15px; padding: 5px 11px; color: {t['text']};
+}}
+QPushButton#chip {{
+    background-color: {_rgba(t['surface'], .55)};
+    border: 1px solid {_rgba(t['border'], .58)};
+    border-radius: 16px; padding: 9px 14px; color: {t['text_secondary']};
+}}
+QPushButton#chip:hover {{ background-color: {t['hover']}; border-color: {_rgba(t['accent'], .75)}; }}
+QWidget#chatTranscript, QWidget#chatTranscriptBody {{ background: transparent; }}
+QFrame#userMessageBubble {{
+    background-color: {_rgba(t['accent_dim'], .88)};
+    border: 1px solid {_rgba(t['accent'], .52)}; border-radius: 20px;
+}}
+QFrame#assistantMessageBubble {{
+    background-color: {_rgba(t['surface'], .62)};
+    border: 1px solid {_rgba(t['border'], .58)}; border-radius: 20px;
+}}
+QLabel#messageTimestamp {{ color: {t['muted']}; font-size: 10px; background: transparent; }}
+QWidget#messageActionToolbar {{ background: transparent; }}
+QToolButton#messageActionButton {{
+    background-color: {_rgba(t['surface_alt'], .65)};
+    border: 1px solid {_rgba(t['border'], .50)}; border-radius: 9px;
+}}
+QToolButton#messageActionButton:hover {{ border-color: {t['accent']}; }}
+QPushButton#topIcon, QPushButton#windowButton {{
+    background-color: transparent; color: {t['text_secondary']};
+    border: 1px solid transparent; border-radius: 10px;
+}}
+QPushButton#topIcon:hover, QPushButton#windowButton:hover {{
+    background-color: {t['hover']}; border-color: {_rgba(t['border'], .65)};
+}}
+QPushButton#windowCloseButton {{
+    background-color: transparent; border: 1px solid transparent;
+    border-radius: 9px; color: {t['muted']};
+}}
+QPushButton#windowCloseButton:hover {{
+    background-color: {t['danger_dim']}; border-color: {_rgba(t['danger'], .6)}; color: {t['danger']};
+}}
+QPushButton#accountChip {{
+    background-color: {_rgba(t['surface_alt'], .75)}; color: {t['text']};
+    border: 1px solid {_rgba(t['border'], .7)}; border-radius: 16px; font-weight: 700;
+}}
+QPushButton#accountChip:hover {{ border-color: {t['accent']}; }}
+QWidget#projectsPage, QWidget#projectsGrid, QWidget#projectDetailBody,
+QScrollArea#projectsScroll {{ background: transparent; }}
+QLabel#projectsTitle {{ color: {t['text']}; font-size: 22px; font-weight: 700; background: transparent; }}
+QLabel#projectsSubtitle, QLabel#projectsEmpty {{ color: {t['muted']}; background: transparent; }}
+QLabel#projectError {{ color: {t['danger']}; }}
+QLineEdit#projectsSearch {{
+    background-color: {_rgba(t['surface'], .60)}; border: 1px solid {_rgba(t['border'], .60)};
+    border-radius: 14px; padding: 7px 12px; color: {t['text']};
+}}
+QLineEdit#projectsSearch:focus {{ border-color: {t['accent']}; }}
+QPushButton#projectsNew {{
+    background-color: {t['accent']}; color: {t['on_accent']}; border: none;
+    border-radius: 14px; padding: 8px 16px; font-weight: 600;
+}}
+QPushButton#projectsNew:hover {{ background-color: {t['accent_strong']}; }}
+QPushButton#projectsChip, QPushButton#projectsBack {{
+    background-color: {_rgba(t['surface_alt'], .55)}; color: {t['text_secondary']};
+    border: 1px solid {_rgba(t['border'], .55)}; border-radius: 14px; padding: 6px 14px;
+}}
+QPushButton#projectsChip:checked {{
+    background-color: {t['accent_dim']}; color: {t['accent']};
+    border-color: {_rgba(t['accent'], .65)};
+}}
+QFrame#projectCard {{
+    background-color: {_rgba(t['surface'], .58)};
+    border: 1px solid {_rgba(t['border'], .55)}; border-radius: 20px;
+}}
+QFrame#projectCard:hover {{
+    background-color: {_rgba(t['surface_alt'], .78)};
+    border-color: {_rgba(t['accent'], .70)};
+}}
+QFrame#projectCard QLabel {{ background: transparent; }}
+QLabel#projectBadge {{
+    background-color: {t['accent_dim']}; color: {t['accent']};
+    border-radius: 12px; font-weight: 700; font-size: 16px;
+}}
+QLabel#projectTitle {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
+QLabel#projectDescription {{ color: {t['text_secondary']}; }}
+QLabel#projectTags {{ color: {t['accent']}; font-size: 11px; }}
+QLabel#projectFacts, QLabel#projectUpdated {{ color: {t['muted']}; font-size: 11px; }}
+QLabel#projectStatus {{
+    color: {t['muted']}; border: 1px solid {_rgba(t['border'], .60)};
+    border-radius: 10px; padding: 2px 9px; font-size: 11px;
+}}
+QLabel#projectStatus[status="active"] {{ color: {t['success']}; border-color: {_rgba(t['success'], .55)}; }}
+QLabel#projectStatus[status="paused"] {{ color: {t['warn']}; border-color: {_rgba(t['warn'], .55)}; }}
+QFrame#projectPanel {{
+    background-color: {_rgba(t['surface'], .50)};
+    border: 1px solid {_rgba(t['border'], .50)}; border-radius: 18px;
+}}
+QFrame#projectPanel QLabel {{ background: transparent; }}
+QLabel#projectPanelTitle {{ color: {t['text']}; font-weight: 600; font-size: 13px; }}
 """
 
 
