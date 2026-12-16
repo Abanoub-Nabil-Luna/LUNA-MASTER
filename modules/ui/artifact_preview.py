@@ -226,7 +226,7 @@ if QT_AVAILABLE:
                 rows = self.store.list_artifacts(include_archived=False)
             except Exception as exc:
                 rows = []
-                self.status_label.setText(f'تعذر تحديث قائمة النواتج: {exc}')
+                self.status_label.setText(translate_text(f'تعذر تحديث قائمة النواتج: {exc}', active_language()))
             for row in rows[:100]:
                 title = str(row.get('title', '') or '(بدون عنوان)')
                 item = QListWidgetItem(f"{title} — v{row.get('current_version', '?')}", self.list)
