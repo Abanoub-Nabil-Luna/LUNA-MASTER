@@ -26,7 +26,7 @@ def format_last_call(summary: Any, cost: Any) -> str:
         f"{float(summary.get('total_seconds') or 0):.1f} " + ("s" if active_language() == "en" else "ث"),
     ]
     if summary.get("fallback_used"):
-        parts.append("fallback")
+        parts.append("Fallback" if active_language() == "en" else "بديل")
     if isinstance(cost, dict):
         if cost.get("status") == "ok" and cost.get("cost_usd") is not None:
             approx = _tr("تقريبية") if cost.get("approximate") else _tr("معلنة")
