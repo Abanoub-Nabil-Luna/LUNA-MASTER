@@ -230,6 +230,8 @@ from PySide6.QtGui import (QTextCursor, QFont, QAction, QColor, QBrush, QDesktop
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from modules.ui.widgets import (ControlHud, HeroOrbButton, MessageInput,
                                 QuickCard, StateBanner)
+from modules.ui.glass_chat import (LunaStatusPill, PlusMenu, AttachmentChips,
+                                   RailController, share_text as _share_text)
 from modules.ui.widgets import bind as _bind_ui_services
 from modules.ui.bridges import (_AgentJobCompletionBridge, _IntegrationTestBridge,
                                 _ReminderDeliveryBridge, _SourcesVisibilityFilter)
@@ -1219,6 +1221,16 @@ model_chip.setToolTip(f'المزود: {MODEL_ROUTER.provider} | نموذج ال�
 subtitle = QLabel(''); subtitle.setObjectName('status')  # يعرض حالة التعلم المستقل عند تشغيله
 ev_state = QLabel('SYSTEM ONLINE  •  READY TO ASSIST'); ev_state.setObjectName('status')
 header.addWidget(sidebar_toggle); header.addWidget(title); header.addWidget(model_chip)
+luna_status = LunaStatusPill()
+header_new_chat = QPushButton('＋'); header_new_chat.setObjectName('topIcon')
+header_new_chat.setFixedSize(34, 34); header_new_chat.setToolTip('محادثة جديدة')
+header_new_chat.setAccessibleName('محادثة جديدة'); header_new_chat.setCursor(Qt.PointingHandCursor)
+header_share = QPushButton(''); header_share.setObjectName('topIcon')
+header_share.setFixedSize(34, 34); header_share.setToolTip('مشاركة المحادثة — نسخ النص')
+header_share.setAccessibleName('مشاركة المحادثة'); header_share.setCursor(Qt.PointingHandCursor)
+_veio_line_icons.apply_icon(header_new_chat, 'plus', UI.palette()['text_secondary'], 18)
+_veio_line_icons.apply_icon(header_share, 'share', UI.palette()['text_secondary'], 18)
+header.addWidget(header_new_chat); header.addWidget(header_share); header.addWidget(luna_status)
 
 # AYO Frost top bar: long search field wired to the real chat search.
 search_field = QLineEdit(); search_field.setObjectName('searchField')
@@ -1447,6 +1459,8 @@ def apply_luna_theme(mode=None, accent=None):
             'ask_send_button': 'send', 'attach_button': 'paperclip',
             'study_tools_button': 'book', 'mic_button': 'mic',
             'continuous_button': 'infinity', 'send_button': 'send',
+            'plus_button': 'plus', 'rail_toggle': 'collapse',
+            'header_new_chat': 'plus', 'header_share': 'share',
         }
         for _name, _icon_name in _control_icons.items():
             _button = globals().get(_name)
@@ -1459,6 +1473,10 @@ def apply_luna_theme(mode=None, accent=None):
                 bool(PARTIAL_FEATURES.state.get('rail_glass_enabled', True)),
                 int(PARTIAL_FEATURES.state.get('rail_glass_alpha', 138)),
             )
+        if '_rail_controller' in globals():
+            _rail_controller.apply_style()
+        if '_plus_menu' in globals():
+            _plus_menu.refresh_icons(UI.palette()['text_secondary'])
     except Exception:
         pass
     if GLASS_MODE:
@@ -1573,6 +1591,7 @@ rail_layout.addSpacing(8)
 
 def make_rail_button(glyph, label, tooltip):
     button = QToolButton(); button.setObjectName('railButton')
+    button.setProperty('lineIcon', True)
     button.setText(str(label))
     button.setToolTip(tooltip); button.setCursor(Qt.PointingHandCursor); button.setCheckable(True)
     button.setFixedHeight(40); button.setAccessibleName(tooltip)
@@ -1632,6 +1651,31 @@ try:
 except Exception:
     pass
 pro_card_action.clicked.connect(lambda: pages.setCurrentWidget(settings_page) if 'settings_page' in globals() else None)
+
+# Collapsible glass rail. Existing destinations remain wired to their original pages.
+rail_toggle = QPushButton(''); rail_toggle.setObjectName('topIcon')
+rail_toggle.setFixedSize(34, 32); rail_toggle.setToolTip('طي / توسيع القائمة الجانبية  (Ctrl+B)')
+rail_toggle.setAccessibleName('طي / توسيع القائمة الجانبية')
+rail_toggle.setCursor(Qt.PointingHandCursor)
+rail_layout.insertWidget(1, rail_toggle)
+for _rail_item in (home_nav_button, chat_nav_button, projects_nav_button, agent_nav_button,
+                   memory_nav_button, study_nav_button, voice_nav_button, files_nav_button,
+                   vision_nav_button, settings_nav_button):
+    _rail_item.setProperty('lineIcon', True)
+from luna_design.qss import rail_glass_qss as _rail_glass_qss
+_rail_controller = RailController(
+    dashboard_rail,
+    [(home_nav_button, '', 'Home'), (chat_nav_button, '', 'Chat'),
+     (projects_nav_button, '', 'Projects'), (agent_nav_button, '', 'Agents'),
+     (memory_nav_button, '', 'Memory'), (study_nav_button, '', 'Study'),
+     (voice_nav_button, '', 'Voice'), (files_nav_button, '', 'Files'),
+     (vision_nav_button, '', 'Vision'), (settings_nav_button, '', 'Settings')],
+    [rail_brand, pro_card], PARTIAL_FEATURES.state, PARTIAL_FEATURES._save,
+    lambda opacity, blur: _rail_glass_qss(
+        UI.theme_name(), _active_accent_name(), opacity, blur))
+_rail_controller.backdrop_style = lambda: (UI.palette()['bg_elevated'], UI.palette()['border'])
+rail_toggle.clicked.connect(_rail_controller.toggle)
+_veio_line_icons.apply_icon(rail_toggle, 'collapse', UI.palette()['text_secondary'], 18)
 home_nav_button.setChecked(True)
 
 # One persistent rail is shared by every page, like a desktop workspace shell.
@@ -2266,7 +2310,15 @@ provider_selector.setMinimumHeight(36)
 provider_selector.setToolTip('اختيار نموذج الذكاء الاصطناعي')
 provider_menu = QMenu(provider_selector)
 provider_selector.setMenu(provider_menu)
-input_row.addWidget(attach_button, 0, Qt.AlignBottom); input_row.addWidget(study_tools_button, 0, Qt.AlignBottom); input_row.addWidget(message_input, 1)
+plus_button = QPushButton('+'); plus_button.setObjectName('composerPlus')
+plus_button.setFixedSize(38, 38); plus_button.setToolTip('إضافة ملفات وصور وأدوات ورسالة بحث')
+plus_button.setAccessibleName('إضافة'); plus_button.setCursor(Qt.PointingHandCursor)
+_veio_line_icons.apply_icon(plus_button, 'plus', UI.palette()['text_secondary'], 20)
+# Keep the existing attachment/study handlers alive; surface them through the new menu.
+for _legacy in (attach_button, study_tools_button):
+    _legacy.setParent(input_frame)
+    _legacy.hide()
+input_row.addWidget(plus_button, 0, Qt.AlignBottom); input_row.addWidget(message_input, 1)
 input_row.addWidget(mic_button, 0, Qt.AlignBottom); input_row.addWidget(continuous_button, 0, Qt.AlignBottom); input_row.addWidget(provider_selector, 0, Qt.AlignBottom); input_row.addWidget(send_button, 0, Qt.AlignBottom)
 
 
@@ -2884,6 +2936,10 @@ def attach_paths(paths):
         added.append(Path(path).name)
     attachment_label.setText('📎 المرفقات: ' + '، '.join(x['name'] for x in attachments_ref()))
     attachment_label.setVisible(bool(attachments_ref()))
+    if '_refresh_attachment_chips' in globals():
+        _refresh_attachment_chips()
+    if 'sync_composer_action' in globals():
+        sync_composer_action()
     return added
 
 
@@ -2895,6 +2951,92 @@ def choose_files():
 
 attach_button.clicked.connect(choose_files)
 message_input.files_received.connect(attach_paths)
+
+
+def choose_images():
+    paths, _ = QFileDialog.getOpenFileNames(
+        window, 'رفع صور', '', 'صور (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp *.gif)')
+    if paths:
+        attach_paths(paths)
+
+
+def _prefill_image_request():
+    message_input.setPlainText('ولدلي صورة ')
+    message_input.setFocus()
+    cursor = message_input.textCursor()
+    cursor.movePosition(cursor.MoveOperation.End)
+    message_input.setTextCursor(cursor)
+
+
+def _study_tools_from_plus():
+    try:
+        import modules.ui.study_menu as _study_menu_mod
+        _study_menu_mod.STUDY_MENU_ANCHOR = plus_button
+    except Exception:
+        pass
+    show_study_tools_menu()
+
+
+def _remove_attachment(item):
+    try:
+        attachments_ref().remove(item)
+    except ValueError:
+        pass
+    attachment_label.setText('📎 المرفقات: ' + '، '.join(x['name'] for x in attachments_ref()))
+    attachment_label.setVisible(bool(attachments_ref()))
+    _refresh_attachment_chips()
+    sync_composer_action()
+
+
+attachment_chips = AttachmentChips(_remove_attachment)
+column_layout.insertWidget(max(0, column_layout.indexOf(input_frame)), attachment_chips)
+
+
+def _refresh_attachment_chips():
+    attachment_chips.refresh(list(attachments_ref()))
+    sync_composer_action()
+
+
+def _plus_flags_changed(flags):
+    team_chip = getattr(composer_chips_bar, 'team_chip', None)
+    memory_chip = getattr(composer_chips_bar, 'memory_chip', None)
+    if team_chip is not None and team_chip.isChecked() != bool(flags.get('team')):
+        team_chip.setChecked(bool(flags.get('team')))
+    if memory_chip is not None and memory_chip.isChecked() != bool(flags.get('memory', True)):
+        memory_chip.setChecked(bool(flags.get('memory', True)))
+    active = bool(flags.get('team') or flags.get('web') or flags.get('memory') is False)
+    plus_button.setProperty('active', 'true' if active else 'false')
+    plus_button.style().unpolish(plus_button)
+    plus_button.style().polish(plus_button)
+    summary = _plus_menu.active_summary() if '_plus_menu' in globals() else ''
+    if 'chat_hint' in globals():
+        chat_hint.setText(('لهذه الرسالة: ' + summary) if summary else UI.DEFAULT_HINT)
+
+
+_plus_menu = PlusMenu(
+    plus_button,
+    attach_files=lambda: choose_files(),
+    attach_images=choose_images,
+    generate_image=_prefill_image_request,
+    study_tools=_study_tools_from_plus,
+    live_voice=lambda: continuous_button.click(),
+    on_change=_plus_flags_changed,
+    icon_color=UI.palette()['text_secondary'],
+)
+plus_button.clicked.connect(lambda: _plus_menu.popup_below(plus_button))
+
+
+def sync_composer_action(*_args):
+    busy = not send_button.isEnabled()
+    has_content = bool(message_input.toPlainText().strip()) or bool(attachments_ref())
+    show_send = busy or has_content
+    send_button.setVisible(show_send)
+    mic_button.setVisible(not show_send)
+    continuous_button.setVisible(not show_send)
+
+
+message_input.textChanged.connect(sync_composer_action)
+sync_composer_action()
 
 # ============================================================
 # الصوت وتشغيله
@@ -3757,6 +3899,10 @@ def set_busy(busy):
     send_button.setEnabled(not busy); mic_button.setEnabled(not busy)
     provider_selector.setEnabled(not busy)
     send_button.setText('…' if busy else '↑')
+    if 'luna_status' in globals():
+        luna_status.busy(bool(busy))
+    if 'sync_composer_action' in globals():
+        sync_composer_action()
     set_chat_switching_enabled(not busy)
     typing_label.setVisible(bool(busy))
     if busy:
@@ -3773,6 +3919,21 @@ def set_busy(busy):
 def finish_attached_files():
     reset_attachments()
     attachment_label.setText('لا توجد ملفات مرفقة'); attachment_label.hide()
+    if '_refresh_attachment_chips' in globals():
+        _refresh_attachment_chips()
+
+
+def _share_conversation():
+    transcript = _share_text(active_session().get('messages', []))
+    if not transcript:
+        show_state_banner('empty', 'لا توجد رسائل لمشاركتها', timeout_ms=2400)
+        return
+    QApplication.clipboard().setText(transcript)
+    show_state_banner('success', 'تم نسخ المحادثة', 'الصقها في أي مكان لمشاركتها', timeout_ms=2600)
+
+
+header_new_chat.clicked.connect(lambda: (pages.setCurrentWidget(chat_page), new_chat()))
+header_share.clicked.connect(_share_conversation)
 
 
 def notify_if_background(title, message, category=None):
@@ -3872,6 +4033,8 @@ def start_web_command(command, message):
         add_chat_message('LOKY', result, '#00d9ff'); speak_text(result); finish_attached_files()
         return
     _replace_mirrored_user_turn(message)
+    if 'luna_status' in globals():
+        luna_status.hint('searching')
     set_busy(True)
     worker = WebCommandWorker(command)
     worker.result_ready.connect(on_web_reply)
@@ -4538,6 +4701,8 @@ def _launch_council(task):
     worker.error_ready.connect(lambda t: add_chat_message('خطأ', 'تعذّر تشغيل مجلس المراجعة: ' + str(t), '#ff7777'))
     worker.finished.connect(lambda: set_busy(False))
     add_chat_message('LOKY', 'بشغّل مجلس المراجعة متعدد الوكلاء (استشاري بلا تنفيذ أدوات).', '#00d9ff', save=False)
+    if 'luna_status' in globals():
+        luna_status.hint('planning')
     set_busy(True)
     worker.start()
     return True
@@ -4641,6 +4806,8 @@ def _launch_tool_agent(task, mode_decision=None):
     worker.finished.connect(_tool_agent_finished)
     _mode_note = f" · الوضع: {mode_decision.label_ar}" if mode_decision is not None else ""
     add_chat_message('LOKY', f"تمام، شغّلت الوكيل (المستوى: {AGENT_LEVEL_HELP.get(level, level)}{_mode_note})", '#00d9ff', save=False)
+    if 'luna_status' in globals():
+        luna_status.hint('executing')
     set_busy(True)
     worker.start()
     return True
@@ -5998,6 +6165,7 @@ def send_message():
     # armed and unexpectedly turn the next message into a team request.
     _team_requested = False
     _memory_requested = True
+    _plus_flags = dict(_plus_menu.flags) if '_plus_menu' in globals() else {}
     try:
         if COMPOSER_CHIP_STATE is not None:
             _team_requested = COMPOSER_CHIP_STATE.consume_team_request()
@@ -6015,6 +6183,8 @@ def send_message():
                 COMPOSER_CHIP_STATE.after_send()
         except Exception:
             pass
+    if _plus_flags.get('web') and WEB.parse_command(message) is None:
+        message = 'ابحث وأجب: ' + message
     # Local, low-confidence emotion cues drive subtle LUNA facial reactions only.
     # This is presentation state; it never changes permissions or model decisions.
     try:
@@ -6052,6 +6222,8 @@ def send_message():
         full_message = message; visible_message = message
     add_chat_message('أنت', visible_message)
     message_input.clear()
+    if '_plus_menu' in globals():
+        _plus_menu.reset()
 
     try:
         _focus_is_active = FOCUS.is_active(PARTIAL_FEATURES.state)
@@ -7790,6 +7962,39 @@ settings_memory_layout.addWidget(settings_memory_auto_toggle)
 settings_memory_note = QLabel('متوقفة افتراضيًا. عند تفعيلها تُحفظ رسائلك في الذاكرة الدلالية المُهيأة داخل VEIO ويُسترجع السياق تلقائيًا. إيقافها يوقف الحفظ والاسترجاع الآليين ولا يحذف الذكريات السابقة. الحفظ الصريح بقول «احفظ في ذاكرة...» يظل منفصلًا.')
 settings_memory_note.setObjectName('workspaceCardHint'); settings_memory_note.setWordWrap(True)
 settings_memory_layout.addWidget(settings_memory_note)
+
+# Navigation rail: persistent collapse, hover expansion and per-rail glass strength.
+settings_rail_card, settings_rail_layout = _workspace_card(
+    settings_page_layout, 'القائمة الجانبية الزجاجية',
+    'يمكن طيّ الشريط للأيقونات فقط، أو توسيعه عند مرور المؤشر، مع ضبط شفافية وBlur خلفيته.'
+)
+settings_rail_hover = QCheckBox('توسيع الشريط تلقائيًا عند مرور المؤشر')
+settings_rail_hover.setChecked(_rail_controller.hover_enabled())
+settings_rail_collapsed = QCheckBox('بدء التشغيل والشريط مطوي')
+settings_rail_collapsed.setChecked(_rail_controller.is_collapsed())
+settings_rail_opacity = QSlider(Qt.Horizontal); settings_rail_opacity.setRange(30, 100)
+settings_rail_opacity.setValue(_rail_controller.opacity())
+settings_rail_blur = QSlider(Qt.Horizontal); settings_rail_blur.setRange(0, 100)
+settings_rail_blur.setValue(_rail_controller.blur())
+settings_rail_layout.addWidget(settings_rail_hover)
+settings_rail_layout.addWidget(settings_rail_collapsed)
+for _label, _slider in (('شفافية الشريط', settings_rail_opacity), ('قوة التمويه عند الطفو', settings_rail_blur)):
+    _row = QHBoxLayout(); _row.addWidget(QLabel(_label)); _row.addWidget(_slider, 1)
+    settings_rail_layout.addLayout(_row)
+
+
+def _on_rail_hover_toggled(enabled):
+    _rail_controller.set_hover(enabled)
+    previous = settings_rail_collapsed.blockSignals(True)
+    settings_rail_collapsed.setChecked(_rail_controller.is_collapsed())
+    settings_rail_collapsed.blockSignals(previous)
+
+
+settings_rail_hover.toggled.connect(_on_rail_hover_toggled)
+settings_rail_collapsed.toggled.connect(_rail_controller.set_collapsed)
+settings_rail_opacity.valueChanged.connect(_rail_controller.set_opacity)
+settings_rail_blur.valueChanged.connect(_rail_controller.set_blur)
+
 
 # Independent rail backdrop controls. The slider changes tint/opacity, not the
 # Windows blur radius (Windows exposes blur as a system effect, not a numeric radius).
