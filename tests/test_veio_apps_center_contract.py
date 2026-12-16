@@ -372,3 +372,20 @@ def test_diagnostic_report_filters_out_personal_account_fields():
     assert "_fingerprint(" in source
     assert "resource_fingerprint" in source
     assert "account" not in source[source.index("class DiagnosticFinding"):source.index("class DiagnosticSummary")]
+
+
+def test_policy_profile_manager_is_composed_with_control_plane():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionPolicyProfileManager(" in source
+    assert "def evaluate_action_with_profile(" in source
+    assert "def evaluate_oauth_scopes_with_profile(" in source
+    assert "def apply_policy_profile_change(" in source
+    assert "def export_policy_profiles(" in source
+
+
+def test_profile_policy_keeps_execution_gate_as_a_separate_requirement():
+    source = (ROOT / "modules" / "integration" / "integration_policy_profiles.py").read_text(encoding="utf-8")
+    assert "require_central_approval" in source
+    assert "require_approval_for_write" in source
+    assert "require_approval_for_destructive" in source
+    assert "begin_action(" not in source
