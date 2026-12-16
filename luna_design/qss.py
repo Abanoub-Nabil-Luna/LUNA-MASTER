@@ -87,7 +87,7 @@ QLabel#brand {{
     font-weight: 700;
     letter-spacing: 0.3px;
 }}
-QLabel#modelChip {{
+QLabel#modelChip, QToolButton#modelChip {{
     background-color: {t['surface_alt']};
     color: {t['text_secondary']};
     border: 1px solid {t['border']};
@@ -1831,6 +1831,15 @@ QToolButton#providerSelector {{
     border: 1px solid {_rgba(t['border'], .65)};
     border-radius: 15px; padding: 5px 11px; color: {t['text']};
 }}
+QToolButton#modelChip {{
+    background-color: {_rgba(t['surface_alt'], .72)};
+    color: {t['text_secondary']}; border: 1px solid {_rgba(t['border'], .72)};
+    border-radius: 14px; padding: 4px 10px;
+}}
+QToolButton#modelChip:hover {{
+    color: {t['text']}; background-color: {t['hover']}; border-color: {_rgba(t['accent'], .75)};
+}}
+QToolButton#modelChip::menu-indicator {{ image: none; width: 0; }}
 QPushButton#chip {{
     background-color: {_rgba(t['surface'], .55)};
     border: 1px solid {_rgba(t['border'], .58)};
