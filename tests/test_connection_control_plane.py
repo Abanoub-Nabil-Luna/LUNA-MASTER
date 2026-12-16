@@ -847,3 +847,61 @@ def test_control_plane_returns_policy_profile_usage_limits():
     usage = plane.policy_profile_usage()
     assert usage.daily_call_limit == plane.active_policy_profile().daily_call_limit
     assert usage.minute_call_limit == plane.active_policy_profile().minute_call_limit
+
+
+def test_control_plane_persists_active_policy_profile_across_restarts(tmp_path):
+    from modules.integration.integration_policy_profile_store import ConnectionPolicyProfileStore
+
+    path = tmp_path / "profiles.json"
+    store = ConnectionPolicyProfileStore(path)
+    from modules.integration.integration_policy_profiles import ConnectionPolicyProfileManager
+    store.load_or_create(ConnectionPolicyProfileManager())
+
+    first = ConnectionControlPlane(
+        _manager(),
+        policy_profile_store=store,
+        require_policy_profile_persistence=True,
+    )
+    plan = first.prepare_policy_profile_activation("strict")
+    first.apply_policy_profile_change(plan, confirm_digest=plan.plan_digest)
+    assert first.active_policy_profile().profile_id == "strict"
+
+    reopened = ConnectionControlPlane(
+        _manager(),
+        policy_profile_store=ConnectionPolicyProfileStore(path),
+        require_policy_profile_persistence=True,
+    )
+    assert reopened.active_policy_profile().profile_id == "strict"
+
+
+def test_control_plane_policy_profile_mutation_fails_closed_without_required_store():
+    with pytest.raises(ControlPlaneError, match="persistent policy profile store"):
+        ConnectionControlPlane(
+            _manager(),
+            require_policy_profile_persistence=True,
+        )
+
+
+def test_control_plane_rejects_policy_profile_store_drift_before_mutation(tmp_path):
+    from modules.integration.integration_policy_profile_store import ConnectionPolicyProfileStore
+    from modules.integration.integration_policy_profiles import ConnectionPolicyProfileManager
+
+    path = tmp_path / "profiles.json"
+    store = ConnectionPolicyProfileStore(path)
+    store.load_or_create(ConnectionPolicyProfileManager())
+    plane = ConnectionControlPlane(
+        _manager(),
+        policy_profile_store=store,
+        require_policy_profile_persistence=True,
+    )
+    plan = plane.prepare_policy_profile_activation("strict")
+
+    external = ConnectionPolicyProfileManager()
+    store.load_into(external)
+    another = external.prepare_activate("developer")
+    external.apply(another, confirm_digest=another.plan_digest)
+    store.save(external, expected_digest=store.digest())
+
+    with pytest.raises(ControlPlaneError, match="changed outside VEIO"):
+        plane.apply_policy_profile_change(plan, confirm_digest=plan.plan_digest)
+    assert plane.active_policy_profile().profile_id == "balanced"
