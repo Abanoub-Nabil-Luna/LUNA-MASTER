@@ -147,7 +147,7 @@ def test_notification_card_emits_read_dismiss_and_action_ids(app):
     card.read_requested.connect(lambda *args: reads.append(args))
     card.dismiss_requested.connect(dismissed.append)
     card.read_button.click()
-    card.findChildren(__import__("PySide6.QtWidgets", fromlist=["QToolButton"]).QToolButton)[-1].click()
+    card.action_button.click()
     card.dismiss_button.click()
     assert reads == [("job-1", True)]
     assert actions == [("job-1", "review.open")]
@@ -187,7 +187,7 @@ def test_notification_center_mark_all_and_action_dispatch(app):
     actions = []
     center.action_requested.connect(lambda *args: actions.append(args))
     card = center._list_layout.itemAt(0).widget()
-    card.findChildren(__import__("modules.ui.controls", fromlist=["ActionButton"]).ActionButton)[0].click()
+    card.action_button.click()
     assert actions == [("report", "report.open")]
     assert center.mark_all_read() == 1
     assert store.unread_count() == 0
