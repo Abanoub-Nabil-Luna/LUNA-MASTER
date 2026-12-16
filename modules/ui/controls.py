@@ -52,6 +52,7 @@ class ActionButton(QPushButton):
         self.setObjectName("veioActionButton")
         self._action_id = str(action_id or "")
         self._idle_text = _text(text)
+        self._idle_description = str(description or accessible_name or self._idle_text)
         self._busy_text = _text(busy_text)
         self._success_text = _text(success_text)
         self._error_text = _text(error_text)
@@ -114,6 +115,7 @@ class ActionButton(QPushButton):
         self.setText(self._idle_text)
         self.setProperty("phase", ActionPhase.IDLE.value)
         self.setEnabled(self._was_enabled)
+        self.setAccessibleDescription(self._idle_description)
         self.style().unpolish(self)
         self.style().polish(self)
         self.state_changed.emit(ActionPhase.IDLE.value)
@@ -213,13 +215,14 @@ class SearchField(QFrame):
         self._debounce.cancel()
         if had_text:
             self.query_changed.emit("")
-            self.cleared.emit()
 
     def flush(self) -> None:
         self._debounce.flush()
 
     def _on_text_changed(self, value: str) -> None:
-        self._last_query = value
+        previous, self._last_query = self._last_query, value
+        if previous and not value:
+            self.cleared.emit()
         self._debounce.submit(value)
 
     def _submit(self) -> None:
@@ -247,6 +250,8 @@ class FilterBar(QFrame):
         self._exclusive = bool(exclusive)
         self._buttons: dict[str, ToggleChip] = {}
         self._selected = set(str(item) for item in selected)
+        if self._exclusive and len(self._selected) > 1:
+            raise ValueError("exclusive filter bar accepts one selection")
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setSpacing(6)
@@ -260,6 +265,9 @@ class FilterBar(QFrame):
             self._buttons[key] = button
             self._layout.addWidget(button)
         self._layout.addStretch(1)
+        unknown = self._selected.difference(self._buttons)
+        if unknown:
+            raise KeyError(", ".join(sorted(unknown)))
         _set_role(self, accessible_name, "اختيار مرشح واحد أو أكثر", "group")
         self._apply_exclusive_state()
 
