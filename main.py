@@ -721,11 +721,15 @@ except Exception as _extension_manager_error:
 try:
     from modules.integration.provider_catalog import build_builtin_provider_registry
     from modules.integration.provider_registry_store import ProviderRegistryStore
+    APP_PROVIDER_REGISTRY_STORE = ProviderRegistryStore(
+        _USER_SKILLS_ROOT.parent / 'providers.json'
+    )
     try:
-        APP_PROVIDER_REGISTRY = ProviderRegistryStore(
-            _USER_SKILLS_ROOT.parent / 'providers.json'
-        ).load_or_create(build_builtin_provider_registry())
+        APP_PROVIDER_REGISTRY = APP_PROVIDER_REGISTRY_STORE.load_or_create(
+            build_builtin_provider_registry()
+        )
     except Exception as _provider_registry_store_error:
+        APP_PROVIDER_REGISTRY_STORE = None
         APP_PROVIDER_REGISTRY = build_builtin_provider_registry()
         try:
             LOK.audit('provider_registry_store_unavailable', {
@@ -735,6 +739,7 @@ try:
             pass
 except Exception as _provider_registry_init_error:
     APP_PROVIDER_REGISTRY = None
+    APP_PROVIDER_REGISTRY_STORE = None
     try:
         LOK.audit('provider_registry_init_failed', {
             'error': type(_provider_registry_init_error).__name__
@@ -800,10 +805,10 @@ try:
         ConnectionControlPlane(
             APP_CONNECTIONS,
             provider_registry=APP_PROVIDER_REGISTRY,
+            provider_registry_store=APP_PROVIDER_REGISTRY_STORE,
             privacy_mode=lambda: PARTIAL_FEATURES.state.get('privacy_mode') == 'private',
             audit=_audit_connection_activity,
             activity_ledger=APP_CONNECTION_ACTIVITY,
-            usage_store_path=_USER_SKILLS_ROOT.parent / 'connection_usage.sqlite3',
             usage_store_path=_USER_SKILLS_ROOT.parent / 'connection_usage.sqlite3',
         )
         if APP_CONNECTIONS is not None else None
