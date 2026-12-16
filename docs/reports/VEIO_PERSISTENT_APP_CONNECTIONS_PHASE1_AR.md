@@ -78,5 +78,6 @@ python -m py_compile modules/integration/veio_connectors.py
 
 - The per-user activity ledger now persists a hash-chained sequence for connection and control-plane decisions.
 - The control plane exposes verification, filtered query and safe export methods; snapshots report ledger availability, chain validity and event count.
+- Activity queries now return the earliest unseen events first; `next_sequence` is a lossless forward cursor, so repeated small pages cannot skip or duplicate history.
 - The desktop audit callback writes allow-listed metadata to the local ledger and still forwards events to the existing LOK audit service. A corrupt ledger is never reset and does not block the existing application audit.
 - Activity tests cover concurrency, tampering, sensitive-field rejection, symlink/path safety, file limits and atomic write failure. CI execution remains pending.

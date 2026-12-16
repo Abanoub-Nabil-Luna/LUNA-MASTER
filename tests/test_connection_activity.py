@@ -188,17 +188,30 @@ def test_query_filters_provider_event_and_action(tmp_path):
     assert ledger.query(action="messages.send").events[0].provider == "slack"
 
 
-def test_query_returns_newest_first_with_bounded_paging(tmp_path):
+def test_query_supports_lossless_forward_paging(tmp_path):
     clock = _Clock()
     ledger = _ledger(tmp_path / "activity.json", clock=clock)
     for index in range(5):
         ledger.append("connection_probe", {"provider": "mcp", "request_id": f"probe-{index}"})
         clock.advance()
-    page = ledger.query(limit=2)
-    assert [item.sequence for item in page.events] == [5, 4]
-    assert page.total_matching == 5
-    older = ledger.query(after_sequence=3, limit=10)
-    assert [item.sequence for item in older.events] == [5, 4]
+
+    first = ledger.query(limit=2)
+    assert [item.sequence for item in first.events] == [1, 2]
+    assert first.total_matching == 5
+    assert first.next_sequence == 2
+
+    second = ledger.query(after_sequence=first.next_sequence, limit=2)
+    assert [item.sequence for item in second.events] == [3, 4]
+    assert second.total_matching == 3
+    assert second.next_sequence == 4
+
+    third = ledger.query(after_sequence=second.next_sequence, limit=2)
+    assert [item.sequence for item in third.events] == [5]
+    assert third.next_sequence == 5
+
+    exhausted = ledger.query(after_sequence=third.next_sequence, limit=2)
+    assert exhausted.events == ()
+    assert exhausted.next_sequence is None
 
 
 @pytest.mark.parametrize(

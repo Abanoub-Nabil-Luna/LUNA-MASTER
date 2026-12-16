@@ -518,7 +518,7 @@ class ConnectionActivityLedger:
         after_sequence: int = 0,
         limit: int = 100,
     ) -> ConnectionActivityPage:
-        """Read a bounded page, newest first, without exposing account identifiers."""
+        """Read a bounded page, oldest first, with a lossless forward cursor."""
         if type(after_sequence) is not int or after_sequence < 0:
             raise ConnectionActivityError("after_sequence must be a non-negative integer")
         if type(limit) is not int or not 1 <= limit <= MAX_FILTER_LIMIT:
@@ -540,7 +540,9 @@ class ConnectionActivityLedger:
             and (not action or item.action == action.strip().lower())
         ]
         total = len(selected)
-        page = tuple(selected[-limit:][::-1])
+        # Forward cursor semantics: return the earliest unseen rows first so
+        # after_sequence=next_sequence never skips or repeats a row.
+        page = tuple(selected[:limit])
         next_sequence = page[-1].sequence if page else None
         return ConnectionActivityPage(
             events=page,
