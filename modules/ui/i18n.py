@@ -1256,7 +1256,6 @@ _AR_TO_EN = {
     "مختبر تطوير إضافات LOKY": "LOKY extension development lab",
     "تحقّق من بيان إضافة وولّد هيكلها وخطة تحميل آمنة": "Validate an extension manifest and generate its scaffold and a safe loading plan",
     "العمل": "Work",
-    "أبانوب": "Abanoub",
     "لونا": "LUNA",
     "جاهزة للبدء": "Ready to start",
     "أنشئ مساحة عمل وابعت ملاحظة واعرض الملخص": "Create a workspace, send a note and show the summary",
@@ -1392,6 +1391,8 @@ _AR_TO_EN = {
     "بلا تحسّن": "No improvement",
     "أضف حالات خبرة متشابهة ثم اطلب اقتراحًا لسياق مماثل وشاهد الثقة وعدد الأدلة": "Add similar experience cases, request a suggestion for a related context and view confidence and evidence count",
     "شغّل قياسًا تجريبيًا محليًا لقدرات لونا ثم احفظ خط أساس وقارن نتائج جديدة به": "Run a local benchmark of LUNA capabilities, save a baseline and compare new results with it",
+    "المتصفح": "Browser",
+    "عرض": "View",
     # Shared dialogs and status messages
     "تأكيد": "Confirm",
     "موافق": "OK",
