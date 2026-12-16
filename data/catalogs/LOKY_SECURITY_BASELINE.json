@@ -182,6 +182,24 @@
    "context": "ecret_values():"
   },
   {
+   "file": "tests/test_model_capabilities.py",
+   "pattern": "assigned_secret",
+   "line": 171,
+   "context": "be_deepseek_account("
+  },
+  {
+   "file": "tests/test_model_capabilities.py",
+   "pattern": "assigned_secret",
+   "line": 190,
+   "context": "be_deepseek_account("
+  },
+  {
+   "file": "tests/test_model_router.py",
+   "pattern": "bearer_literal",
+   "line": 1082,
+   "context": "Authorization\"] == \""
+  },
+  {
    "file": "tests/test_outbound_guard.py",
    "pattern": "private_key_block",
    "line": 13,
@@ -220,7 +238,7 @@
   {
    "file": "tests/test_tool_agent_permission_gate.py",
    "pattern": "private_key_block",
-   "line": 373,
+   "line": 375,
    "context": "ivate_key_header = \""
   },
   {

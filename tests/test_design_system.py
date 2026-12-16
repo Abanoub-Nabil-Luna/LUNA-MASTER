@@ -20,18 +20,19 @@ def test_tokens_are_complete():
 
 
 
-def test_veio_night_is_the_default_brand_theme():
-    assert D.DEFAULT_THEME == 'veio_night'
+def test_violet_glass_is_the_default_brand_theme():
+    assert D.DEFAULT_THEME == 'violet_glass'
     assert D.DEFAULT_ACCENT == 'periwinkle'
     assert UI.THEME_DEFAULT_ACCENT == D.THEME_DEFAULT_ACCENT
+    assert D.THEME_DEFAULT_ACCENT['violet_glass'] == 'periwinkle'
     assert D.THEME_DEFAULT_ACCENT['veio_night'] == 'periwinkle'
     assert D.THEME_DEFAULT_ACCENT['dark'] == 'jade'  # preserve the old dark-theme default
     assert D.THEME_DEFAULT_ACCENT['light'] == 'jade'
     assert D.THEME_DEFAULT_ACCENT['frost'] == 'ice'
     assert D.build_theme('dark')['accent'] == D.ACCENT_PRESETS['jade']['base']
     assert D.build_theme('frost')['accent'] == D.ACCENT_PRESETS['ice']['base']
-    assert D.THEME_LABELS['veio_night'] == 'ليل VEIO'
-    assert D.THEME_LABELS['mono_dark'] == 'التصميم القديم — Mono Ink'
+    assert D.THEME_LABELS['veio_night'] == 'التصميم السابق — VEIO Night'
+    assert D.THEME_LABELS['mono_dark'] == 'Mono Ink — داكن'
     classic = D.build_theme('mono_dark')
     assert classic['bg'] == '#0a0a0a'
     assert classic['surface'] == '#151515'
@@ -78,7 +79,7 @@ def test_veio_night_is_the_default_brand_theme():
 def test_veio_night_secondary_centers_share_native_control_styles():
     night = D.window_qss('veio_night')
     classic = D.window_qss('dark')
-    required = (
+    exclusive_to_night = (
         'QDialogButtonBox QPushButton',
         'QTextBrowser {',
         'QSlider::groove:horizontal',
@@ -87,14 +88,19 @@ def test_veio_night_secondary_centers_share_native_control_styles():
         'QDateEdit, QTimeEdit, QDateTimeEdit',
         'QTableView, QTableWidget, QTreeView, QTreeWidget',
         'QHeaderView::section',
-        'QProgressBar::chunk',
         'QStatusBar',
         'QToolButton:hover',
-        'QComboBox::drop-down',
     )
-    for selector in required:
+    for selector in exclusive_to_night:
         assert selector in night, f'missing VEIO Night secondary-control style: {selector}'
         assert selector not in classic, f'VEIO-only style leaked into classic theme: {selector}'
+    shared_with_classic = (
+        'QProgressBar::chunk',
+        'QComboBox::drop-down',
+    )
+    for selector in shared_with_classic:
+        assert selector in night and selector in classic, \
+            f'secondary-control style must stay shared: {selector}'
     assert 'QTextBrowser#messageBody' in night
     assert 'QFrame#projectCard:hover' in night
 
@@ -146,7 +152,7 @@ def test_composer_qss_reflects_focus():
 
 
 def test_system_theme_name_falls_back_without_qt():
-    assert UI.system_theme_name(None) in ('dark', 'light')
+    assert UI.system_theme_name(None) == 'violet_glass'
 
 
 

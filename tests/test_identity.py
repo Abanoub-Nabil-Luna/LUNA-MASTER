@@ -19,11 +19,15 @@ BASE = Path(__file__).resolve().parent.parent
 
 
 def test_theme_names_are_the_official_themes():
-    assert THEME_NAMES == ('veio_night', 'mono_dark', 'mono_light', 'dark', 'light', 'system', 'frost', 'frost_dark')
+    assert THEME_NAMES == (
+        'violet_glass', 'sky_glass', 'glass_light', 'classic_glass',
+        'veio_night', 'mono_dark', 'mono_light', 'dark', 'light', 'system',
+        'frost', 'frost_dark',
+    )
 
 
-def test_default_theme_and_accent_follow_the_night_design():
-    assert DEFAULT_THEME == 'veio_night'
+def test_default_theme_and_accent_follow_the_glass_design():
+    assert DEFAULT_THEME == 'violet_glass'
     assert DEFAULT_ACCENT == 'periwinkle'
     assert 'jade' in ACCENT_PRESETS
     assert set(ACCENT_LABELS) == set(ACCENT_PRESETS)
@@ -44,11 +48,11 @@ def test_no_stitch_paper_palette_remains_in_luna_design():
             assert legacy not in src, (rel, legacy)
 
 
-def test_build_theme_covers_all_names_and_falls_back_to_dark():
+def test_build_theme_covers_all_names_and_falls_back_to_the_default_theme():
     for name in THEME_NAMES:
         t = build_theme(name)
         assert t['bg'] and t['text'] and t['accent']
-    assert build_theme('nonexistent') == build_theme('dark', DEFAULT_ACCENT)
+    assert build_theme('nonexistent') == build_theme(DEFAULT_THEME)
 
 
 def test_all_accents_produce_complete_palettes():

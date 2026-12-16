@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""حراسة تخطيط الواجهة — مقاييس محايدة الهوية: Header 48، Sidebar 256، محتوى 672، Composer pill."""
+"""حراسة تخطيط الواجهة — مقاييس محايدة الهوية: Header 52 عائم، Sidebar 256، محتوى 672، Composer pill."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,8 +8,8 @@ BASE = Path(__file__).resolve().parent.parent
 MAIN = (BASE / "main.py").read_text(encoding="utf-8")
 
 
-def test_header_is_48px():
-    assert "topbar.setFixedHeight(48)" in MAIN
+def test_header_is_52px_floating():
+    assert "topbar.setFixedHeight(52)" in MAIN
 
 
 def test_sidebar_is_fixed_256px_and_collapsible():
