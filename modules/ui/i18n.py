@@ -3113,6 +3113,11 @@ _AR_TO_EN.update({
     "VoiceTuT هو محرك اللهجة المصرية محليًا. الأوزان المنشورة حوالي 2.47GB، ولا يتم تنزيلها تلقائيًا. اختر مجلد checkpoint موجودًا يحتوي model.safetensors وreference_speakers/references.json. على الأجهزة محدودة الذاكرة قد يكون توليد الصوت بطيئًا أو غير متاح.": "VoiceTuT is the local Egyptian-Arabic voice engine. Published weights are about 2.47 GB and are not downloaded automatically. Choose an existing checkpoint folder containing model.safetensors and reference_speakers/references.json. On memory-limited devices, speech generation may be slow or unavailable.",
 })
 
+_AR_TO_EN.update({
+    "المجموعة الخامسة: المرونة والقياس — 8 ميزات": "Group Five: Flexibility and Measurement — 8 features",
+    "المجموعة السادسة: الحوكمة والتعلم — 16 ميزة": "Group Six: Governance and Learning — 16 features",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
@@ -3311,6 +3316,8 @@ _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" · غير متاح", " · unavailable"),
     (" — غير متصل", " — disconnected"),
     (". لم يتم تنفيذ طلب API تلقائي.", ". No API request was made automatically."),
+    ("\nالتفعيل يحفظ اختيارك؛ المهارات التي تحتاج مكونات خارجية لن تعمل قبل تثبيتها وإعدادها.", "\nEnabling saves your choice; skills that require external components will not work until those components are installed and configured."),
+    ("\nتم تفعيل مفاتيح الميزات ضمن نطاق الكمبيوتر. الصلاحيات الحساسة تظل منفصلة.", "\nFeature switches were enabled for the computer scope. Sensitive permissions remain separate."),
     (": الخدمة غير متاحة في جلسة التشغيل الحالية.", ": service is unavailable in the current runtime session."),
 )
 
