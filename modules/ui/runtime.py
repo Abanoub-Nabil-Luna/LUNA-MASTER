@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 from PySide6.QtCore import QObject
 
+from .action_bindings import ActionBinder
 from .interaction_core import (
     ActionDispatcher,
     ActionRegistry,
@@ -52,6 +53,7 @@ class UiInteractionRuntime(QObject):
                 lambda spec: not (spec.destructive or spec.confirmation)
             ),
         )
+        self.bindings = ActionBinder(self.actions, self.dispatcher, self)
         self.tasks = UiTaskRunner(self)
         self.operations = OperationLedger(max_items=max_operations)
         self.notifications = NotificationStore(max_items=max_notifications)
@@ -134,6 +136,7 @@ class UiInteractionRuntime(QObject):
             "closed": self._closed,
             "registered_actions": len(self.actions.find(visible_only=False)),
             "palette_actions": len(self._command_ids),
+            "bound_controls": self.bindings.snapshot()["binding_count"],
             "active_tasks": len(self.tasks.active_ids()),
             "operations": len(self.operations.list()),
             "notifications": self.notifications.counts(),
@@ -148,6 +151,7 @@ class UiInteractionRuntime(QObject):
             return 0
         self._closed = True
         cancelled = self.tasks.cancel_all(reason)
+        self.bindings.close()
         for action_id in self._command_ids:
             self.actions.unregister(action_id)
         self._command_ids = ()
