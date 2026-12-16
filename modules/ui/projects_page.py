@@ -154,7 +154,7 @@ def refresh_projects_panel(
     projects_list.clear()
     project_combo.blockSignals(True)
     project_combo.clear()
-    project_combo.addItem("محادثة عامة", "")
+    project_combo.addItem(translate_text("محادثة عامة", active_language()), "")
     try:
         rows = controller.list(include_archived=include_archived)
     except Exception as error:
