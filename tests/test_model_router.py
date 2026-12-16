@@ -1174,3 +1174,35 @@ def test_deepseek_json_object_mode_rejects_non_object_json_and_native_tool_calls
             response_format={"type": "json_object"},
         )
 
+def test_deepseek_json_object_mode_requires_json_word_before_network(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    router = ModelRouter("deepseek")
+    requests = []
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: requests.append(args))
+    with pytest.raises(ModelRouterError, match="requires the word JSON"):
+        router.complete(
+            [{"role": "user", "content": "Return a structured object with answer and count."}],
+            response_format={"type": "json_object"},
+        )
+    assert requests == []
+
+
+def test_deepseek_json_word_in_text_part_satisfies_json_mode_prompt_requirement(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    monkeypatch.setenv("LOKY_REPLY_BUDGET", "0")
+    router = ModelRouter("deepseek")
+    captured = {}
+    monkeypatch.setattr(router, "_post_json", lambda url, payload, headers: (
+        captured.update(url=url, payload=payload, headers=headers)
+        or {"choices": [{"message": {"content": '{"ok":true}'}}]}
+    ))
+    result = router.complete(
+        [{"role": "user", "content": [
+            {"type": "text", "text": "Return JSON."},
+            {"type": "image_url", "image_url": {"url": "https://images.example/photo.png"}},
+        ]}],
+        response_format={"type": "json_object"},
+    )
+    assert json.loads(result) == {"ok": True}
+    assert captured["payload"]["response_format"] == {"type": "json_object"}
+
