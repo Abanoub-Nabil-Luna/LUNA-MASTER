@@ -236,3 +236,13 @@ def test_new_project_dialog_uses_shared_form_state_and_live_field_bindings():
     assert 'bind_text_field(self.description, self._form_state, "description")' in source
     assert 'bind_text_field(self.tags, self._form_state, "tags")' in source
     assert "issues = self._form_state.validate_all()" in source
+
+
+
+def test_unsubmitted_required_fields_still_make_form_invalid():
+    state = FormState(FormSchema({"name": FieldRule(required=True)}))
+    assert state.valid is False
+    assert state.can_submit is False
+    snapshot = state.snapshot()
+    assert snapshot["valid"] is False
+    assert snapshot["issues"][0]["code"] == "required"
