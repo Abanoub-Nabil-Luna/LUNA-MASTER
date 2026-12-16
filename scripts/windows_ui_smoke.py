@@ -510,9 +510,11 @@ def main() -> int:
         errors.append(f"Glass: {type(error).__name__}: {error}")
         report["glass"] = {"status": "failed", "error": str(error)}
 
-    full_path = save_window(window, screen, output, "00-full-ui-preview.png")
-    if full_path:
+    try:
+        full_path = save_window(window, screen, output, "00-full-ui-preview.png")
         report["screenshots"].append(full_path)
+    except Exception as error:
+        errors.append(f"Full UI screenshot: {type(error).__name__}: {error}")
 
     report["errors"] = errors
     report["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
