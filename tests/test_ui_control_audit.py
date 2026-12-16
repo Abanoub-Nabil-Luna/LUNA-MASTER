@@ -56,7 +56,7 @@ def test_report_is_json_ready_and_declares_static_analysis_limitations(tmp_path)
     assert report["scanned_files"] == 1
     assert report["control_count"] == 1
     assert report["counts_by_signal_status"] == {"signal_connection_seen": 1}
-    assert report["counts_by_accessibility"]["accessible_name:not_explicit"] == 1
+    assert report["counts_by_accessibility"]["accessible_name:visible_label"] == 1
     assert report["counts_by_accessibility"]["help_text:not_explicit"] == 1
     assert report["parse_errors"] == []
     assert any("does not prove runtime behavior" in item for item in report["limitations"])
@@ -152,3 +152,17 @@ def test_inventory_scope_includes_shared_ui_kit_and_excludes_tests(tmp_path):
     assert report["scanned_files"] == 3
     assert report["control_count"] == 3
     assert "lok_ui_kit.py" in report["scope"]
+
+
+
+def test_static_accessibility_audit_distinguishes_visible_labels_from_review_candidates():
+    rows = audit_source('''
+def build():
+    labelled = QPushButton("Save")
+    icon_only = QToolButton()
+    icon_only.setToolTip("Open settings")
+''')
+    by_name = {row["symbol"]: row for row in rows}
+    assert by_name["labelled"]["accessibility"]["accessible_name"] == "visible_label"
+    assert by_name["icon_only"]["accessibility"]["accessible_name"] == "help_text_fallback"
+    assert by_name["icon_only"]["accessibility"]["help_text"] == "explicit"
