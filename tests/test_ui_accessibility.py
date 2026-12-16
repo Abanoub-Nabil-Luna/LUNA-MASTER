@@ -1,6 +1,9 @@
 """Headless regression coverage for the VEIO desktop accessibility layer."""
 from __future__ import annotations
 
+import sys
+import types
+
 import pytest
 
 from modules.ui.accessibility import (
