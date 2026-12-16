@@ -8,6 +8,8 @@
 """
 from __future__ import annotations
 
+from modules.ui.i18n import active_language, translate_block
+
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtWidgets import (
     QFileDialog
@@ -69,6 +71,10 @@ REQUIRED = (
     'window',
 )
 _bound: dict = {}
+
+
+def _tr(value):
+    return translate_block(value, active_language())
 
 CAPABILITIES = None
 FONT_SCALE_STEPS = None
@@ -173,15 +179,15 @@ class _DeepSeekProbeController(QObject):
                 context_tokens = row.get("context_window_tokens")
                 output_tokens = row.get("max_output_tokens")
                 if isinstance(context_tokens, int):
-                    details.append(f"سياق {context_tokens:,}")
+                    details.append(_tr(f"سياق {context_tokens:,}"))
                 if isinstance(output_tokens, int):
-                    details.append(f"إخراج {output_tokens:,}")
+                    details.append(_tr(f"إخراج {output_tokens:,}"))
                 input_modalities = row.get("input_modalities")
                 output_modalities = row.get("output_modalities")
                 if input_modalities:
-                    details.append("إدخال " + "/".join(map(str, input_modalities)))
+                    details.append(_tr("إدخال " + "/".join(map(str, input_modalities))))
                 if output_modalities:
-                    details.append("إخراج " + "/".join(map(str, output_modalities)))
+                    details.append(_tr("إخراج " + "/".join(map(str, output_modalities))))
                 if row.get("supported_effort_levels"):
                     details.append(
                         "Thinking " + "/".join(map(str, row["supported_effort_levels"]))
@@ -224,7 +230,7 @@ class _DeepSeekProbeController(QObject):
             lines.append(state + (": " + " / ".join(totals) if totals else ""))
         else:
             lines.append("حالة الرصيد غير متاحة")
-        settings_deepseek_probe_status.setText(" · ".join(lines))
+        settings_deepseek_probe_status.setText(" · ".join(_tr(line) for line in lines))
 
     @Slot(str)
     def failed(self, error):
@@ -232,7 +238,7 @@ class _DeepSeekProbeController(QObject):
         if settings_deepseek_probe_button is not None:
             settings_deepseek_probe_button.setEnabled(True)
         if settings_deepseek_probe_status is not None:
-            settings_deepseek_probe_status.setText("فشل فحص DeepSeek: " + str(error)[:240])
+            settings_deepseek_probe_status.setText(_tr("فشل فحص DeepSeek: " + str(error)[:240]))
 
 
 _ACTIVE_DEEPSEEK_PROBE_WORKERS = []
@@ -244,7 +250,7 @@ def settings_deepseek_probe_clicked():
     if settings_deepseek_probe_button is None or settings_deepseek_probe_status is None:
         return
     settings_deepseek_probe_button.setEnabled(False)
-    settings_deepseek_probe_status.setText("جارٍ فحص المفتاح وقائمة النماذج والرصيد...")
+    settings_deepseek_probe_status.setText(_tr("جارٍ فحص المفتاح وقائمة النماذج والرصيد..."))
     worker = _DeepSeekProbeWorker()
     _ACTIVE_DEEPSEEK_PROBE_WORKERS.append(worker)
     worker.signals.finished.connect(_DEEPSEEK_PROBE_CONTROLLER.finished)
