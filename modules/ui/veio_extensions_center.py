@@ -2328,23 +2328,27 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         server_url.setFocus()
         QMessageBox.information(
             dialog,
-            "تم تجهيز إعداد التكامل",
-            f"تم ملء بيانات {label} فقط. لم يتم حفظها أو الاتصال بالخادم.\n\n"
-            f"شغّل الخادم أولًا وفق متطلباته، وضع السر في متغير البيئة المحلي "
-            f"{token_env or '(لا يحتاج VEIO إلى ترويسة سر)'}، ثم راجع العنوان واضغط «إضافة الخادم». "
-            "اختبار الاتصال واستخدام الأدوات سيظلان خاضعين لموافقات VEIO."
+            _tr("تم تجهيز إعداد التكامل"),
+            _tr(
+                f"تم ملء بيانات {label} فقط. لم يتم حفظها أو الاتصال بالخادم.\n\n"
+                f"شغّل الخادم أولًا وفق متطلباته، وضع السر في متغير البيئة المحلي "
+                f"{token_env or '(لا يحتاج VEIO إلى ترويسة سر)'}، ثم راجع العنوان واضغط «إضافة الخادم». "
+                "اختبار الاتصال واستخدام الأدوات سيظلان خاضعين لموافقات VEIO."
+            )
         )
 
     def open_github_native_setup():
         answer = QMessageBox.question(
             dialog,
             "ربط GitHub في VEIO",
-            "VEIO يحتوي بالفعل على عميل GitHub أصلي للقراءة فقط: معلومات المستودعات، "
-            "قضايا وPull Requests، استعراض المجلدات وقراءة الملفات النصية.\n\n"
-            "للتفعيل، أنشئ Fine-grained Personal Access Token بصلاحيات قراءة فقط "
-            "(Metadata وContents وIssues وPull requests)، ثم احفظه باسم GITHUB_TOKEN "
-            "في ملف .env قبل تشغيل VEIO. لا تضع المفتاح هنا أو داخل integrations.json.\n\n"
-            "هل تفتح صفحة إنشاء Fine-grained token؟",
+            _tr(
+                "VEIO يحتوي بالفعل على عميل GitHub أصلي للقراءة فقط: معلومات المستودعات، "
+                "قضايا وPull Requests، استعراض المجلدات وقراءة الملفات النصية.\n\n"
+                "للتفعيل، أنشئ Fine-grained Personal Access Token بصلاحيات قراءة فقط "
+                "(Metadata وContents وIssues وPull requests)، ثم احفظه باسم GITHUB_TOKEN "
+                "في ملف .env قبل تشغيل VEIO. لا تضع المفتاح هنا أو داخل integrations.json.\n\n"
+                "هل تفتح صفحة إنشاء Fine-grained token؟"
+            ),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No,
         )
@@ -2355,12 +2359,14 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         QMessageBox.information(
             dialog,
             "Google Calendar — قراءة فقط",
-            "يوجد في VEIO تكامل Google Calendar أصلي يقرأ أحداث التقويم الأساسي فقط.\n\n"
-            "1) أنشئ OAuth Desktop App من Google Cloud Console وفعّل Google Calendar API.\n"
-            "2) احفظ ملف credentials JSON خارج مستودع VEIO.\n"
-            "3) عيّن LUNA_GOOGLE_OAUTH_CLIENT_FILE إلى مسار الملف في بيئة تشغيل VEIO.\n"
-            "4) ثبّت الاعتمادات المحددة فقط: python -m pip install google-api-python-client google-auth-oauthlib google-auth-httplib2.\n\n"
-            "لا يضيف هذا التكامل أحداثًا أو يعدلها، وكل قراءة تحتاج موافقة الشبكة المركزية.",
+            _tr(
+                "يوجد في VEIO تكامل Google Calendar أصلي يقرأ أحداث التقويم الأساسي فقط.\n\n"
+                "1) أنشئ OAuth Desktop App من Google Cloud Console وفعّل Google Calendar API.\n"
+                "2) احفظ ملف credentials JSON خارج مستودع VEIO.\n"
+                "3) عيّن LUNA_GOOGLE_OAUTH_CLIENT_FILE إلى مسار الملف في بيئة تشغيل VEIO.\n"
+                "4) ثبّت الاعتمادات المحددة فقط: python -m pip install google-api-python-client google-auth-oauthlib google-auth-httplib2.\n\n"
+                "لا يضيف هذا التكامل أحداثًا أو يعدلها، وكل قراءة تحتاج موافقة الشبكة المركزية."
+            ),
         )
         _open_source_url("https://console.cloud.google.com/apis/credentials")
 
