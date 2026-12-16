@@ -80,6 +80,8 @@ def parse_added_lines(diff_text: str) -> dict[str, set[int]]:
 def _docstring_lines(tree: ast.AST) -> set[int]:
     lines: set[int] = set()
     for node in ast.walk(tree):
+        if not isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
         body = getattr(node, "body", None)
         if not isinstance(body, list) or not body:
             continue
@@ -113,15 +115,31 @@ def _non_python_code_lines(source: str, suffix: str) -> set[int]:
     """Count nonblank non-comment lines for QSS/CSS/JS/HTML/QML source."""
     code: set[int] = set()
     in_block_comment = False
+    in_html_comment = False
     for number, line in enumerate(source.splitlines(), 1):
         stripped = line.strip()
         if not stripped:
+            continue
+        if in_html_comment:
+            if "-->" in stripped:
+                in_html_comment = False
+                tail = stripped.split("-->", 1)[1].strip()
+                if tail and not tail.startswith(("//", "/*")):
+                    code.add(number)
             continue
         if in_block_comment:
             if "*/" in stripped:
                 in_block_comment = False
                 tail = stripped.split("*/", 1)[1].strip()
                 if tail and not tail.startswith(("//", "<!--")):
+                    code.add(number)
+            continue
+        if stripped.startswith("<!--"):
+            if "-->" not in stripped:
+                in_html_comment = True
+            else:
+                tail = stripped.split("-->", 1)[1].strip()
+                if tail and not tail.startswith(("//", "/*")):
                     code.add(number)
             continue
         if stripped.startswith("/*"):
@@ -132,7 +150,7 @@ def _non_python_code_lines(source: str, suffix: str) -> set[int]:
                 if tail and not tail.startswith(("//", "<!--")):
                     code.add(number)
             continue
-        if stripped.startswith("//") or stripped.startswith("<!--") or stripped.startswith("-->"):
+        if stripped.startswith("//") or stripped.startswith("-->"):
             continue
         code.add(number)
     return code
@@ -149,7 +167,7 @@ def count_added_code_lines(path: str, source: str, added_lines: Iterable[int]) -
 
 def git_diff(root: Path, base: str, head: str) -> str:
     command = [
-        "git", "diff", "--no-ext-diff", "--no-renames", "--unified=0",
+        "git", "diff", "--no-ext-diff", "--find-renames=90%", "--unified=0",
         f"{base}...{head}", "--",
         "main.py", "lok_ui_kit.py", "modules/ui", "luna_design",
     ]
