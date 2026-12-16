@@ -320,7 +320,8 @@ function applySpeechEmphasis(frame, { headMotionBlocked = false } = {}) {
   const answer = {
     [action.channel]: { choice: action.name, confidence: action.confidence },
   };
-  const applied = motion.director.apply(answer, "avatar").some((item) => item.applied);
+  const styledAnswer = applyPersonaProfileToDecision(answer, personaProfile);
+  const applied = motion.director.apply(styledAnswer, "avatar").some((item) => item.applied);
   if (applied) {
     lastSpeechGestureAt = now;
     lastSpeechGestureName = action.name;
