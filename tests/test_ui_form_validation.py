@@ -295,3 +295,13 @@ def test_project_detail_uses_separate_link_validation_state():
 )
 def test_safe_http_url_validator(url, valid):
     assert (validate_http_url(url) is None) is valid
+
+
+
+def test_project_detail_save_validates_all_editable_fields_and_status():
+    source = (ROOT / "modules" / "ui" / "projects_workspace_page.py").read_text(encoding="utf-8")
+    assert '"instructions": FieldRule(max_length=4000' in source
+    assert '"status": FieldRule(required=True, choices=' in source
+    assert 'bind_combo_field(self.f_status, self._detail_form_state, "status")' in source
+    assert "issues = self._detail_form_state.validate_all()" in source
+    assert 'self._link_state.validate_field("link")' in source
