@@ -3041,6 +3041,11 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("تم فتح الملف: ", "Opened file: "),
     ("لم يُفتح: ", "Not opened: "),
     ("حزمة VoiceTuT جاهزة محليًا: ", "VoiceTuT package is ready locally: "),
+    ("استُرجع ", "Retrieved "),
+    ("الفريق ", "Team "),
+    ("المراجعة: ", "Review: "),
+    ("ملاحظة: ", "Note: "),
+    ("المزودون الجاهزون: ", "Ready providers: "),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
@@ -3070,6 +3075,10 @@ _DYNAMIC_SEGMENT_TRANSLATIONS = (
     (" — محادثات: ", " — Conversations: "),
     (") — محادثات: ", ") — Conversations: "),
     (")  ·  محادثات: ", ")  ·  Conversations: "),
+    (" — الحالة: ", " — Status: "),
+    (" (اعتماديات: ", " (Dependencies: "),
+    (" (جاهز)", " (Ready)"),
+    (" (غير جاهز)", " (Not ready)"),
 )
 _DYNAMIC_SEGMENT_PREFIXES = (
     "Provider: ", "المزود: ", "Theme ", "الثيم ",
@@ -3095,6 +3104,29 @@ _DYNAMIC_SEGMENT_PREFIXES = (
     "حزمة VoiceTuT جاهزة محليًا: ",
     "تعذر تحميل Windows UIA: ",
 )
+def translate_block(value: object, language: str = "ar") -> str:
+    """Translate system-generated multi-line status text line by line.
+
+    Free-form user text remains unchanged unless it is an exact known UI phrase.
+    """
+    text = str(value or "")
+    if not text:
+        return text
+    pieces = text.splitlines(keepends=True)
+    if not pieces:
+        return translate_text(text, language)
+    translated = []
+    for piece in pieces:
+        ending = ""
+        body = piece
+        if body.endswith("\r\n"):
+            ending, body = "\r\n", body[:-2]
+        elif body.endswith("\n") or body.endswith("\r"):
+            ending, body = body[-1], body[:-1]
+        translated.append(translate_text(body, language) + ending)
+    return "".join(translated)
+
+
 def translate_text(value: object, language: str = "ar") -> str:
     """Translate known UI copy without rewriting user data embedded in status text."""
     text = str(value or "")
@@ -3266,4 +3298,4 @@ class InterfaceLanguageManager(QObject):
         return False
 
 
-__all__ = ["InterfaceLanguageManager", "active_language", "translate_text"]
+__all__ = ["InterfaceLanguageManager", "active_language", "translate_text", "translate_block"]
