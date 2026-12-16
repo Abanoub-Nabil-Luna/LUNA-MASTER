@@ -30,9 +30,13 @@ def translate_composer_panel_summary(value: str) -> str:
 
     memory_match = re.match(r"^استُرجع (\d+) عنصرًا من (\d+) محادثة: (.*)$", first)
     if memory_match:
+        item_count = int(memory_match.group(1))
+        conversation_count = int(memory_match.group(2))
+        item_label = "item" if item_count == 1 else "items"
+        conversation_label = "conversation" if conversation_count == 1 else "conversations"
         first = (
-            f"Retrieved {memory_match.group(1)} items from "
-            f"{memory_match.group(2)} conversations: {memory_match.group(3)}"
+            f"Retrieved {item_count} {item_label} from "
+            f"{conversation_count} {conversation_label}: {memory_match.group(3)}"
         )
         translated_lines = [first]
         for line in lines[1:]:
@@ -148,8 +152,8 @@ def build_memory_panel(parent=None) -> QFrame:
     body = QLabel()
     body.setObjectName("memoryPanelBody")
     body.setWordWrap(True)
-    body.setTextFormat(Qt.PlainText)
-    body.setTextFormat(Qt.PlainText)
+    body.setTextFormat(Qt.TextFormat.PlainText)
+    body.setTextFormat(Qt.TextFormat.PlainText)
     body.setTextInteractionFlags(Qt.TextBrowserInteraction)
     body.setAlignment(Qt.AlignTop)
     note = QLabel("التعطيل لهذه الرسالة فقط — بلا حذف، والاسترجاع عبر الذاكرة العامة المشتركة")
@@ -176,7 +180,7 @@ def build_team_panel(parent=None) -> QFrame:
     body = QLabel()
     body.setObjectName("teamPanelBody")
     body.setWordWrap(True)
-    body.setTextFormat(Qt.PlainText)
+    body.setTextFormat(Qt.TextFormat.PlainText)
     body.setTextInteractionFlags(Qt.TextBrowserInteraction)
     body.setAlignment(Qt.AlignTop)
     note = QLabel("الفريق يعمل عبر المنسق الواحد والذاكرة العامة — لا موجّه ثانٍ")
