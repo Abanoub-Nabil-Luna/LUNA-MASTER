@@ -401,6 +401,10 @@ class InterfaceLanguageManager(QObject):
         for child in descendants:
             self._translate_object(child)
 
+    def refresh(self, root=None) -> None:
+        """Re-apply the current language after runtime code changes widget text."""
+        self._translate_tree(root or self.root)
+
     def set_language(self, language: str) -> str:
         normalized = "en" if str(language).lower() in {"en", "english"} else "ar"
         self.language = normalized
