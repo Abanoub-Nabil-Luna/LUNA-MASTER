@@ -3425,6 +3425,12 @@ def translate_block(value: object, language: str = "ar") -> str:
     text = str(value or "")
     if not text:
         return text
+    # Prefer an exact whole-message translation before line-wise dynamic handling.
+    # This supports multi-paragraph setup/consent copy without translating unknown
+    # identifiers, commands, URLs or user-owned lines.
+    whole_message = translate_text(text, language)
+    if whole_message != text:
+        return whole_message
     pieces = text.splitlines(keepends=True)
     if not pieces:
         return translate_text(text, language)
