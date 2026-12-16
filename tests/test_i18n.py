@@ -541,3 +541,73 @@ def test_dynamic_status_prefixes_translate_in_both_directions():
     for arabic, english in pairs:
         assert translate_text(arabic, "en") == english
         assert translate_text(english, "ar") == arabic
+
+
+
+def test_projects_and_memory_panels_translate_labels_not_user_owned_text(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QFrame, QLabel
+    from modules.ui.projects_page import ProjectsPageController
+    from modules.ui.composer_chips import update_memory_panel, update_team_panel
+
+    app = QApplication.instance() or QApplication([])
+    root = QFrame()
+    manager = InterfaceLanguageManager(app, root, language="en")
+
+    detail = ProjectsPageController.format_detail({
+        "name": "Project label sample",
+        "status": "active",
+        "description": "التعليمات: This is user-authored description text and must remain unchanged.",
+        "instructions": "الوصف: This is also user-authored project text.",
+        "conversation_ids": ["chat-1"],
+        "attachments": ["file-1"],
+        "links": ["ref-1"],
+        "updated_at": "2026-12-16 20:00",
+    })
+    assert "Description: التعليمات: This is user-authored description text and must remain unchanged." in detail
+    assert "Instructions: الوصف: This is also user-authored project text." in detail
+    assert "Linked conversations: 1" in detail
+
+    memory_body = QLabel(root)
+    memory_body.setObjectName("memoryPanelBody")
+    memory_payload = {
+        "enabled": True,
+        "sources": ["Session-42"],
+        "items": [{
+            "source_session": "Session-42",
+            "date": "2026-12-16",
+            "text": "الوصف: this remembered user content must remain unchanged",
+            "conflict": False,
+            "superseded": False,
+        }],
+        "conflicts": [],
+    }
+    update_memory_panel(root, memory_payload)
+    memory_text = memory_body.text()
+    assert memory_text.startswith("Retrieved 1 items from 1 conversations: Session-42")
+    assert "الوصف: this remembered user content must remain unchanged" in memory_text
+
+    team_body = QLabel(root)
+    team_body.setObjectName("teamPanelBody")
+    team_payload = {
+        "id": "team-42",
+        "status": "running",
+        "tasks": [{
+            "role": "planner",
+            "state": "queued",
+            "depends_on": ["task-1"],
+        }],
+        "review_output": "الوصف: reviewer-authored text must remain unchanged",
+        "note": "التعليمات: provider note must remain unchanged",
+    }
+    update_team_panel(root, team_payload)
+    team_text = team_body.text()
+    assert team_text.splitlines()[0] == "Team team-42 — Status: running"
+    assert "planner — queued (Dependencies: 1)" in team_text
+    assert "الوصف: reviewer-authored text must remain unchanged" in team_text
+    assert "التعليمات: provider note must remain unchanged" in team_text
+
+    manager.set_language("ar")
+    root.close()
+    app.processEvents()
