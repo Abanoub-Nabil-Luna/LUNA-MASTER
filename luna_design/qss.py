@@ -40,7 +40,7 @@ def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float 
                direction: str | None = None) -> str:
     from .banner import banner_qss
     css = _window_qss(name, accent, direction) + "\n" + banner_qss(name, accent)
-    css += "\\n" + glass_extras_qss(name, accent)
+    css += "\n" + glass_extras_qss(name, accent)
     if name == 'veio_night':
         t = build_theme(name, accent)
         side = 'right' if (direction or 'rtl') != 'ltr' else 'left'
