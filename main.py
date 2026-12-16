@@ -3932,6 +3932,7 @@ def open_group_ten_center(embedded=False):
     def button(out,fn,label):
         b=QPushButton(label); b.clicked.connect(lambda checked=False,o=out,f=fn: run(o,f)); return b
     lay,out=page(67,'منشئ الأتمتة المرئي','automation_builder'); lay.addWidget(button(out,lambda:(GROUP_TEN.create_flow('تنظيف يومي'),GROUP_TEN.add_node(1,'start','trigger'),GROUP_TEN.add_node(1,'clean','action'),GROUP_TEN.add_node(1,'ask','condition'),GROUP_TEN.connect(1,'start','clean'),GROUP_TEN.connect(1,'clean','ask'),GROUP_TEN.export_plan(1))[-1],'ابنِ تدفّقًا من ثلاث عقد وصدّر الخطة'))
+    lay.addWidget(button(out, lambda: _open_workflow_builder_dialog(dialog), 'افتح المنشئ المرئي الحقيقي فوق محرك الأتمتة (معاينة قبل التنفيذ)'))
     lay,out=page(68,'تسجيل جلسات التحكم وإعادة تشغيلها','session_recorder'); lay.addWidget(button(out,lambda:(GROUP_TEN.start_session('فتح برنامج'),GROUP_TEN.record_action(1,'click','أيقونة',0.5),GROUP_TEN.record_action(1,'wait','تحميل',0.1),GROUP_TEN.record_action(1,'type','اسم',0.3),GROUP_TEN.replay_plan(1,speed=2.0))[-1],'سجّل جلسة من ثلاثة إجراءات وخطّط لإعادة تشغيلها بسرعة مضاعفة'))
     lay,out=page(69,'التحكم الميكانيكي بالنوافذ','window_planner'); lay.addWidget(button(out,lambda:(GROUP_TEN.declare_screen('الرئيسية',1920,1080),GROUP_TEN.plan_window_action('المتصفح','move','الرئيسية',100,100,800,600))[-1],'علن شاشة وخطّط تحريك نافذة داخل حدودها'))
     lay,out=page(78,'الوعي بتعدد الشاشات','monitor_awareness'); lay.addWidget(button(out,lambda:(GROUP_TEN.register_monitor('الرئيسية',1920,1080,primary=True),GROUP_TEN.register_monitor('الجانبية',1280,720),GROUP_TEN.place_window('الذاكرة','الجانبية',10,10,400,300),GROUP_TEN.layout_report())[-1],'سجّل شاشتين ووزّع نافذة واعرض التخطيط'))
@@ -5016,6 +5017,51 @@ def _launch_failure_diagnosis():
     add_chat_message('LOKY', 'بشخّص فشل جلسة «' + session['name'] + '»…', '#8fd3ff', save=False)
     worker.start()
     return True
+# النظام 18 — المنشئ المرئي الحقيقي فوق محرك الأتمتة (AutomationPlanner):
+# أفعال آمنة مسجّلة فقط، ومعاينة قبل التنفيذ عبر build_and_preview، والحفظ قرار صريح.
+_WORKFLOW_PLANNER = None
+
+
+def _planner_action_describe_automation(params: dict) -> str:
+    name = str((params or {}).get("name") or "").strip()
+    if not name:
+        return "معامل name مطلوب."
+    automation = load_control_automation(BASE_DIR / "automations", normalize_automation_name(name))
+    if not automation:
+        return "لا توجد أتمتة محفوظة بهذا الاسم."
+    return describe_control_automation(automation)
+
+
+def _planner_action_run_automation(params: dict) -> str:
+    name = str((params or {}).get("name") or "").strip()
+    if not name:
+        return "معامل name مطلوب لتشغيل الأتمتة."
+    ok = _launch_automation_run(name)
+    return ("بدأ تشغيل الأتمتة «" + name + "»." if ok else "تعذّر بدء تشغيل الأتمتة «" + name + "».")
+
+
+_WORKFLOW_PLANNER_ACTIONS = {
+    "describe_automation": _planner_action_describe_automation,
+    "run_automation": _planner_action_run_automation,
+}
+
+
+def _open_workflow_builder_dialog(parent=None) -> str:
+    """يفتح منشئ سير العمل المرئي فوق AutomationPlanner — معاينة قبل التنفيذ."""
+    global _WORKFLOW_PLANNER
+    try:
+        from loky_automation_planner import AutomationPlanner
+        from workflow_builder import WorkflowBuilderDialog
+    except Exception as exc:
+        add_chat_message("خطأ", "تعذّر تحميل منشئ سير العمل: " + str(exc), "#ff7777")
+        return "فشل تحميل المنشئ"
+    if _WORKFLOW_PLANNER is None:
+        _WORKFLOW_PLANNER = AutomationPlanner(dict(_WORKFLOW_PLANNER_ACTIONS))
+    dlg = WorkflowBuilderDialog(_WORKFLOW_PLANNER, list(_WORKFLOW_PLANNER_ACTIONS), parent=parent)
+    dlg.exec()
+    return "أُغلق منشئ سير العمل — الخطط المحفوظة تُدار عبر محرك الأتمتة."
+
+
 def _launch_automation_save(name: str) -> bool:
     """منشئ الأتمتة: يحفظ الخطوات الآمنة لآخر جلسة تحكم كأتمتة باسم يختاره المستخدم."""
     if not str(name or '').strip():
