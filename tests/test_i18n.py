@@ -792,6 +792,10 @@ def test_dynamic_error_copy_translates_prefix_and_suffix_without_touching_identi
             "الخطوة التالية: أكمل مراجعة الفيزياء",
             "Next step: أكمل مراجعة الفيزياء",
         ),
+        (
+            "أدخل عنوانًا عشوائيًا لهذا الحوار",
+            "أدخل عنوانًا عشوائيًا لهذا الحوار",
+        ),
     )
     for arabic, english in cases:
         assert translate_text(arabic, "en") == english
