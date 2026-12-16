@@ -942,6 +942,7 @@ try:
         _saved_provider = str(_saved_provider_selection.get('provider') or '').strip()
         if _saved_provider:
             _saved_provider = MODEL_ROUTER.normalize_provider(_saved_provider)
+            _saved_model_name = str(_saved_provider_selection.get('model') or '').strip()
             _saved_registered_model_id = str(
                 _saved_provider_selection.get('registered_model_id') or ''
             ).strip()
@@ -952,9 +953,38 @@ try:
                 ),
                 None,
             ) if _saved_registered_model_id else None
+            if _saved_registered_model:
+                try:
+                    _record_provider = MODEL_ROUTER.normalize_provider(
+                        str(_saved_registered_model.get('provider') or '')
+                    )
+                    if (
+                        _record_provider != _saved_provider
+                        or str(_saved_registered_model.get('model') or '') != _saved_model_name
+                    ):
+                        _saved_registered_model = None
+                except (TypeError, ValueError):
+                    _saved_registered_model = None
+            elif not _saved_registered_model_id:
+                # Backward compatibility with selections created before the model ID was persisted.
+                for _legacy_model in GROUP_ONE.list_models():
+                    if not _legacy_model.get('active'):
+                        continue
+                    try:
+                        _legacy_provider = MODEL_ROUTER.normalize_provider(
+                            str(_legacy_model.get('provider') or '')
+                        )
+                    except (TypeError, ValueError):
+                        continue
+                    if (
+                        _legacy_provider == _saved_provider
+                        and str(_legacy_model.get('model') or '') == _saved_model_name
+                    ):
+                        _saved_registered_model = _legacy_model
+                        break
             MODEL_ROUTER.configure(
                 _saved_provider,
-                _saved_provider_selection.get('model') or (
+                _saved_model_name or (
                     _saved_registered_model.get('model') if _saved_registered_model else None
                 ),
                 endpoint=(
@@ -2569,7 +2599,7 @@ def populate_model_selector():
     def _resolved_entry(item):
         provider_id = MODEL_ROUTER.normalize_provider(str(item.get('provider') or ''))
         default_endpoint = MODEL_ROUTER.DEFAULTS[provider_id][1]
-        endpoint_value = str(item.get('endpoint') or default_endpoint)
+        endpoint_value = str(item.get('endpoint') or default_endpoint).rstrip('/')
         key_env_value = str(item.get('api_key_env') or MODEL_ROUTER.KEY_ENVS.get(provider_id, ''))
         model_value = str(item.get('model') or '').strip()
         return provider_id, model_value, endpoint_value, key_env_value
