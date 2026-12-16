@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -49,6 +51,15 @@ jobs:
 
       - name: UI control audit regression tests
         run: python -m pytest tests/test_ui_control_audit.py -q
+
+      - name: Desktop accessibility contract tests
+        run: python -m pytest tests/test_ui_accessibility.py tests/test_ui_form_validation.py tests/test_ui_interaction_core.py tests/test_ui_controls.py tests/test_ui_overlays.py tests/test_ui_navigation.py tests/test_ui_notifications.py tests/test_ui_shortcuts.py tests/test_ui_batch_measure.py tests/test_glass_ui_merge.py tests/test_command_palette.py -q
+
+      - name: Enforce minimum production UI batch size
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin "${{ github.event.pull_request.base.ref }}"
+          python scripts/measure_ui_batch.py --base "origin/${{ github.event.pull_request.base.ref }}" --head HEAD --minimum 10000 --output artifacts/ui-batch-measure.json
 
       - name: Architecture, secrets and traceability tests
         run: |
@@ -120,5 +131,14 @@ jobs:
         with:
           name: ui-control-inventory
           path: artifacts/ui-control-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload production UI batch measurement
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-production-batch-measure
+          path: artifacts/ui-batch-measure.json
           if-no-files-found: ignore
           retention-days: 7
