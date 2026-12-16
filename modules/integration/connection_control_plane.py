@@ -58,6 +58,13 @@ from modules.integration.oauth_flow_guard import (
     OAuthCallbackResult,
     OAuthFlowGuard,
 )
+from modules.integration.integration_policy_profiles import (
+    ConnectionPolicyProfile,
+    ConnectionPolicyProfileManager,
+    PolicyEvaluation,
+    ProfileMutationPlan,
+    ProfileMutationResult,
+)
 
 
 class ControlPlaneError(RuntimeError):
@@ -163,6 +170,11 @@ class ConnectionControlPlane:
             else build_builtin_provider_registry()
         )
         self.scope_policy = scope_policy or ConnectionScopePolicy()
+        self.policy_profiles = ConnectionPolicyProfileManager(
+            scope_policy=self.scope_policy,
+            clock=wall_clock,
+            audit=audit,
+        )
         self.provider_lifecycle = ProviderLifecycleManager(
             self.provider_registry,
             connection_manager=connection_manager,
@@ -751,6 +763,117 @@ class ConnectionControlPlane:
         except Exception as exc:
             raise ControlPlaneError(
                 f"Provider mutation failed ({type(exc).__name__})."
+            ) from None
+
+    def evaluate_action_with_profile(
+        self,
+        request: ConnectionActionRequest,
+        manifest,
+        *,
+        profile_id: str | None = None,
+    ) -> PolicyEvaluation:
+        """Evaluate an action against an additional profile ceiling.
+
+        This is advisory preflight. The existing scope guard and VEIO central
+        permission gate remain mandatory before the action can execute.
+        """
+        try:
+            return self.policy_profiles.evaluate_action(
+                request, manifest, profile_id=profile_id
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile action evaluation failed ({type(exc).__name__})."
+            ) from None
+
+    def evaluate_oauth_scopes_with_profile(
+        self,
+        provider: str,
+        scopes: object,
+        *,
+        provider_is_trusted: bool,
+        profile_id: str | None = None,
+    ) -> PolicyEvaluation:
+        try:
+            return self.policy_profiles.evaluate_oauth_scopes(
+                provider,
+                scopes,
+                provider_is_trusted=provider_is_trusted,
+                profile_id=profile_id,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile scope evaluation failed ({type(exc).__name__})."
+            ) from None
+
+    def active_policy_profile(self) -> ConnectionPolicyProfile:
+        return self.policy_profiles.active_profile
+
+    def policy_profile_usage(self, profile_id: str | None = None) -> UsagePolicy:
+        try:
+            return self.policy_profiles.usage_policy(profile_id)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile usage policy failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_policy_profile_activation(self, profile_id: str) -> ProfileMutationPlan:
+        try:
+            return self.policy_profiles.prepare_activate(profile_id)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile activation plan failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_policy_profile_create(self, profile: ConnectionPolicyProfile) -> ProfileMutationPlan:
+        try:
+            return self.policy_profiles.prepare_create(profile)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile creation plan failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_policy_profile_update(self, profile: ConnectionPolicyProfile) -> ProfileMutationPlan:
+        try:
+            return self.policy_profiles.prepare_update(profile)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile update plan failed ({type(exc).__name__})."
+            ) from None
+
+    def prepare_policy_profile_delete(self, profile_id: str) -> ProfileMutationPlan:
+        try:
+            return self.policy_profiles.prepare_delete(profile_id)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile deletion plan failed ({type(exc).__name__})."
+            ) from None
+
+    def apply_policy_profile_change(
+        self,
+        plan: ProfileMutationPlan,
+        *,
+        confirm_digest: str,
+    ) -> ProfileMutationResult:
+        try:
+            return self.policy_profiles.apply(plan, confirm_digest=confirm_digest)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile mutation failed ({type(exc).__name__})."
+            ) from None
+
+    def cancel_policy_profile_change(self, plan_id: str) -> bool:
+        return self.policy_profiles.cancel(plan_id)
+
+    def export_policy_profiles(self) -> dict:
+        return self.policy_profiles.export_document()
+
+    def import_policy_profiles(self, document: object) -> None:
+        try:
+            self.policy_profiles.import_document(document)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile import failed ({type(exc).__name__})."
             ) from None
 
     def run_diagnostics(
