@@ -106,6 +106,7 @@ jobs:
           modules/ui/veio_apps_center.py
           modules/ui/i18n.py
           modules/ui/projects_workspace_page.py
+          modules/ui/glass_chat.py
           modules/core/luna_docling.py
           modules/core/luna_system_diagnostics.py
           modules/core/luna_windows_sandbox.py
