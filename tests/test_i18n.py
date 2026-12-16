@@ -475,7 +475,9 @@ def test_extension_previews_translate_labels_but_never_rewrite_source_code():
     assert "rendered_prefix = _tr(preview_prefix + preview_marker + " in source
     assert "plugin_preview_text.setPlainText(rendered_prefix + source_preview" in source
     assert "_tr(" in source
-    assert "plugin_preview_text.setPlainText(_tr(summary))" in source
+    assert "preview_text.setPlainText("\\n".join(rows))" in source
+    assert "plugin_preview_text.setPlainText(summary)" in source
+    assert "plugin_preview_text.setPlainText(_tr(summary))" not in source
 
 
 def test_oauth_and_mcp_dynamic_prompts_translate_labels_and_preserve_identifiers():
