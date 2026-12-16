@@ -305,3 +305,34 @@ def test_study_archive_integrations_focus_and_composer_static_strings_are_transl
             assert translate_text(value, "en") != value, (
                 f"Missing English UI translation in {relative_path}: {value!r}"
             )
+
+
+
+def test_apps_and_extensions_centers_translate_all_static_ui_copy():
+    root = Path(__file__).resolve().parents[1]
+    relative_paths = (
+        "modules/ui/veio_apps_center.py",
+        "modules/ui/veio_extensions_center.py",
+    )
+    protected_examples = {
+        '"expected_output": "ملخص موثق", "files": [], ',
+    }
+    for relative_path in relative_paths:
+        path = root / relative_path
+        source = path.read_text(encoding="utf-8")
+        for token in tokenize.generate_tokens(io.StringIO(source).readline):
+            if token.type != tokenize.STRING:
+                continue
+            try:
+                value = ast.literal_eval(token.string)
+            except (SyntaxError, ValueError):
+                continue
+            if not isinstance(value, str):
+                continue
+            if not any("\\u0600" <= char <= "\\u06ff" for char in value):
+                continue
+            if value in protected_examples or "{" in value or "}" in value or "\\n" in value:
+                continue
+            assert translate_text(value, "en") != value, (
+                f"Missing English UI translation in {relative_path}: {value!r}"
+            )
