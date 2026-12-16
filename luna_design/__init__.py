@@ -10,8 +10,9 @@ from . import tokens
 from .qss import (FONT_SCALE_MAX, FONT_SCALE_MIN, clamp_font_scale,
                   command_palette_qss, composer_qss, menu_qss, window_qss)
 from .themes import (ACCENT_LABELS, ACCENT_PRESETS, ALL_THEME_KEYS,
-                     DEFAULT_ACCENT, DEFAULT_THEME, THEME_DEFAULT_ACCENT,
-                     THEME_LABELS, THEME_NAMES)
+                     DEFAULT_ACCENT, DEFAULT_THEME, GLASS_THEME_NAMES,
+                     LIGHT_THEMES, THEME_DEFAULT_ACCENT, THEME_LABELS,
+                     THEME_NAMES)
 from .themes import build_theme, palette as _theme_palette
 from .themes import system_theme_name  # re-exported convenience
 

@@ -1180,10 +1180,19 @@ if not _VEIO_ICON.isNull():
 window.resize(1480, 920)
 window.setMinimumSize(1040, 700)
 
-# الثيم والمظهر — تفعيل واجهة Violet Glass الجديدة مرة واحدة، مع حفظ الاختيار السابق للرجوع إليه.
+# Switch to Violet Glass once, but preserve the actual pre-glass appearance for rollback.
 if not PARTIAL_FEATURES.state.get('glass_ui_migrated'):
-    PARTIAL_FEATURES.state['theme_before_glass_ui'] = PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
-    PARTIAL_FEATURES.state['accent_before_glass_ui'] = PARTIAL_FEATURES.state.get('accent', UI.DEFAULT_ACCENT)
+    _previous_theme = str(PARTIAL_FEATURES.state.get('theme') or 'veio_night')
+    if _previous_theme not in UI.THEME_LABELS:
+        _previous_theme = 'veio_night'
+    _previous_accent = str(
+        PARTIAL_FEATURES.state.get('accent')
+        or UI.THEME_DEFAULT_ACCENT.get(_previous_theme, UI.DEFAULT_ACCENT)
+    )
+    if _previous_accent not in UI.ACCENT_LABELS:
+        _previous_accent = UI.THEME_DEFAULT_ACCENT.get(_previous_theme, UI.DEFAULT_ACCENT)
+    PARTIAL_FEATURES.state['theme_before_glass_ui'] = _previous_theme
+    PARTIAL_FEATURES.state['accent_before_glass_ui'] = _previous_accent
     PARTIAL_FEATURES.state['theme'] = 'violet_glass'
     PARTIAL_FEATURES.state['accent'] = 'periwinkle'
     PARTIAL_FEATURES.state['glass_ui_migrated'] = True
@@ -1192,12 +1201,15 @@ _INITIAL_THEME = PARTIAL_FEATURES.state.get('theme', UI.DEFAULT_THEME)
 _INITIAL_ACCENT = PARTIAL_FEATURES.state.get(
     'accent', UI.THEME_DEFAULT_ACCENT.get(_INITIAL_THEME, UI.DEFAULT_ACCENT)
 )
-UI.set_theme(_INITIAL_THEME, _INITIAL_ACCENT,
+_RESOLVED_INITIAL_THEME = (
+    UI.system_theme_name(app) if _INITIAL_THEME == 'system' else _INITIAL_THEME
+)
+UI.set_theme(_RESOLVED_INITIAL_THEME, _INITIAL_ACCENT,
              PARTIAL_FEATURES.state.get('font_scale', 1.0))
 app.setStyleSheet(UI.WINDOW_QSS)
 
 # Frosted Glass — acrylic/blur حقيقي على Windows (يتوقف بـ VEIO_GLASS=0؛ LUNA_GLASS اسم قديم مدعوم).
-GLASS_DARK = UI.theme_name() not in ('light', 'frost', 'sky_glass', 'glass_light')
+GLASS_DARK = UI.theme_name() not in UI.LIGHT_THEMES
 GLASS_MODE = _glass.apply(window, GLASS_DARK, UI.palette()['bg'])
 if GLASS_MODE:
     window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], GLASS_DARK))
@@ -1512,7 +1524,7 @@ def apply_luna_theme(mode=None, accent=None):
     except Exception:
         pass
     if GLASS_MODE:
-        _glass_dark = UI.theme_name() not in ('light', 'frost', 'sky_glass', 'glass_light')
+        _glass_dark = UI.theme_name() not in UI.LIGHT_THEMES
         window.setStyleSheet(_glass.glass_background_qss(GLASS_MODE, UI.palette()['bg'], _glass_dark))
         _glass.refresh(window, _glass_dark, UI.palette()['bg'])
     hamburger_menu.setStyleSheet(UI.MENU_QSS)
@@ -1710,8 +1722,10 @@ _rail_controller = RailController(
      (voice_nav_button, '', 'Voice'), (files_nav_button, '', 'Files'),
      (vision_nav_button, '', 'Vision'), (settings_nav_button, '', 'Settings')],
     [rail_brand, pro_card], PARTIAL_FEATURES.state, PARTIAL_FEATURES._save,
-    lambda opacity, blur: _rail_glass_qss(
-        UI.theme_name(), _active_accent_name(), opacity, blur))
+    lambda opacity, blur: (
+        _rail_glass_qss(UI.theme_name(), _active_accent_name(), opacity, blur)
+        if UI.theme_name() in UI.GLASS_THEME_NAMES else ''
+    ))
 _rail_controller.backdrop_style = lambda: (UI.palette()['bg_elevated'], UI.palette()['border'])
 rail_toggle.clicked.connect(_rail_controller.toggle)
 _veio_line_icons.apply_icon(rail_toggle, 'collapse', UI.palette()['text_secondary'], 18)
@@ -7851,6 +7865,13 @@ for _font_label in ('صغير', 'عادي', 'كبير', 'أكبر'):
     settings_font_combo.addItem(_font_label)
 settings_font_combo.setCurrentIndex(FONT_SCALE_STEPS.index(_active_font_scale()))
 settings_font_row.addWidget(settings_font_combo, 1); settings_appearance_layout.addLayout(settings_font_row)
+settings_restore_previous_theme_button = QPushButton('استعادة التصميم السابق')
+settings_restore_previous_theme_button.setObjectName('secondaryActionButton')
+settings_restore_previous_theme_button.setMinimumHeight(36)
+settings_restore_previous_theme_button.setToolTip(
+    'يرجع إلى الثيم واللون اللذين كانا مستخدمين قبل تفعيل Violet Glass.'
+)
+settings_appearance_layout.addWidget(settings_restore_previous_theme_button)
 
 
 settings_ai_card, settings_ai_layout = _workspace_card(settings_page_layout, 'مزود الذكاء الاصطناعي', 'اختر المزوّد؛ تُحفظ المفاتيح محليًا في .env ولا تُعرض داخل الواجهة.')
@@ -8447,6 +8468,29 @@ def open_control_room():
 settings_manage_runtime_button.clicked.connect(open_control_room)
 
 
+def restore_previous_glass_theme():
+    previous_theme = str(
+        PARTIAL_FEATURES.state.get('theme_before_glass_ui') or 'veio_night'
+    )
+    if previous_theme not in UI.THEME_LABELS:
+        previous_theme = 'veio_night'
+    previous_accent = str(
+        PARTIAL_FEATURES.state.get('accent_before_glass_ui')
+        or UI.THEME_DEFAULT_ACCENT.get(previous_theme, UI.DEFAULT_ACCENT)
+    )
+    if previous_accent not in UI.ACCENT_LABELS:
+        previous_accent = UI.THEME_DEFAULT_ACCENT.get(previous_theme, UI.DEFAULT_ACCENT)
+
+    settings_theme_combo.blockSignals(True)
+    settings_theme_combo.setCurrentIndex(settings_theme_combo.findData(previous_theme))
+    settings_theme_combo.blockSignals(False)
+    settings_accent_combo.blockSignals(True)
+    settings_accent_combo.setCurrentIndex(settings_accent_combo.findData(previous_accent))
+    settings_accent_combo.blockSignals(False)
+    apply_luna_theme(mode=previous_theme, accent=previous_accent)
+
+
+settings_restore_previous_theme_button.clicked.connect(restore_previous_glass_theme)
 settings_theme_combo.currentIndexChanged.connect(settings_theme_changed)
 settings_accent_combo.currentIndexChanged.connect(settings_accent_changed)
 settings_font_combo.currentIndexChanged.connect(settings_font_changed)

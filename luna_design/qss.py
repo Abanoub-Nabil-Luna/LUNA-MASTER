@@ -5,7 +5,7 @@ never leaves stale colours behind. Pure string building; no Qt imports.
 """
 import re
 
-from .themes import build_theme
+from .themes import GLASS_THEME_NAMES, build_theme
 from .tokens import (FONT_FAMILY, FONT_FAMILY_MONO, FONT_FAMILY_SERIF,
                      FONT_SIZES, RADIUS, SPACING)
 
@@ -40,7 +40,8 @@ def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float 
                direction: str | None = None) -> str:
     from .banner import banner_qss
     css = _window_qss(name, accent, direction) + "\n" + banner_qss(name, accent)
-    css += "\n" + glass_extras_qss(name, accent)
+    if name in GLASS_THEME_NAMES:
+        css += "\n" + glass_extras_qss(name, accent)
     if name == 'veio_night':
         t = build_theme(name, accent)
         side = 'right' if (direction or 'rtl') != 'ltr' else 'left'

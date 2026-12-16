@@ -106,3 +106,49 @@ def test_new_ui_modules_are_syntax_valid_and_do_not_need_a_gui_at_import_time():
     assert "class PlusMenu" in glass_chat
     assert "class AttachmentChips" in glass_chat
     assert "class RailController" in glass_chat
+
+
+def test_first_run_migration_preserves_the_real_previous_default_and_offers_restore():
+    main = _source("main.py")
+    assert "PARTIAL_FEATURES.state.get('theme') or 'veio_night'" in main
+    assert "theme_before_glass_ui" in main and "accent_before_glass_ui" in main
+    assert "_RESOLVED_INITIAL_THEME = (" in main
+    assert "UI.system_theme_name(app) if _INITIAL_THEME == 'system' else _INITIAL_THEME" in main
+    assert "settings_restore_previous_theme_button = QPushButton('استعادة التصميم السابق')" in main
+    assert "def restore_previous_glass_theme():" in main
+    assert "apply_luna_theme(mode=previous_theme, accent=previous_accent)" in main
+
+
+def test_legacy_veio_night_keeps_its_previous_non_glass_styles():
+    legacy = window_qss("veio_night")
+    assert "QPushButton#composerPlus" not in legacy
+    assert "QLabel#lunaStatus" not in legacy
+    assert "التصميم السابق — VEIO Night" in _source("luna_design/themes.py")
+
+
+def test_light_mono_theme_is_not_given_a_dark_windows_glass_tint():
+    main = _source("main.py")
+    kit = _source("lok_ui_kit.py")
+    assert "UI.theme_name() not in UI.LIGHT_THEMES" in main
+    assert "LIGHT_THEMES = frozenset(_design.LIGHT_THEMES)" in kit
+
+
+def test_english_suggestions_send_english_prompts_and_arabic_reminder_is_well_formed():
+    from lok_ui_kit import SUGGESTION_POOL
+
+    assert all(
+        not any("\\u0600" <= char <= "\\u06ff" for char in prompt)
+        for _label, prompt in SUGGESTION_POOL["en"]
+    )
+    arabic_prompts = [prompt for _label, prompt in SUGGESTION_POOL["ar"]]
+    assert "ذكّرني أراجع مهامي الساعة 8" in arabic_prompts
+    assert "اذكر أرجع المهام الساعة 8" not in arabic_prompts
+
+
+def test_rail_hover_disable_closes_overlay_and_glass_sliders_refresh_it():
+    glass = _source("modules/ui/glass_chat.py")
+    assert "if not enabled and (self._hover_open or self._floating):" in glass
+    assert "self._float_close()" in glass
+    assert "def _refresh_backdrop(self)" in glass
+    assert glass.count("self._refresh_backdrop()") >= 2
+    assert "self._backdrop.deleteLater()" in glass

@@ -24,6 +24,8 @@ THEME_LABELS = dict(THEME_PRESETS)
 ACCENT_LABELS = dict(_design.ACCENT_LABELS)
 DEFAULT_THEME = _design.DEFAULT_THEME
 DEFAULT_ACCENT = _design.DEFAULT_ACCENT
+GLASS_THEME_NAMES = frozenset(_design.GLASS_THEME_NAMES)
+LIGHT_THEMES = frozenset(_design.LIGHT_THEMES)
 THEME_DEFAULT_ACCENT = dict(_design.THEME_DEFAULT_ACCENT)
 MOTION = dict(_design.tokens.MOTION)
 EASINGS = dict(_design.tokens.EASINGS)
@@ -42,7 +44,7 @@ EMPTY_TITLE = 'محادثة جديدة'
 SUGGESTIONS = [
     ('📋  إحاطة بمهامي', 'إحاطة'),
     ('🧰  اعرض أوامر الميزات', 'اعرض أوامر الميزات'),
-    ('⏰  ذكّرني بموعد', 'اذكر أرجع المهام الساعة 8'),
+    ('⏰  ذكّرني بموعد', 'ذكّرني أراجع مهامي الساعة 8'),
     ('💻  ساعدني في كود', 'ساعدني أكتب كود بايثون '),
 ]
 
@@ -50,9 +52,9 @@ SUGGESTIONS = [
 # and changes only when a new chat is created or the interface language changes.
 SUGGESTION_POOL = {
     'ar': [
-        ('📋  إحاطة بمهامي', 'إحاطة'),
+        ('📋  إحاطة بمهامي', 'اعرض إحاطة بمهامي الحالية.'),
         ('🧰  اعرض أوامر الميزات', 'اعرض أوامر الميزات'),
-        ('⏰  ذكّرني بموعد', 'اذكر أرجع المهام الساعة 8'),
+        ('⏰  ذكّرني بموعد', 'ذكّرني أراجع مهامي الساعة 8'),
         ('💻  ساعدني في كود', 'ساعدني أكتب كود بايثون '),
         ('🌐  ابحث وأجب', 'ابحث وأجب: '),
         ('📄  لخّص ملف', 'اقرأ الملفات المرفقة ولخّصها'),
@@ -64,18 +66,18 @@ SUGGESTION_POOL = {
         ('🛠  راجع كودي', 'راجع هذا الكود واقترح تحسينات:\n'),
     ],
     'en': [
-        ('📋  Brief me on my tasks', 'إحاطة'),
+        ('📋  Brief me on my tasks', 'Give me a concise overview of my current tasks.'),
         ('💻  Help me with code', 'Help me write Python code for '),
-        ('🌐  Search and answer', 'ابحث وأجب: '),
+        ('🌐  Search and answer', 'Search the web and answer: '),
         ('📄  Summarize a file', 'Read the attached files and summarize them'),
         ('🎓  Quiz me', 'Make me a short quiz on '),
-        ('🖼  Generate an image', 'ولدلي صورة '),
+        ('🖼  Generate an image', 'Generate an image of '),
         ('✍️  Polish some text', 'Improve the wording of this text: '),
         ('🧭  Plan my day', 'Help me plan my day'),
         ('🔍  Explain a concept', 'Explain simply: '),
         ('🛠  Review my code', 'Review this code and suggest improvements:\n'),
-        ('⏰  Remind me', 'اذكر أرجع المهام الساعة 8'),
-        ('🧰  Show feature commands', 'اعرض أوامر الميزات'),
+        ('⏰  Remind me', 'Remind me to review my tasks at 8.'),
+        ('🧰  Show feature commands', 'Show me the available feature commands.'),
     ],
 }
 

@@ -307,14 +307,23 @@ class RailController(QObject):
         self._put("hover", bool(enabled))
         if enabled and not self.is_collapsed():
             self.set_collapsed(True)
+            return
+        if not enabled and (self._hover_open or self._floating):
+            self._hover_open = False
+            if self._floating:
+                self._float_close()
+            else:
+                self._apply(self.is_collapsed())
 
     def set_opacity(self, value: int) -> None:
         self._put("opacity", int(value))
         self.apply_style()
+        self._refresh_backdrop()
 
     def set_blur(self, value: int) -> None:
         self._put("blur", int(value))
         self.apply_style()
+        self._refresh_backdrop()
 
     def apply_style(self) -> None:
         try:
@@ -408,8 +417,20 @@ class RailController(QObject):
         if self._floating and not self._hover_open:
             self._dock()
 
+    def _refresh_backdrop(self) -> None:
+        """Rebuild the floating snapshot after opacity/blur preferences change."""
+        if not self._floating:
+            return
+        parent = self.rail.parentWidget()
+        if parent is not None:
+            self._make_backdrop(parent, self.rail.geometry())
+
     def _make_backdrop(self, parent, geometry) -> None:
         try:
+            if self._backdrop is not None:
+                self._backdrop.hide()
+                self._backdrop.deleteLater()
+                self._backdrop = None
             from PySide6.QtCore import QRect
             from PySide6.QtGui import QColor, QPainter, QPixmap
             from PySide6.QtWidgets import QLabel

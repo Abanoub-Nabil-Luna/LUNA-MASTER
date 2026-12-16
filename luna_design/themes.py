@@ -208,13 +208,16 @@ MONO_DARK = {
     'code_head': '#1d1d1d',
 }
 
+GLASS_THEME_NAMES = frozenset({
+    'violet_glass', 'sky_glass', 'glass_light', 'classic_glass',
+})
 THEME_NAMES = ('violet_glass', 'sky_glass', 'glass_light', 'classic_glass',
                'veio_night', 'mono_dark', 'mono_light', 'dark', 'light', 'system',
                'frost', 'frost_dark')
 THEME_LABELS = {
     'violet_glass': 'زجاج بنفسجي داكن', 'sky_glass': 'زجاج سماوي',
     'glass_light': 'زجاج فاتح', 'classic_glass': 'زجاج كلاسيكي',
-    'veio_night': 'ليل VEIO', 'mono_dark': 'التصميم القديم — Mono Ink',
+    'veio_night': 'التصميم السابق — VEIO Night', 'mono_dark': 'Mono Ink — داكن',
     'mono_light': 'Mono Ink — فاتح', 'dark': 'داكن', 'light': 'فاتح',
     'system': 'حسب النظام', 'frost': 'ثلجي فاتح', 'frost_dark': 'ثلجي داكن',
 }
