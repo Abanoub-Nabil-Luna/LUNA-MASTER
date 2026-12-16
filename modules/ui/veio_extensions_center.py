@@ -2265,29 +2265,29 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 break
         if selected is not None:
             skills_list.setCurrentItem(selected)
-            preview_text.setPlainText(
+            preview_text.setPlainText(_tr(
                 f"مهارة {skill_name} مدمجة داخل VEIO ومتاحة لـLUNA. "
                 "استخدم اسم المهارة أو اطلب من LUNA تنفيذ المهمة المناسبة."
-            )
+            ))
         else:
-            preview_text.setPlainText(
+            preview_text.setPlainText(_tr(
                 f"لم تظهر المهارة {skill_name} في سجل المهارات؛ حدّث القائمة وافحص تشخيصات المهارات."
-            )
+            ))
 
     def open_research_focus(label, guidance):
         open_bundled_skill("web-researcher")
         preview_text.setPlainText(
-            f"مسار {label} جاهز باستخدام مهارة البحث المدمجة.\n\n"
-            f"{guidance}\n\n"
-            "ستحتاج إلى طلب البحث في المحادثة؛ فتح البطاقة لا يبدأ بحثًا ولا ينفذ حجزًا أو شراءً."
+            _tr("مسار ") + _tr(label) + _tr(" جاهز باستخدام مهارة البحث المدمجة.")
+            + "\n\n" + str(guidance) + "\n\n"
+            + _tr("ستحتاج إلى طلب البحث في المحادثة؛ فتح البطاقة لا يبدأ بحثًا ولا ينفذ حجزًا أو شراءً.")
         )
 
     def open_routine_skill():
         open_bundled_skill("holix-cron")
-        preview_text.setPlainText(
+        preview_text.setPlainText(_tr(
             "مهارة التذكيرات مدمجة في LUNA. استخدم المحادثة لتحديد التذكيرات والعادات العامة "
             "التي تريد تنظيمها، وسيطلب النظام موافقتك قبل حفظ أي تذكير."
-        )
+        ))
 
     def configure_mcp_template(
         name,
@@ -2317,10 +2317,13 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         oauth_auth_method_index = oauth_auth_method.findData(oauth_auth_method_value)
         if oauth_auth_method_index >= 0:
             oauth_auth_method.setCurrentIndex(oauth_auth_method_index)
-        mcp_note.setText(_tr(
-            "قالب جاهز من متجر VEIO. " + setup_notes + " "
-            "لا تكتب قيمة أي سر هنا؛ اكتب اسم متغير البيئة فقط. " + security_note
-        ))
+        mcp_note.setText(
+            _tr("قالب جاهز من متجر VEIO. ")
+            + _tr(setup_notes)
+            + " "
+            + _tr("لا تكتب قيمة أي سر هنا؛ اكتب اسم متغير البيئة فقط. ")
+            + _tr(security_note)
+        )
         tabs.setCurrentWidget(mcp_page)
         server_url.setFocus()
         QMessageBox.information(
