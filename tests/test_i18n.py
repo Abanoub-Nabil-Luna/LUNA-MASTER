@@ -61,6 +61,16 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert root.layoutDirection() == Qt.LeftToRight
     assert button.layoutDirection() == Qt.LeftToRight
 
+    # Combo items and tabs can be added or relabelled after their controls exist.
+    combo.addItem("نشط", "active")
+    tabs.addTab(QWidget(), "الذاكرة")
+    manager.refresh()
+    assert combo.itemText(1) == "Active"
+    assert tabs.tabText(1) == "Memory"
+    combo.setItemText(1, "مؤرشف")
+    manager.refresh()
+    assert combo.itemText(1) == "Archived"
+
     # Runtime-created widgets are observed by the QApplication event filter.
     late_button = QPushButton("إغلاق", body)
     layout.addWidget(late_button)
@@ -77,6 +87,8 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert button.text() == "مشروع جديد"
     assert combo.itemText(0) == "كل التطبيقات"
     assert tabs.tabText(0) == "التطبيقات"
+    assert combo.itemText(1) == "مؤرشف"
+    assert tabs.tabText(1) == "الذاكرة"
     assert menu.title() == "القائمة الرئيسية والخيارات"
     assert action.text() == "إظهار / إخفاء سجل المحادثات"
     assert late_button.text() == "إغلاق"
