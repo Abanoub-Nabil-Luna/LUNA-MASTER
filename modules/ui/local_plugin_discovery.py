@@ -11,8 +11,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from modules.ui.i18n import active_language, translate_text
+
 from PySide6.QtWidgets import (QLabel, QLineEdit, QPushButton, QVBoxLayout,
                                QWidget)
+
+def _tr(value: str) -> str:
+    return translate_text(value, active_language())
+
 
 DEFAULT_PLUGINS_ROOT = Path(__file__).resolve().parents[2] / "lok_data" / "wasm_plugins"
 
@@ -35,22 +41,25 @@ def scan_local_plugin_folders(search_folders, *, runtime: Any = None,
 def format_discovery(result: dict[str, Any]) -> str:
     """نص عربي مضغوط لنتيجة المسح — لعرضه في اللوحة مباشرة."""
     if not isinstance(result, dict):
-        return "نتيجة مسح غير صالحة."
+        return _tr("نتيجة مسح غير صالحة.")
     discovered = result.get("discovered") or []
     skipped = result.get("skipped") or []
     lines: list[str] = []
     if not discovered and not skipped:
-        return "لم يُعثر على إضافات محلية في المجلدات المحددة."
+        return _tr("لم يُعثر على إضافات محلية في المجلدات المحددة.")
     for item in discovered[:50]:
         lines.append(
-            f"• {item.get('id', '')} — {item.get('name', '')} الإصدار {item.get('version', '')} "
-            f"({item.get('path', '')}) — جاهزة للمعاينة قبل أي تثبيت."
+            f"• {item.get('id', '')} — {item.get('name', '')} "
+            + _tr("الإصدار ") + str(item.get("version", ""))
+            + f" ({item.get('path', '')}) — " + _tr("جاهزة للمعاينة قبل أي تثبيت.")
         )
     for item in skipped[:50]:
-        lines.append(f"• تخطي {item.get('path', '')} — السبب: {item.get('reason', '')}")
+        lines.append("• " + _tr("تخطي ") + str(item.get("path", ""))
+                     + _tr(" — السبب: ") + str(item.get("reason", "")))
     if len(discovered) > 50 or len(skipped) > 50:
-        lines.append(f"… وغيرها (المكتشف: {len(discovered)}، المتخطى: {len(skipped)}).")
-    lines.append("المعاينة لا تثبّت ولا تنفّذ شيئًا؛ التثبيت يبقى خلف البوابات المركزية الموجودة.")
+        lines.append(_tr("… وغيرها (المكتشف: ") + str(len(discovered))
+                     + _tr("، المتخطى: ") + str(len(skipped)) + ").")
+    lines.append(_tr("المعاينة لا تثبّت ولا تنفّذ شيئًا؛ التثبيت يبقى خلف البوابات المركزية الموجودة."))
     return "\n".join(lines)
 
 
@@ -74,10 +83,9 @@ def build_local_plugin_discovery_section(parent: QWidget | None = None) -> QWidg
     layout = QVBoxLayout(section)
     layout.setContentsMargins(8, 8, 8, 8)
 
-    hint = QLabel(
-        "اكتشاف الإضافات المحلية: حدّد مجلدات (فاصل «؛» أو سطر جديد) وامسح محليًا. "
-        "المسح بلا شبكة ولا تنزيل ولا تنفيذ — يجمع معاينات جاهزة فقط."
-    )
+    hint = QLabel(_tr(
+        "اكتشاف الإضافات المحلية: حدّد مجلدات (فاصل «؛» أو سطر جديد) وامسح محليًا. المسح بلا شبكة ولا تنزيل ولا تنفيذ — يجمع معاينات جاهزة فقط."
+    ))
     hint.setObjectName("workspaceCardHint")
     hint.setWordWrap(True)
     layout.addWidget(hint)
@@ -95,17 +103,17 @@ def build_local_plugin_discovery_section(parent: QWidget | None = None) -> QWidg
     def _scan_now() -> str:
         folders = parse_folders_input(folders_input.text())
         if not folders:
-            result_label.setText("أدخل مجلدًا واحدًا على الأقل للمسح المحلي.")
+            result_label.setText(_tr("أدخل مجلدًا واحدًا على الأقل للمسح المحلي."))
             return result_label.text()
-        result_label.setText("جارٍ المسح المحلي…")
+        result_label.setText(_tr("جارٍ المسح المحلي…"))
         try:
             result = scan_local_plugin_folders(folders)
             result_label.setText(format_discovery(result))
         except Exception as exc:  # الحارس المركزي يرفض برسالة صريحة — نعرضها كما هي
-            result_label.setText(f"فشل المسح المحلي: {type(exc).__name__}: {exc}")
+            result_label.setText(_tr("فشل المسح المحلي: ") + f"{type(exc).__name__}: {exc}")
         return result_label.text()
 
-    scan_button = QPushButton("مسح محلي (بلا شبكة)", section)
+    scan_button = QPushButton(_tr("مسح محلي (بلا شبكة)"), section)
     scan_button.setObjectName("localPluginScanButton")
     scan_button.clicked.connect(lambda checked=False: _scan_now())
     layout.addWidget(scan_button)
