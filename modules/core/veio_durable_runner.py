@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_durable_runner')
+_impl = importlib.import_module('modules.core.features.veio_durable_runner')
+sys.modules['features.veio_durable_runner'] = _impl
 sys.modules[__name__] = _impl

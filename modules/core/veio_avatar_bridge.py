@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_avatar_bridge')
+_impl = importlib.import_module('modules.core.features.veio_avatar_bridge')
+sys.modules['features.veio_avatar_bridge'] = _impl
 sys.modules[__name__] = _impl

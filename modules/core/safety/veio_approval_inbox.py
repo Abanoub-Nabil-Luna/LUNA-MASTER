@@ -229,7 +229,9 @@ class ApprovalInbox:
             self._expire_stale()
             req = self._requests.get(str(request_id))
             if req is None:
-                raise ApprovalInboxError(f'unknown request: {request_id!r}')
+                raise ApprovalInboxError(
+                    f'unknown request: {_safe_text(request_id, limit=80)}'
+                )
             if req.status != 'pending':
                 raise ApprovalInboxError(f'request {req.id} already {req.status}')
             req.status = 'cancelled'

@@ -110,8 +110,11 @@ class McpConnectorProvider(ConnectorProvider):
         self._client = client
         self.id = str(provider_id or 'mcp')[:40]
         self.display_name = str(display_name or 'MCP Server')[:80]
+        self._catalog_cache: list[dict] | None = None
 
     def app_catalog(self) -> list[dict]:
+        if self._catalog_cache is not None:
+            return [dict(row) for row in self._catalog_cache]
         tools = []
         try:
             raw = self._client.list_tools()
@@ -124,6 +127,7 @@ class McpConnectorProvider(ConnectorProvider):
                     'description': scrub_text(str(tool.get('description', '')), max_chars=200),
                     'provider': self.id,
                 })
+        self._catalog_cache = tools
         return tools
 
     def actions(self) -> list[ConnectorAction]:

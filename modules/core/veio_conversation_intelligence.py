@@ -8,5 +8,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_conversation_intelligence')
+_impl = importlib.import_module('modules.core.features.veio_conversation_intelligence')
+sys.modules['features.veio_conversation_intelligence'] = _impl
 sys.modules[__name__] = _impl

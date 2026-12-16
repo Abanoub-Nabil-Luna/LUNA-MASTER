@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.loky_qwencleo')
+_impl = importlib.import_module('modules.core.features.loky_qwencleo')
+sys.modules['features.loky_qwencleo'] = _impl
 sys.modules[__name__] = _impl

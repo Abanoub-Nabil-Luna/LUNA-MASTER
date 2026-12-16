@@ -9,5 +9,6 @@
 import importlib
 import sys
 
-_impl = importlib.import_module('features.veio_proactive_v2')
+_impl = importlib.import_module('modules.core.features.veio_proactive_v2')
+sys.modules['features.veio_proactive_v2'] = _impl
 sys.modules[__name__] = _impl

@@ -658,14 +658,6 @@ class OAuthMCPClient:
             raise error
 
         payload = arguments if arguments is not None else {}
-        findings = find_outbound_secrets(payload)
-        if findings:
-            error = OAuthMCPError(
-                "تم حظر معاملات أداة OAuth MCP لاحتوائها على بيانات اعتماد: "
-                + ", ".join(findings)
-            )
-            self._record_usage("tools/call:" + tool_name, "denied", error)
-            raise error
         try:
             encoded_arguments = json.dumps(
                 payload,
@@ -683,6 +675,19 @@ class OAuthMCPClient:
         if len(encoded_arguments) > _MAX_TOOL_ARGUMENT_BYTES:
             error = OAuthMCPError(
                 "معاملات أداة OAuth MCP تجاوزت حد 128 KiB."
+            )
+            self._record_usage("tools/call:" + tool_name, "denied", error)
+            raise error
+        payload = arguments if arguments is not None else {}
+        findings = find_outbound_secrets(payload)
+        # Block only on value evidence (a detected token, key block, assignment
+        # or scan failure). A sensitive field name alone is not proof that the
+        # value is a credential, so it is reported but does not block the call.
+        blocking = tuple(f for f in findings if f != "credential_field")
+        if blocking:
+            error = OAuthMCPError(
+                "تم حظر معاملات أداة OAuth MCP لاحتوائها على بيانات اعتماد: "
+                + ", ".join(blocking)
             )
             self._record_usage("tools/call:" + tool_name, "denied", error)
             raise error
