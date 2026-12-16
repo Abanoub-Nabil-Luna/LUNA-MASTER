@@ -274,6 +274,7 @@ def test_study_archive_integrations_focus_and_composer_static_strings_are_transl
         "modules/ui/veio_windows_focus_settings.py",
         "modules/ui/glass_chat.py",
         "modules/ui/projects_workspace_page.py",
+        "modules/ui/personal_systems_center.py",
     )
     protected_content = {
         "يربط خدمات الوحدة بالأسماء الأصلية — يرفض الناقص والزائد (fail-closed).",
