@@ -21,7 +21,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from threading import Condition, Event, RLock
+from threading import Condition, Event, Lock, RLock
 from typing import Any, Callable
 import heapq
 import itertools
@@ -337,6 +337,76 @@ class JobHandle:
             raise AgentJobError("The job was cancelled.", "JOB_CANCELLED")
 
 
+class JobEventJournal:
+    """سجل أحداث المهام (JSONL append-only) لاستمرار الحالة بعد التعطل.
+
+    مستقل عن JobStore وأسبق منه: يُكتب best-effort في كل تغيير حالة، ودورانه
+    يحتفظ بالنصف الأحدث عند تجاوز الحد. الاسترجاع منه عرض حالة فقط — لا إعادة
+    تنفيذ أبدًا (نفس سياسة recover الصارمة). الأسطر المبتورة من تعطل وسط
+    الكتابة تُتخطى بأمان.
+    """
+
+    def __init__(self, path: str | Path, *, max_bytes: int = 2_000_000):
+        self.path = Path(path)
+        self.max_bytes = max(64_000, int(max_bytes))
+        self._lock = Lock()
+
+    def append(self, event: dict[str, Any]) -> None:
+        with self._lock:
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                if self.path.exists() and self.path.stat().st_size > self.max_bytes:
+                    self._rotate_locked()
+                with self.path.open('a', encoding='utf-8') as fh:
+                    fh.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + '\n')
+            except OSError:
+                pass  # السجل best-effort — لا يوقف المهام أبدًا
+
+    def _rotate_locked(self) -> None:
+        try:
+            lines = self.path.read_text(encoding='utf-8', errors='replace').splitlines()
+            keep = lines[max(0, len(lines) // 2):]
+            tmp = self.path.with_suffix('.jsonl.tmp')
+            tmp.write_text('\n'.join(keep) + ('\n' if keep else ''), encoding='utf-8')
+            tmp.replace(self.path)
+        except OSError:
+            pass
+
+    def read_events(self, job_id: str | None = None) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        try:
+            raw = self.path.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            return out
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # سطر مبتور — يُتخطى
+            if not isinstance(item, dict):
+                continue
+            if job_id is None or str(item.get('job_id', '')) == str(job_id):
+                out.append(item)
+        return out
+
+    def rebuild_state(self, job_id: str | None = None) -> dict[str, dict[str, Any]]:
+        """آخر حدث معروف لكل مهمة (أو لمهمة واحدة) — صورة الحالة بعد التعطل."""
+        latest: dict[str, dict[str, Any]] = {}
+        for item in self.read_events(job_id):
+            jid = str(item.get('job_id', ''))
+            if not jid:
+                continue
+            previous = latest.get(jid)
+            if previous is None or str(item.get('ts', '')) >= str(previous.get('ts', '')):
+                latest[jid] = item
+        if job_id is None:
+            return latest
+        return {str(job_id): latest[str(job_id)]} if str(job_id) in latest else {}
+
+
 class AgentJobRegistry:
     """Thread-safe in-process job registry with per-owner admission and output rings."""
 
@@ -349,6 +419,7 @@ class AgentJobRegistry:
         retain_bytes: int = 256 * 1024,
         max_result_chars: int = 12_000,
         store: JobStore | None = None,
+        journal: JobEventJournal | None = None,
     ):
         self.max_workers = max(1, min(int(max_workers), 16))
         self.max_concurrent_per_owner = max(1, min(int(max_concurrent_per_owner), 32))
@@ -370,6 +441,7 @@ class AgentJobRegistry:
         self._closed = False
         self._draining = False
         self._store: JobStore | None = store if isinstance(store, JobStore) else None
+        self._journal = journal if isinstance(journal, JobEventJournal) else None
 
     def subscribe(self, callback: Callable[[dict[str, Any]], None]) -> Callable[[], None]:
         """Subscribe to owner-scoped lifecycle notices; payloads never contain job output."""
@@ -414,9 +486,29 @@ class AgentJobRegistry:
                 # UI observers must never change a producer's completion outcome.
                 continue
 
+    def recovery_report(self) -> dict[str, Any]:
+        """آخر حالة معروفة للمهام من سجل الأحداث — عرض فقط بلا إعادة تنفيذ."""
+        journal = getattr(self, "_journal", None)
+        if journal is None:
+            return {"journal": None, "jobs": {}}
+        return {"journal": str(getattr(journal, "path", "")), "jobs": journal.rebuild_state()}
+
     def _persist(self, record: _JobRecord, *, status: str | None = None,
                  detail: str | None = None) -> None:
         """Best-effort store write; a failed write disables persistence, never the job."""
+        journal = getattr(self, "_journal", None)
+        if journal is not None:
+            try:
+                journal.append({
+                    "ts": _now(), "event": "state",
+                    "job_id": record.job_id, "kind": record.kind, "label": record.label,
+                    "owner": record.owner, "status": status or record.status,
+                    "detail": detail if detail is not None else record.detail,
+                    "resumable": record.resumable, "idempotency_key": record.idempotency_key,
+                    "resume_count": record.resume_count,
+                })
+            except Exception:
+                pass  # السجل best-effort — لا يوقف المهام أبدًا
         store = self._store
         if store is None:
             return
@@ -1123,6 +1215,16 @@ class AgentJobRegistry:
         self._executor.shutdown(wait=bool(wait), cancel_futures=True)
 
     def _persist_interrupted_locked(self, records: list[_JobRecord]) -> None:
+        journal = getattr(self, "_journal", None)
+        if journal is not None:
+            for record in records:
+                try:
+                    journal.append({"ts": _now(), "event": "interrupted",
+                                    "job_id": record.job_id, "kind": record.kind,
+                                    "owner": record.owner, "status": INTERRUPTED_STATE,
+                                    "label": record.label, "detail": record.detail})
+                except Exception:
+                    pass
         store = self._store
         if store is None:
             return
@@ -1144,4 +1246,5 @@ class AgentJobRegistry:
 
 
 __all__ = ["AgentJobRegistry", "AgentJobError", "JobHandle", "JobResult", "JobStore",
+           "JobEventJournal",
            "ACTIVE_STATES", "TERMINAL_STATES", "INTERRUPTED_STATE"]
