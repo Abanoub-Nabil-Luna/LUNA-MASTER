@@ -104,6 +104,7 @@ jobs:
           modules/core/loky_plugin_signatures.py
           modules/ui/veio_extensions_center.py
           modules/ui/veio_apps_center.py
+          modules/ui/i18n.py
           modules/core/luna_docling.py
           modules/core/luna_system_diagnostics.py
           modules/core/luna_windows_sandbox.py
@@ -214,6 +215,7 @@ jobs:
           modules/core/features/loky_group1.py
           tests/test_model_router.py
           tests/test_glass_ui_merge.py
+          tests/test_i18n.py
           tests/test_loky_archive_index.py
           tests/test_group_thirteen.py
           modules/ui/smart_archive_page.py
