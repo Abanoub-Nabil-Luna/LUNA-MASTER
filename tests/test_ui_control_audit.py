@@ -105,16 +105,16 @@ class ProjectDialog:
 
 
 def test_inventory_scope_includes_shared_ui_kit_and_first_party_modules_only(tmp_path):
-    (tmp_path / "main.py").write_text('button = QPushButton("Main")\\n', encoding="utf-8")
-    (tmp_path / "lok_ui_kit.py").write_text('button = QToolButton()\\n', encoding="utf-8")
+    (tmp_path / "main.py").write_text('button = QPushButton("Main")\n', encoding="utf-8")
+    (tmp_path / "lok_ui_kit.py").write_text('button = QToolButton()\n', encoding="utf-8")
     (tmp_path / "modules" / "ui").mkdir(parents=True)
-    (tmp_path / "modules" / "ui" / "page.py").write_text('field = QLineEdit()\\n', encoding="utf-8")
+    (tmp_path / "modules" / "ui" / "page.py").write_text('field = QLineEdit()\n', encoding="utf-8")
     (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_page.py").write_text('button = QPushButton()\\n', encoding="utf-8")
+    (tmp_path / "tests" / "test_page.py").write_text('button = QPushButton()\n', encoding="utf-8")
     (tmp_path / "third_party").mkdir()
-    (tmp_path / "third_party" / "vendor.py").write_text('button = QPushButton()\\n', encoding="utf-8")
+    (tmp_path / "third_party" / "vendor.py").write_text('button = QPushButton()\n', encoding="utf-8")
     (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "example.py").write_text('button = QPushButton()\\n', encoding="utf-8")
+    (tmp_path / "docs" / "example.py").write_text('button = QPushButton()\n', encoding="utf-8")
 
     report = build_report(tmp_path)
     assert report["scanned_files"] == 3
