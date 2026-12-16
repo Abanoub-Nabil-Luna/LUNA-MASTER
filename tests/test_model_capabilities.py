@@ -271,3 +271,24 @@ def test_deepseek_account_opener_replaces_urllib_default_redirect_handler():
     ]
     assert len(handlers) == 1
     assert type(handlers[0]) is mc._RejectDeepSeekRedirects
+
+
+@pytest.mark.parametrize(
+    "unpublished_model_id",
+    ("deepseek-v4.1-flash", "deepseek-v4.1-flash-1214"),
+)
+def test_deepseek_internal_release_names_are_not_verified_as_api_model_ids(
+    store, unpublished_model_id,
+):
+    record = mc.probe_model(
+        "deepseek",
+        unpublished_model_id,
+        api_key="fake-key",
+        transport=lambda *_args: {"data": [
+            {"id": "deepseek-flash", "name": "DeepSeek-V4.1-Flash-1214"},
+            {"id": "deepseek-v4-pro", "name": "DeepSeek-V4-Pro"},
+        ]},
+        store=store,
+    )
+    assert record["verified"] is False
+    assert store.get("deepseek", unpublished_model_id)["verified"] is False
