@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from modules.ui.i18n import InterfaceLanguageManager, translate_text
+from modules.ui.i18n import InterfaceLanguageManager, active_language, translate_text
 
 
 def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_content():
@@ -15,6 +15,8 @@ def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_con
     assert translate_text("Model", "ar") == "النموذج"
     assert translate_text("LUNA-notes.pdf — اضغط للإزالة", "en") == "LUNA-notes.pdf — click to remove"
     assert translate_text("LUNA-notes.pdf — click to remove", "ar") == "LUNA-notes.pdf — اضغط للإزالة"
+    assert translate_text("غرفة التحكم الهولوجرافية", "en") == "Holographic control room"
+    assert translate_text("المجموعة الثانية: الذكاء المتقدم — 12 ميزة", "en") == "Group 2: Advanced Intelligence — 12 features"
     user_text = "دي رسالة كتبها المستخدم ومش موجودة في قاموس الواجهة"
     assert translate_text(user_text, "en") == user_text
 
@@ -60,6 +62,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
 
     manager = InterfaceLanguageManager(app, root, language="en")
     manager.refresh()
+    assert active_language() == "en"
 
     assert label.text() == "Quick overview"
     assert button.text() == "New chat"
@@ -96,6 +99,7 @@ def test_qt_controls_menus_combos_tabs_and_dynamic_updates_are_reversible(monkey
     assert button.text() == "New project"
 
     manager.set_language("ar")
+    assert active_language() == "ar"
     assert label.text() == "نظرة سريعة"
     assert button.text() == "مشروع جديد"
     assert protected_label.text() == "مشروع جديد"
@@ -141,3 +145,15 @@ def test_dynamic_chat_titles_protect_user_names_and_translate_only_the_empty_def
     assert "chat_title_label.setProperty('veioI18nSkip', not is_empty_title)" in block
     assert "'New chat'" in block
     assert "else title_text" in block
+
+
+
+def test_holographic_control_room_uses_the_active_language_for_periodic_status_updates():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "core" / "ui_support" / "luna_holographic_control_room.py").read_text(encoding="utf-8")
+    assert "from modules.ui.i18n import active_language, translate_text" in source
+    assert "def _tr(value: str) -> str:" in source
+    assert "value_label.setText(_tr(normalized[\"value\"]))" in source
+    assert "detail_label.setText(_tr(normalized[\"detail\"]))" in source
+    assert "_tr(\"إلغاء إيقاف الطوارئ\")" in source
+    assert "_tr(\"تفعيل إيقاف الطوارئ\")" in source
