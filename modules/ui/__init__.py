@@ -35,6 +35,11 @@ from .shortcuts import (
     ShortcutError, ShortcutProfile, ShortcutProfiles, ShortcutRegistry,
     ShortcutRow, ShortcutScope, ShortcutSettingsWidget, ShortcutSpec,
 )
+from .forms import (
+    DynamicFormWidget, FieldValidator, FormController, FormDefinition,
+    FormDialog, FormDraft, FormError, FormFieldSpec, FormKind,
+    FormSectionSpec, FormWizard, FormWidgetFactory, VisibilityRule,
+)
 
 __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "StateBanner", "bind", "bound", "ActionButton", "CopyableValue",
@@ -56,6 +61,9 @@ __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "ShortcutCaptureDialog", "ShortcutConflict", "ShortcutConflictError",
            "ShortcutError", "ShortcutProfile", "ShortcutProfiles", "ShortcutRegistry",
            "ShortcutRow", "ShortcutScope", "ShortcutSettingsWidget", "ShortcutSpec",
+           "DynamicFormWidget", "FieldValidator", "FormController", "FormDefinition",
+           "FormDialog", "FormDraft", "FormError", "FormFieldSpec", "FormKind",
+           "FormSectionSpec", "FormWizard", "FormWidgetFactory", "VisibilityRule",
            "_AgentJobCompletionBridge", "_IntegrationTestBridge",
            "_ReminderDeliveryBridge", "_SourcesVisibilityFilter",
            "bind_bridges"]
