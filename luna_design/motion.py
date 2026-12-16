@@ -234,3 +234,36 @@ def install_page_transition(stack, ms=None) -> bool:
         return True
     except Exception:
         return False
+
+
+def breathe(widget, low: float = 0.55, ms: int = 1100):
+    """Reduced-motion-aware opacity pulse for compact busy indicators."""
+    import os
+    if widget is None or os.environ.get("VEIO_REDUCE_MOTION", os.environ.get("LUNA_REDUCE_MOTION", "0")) == "1":
+        return None
+    try:
+        from PySide6.QtCore import QPropertyAnimation, QEasingCurve
+        from PySide6.QtWidgets import QGraphicsOpacityEffect
+        effect = QGraphicsOpacityEffect(widget)
+        effect.setOpacity(1.0)
+        widget.setGraphicsEffect(effect)
+        animation = QPropertyAnimation(effect, b"opacity", widget)
+        animation.setDuration(max(400, int(ms)))
+        animation.setStartValue(1.0)
+        animation.setKeyValueAt(0.5, max(0.2, min(0.95, float(low))))
+        animation.setEndValue(1.0)
+        animation.setLoopCount(-1)
+        animation.setEasingCurve(QEasingCurve.Type.InOutSine)
+        animation.start()
+
+        class _BreathHandle:
+            def stop(self):
+                try:
+                    animation.stop()
+                    if widget.graphicsEffect() is effect:
+                        widget.setGraphicsEffect(None)
+                except Exception:
+                    pass
+        return _BreathHandle()
+    except Exception:
+        return None
