@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from enum import Enum
+import re
 from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping
 
@@ -35,6 +36,11 @@ class ShortcutScope(str, Enum):
     WIDGET = "widget"
 
 
+def _normalize_sequence(value: str) -> str:
+    raw = normalize_shortcut(value) if str(value or "").strip() else ""
+    return re.sub(r"\\s*\\+\\s*", "+", raw)
+
+
 @dataclass(frozen=True, slots=True)
 class ShortcutSpec:
     shortcut_id: str
@@ -56,8 +62,8 @@ class ShortcutSpec:
             raise ValueError("shortcut title is required")
         if not callable(self.callback):
             raise TypeError("shortcut callback must be callable")
-        sequence = normalize_shortcut(self.sequence) if self.sequence else ""
-        default = normalize_shortcut(self.default_sequence) if self.default_sequence else sequence
+        sequence = _normalize_sequence(self.sequence)
+        default = _normalize_sequence(self.default_sequence) if self.default_sequence else sequence
         object.__setattr__(self, "shortcut_id", key)
         object.__setattr__(self, "title", str(self.title).strip())
         object.__setattr__(self, "sequence", sequence)
@@ -88,7 +94,7 @@ class ShortcutProfile:
         if not key:
             raise ValueError("profile id is required")
         normalized = {
-            str(action): normalize_shortcut(sequence)
+            str(action): _normalize_sequence(sequence)
             for action, sequence in dict(self.bindings or {}).items()
             if str(sequence or "").strip()
         }
@@ -196,7 +202,7 @@ class ShortcutRegistry(QObject):
 
     def rebind(self, shortcut_id: str, sequence: str) -> ShortcutSpec:
         current = self.get(shortcut_id)
-        normalized = normalize_shortcut(sequence) if sequence else ""
+        normalized = _normalize_sequence(sequence)
         updated = replace(current, sequence=normalized)
         candidate = dict(self._specs)
         candidate[current.shortcut_id] = updated
