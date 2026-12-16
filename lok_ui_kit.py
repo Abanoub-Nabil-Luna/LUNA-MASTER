@@ -24,6 +24,8 @@ THEME_LABELS = dict(THEME_PRESETS)
 ACCENT_LABELS = dict(_design.ACCENT_LABELS)
 DEFAULT_THEME = _design.DEFAULT_THEME
 DEFAULT_ACCENT = _design.DEFAULT_ACCENT
+GLASS_THEME_NAMES = frozenset(_design.GLASS_THEME_NAMES)
+LIGHT_THEMES = frozenset(_design.LIGHT_THEMES)
 THEME_DEFAULT_ACCENT = dict(_design.THEME_DEFAULT_ACCENT)
 MOTION = dict(_design.tokens.MOTION)
 EASINGS = dict(_design.tokens.EASINGS)
@@ -42,9 +44,51 @@ EMPTY_TITLE = 'محادثة جديدة'
 SUGGESTIONS = [
     ('📋  إحاطة بمهامي', 'إحاطة'),
     ('🧰  اعرض أوامر الميزات', 'اعرض أوامر الميزات'),
-    ('⏰  ذكّرني بموعد', 'اذكر أرجع المهام الساعة 8'),
+    ('⏰  ذكّرني بموعد', 'ذكّرني أراجع مهامي الساعة 8'),
     ('💻  ساعدني في كود', 'ساعدني أكتب كود بايثون '),
 ]
+
+# Suggestions shown on the empty chat canvas. Selection is stable for one seed
+# and changes only when a new chat is created or the interface language changes.
+SUGGESTION_POOL = {
+    'ar': [
+        ('📋  إحاطة بمهامي', 'اعرض إحاطة بمهامي الحالية.'),
+        ('🧰  اعرض أوامر الميزات', 'اعرض أوامر الميزات'),
+        ('⏰  ذكّرني بموعد', 'ذكّرني أراجع مهامي الساعة 8'),
+        ('💻  ساعدني في كود', 'ساعدني أكتب كود بايثون '),
+        ('🌐  ابحث وأجب', 'ابحث وأجب: '),
+        ('📄  لخّص ملف', 'اقرأ الملفات المرفقة ولخّصها'),
+        ('🎓  اعمل لي اختبارًا', 'اعمل لي امتحان قصير في '),
+        ('🖼  ولّد صورة', 'ولدلي صورة '),
+        ('✍️  حسّن صياغة نص', 'حسّن صياغة هذا النص: '),
+        ('🧭  خطّط ليومي', 'ساعدني أخطط يومي'),
+        ('🔍  اشرح لي مفهومًا', 'اشرح لي ببساطة: '),
+        ('🛠  راجع كودي', 'راجع هذا الكود واقترح تحسينات:\n'),
+    ],
+    'en': [
+        ('📋  Brief me on my tasks', 'Give me a concise overview of my current tasks.'),
+        ('💻  Help me with code', 'Help me write Python code for '),
+        ('🌐  Search and answer', 'Search the web and answer: '),
+        ('📄  Summarize a file', 'Read the attached files and summarize them'),
+        ('🎓  Quiz me', 'Make me a short quiz on '),
+        ('🖼  Generate an image', 'Generate an image of '),
+        ('✍️  Polish some text', 'Improve the wording of this text: '),
+        ('🧭  Plan my day', 'Help me plan my day'),
+        ('🔍  Explain a concept', 'Explain simply: '),
+        ('🛠  Review my code', 'Review this code and suggest improvements:\n'),
+        ('⏰  Remind me', 'Remind me to review my tasks at 8.'),
+        ('🧰  Show feature commands', 'Show me the available feature commands.'),
+    ],
+}
+
+
+def pick_suggestions(seed, count=4, lang='ar'):
+    """Return a deterministic, duplicate-free set of suggestion chips."""
+    import random
+    pool = SUGGESTION_POOL.get(str(lang)) or SUGGESTION_POOL['ar']
+    count = max(1, min(int(count), len(pool)))
+    return random.Random(str(seed)).sample(pool, count)
+
 
 _SENDER_COLORS = {
     'خطأ': 'danger',

@@ -5,7 +5,7 @@ never leaves stale colours behind. Pure string building; no Qt imports.
 """
 import re
 
-from .themes import build_theme
+from .themes import GLASS_THEME_NAMES, build_theme
 from .tokens import (FONT_FAMILY, FONT_FAMILY_MONO, FONT_FAMILY_SERIF,
                      FONT_SIZES, RADIUS, SPACING)
 
@@ -40,6 +40,8 @@ def window_qss(name: str = 'dark', accent: str | None = None, font_scale: float 
                direction: str | None = None) -> str:
     from .banner import banner_qss
     css = _window_qss(name, accent, direction) + "\n" + banner_qss(name, accent)
+    if name in GLASS_THEME_NAMES:
+        css += "\n" + glass_extras_qss(name, accent)
     if name == 'veio_night':
         t = build_theme(name, accent)
         side = 'right' if (direction or 'rtl') != 'ltr' else 'left'
@@ -1745,10 +1747,195 @@ QPushButton#send:hover {{
 
 def composer_qss(focused: bool = False, name: str = 'dark', accent: str | None = None,
                  font_scale: float = 1.0) -> str:
-    """Public composer stylesheet; mono themes get stronger ink borders."""
+    """Public composer stylesheet; glass themes use the rounded translucent VEIO composer."""
     sheet = _composer_qss_base(focused, name, accent, font_scale)
+    t = build_theme(name, accent)
     if str(name).startswith('mono'):
-        t = build_theme(name, accent)
         sheet = sheet.replace(f"border: 1px solid {t['border']}",
                               f"border: 2px solid {t['border_strong']}")
+    if name in ('violet_glass', 'sky_glass', 'glass_light', 'classic_glass'):
+        border = t['accent'] if focused else _rgba(t['border'], .70)
+        sheet += f"""
+QFrame#composerFrame {{
+    background-color: {_rgba(t['surface'], .58)};
+    border: 1px solid {border};
+    border-radius: 26px;
+}}
+QFrame#composerFrame QTextEdit {{
+    background-color: transparent;
+    border: none;
+}}
+"""
     return sheet
+
+
+# ---- Glass UI chrome -------------------------------------------------------
+def _rgba(hex_color: str, alpha: float) -> str:
+    value = str(hex_color).lstrip("#")
+    if len(value) == 3:
+        value = "".join(ch * 2 for ch in value)
+    try:
+        red, green, blue = (int(value[i:i + 2], 16) for i in (0, 2, 4))
+    except (TypeError, ValueError):
+        return str(hex_color)
+    return f"rgba({red}, {green}, {blue}, {max(0.0, min(1.0, alpha)):.2f})"
+
+
+def glass_extras_qss(name: str = "dark", accent: str | None = None) -> str:
+    """Additional frosted controls; appended to the current VEIO theme, not a replacement."""
+    t = build_theme(name, accent)
+    return f"""
+QLabel#lunaStatus {{
+    color: {t['muted']}; background-color: {_rgba(t['surface_alt'], .62)};
+    border: 1px solid {_rgba(t['border'], .70)}; border-radius: 12px; padding: 4px 10px;
+}}
+QLabel#lunaStatus[state="thinking"], QLabel#lunaStatus[state="searching"],
+QLabel#lunaStatus[state="reading"], QLabel#lunaStatus[state="planning"],
+QLabel#lunaStatus[state="executing"] {{ color: {t['accent']}; border-color: {_rgba(t['accent'], .65)}; }}
+QLabel#lunaStatus[state="completed"] {{ color: {t['success']}; border-color: {_rgba(t['success'], .6)}; }}
+QLabel#lunaStatus[state="failed"] {{ color: {t['danger']}; border-color: {_rgba(t['danger'], .6)}; }}
+QLabel#lunaStatus[state="waiting"] {{ color: {t['warn']}; border-color: {_rgba(t['warn'], .6)}; }}
+QPushButton#composerPlus {{
+    background-color: {_rgba(t['surface_alt'], .75)}; color: {t['text']};
+    border: 1px solid {_rgba(t['border_strong'], .70)}; border-radius: 18px; font-size: 20px;
+}}
+QPushButton#composerPlus:hover {{ background-color: {t['hover']}; border-color: {t['accent']}; }}
+QPushButton#composerPlus[active="true"] {{ color: {t['accent']}; border-color: {t['accent']}; }}
+QPushButton#attachChip {{
+    background-color: {_rgba(t['surface_alt'], .72)}; border: 1px solid {_rgba(t['border'], .7)};
+    border-radius: 13px; padding: 4px 10px; color: {t['text_secondary']};
+}}
+QPushButton#attachChip:hover {{ border-color: {t['danger']}; color: {t['danger']}; }}
+QMenu#composerMenu {{
+    background-color: {_rgba(t['bg_elevated'], .96)}; border: 1px solid {_rgba(t['border_strong'], .8)};
+    border-radius: 15px; padding: 7px; color: {t['text']};
+}}
+QMenu#composerMenu::item {{ padding: 8px 18px; border-radius: 9px; }}
+QMenu#composerMenu::item:selected {{ background-color: {t['hover']}; }}
+QMenu#composerMenu::item:checked {{ color: {t['accent']}; }}
+QMenu#composerMenu::separator {{ height: 1px; background: {_rgba(t['border'], .6)}; margin: 6px 9px; }}
+QFrame#dashboardRail {{ border-radius: 20px; }}
+
+QWidget#topbarHolder {{ background: transparent; }}
+QFrame#topbar {{
+    background-color: {_rgba(t['surface'], .62)};
+    border: 1px solid {_rgba(t['border'], .60)};
+    border-radius: 18px;
+}}
+QLabel#chatTitle {{
+    color: {t['text']}; background: transparent; font-weight: 650;
+    padding: 0 6px;
+}}
+QToolButton#providerSelector {{
+    background-color: {_rgba(t['surface_alt'], .58)};
+    border: 1px solid {_rgba(t['border'], .65)};
+    border-radius: 15px; padding: 5px 11px; color: {t['text']};
+}}
+QPushButton#chip {{
+    background-color: {_rgba(t['surface'], .55)};
+    border: 1px solid {_rgba(t['border'], .58)};
+    border-radius: 16px; padding: 9px 14px; color: {t['text_secondary']};
+}}
+QPushButton#chip:hover {{ background-color: {t['hover']}; border-color: {_rgba(t['accent'], .75)}; }}
+QWidget#chatTranscript, QWidget#chatTranscriptBody {{ background: transparent; }}
+QFrame#userMessageBubble {{
+    background-color: {_rgba(t['accent_dim'], .88)};
+    border: 1px solid {_rgba(t['accent'], .52)}; border-radius: 20px;
+}}
+QFrame#assistantMessageBubble {{
+    background-color: {_rgba(t['surface'], .62)};
+    border: 1px solid {_rgba(t['border'], .58)}; border-radius: 20px;
+}}
+QLabel#messageTimestamp {{ color: {t['muted']}; font-size: 10px; background: transparent; }}
+QWidget#messageActionToolbar {{ background: transparent; }}
+QToolButton#messageActionButton {{
+    background-color: {_rgba(t['surface_alt'], .65)};
+    border: 1px solid {_rgba(t['border'], .50)}; border-radius: 9px;
+}}
+QToolButton#messageActionButton:hover {{ border-color: {t['accent']}; }}
+QPushButton#topIcon, QPushButton#windowButton {{
+    background-color: transparent; color: {t['text_secondary']};
+    border: 1px solid transparent; border-radius: 10px;
+}}
+QPushButton#topIcon:hover, QPushButton#windowButton:hover {{
+    background-color: {t['hover']}; border-color: {_rgba(t['border'], .65)};
+}}
+QPushButton#windowCloseButton {{
+    background-color: transparent; border: 1px solid transparent;
+    border-radius: 9px; color: {t['muted']};
+}}
+QPushButton#windowCloseButton:hover {{
+    background-color: {t['danger_dim']}; border-color: {_rgba(t['danger'], .6)}; color: {t['danger']};
+}}
+QPushButton#accountChip {{
+    background-color: {_rgba(t['surface_alt'], .75)}; color: {t['text']};
+    border: 1px solid {_rgba(t['border'], .7)}; border-radius: 16px; font-weight: 700;
+}}
+QPushButton#accountChip:hover {{ border-color: {t['accent']}; }}
+QWidget#projectsPage, QWidget#projectsGrid, QWidget#projectDetailBody,
+QScrollArea#projectsScroll {{ background: transparent; }}
+QLabel#projectsTitle {{ color: {t['text']}; font-size: 22px; font-weight: 700; background: transparent; }}
+QLabel#projectsSubtitle, QLabel#projectsEmpty {{ color: {t['muted']}; background: transparent; }}
+QLabel#projectError {{ color: {t['danger']}; }}
+QLineEdit#projectsSearch {{
+    background-color: {_rgba(t['surface'], .60)}; border: 1px solid {_rgba(t['border'], .60)};
+    border-radius: 14px; padding: 7px 12px; color: {t['text']};
+}}
+QLineEdit#projectsSearch:focus {{ border-color: {t['accent']}; }}
+QPushButton#projectsNew {{
+    background-color: {t['accent']}; color: {t['on_accent']}; border: none;
+    border-radius: 14px; padding: 8px 16px; font-weight: 600;
+}}
+QPushButton#projectsNew:hover {{ background-color: {t['accent_strong']}; }}
+QPushButton#projectsChip, QPushButton#projectsBack {{
+    background-color: {_rgba(t['surface_alt'], .55)}; color: {t['text_secondary']};
+    border: 1px solid {_rgba(t['border'], .55)}; border-radius: 14px; padding: 6px 14px;
+}}
+QPushButton#projectsChip:checked {{
+    background-color: {t['accent_dim']}; color: {t['accent']};
+    border-color: {_rgba(t['accent'], .65)};
+}}
+QFrame#projectCard {{
+    background-color: {_rgba(t['surface'], .58)};
+    border: 1px solid {_rgba(t['border'], .55)}; border-radius: 20px;
+}}
+QFrame#projectCard:hover {{
+    background-color: {_rgba(t['surface_alt'], .78)};
+    border-color: {_rgba(t['accent'], .70)};
+}}
+QFrame#projectCard QLabel {{ background: transparent; }}
+QLabel#projectBadge {{
+    background-color: {t['accent_dim']}; color: {t['accent']};
+    border-radius: 12px; font-weight: 700; font-size: 16px;
+}}
+QLabel#projectTitle {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
+QLabel#projectDescription {{ color: {t['text_secondary']}; }}
+QLabel#projectTags {{ color: {t['accent']}; font-size: 11px; }}
+QLabel#projectFacts, QLabel#projectUpdated {{ color: {t['muted']}; font-size: 11px; }}
+QLabel#projectStatus {{
+    color: {t['muted']}; border: 1px solid {_rgba(t['border'], .60)};
+    border-radius: 10px; padding: 2px 9px; font-size: 11px;
+}}
+QLabel#projectStatus[status="active"] {{ color: {t['success']}; border-color: {_rgba(t['success'], .55)}; }}
+QLabel#projectStatus[status="paused"] {{ color: {t['warn']}; border-color: {_rgba(t['warn'], .55)}; }}
+QFrame#projectPanel {{
+    background-color: {_rgba(t['surface'], .50)};
+    border: 1px solid {_rgba(t['border'], .50)}; border-radius: 18px;
+}}
+QFrame#projectPanel QLabel {{ background: transparent; }}
+QLabel#projectPanelTitle {{ color: {t['text']}; font-weight: 600; font-size: 13px; }}
+"""
+
+
+def rail_glass_qss(name: str = "dark", accent: str | None = None,
+                   opacity: int = 72, blur: int = 40) -> str:
+    """Restyle only the side rail; backdrop blur is provided by luna_design.blur."""
+    t = build_theme(name, accent)
+    alpha = max(30, min(100, int(opacity))) / 100.0
+    edge = .12 + max(0, min(100, int(blur))) / 1000.0
+    return (
+        "QFrame#dashboardRail {"
+        f"background-color: {_rgba(t['bg_elevated'], alpha)};"
+        f"border: 1px solid {_rgba(t['border'], edge)};"
+        "border-radius: 20px; }"
+    )
