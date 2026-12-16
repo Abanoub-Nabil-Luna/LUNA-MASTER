@@ -3004,6 +3004,8 @@ _AR_TO_EN = {
     "عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:": "Redirect URL to register in the developer app:",
     "تم تسجيل الدخول. الخادم أعلن ": "Signed in. The server reported ",
     " أداة. سيظل كل استخدام للأداة خاضعًا لبوابة موافقات VEIO.": " tools. Every tool use will remain subject to VEIO approval.",
+    # Labels used as individual fragments in safe structured summaries.
+
 }
 
 _ACTIVE_LANGUAGE = "ar"
