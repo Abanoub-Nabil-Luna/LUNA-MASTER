@@ -25,6 +25,9 @@ def _validate_project_link(value):
         parsed = urlsplit(str(value).strip())
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             return "أدخل رابطًا كاملًا يبدأ بـ http:// أو https://."
+        if parsed.username or parsed.password:
+            return "لا تضع بيانات تسجيل الدخول داخل الرابط."
+        _ = parsed.port  # يرفض المنافذ غير الرقمية أو الخارجة عن النطاق.
         if any(char.isspace() for char in str(value)):
             return "الرابط لا يمكن أن يحتوي على مسافات."
         return None
