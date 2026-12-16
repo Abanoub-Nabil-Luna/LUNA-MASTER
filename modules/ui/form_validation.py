@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 import re
+from types import MappingProxyType
 
 
 Normalizer = Callable[[Any], Any]
@@ -67,7 +68,7 @@ class FormSchema:
             raise ValueError("field names cannot be empty")
         if any(not isinstance(rule, FieldRule) for rule in fields.values()):
             raise TypeError("every schema entry must be a FieldRule")
-        self.fields = dict(fields)
+        self.fields = MappingProxyType(dict(fields))
         self.strict_unknown = bool(strict_unknown)
 
     def normalize(self, name: str, value: Any) -> Any:
