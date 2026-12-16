@@ -18,6 +18,12 @@ def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_con
     assert translate_text("Model", "ar") == "النموذج"
     assert translate_text("LUNA-notes.pdf — اضغط للإزالة", "en") == "LUNA-notes.pdf — click to remove"
     assert translate_text("LUNA-notes.pdf — click to remove", "ar") == "LUNA-notes.pdf — اضغط للإزالة"
+    assert translate_text("تعذّر فتح المشروع: VEIO Alpha", "en") == "Could not open project: VEIO Alpha"
+    assert translate_text("تعذر تحديث الأرشيف: sqlite busy", "en") == "Could not refresh archive: sqlite busy"
+    assert translate_text("تعذر فحص النوافذ: Notepad — notes.txt", "en") == "Could not inspect windows: Notepad — notes.txt"
+    assert translate_text("حفظ تعديلات المشروع VEIO", "en") == "Save changes to project VEIO"
+    assert translate_text("VEIO — اضغط للإزالة", "en") == "VEIO — click to remove"
+    assert translate_text("تعذّر فتح المشروع: VEIO Alpha", "ar") == "تعذّر فتح المشروع: VEIO Alpha"
     assert translate_text("غرفة التحكم الهولوجرافية", "en") == "Holographic control room"
     assert translate_text("المجموعة الثانية: الذكاء المتقدم — 12 ميزة", "en") == "Group 2: Advanced Intelligence — 12 features"
     assert translate_text("مركز مهارات VEIO", "en") == "VEIO Skills Center"
@@ -236,3 +242,21 @@ def test_static_arabic_copy_in_all_skill_groups_and_control_room_has_english_tra
             assert translate_text(value, "en") != value, (
                 f"Missing English UI translation in {path.name}: {value!r}"
             )
+
+
+
+def test_study_archive_focus_and_integrations_labels_are_localized():
+    assert translate_text("المعلّم الذكي", "en") == "AI Tutor"
+    assert translate_text("توصيات دراستي", "en") == "My study recommendations"
+    assert translate_text("افتح إعدادات Focus Assist في Windows", "en") == "Open Focus Assist settings in Windows"
+    assert translate_text("الملف الأصلي غير موجود في مساره المسجل.", "en") == "The original file is missing from its recorded path."
+    assert translate_text("المخزن المحلي: الحذف الدقيق والتصدير متاحان.", "en") == "Local store: precise deletion and export are available."
+    assert translate_text("وضع الخصوصية الخاص يمنع اختبار اتصالات GitHub وGoogle Calendar وMCP.", "en") == "Private mode blocks tests of GitHub, Google Calendar and MCP connections."
+    assert translate_text("إرفاق ملفات", "en") == "Attach files"
+    assert translate_text("فريق", "en") == "Team"
+
+
+def test_user_filenames_and_model_names_remain_unchanged_in_both_languages():
+    for value in ("ملاحظات.txt", "تقرير.txt", "صورة.jpg", "Astra-custom-model", "deepseek-chat"):
+        assert translate_text(value, "en") == value
+        assert translate_text(value, "ar") == value
