@@ -48,6 +48,11 @@ from modules.integration.provider_lifecycle import (
     ProviderMutationResult,
 )
 from modules.integration.provider_registry_store import ProviderRegistryStore
+from modules.integration.connection_diagnostics import (
+    ConnectionDiagnostics,
+    DiagnosticDelta,
+    DiagnosticsReport,
+)
 from modules.integration.oauth_flow_guard import (
     OAuthAuthorizationAttempt,
     OAuthCallbackResult,
@@ -129,6 +134,7 @@ class ConnectionControlPlane:
         trusted_provider: Callable[[str], bool] | None = None,
         audit: Callable[[str, dict], None] | None = None,
         activity_ledger: ConnectionActivityLedger | None = None,
+        oauth_metadata_source: Callable[[], Iterable[Mapping[str, object]]] | None = None,
         monotonic: Callable[[], float] | None = None,
         wall_clock: Callable[[], datetime] | None = None,
     ):
@@ -206,6 +212,13 @@ class ConnectionControlPlane:
         self._trusted_provider_callback = trusted_provider
         self._audit = audit
         self.activity_ledger = activity_ledger
+        if oauth_metadata_source is not None and not callable(oauth_metadata_source):
+            raise ControlPlaneError("oauth_metadata_source must be callable")
+        self.diagnostics = ConnectionDiagnostics(
+            self,
+            oauth_metadata_source=oauth_metadata_source,
+            clock=wall_clock,
+        )
         self._lock = threading.RLock()
         self._reservation_ids: set[str] = set()
         self.scope_guard = ConnectionScopeGuard(
@@ -738,6 +751,46 @@ class ConnectionControlPlane:
         except Exception as exc:
             raise ControlPlaneError(
                 f"Provider mutation failed ({type(exc).__name__})."
+            ) from None
+
+    def run_diagnostics(
+        self,
+        *,
+        providers: Iterable[str] = (),
+        include_oauth: bool = True,
+    ) -> DiagnosticsReport:
+        """Run a bounded, read-only diagnostic pass over integration services."""
+        try:
+            return self.diagnostics.run(
+                providers=providers,
+                include_oauth=include_oauth,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Connection diagnostics failed ({type(exc).__name__})."
+            ) from None
+
+    def latest_diagnostics(self) -> DiagnosticsReport | None:
+        return self.diagnostics.latest()
+
+    def compare_diagnostics(
+        self,
+        previous: DiagnosticsReport,
+        current: DiagnosticsReport,
+    ) -> DiagnosticDelta:
+        try:
+            return self.diagnostics.compare(previous, current)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Diagnostics comparison failed ({type(exc).__name__})."
+            ) from None
+
+    def export_diagnostics(self, report: DiagnosticsReport | None = None) -> dict:
+        try:
+            return self.diagnostics.export(report)
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Diagnostics export failed ({type(exc).__name__})."
             ) from None
 
     def snapshot(self) -> ControlPlaneSnapshot:
