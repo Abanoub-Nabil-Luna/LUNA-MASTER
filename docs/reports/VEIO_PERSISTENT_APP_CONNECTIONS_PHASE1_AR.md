@@ -81,3 +81,11 @@ python -m py_compile modules/integration/veio_connectors.py
 - Activity queries now return the earliest unseen events first; `next_sequence` is a lossless forward cursor, so repeated small pages cannot skip or duplicate history.
 - The desktop audit callback writes allow-listed metadata to the local ledger and still forwards events to the existing LOK audit service. A corrupt ledger is never reset and does not block the existing application audit. The adapter explicitly projects each callback to the ledger allow-list before append, dropping personal and free-form fields while preserving the LOK audit payload.
 - Activity tests cover concurrency, tampering, sensitive-field rejection, symlink/path safety, file limits and atomic write failure. CI execution remains pending.
+
+## Persistent usage quota store
+
+- Added a SQLite-backed usage ledger with WAL, full synchronous commits, busy-timeout handling and atomic reservation transactions.
+- Daily call counters, minute-window events and burst tokens survive restarts. Cross-process transactions prevent multiple VEIO instances from overspending the same quota.
+- Account names are converted to one-way fingerprints; the database does not store emails, account IDs, tokens or request payloads.
+- Pending leases survive restarts and can be enumerated through the control plane for explicit recovery. A recovered lease must still match the database record before it can be settled or released.
+- Main desktop startup now points the control plane at connection_usage.sqlite3. A corrupt or unsupported database causes the control plane to fail closed rather than silently fall back to fresh in-memory quotas.
