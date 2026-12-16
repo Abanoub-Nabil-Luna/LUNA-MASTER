@@ -44,17 +44,27 @@ def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def save_window(window: QWidget, screen, output: Path, name: str) -> str | None:
+def save_window(window: QWidget, screen, output: Path, name: str) -> str:
+    """Capture a required visual artifact or fail the smoke test explicitly."""
     QApplication.processEvents()
     QTest.qWait(120)
-    pixmap = screen.grabWindow(int(window.winId())) if screen is not None else window.grab()
-    if pixmap.isNull():
+    pixmap = None
+    if screen is not None:
+        try:
+            pixmap = screen.grabWindow(int(window.winId()))
+        except Exception:
+            # Some Windows display drivers reject native window capture while
+            # QWidget.grab() can still provide a usable client-area screenshot.
+            pixmap = None
+    if pixmap is None or pixmap.isNull():
         pixmap = window.grab()
     if pixmap.isNull():
-        return None
+        raise RuntimeError(
+            f"Qt could not capture a non-empty screenshot for required artifact: {name}"
+        )
     target = output / name
-    if not pixmap.save(str(target), "PNG"):
-        return None
+    if not pixmap.save(str(target), "PNG") or not target.is_file() or target.stat().st_size <= 0:
+        raise RuntimeError(f"Qt could not save required screenshot artifact: {name}")
     return str(target)
 
 
