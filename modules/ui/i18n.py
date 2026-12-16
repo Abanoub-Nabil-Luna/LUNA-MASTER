@@ -1075,6 +1075,14 @@ _AR_TO_EN = {
 
 }
 
+_ACTIVE_LANGUAGE = "ar"
+
+
+def active_language() -> str:
+    """Return the language most recently selected for this VEIO process."""
+    return _ACTIVE_LANGUAGE
+
+
 _EN_TO_AR = {}
 for _arabic, _english in _AR_TO_EN.items():
     _EN_TO_AR.setdefault(_english, _arabic)
@@ -1221,8 +1229,10 @@ class InterfaceLanguageManager(QObject):
         self._translate_tree(root or self.root)
 
     def set_language(self, language: str) -> str:
+        global _ACTIVE_LANGUAGE
         normalized = "en" if str(language).lower() in {"en", "english"} else "ar"
         self.language = normalized
+        _ACTIVE_LANGUAGE = normalized
         self._translate_tree()
         return normalized
 
@@ -1241,4 +1251,4 @@ class InterfaceLanguageManager(QObject):
         return False
 
 
-__all__ = ["InterfaceLanguageManager", "translate_text"]
+__all__ = ["InterfaceLanguageManager", "active_language", "translate_text"]
