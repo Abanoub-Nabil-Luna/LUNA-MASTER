@@ -110,3 +110,13 @@ python -m py_compile modules/integration/veio_connectors.py
 - Reports are digest-verifiable, retained in a bounded in-memory history, exportable as structured JSON, and comparable between runs to show newly introduced, persisting and resolved findings.
 - Diagnostics are read-only and make no provider network calls or automatic repairs.
 - Added 24 tests for privacy, tamper detection, store drift, OAuth status, health failures, quota leases and report integrity.
+
+
+## Named integration policy profiles
+
+- Added four immutable presets: Strict, Balanced, Read Only and Reviewed Developer Tools.
+- Each profile defines provider/action risk ceilings, OAuth access ceilings, unknown-scope handling, exact provider/action allowlists, exact/suffix DNS domain rules, central approval requirements and daily/minute/burst/pending usage limits.
+- Administrative OAuth scopes remain denied by the built-in presets. Write and destructive actions are independently gated and still require the existing VEIO central permission flow.
+- Custom profile create/update/activate/delete operations use short-lived digest-bound plans. Built-in profiles cannot be overwritten or deleted.
+- Profile settings can be exported/imported as a digest-verified document with no account or credential data.
+- The control plane exposes profile evaluation, usage ceilings and confirmed lifecycle operations; it does not bypass the connection scope guard or execution permission gate.
