@@ -363,7 +363,9 @@ _AR_TO_EN = {
 
 }
 
-_EN_TO_AR = {english: arabic for arabic, english in _AR_TO_EN.items()}
+_EN_TO_AR = {}
+for _arabic, _english in _AR_TO_EN.items():
+    _EN_TO_AR.setdefault(_english, _arabic)
 
 
 def translate_text(value: object, language: str = "ar") -> str:
