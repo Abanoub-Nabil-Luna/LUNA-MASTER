@@ -11,6 +11,8 @@ def test_exact_dictionary_translates_known_interface_copy_and_preserves_user_con
     assert translate_text("محادثة جديدة", "en") == "New chat"
     assert translate_text("مشروع جديد", "en") == "New project"
     assert translate_text("New project", "ar") == "مشروع جديد"
+    assert translate_text("Appearance", "ar") == "المظهر"
+    assert translate_text("Model", "ar") == "النموذج"
     user_text = "دي رسالة كتبها المستخدم ومش موجودة في قاموس الواجهة"
     assert translate_text(user_text, "en") == user_text
 
