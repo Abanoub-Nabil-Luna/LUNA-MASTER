@@ -78,3 +78,11 @@ def test_windows_ui_smoke_fails_when_required_screenshot_cannot_be_captured():
     assert "Qt could not save required screenshot artifact" in helper
     assert "return None" not in helper
 
+def test_windows_ui_smoke_require_blur_rejects_disabled_or_simulated_modes():
+    script = (ROOT / "scripts" / "windows_ui_smoke.py").read_text(encoding="utf-8")
+
+    assert 'if args.require_blur and not report["glass"].get("native_blur_applied", False):' in script
+    assert 'report["glass"].get("status", "unknown")' in script
+    assert 'if not result["clear_succeeded"]:' in script
+    assert 'if not result["checks"]["reapply_native_blur"]:' in script
+
