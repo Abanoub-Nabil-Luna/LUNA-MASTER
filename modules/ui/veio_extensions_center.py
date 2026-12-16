@@ -308,7 +308,7 @@ def open_signed_plugin_import_dialog(parent, plugin_runtime, on_installed=None):
         }
         preview_button.setEnabled(False)
         status.setText("جارٍ التحقق من Sigstore وجذر الثقة وسجل الشفافية...")
-        preview_text.setPlainText("لم يتم تثبيت شيء. يتم التحقق من الملف المحدد في الخلفية.")
+        preview_text.setPlainText(_tr("لم يتم تثبيت شيء. يتم التحقق من الملف المحدد في الخلفية."))
         def operation():
             return manager.preview_signed_archive(**request)
         def succeeded(result):
@@ -1189,7 +1189,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         try:
             rows = manager.list_installed_skills()
         except Exception as exc:
-            preview_text.setPlainText("تعذر تحديث قائمة المهارات: " + str(exc)[:500])
+            preview_text.setPlainText(_tr("تعذر تحديث قائمة المهارات: " + str(exc)[:500]))
             return
         query = installed_search.text().strip().casefold()
         selected_category = category_filter.currentData()
@@ -1620,9 +1620,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             pending_plugin_preview["value"] = None
             install_plugin_button.setEnabled(False)
             refresh_plugins()
-            plugin_output_text.setPlainText(
+            plugin_output_text.setPlainText(_tr(
                 f"تم تثبيت {result['name']} بنجاح. لم يتم تشغيل الإضافة."
-            )
+            ))
         except Exception as exc:
             plugin_output_text.setPlainText(_tr("تعذر تثبيت الإضافة:\n" + str(exc)[:1000]))
 
@@ -1636,10 +1636,12 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         try:
             source = plugin_runtime.read_plugin_source(plugin_id)
             plugin_preview_text.setPlainText(
-                f"الإضافة المثبتة: {row.get('name')} ({plugin_id})\n"
-                f"الإصدار: {row.get('version')}\n"
-                f"بصمة المصدر: {row.get('source_sha256')}\n\n"
-                "معاينة كود غير منفذ:\n" + source
+                _tr(
+                    f"الإضافة المثبتة: {row.get('name')} ({plugin_id})\n"
+                    f"الإصدار: {row.get('version')}\n"
+                    f"بصمة المصدر: {row.get('source_sha256')}\n\n"
+                    "معاينة كود غير منفذ:\n"
+                ) + source
             )
         except Exception as exc:
             plugin_preview_text.setPlainText(_tr("تعذر قراءة معاينة الإضافة: " + str(exc)[:700]))
@@ -1665,7 +1667,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             plugin_runtime.remove_plugin(plugin_id)
             refresh_plugins()
             plugin_preview_text.clear()
-            plugin_output_text.setPlainText(f"تمت إزالة {plugin_id}.")
+            plugin_output_text.setPlainText(_tr(f"تمت إزالة {plugin_id}."))
         except Exception as exc:
             QMessageBox.critical(dialog, "تعذر إزالة الإضافة", str(exc)[:800])
 
@@ -1858,7 +1860,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
                 risk = str(preview.audit.get("risk_level", "unknown"))
                 install_button.setText("تثبيت المهارة بعد المراجعة")
                 install_button.setEnabled(risk not in {"critical", "unknown"})
-            preview_text.setPlainText(summary)
+            preview_text.setPlainText(_tr(summary))
             preview_button.setEnabled(True)
             browse_skill_zip_button.setEnabled(True)
             browse_skill_folder_button.setEnabled(True)
@@ -2145,7 +2147,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         open_mcp_repository_button.setEnabled(False)
         prepare_mcp_repository_button.setEnabled(False)
         search_mcp_catalog_button.setEnabled(False)
-        mcp_catalog_status.setText("جارٍ البحث في مستودعات GitHub عن خوادم MCP...")
+        mcp_catalog_status.setText(_tr("جارٍ البحث في مستودعات GitHub عن خوادم MCP..."))
         def success(rows):
             search_mcp_catalog_button.setEnabled(True)
             mcp_repository_list.clear()
@@ -2162,7 +2164,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             )
         def failure(message):
             search_mcp_catalog_button.setEnabled(True)
-            mcp_catalog_status.setText("تعذر البحث عن خوادم MCP: " + message)
+            mcp_catalog_status.setText(_tr("تعذر البحث عن خوادم MCP: " + message))
         _run_async("search_github_mcp_repositories", (query, 20), success, failure)
 
     def open_selected_mcp_repository():
@@ -2186,12 +2188,12 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         key_env.clear()
         key_header.setText("Authorization")
         key_prefix.setText("Bearer ")
-        mcp_note.setText(
+        mcp_note.setText(_tr(
             "تم تجهيز اسم الخادم فقط من مستودع GitHub. افتح README والترخيص وابحث عن "
             "عنوان Streamable HTTP الفعلي وطريقة المصادقة وإصدارات MCP المدعومة. "
             "أدخل العنوان النهائي بنفسك؛ لا تستخدم عنوان GitHub كمضيف MCP. "
             "احفظ قيمة السر في متغير بيئة، ثم أضف الخادم بعد مراجعة صلاحيات أدواته."
-        )
+        ))
         tabs.setCurrentWidget(mcp_page)
         server_url.setFocus()
 
@@ -2215,9 +2217,9 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
         item.setData(Qt.UserRole, row)
         repository_list.addItem(item)
         repository_list.setCurrentItem(item)
-        catalog_status.setText(
+        catalog_status.setText(_tr(
             "مصدر Slack الرسمي للمهارات. اضغط استكشاف المهارات داخل المستودع لعرض SKILL.md ثم اختر المهارة للمعاينة."
-        )
+        ))
         inspect_repository_button.setEnabled(True)
         use_catalog_skill_button.setEnabled(False)
         inspect_repository()
@@ -3684,7 +3686,7 @@ def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugi
             )
         def failure(message):
             update_skill_button.setEnabled(True)
-            preview_text.setPlainText("تعذر تحديث المهارة:\n" + message)
+            preview_text.setPlainText(_tr("تعذر تحديث المهارة:\n" + message))
         _run_async("update_installed_skill", (name,), success, failure)
 
     def add_mcp():
