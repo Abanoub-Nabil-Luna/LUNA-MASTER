@@ -120,6 +120,7 @@ class ConnectionControlPlane:
         *,
         provider_registry: ProviderRegistry | None = None,
         provider_registry_store: ProviderRegistryStore | None = None,
+        require_provider_persistence: bool = False,
         scope_policy: ConnectionScopePolicy | None = None,
         usage_policy: UsagePolicy | None = None,
         usage_store_path: str | None = None,
@@ -146,7 +147,10 @@ class ConnectionControlPlane:
             raise ControlPlaneError("activity_ledger must be a ConnectionActivityLedger")
         if provider_registry_store is not None and not isinstance(provider_registry_store, ProviderRegistryStore):
             raise ControlPlaneError("provider_registry_store must be a ProviderRegistryStore")
+        if type(require_provider_persistence) is not bool:
+            raise ControlPlaneError("require_provider_persistence must be boolean")
         self.provider_registry_store = provider_registry_store
+        self.require_provider_persistence = require_provider_persistence
         self.connection_manager = connection_manager
         self.provider_registry = (
             provider_registry if provider_registry is not None
@@ -685,6 +689,10 @@ class ConnectionControlPlane:
         revoke_connections: bool = False,
     ) -> ProviderMutationResult:
         """Apply a confirmed mutation and persist with compare-and-swap."""
+        if self.require_provider_persistence and self.provider_registry_store is None:
+            raise ControlPlaneError(
+                "Provider registry persistence is unavailable; mutation was not applied."
+            )
         before = tuple(self.provider_registry.list())
         persisted_digest = None
         if self.provider_registry_store is not None:
