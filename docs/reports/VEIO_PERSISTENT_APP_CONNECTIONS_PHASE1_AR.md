@@ -89,3 +89,14 @@ python -m py_compile modules/integration/veio_connectors.py
 - Account names are converted to one-way fingerprints; the database does not store emails, account IDs, tokens or request payloads.
 - Pending leases survive restarts and can be enumerated through the control plane for explicit recovery. A recovered lease must still match the database record before it can be settled or released.
 - Main desktop startup now points the control plane at connection_usage.sqlite3. A corrupt or unsupported database causes the control plane to fail closed rather than silently fall back to fresh in-memory quotas.
+
+
+## OAuth flow and provider lifecycle controls
+
+- Added a separate PKCE S256 OAuth flow guard for custom authorization flows. It binds each callback to one exact redirect URI and one high-entropy state, consumes the callback once, expires old attempts and removes verifier material when an attempt is terminal.
+- The guard does not perform network requests or replace the official MCP SDK OAuth implementation. Its ephemeral grant must be handed directly to the existing secure token-exchange code and must never be logged.
+- Added a provider lifecycle manager for custom connectors. Install/update/review/enable/disable/remove are previewed as immutable digest-bound plans with expiry and compare-and-swap protection.
+- User-installed manifests are forced to user-defined trust and disabled on installation. Built-in identifiers are reserved. Manual trust review and activation are separate steps.
+- Provider removal rechecks active connections and requires explicit revocation consent. Registry changes are persisted using the provider store's expected-digest check; on persistence failure the in-memory registry is restored.
+- The control plane now exposes the PKCE attempt lifecycle and provider lifecycle plan/apply methods.
+- Added OAuth, provider lifecycle and control-plane integration tests to the fast quality gate. Actual execution results are still required before the batch can be considered ready.
