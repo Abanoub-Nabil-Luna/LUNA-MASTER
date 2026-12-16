@@ -1031,6 +1031,9 @@ def test_new_csv_and_local_plugin_reports_translate_labels_not_user_values(monke
         "The column needs at least 5 numeric values for distribution."
     )
     assert format_data_analysis_error("خطأ غير معروف من المحلل") == "خطأ غير معروف من المحلل"
+    assert format_data_analysis_error(
+        "عدد المجموعات يتجاوز الحد (20). صغّر البيانات أو حدد لاحقًا."
+    ) == "Number of groups exceeds the limit (20). Reduce the data or narrow the selection."
 
     discovery = format_discovery({
         "discovered": [{
@@ -1129,6 +1132,7 @@ def test_new_observability_and_workflow_builder_ui_is_bilingual(monkeypatch):
     assert "Step 2 must be an object." in validation
     assert "Disallowed action in step s1: delete_file" in validation
     assert "رسالة فنية غير معروفة يجب أن تبقى كما هي" in validation
+    assert translate_text("الخطوة التي كتبها المستخدم", "en") == "الخطوة التي كتبها المستخدم"
 
     panel = WorkflowBuilderPanel(object(), ["log"], root)
     assert panel.name_edit.placeholderText() == "Plan name (required)"
