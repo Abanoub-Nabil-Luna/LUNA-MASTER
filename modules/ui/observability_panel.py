@@ -41,8 +41,11 @@ def _format_secs(value: Any) -> str:
         return '—'
     if secs >= 60.0:
         minutes, rest = divmod(secs, 60.0)
-        return f'{int(minutes)} {_tr("د")} {rest:.0f} {_tr("ث")}'
-    return f'{secs:.1f} {_tr("ث")}'
+        minute_unit = "m" if active_language() == "en" else "د"
+        second_unit = "s" if active_language() == "en" else "ث"
+        return f'{int(minutes)} {minute_unit} {rest:.0f} {second_unit}'
+    second_unit = "s" if active_language() == "en" else "ث"
+    return f'{secs:.1f} {second_unit}'
 
 
 class ObservabilityCard(QFrame):
