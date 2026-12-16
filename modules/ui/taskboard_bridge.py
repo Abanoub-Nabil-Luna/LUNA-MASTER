@@ -14,8 +14,12 @@
 """
 from __future__ import annotations
 
+from html import escape
+
 from PySide6.QtCore import QObject, QTimer, Signal, Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+
+from modules.ui.i18n import active_language, translate_text
 
 REQUIRED = ('task_board', 'source_registry', 'background_host', 'LOK')
 
@@ -53,41 +57,56 @@ def build_snapshot(task_board, source_registry, background_host) -> dict:
             'host': host_stats}
 
 
+def _tr(value: str) -> str:
+    return translate_text(value, active_language())
+
+
 def format_snapshot(snapshot: dict) -> str:
-    """تنسيق نصي للوحة — يُختبر headless؛ لا أسرار ولا HTML من مصدر خارجي."""
+    """Format trusted UI labels with escaped task data; never execute snapshot HTML."""
     lines: list[str] = []
     counts = snapshot.get('counts', {})
     if counts:
-        buckets = ' · '.join(f'{name}: {count}' for name, count in sorted(counts.items()))
-        lines.append(f'<b>المهام</b> — {buckets}')
+        buckets = ' · '.join(
+            f'{escape(str(name))}: {escape(str(count))}'
+            for name, count in sorted(counts.items())
+        )
+        lines.append(f'<b>{escape(_tr("المهام"))}</b> — {buckets}')
     else:
-        lines.append('<b>المهام</b> — لا مهام مرآة بعد')
+        lines.append(f'<b>{escape(_tr("المهام"))}</b> — {escape(_tr("لا مهام مرآة بعد"))}')
     approvals = snapshot.get('pending_approvals', [])
     if approvals:
-        lines.append('<b>موافقات معلقة</b>')
+        lines.append(f'<b>{escape(_tr("موافقات معلقة"))}</b>')
         for approval in approvals[:5]:
-            lines.append(f"• {approval.get('action', '?')} — {approval.get('permission', '?')}")
+            action = escape(str(approval.get('action', '?')))
+            permission = escape(str(approval.get('permission', '?')))
+            lines.append(f"• {action} — {permission}")
         if len(approvals) > 5:
-            lines.append(f'• +{len(approvals) - 5} أخرى')
+            lines.append(f'• +{len(approvals) - 5} {escape(_tr("أخرى"))}')
     else:
-        lines.append('موافقات معلقة: لا شيء')
+        lines.append(escape(_tr("موافقات معلقة: لا شيء")))
     decisions = snapshot.get('decisions', [])
     if decisions:
-        lines.append('<b>آخر القرارات الاستباقية</b>')
+        lines.append(f'<b>{escape(_tr("آخر القرارات الاستباقية"))}</b>')
         for decision in decisions[:5]:
-            lines.append(f"• {decision.get('decision', '?')}")
+            lines.append(f"• {escape(str(decision.get('decision', '?')))}")
     sources = snapshot.get('sources', [])
     if sources:
         summary: dict[str, int] = {}
         for row in sources:
             state = str(row.get('status', ''))
             summary[state] = summary.get(state, 0) + 1
-        parts = [f'{_SOURCES_STATE_LABEL.get(state, state)}: {count}'
-                 for state, count in sorted(summary.items())]
-        lines.append('<b>المصادر</b> — ' + ' · '.join(parts))
-        unready = [row['id'] for row in sources if row.get('status') == 'needs_setup']
+        parts = [
+            f'{escape(_tr(_SOURCES_STATE_LABEL.get(state, state)))}: {count}'
+            for state, count in sorted(summary.items())
+        ]
+        lines.append(f'<b>{escape(_tr("المصادر"))}</b> — ' + ' · '.join(parts))
+        unready = [escape(str(row.get('id', ''))) for row in sources
+                   if row.get('status') == 'needs_setup']
         if unready:
-            lines.append('ربط الحسابات مطلوب قبل أي استقصاء: ' + ', '.join(unready))
+            lines.append(
+                escape(_tr("ربط الحسابات مطلوب قبل أي استقصاء: "))
+                + ', '.join(unready)
+            )
     return '<br>'.join(lines) if lines else ''
 
 
