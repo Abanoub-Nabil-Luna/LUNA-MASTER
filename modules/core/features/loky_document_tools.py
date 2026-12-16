@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from pathlib import Path
+from modules.foundation.path_safety import has_reparse_component
 
 # تدقيق المرحلة 12: حدود معلنة بلا انحياز — لا حذف صامت.
 MAX_PPTX_SECTIONS = 20
@@ -80,14 +81,22 @@ def _table_from_text(content: str) -> list[list[str]]:
     return rows if len(rows) > 1 else [["النتيجة", str(content or "").strip()]]
 
 
+def _ensure_local_export_target(target: Path) -> Path:
+    """النظام 5: فحص حدود المسارات — رفض وجهة تصدير تمر عبر رابط رمزي أو نقطة إعادة معالجة (reparse)."""
+    if has_reparse_component(target):
+        raise OSError("Refusing redirected export target (symlink or reparse point).")
+    return target
+
+
 def export_docx(project_dir: str | Path, title: str, content: str) -> Path:
+    root = Path(project_dir).resolve() / "generated_media"
+    _ensure_local_export_target(root)
     try:
         from docx import Document
         from docx.enum.text import WD_ALIGN_PARAGRAPH
         from docx.shared import Pt
     except ImportError as exc:
         raise RuntimeError("تصدير Word يحتاج python-docx.") from exc
-    root = Path(project_dir).resolve() / "generated_media"
     root.mkdir(parents=True, exist_ok=True)
     target = root / f"{_title_slug(title)}_{datetime.now():%Y%m%d_%H%M%S}.docx"
     doc = Document()
@@ -112,13 +121,14 @@ def export_docx(project_dir: str | Path, title: str, content: str) -> Path:
 
 
 def export_pptx(project_dir: str | Path, title: str, content: str) -> Path:
+    root = Path(project_dir).resolve() / "generated_media"
+    _ensure_local_export_target(root)
     try:
         from pptx import Presentation
         from pptx.util import Inches, Pt
         from pptx.dml.color import RGBColor
     except ImportError as exc:
         raise RuntimeError("تصدير PowerPoint يحتاج python-pptx.") from exc
-    root = Path(project_dir).resolve() / "generated_media"
     root.mkdir(parents=True, exist_ok=True)
     target = root / f"{_title_slug(title)}_{datetime.now():%Y%m%d_%H%M%S}.pptx"
     prs = Presentation()
@@ -186,13 +196,14 @@ def export_pptx(project_dir: str | Path, title: str, content: str) -> Path:
 
 
 def export_xlsx(project_dir: str | Path, title: str, content: str) -> Path:
+    root = Path(project_dir).resolve() / "generated_media"
+    _ensure_local_export_target(root)
     try:
         from openpyxl import Workbook, load_workbook
         from openpyxl.styles import Font, PatternFill, Alignment
         from openpyxl.utils import get_column_letter
     except ImportError as exc:
         raise RuntimeError("تصدير Excel يحتاج openpyxl.") from exc
-    root = Path(project_dir).resolve() / "generated_media"
     root.mkdir(parents=True, exist_ok=True)
     target = root / f"{_title_slug(title)}_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
     rows = _table_from_text(content)
