@@ -81,12 +81,13 @@ class ArchiveCenterDialog(QDialog):
         if controller is None:
             raise ArchiveCenterError("ArchiveCenterController is required.")
         self.controller = controller
+        self.setObjectName("archiveCenterDialog")
         self.setWindowTitle("الأرشيف الذكي")
         self.setMinimumSize(760, 560)
 
         layout = QVBoxLayout(self)
         heading = QLabel("الأرشيف الذكي")
-        heading.setObjectName("pageTitle")
+        heading.setObjectName("archiveCenterTitle")
         layout.addWidget(heading)
         layout.addWidget(QLabel(
             "يحفظ الأرشيف محليًا على هذا الجهاز بيانات وصفية وبصمة الملف والوسوم فقط. "
@@ -94,26 +95,35 @@ class ArchiveCenterDialog(QDialog):
         ))
 
         self.search = QLineEdit(self)
+        self.search.setObjectName("archiveCenterSearch")
         self.search.setPlaceholderText("ابحث باسم الملف أو مساره...")
         self.search.setClearButtonEnabled(True)
         layout.addWidget(self.search)
 
         self.items = QListWidget(self)
+        self.items.setObjectName("archiveCenterItems")
         self.items.setAlternatingRowColors(True)
         layout.addWidget(self.items, 1)
 
         self.stats_label = QLabel("")
+        self.stats_label.setObjectName("archiveCenterStats")
         self.status_label = QLabel("")
+        self.status_label.setObjectName("archiveCenterStatus")
         self.status_label.setWordWrap(True)
         layout.addWidget(self.stats_label)
         layout.addWidget(self.status_label)
 
         actions = QHBoxLayout()
         self.add_button = QPushButton("＋ إضافة ملفات")
+        self.add_button.setObjectName("archiveCenterAdd")
         self.open_button = QPushButton("فتح المجلد")
+        self.open_button.setObjectName("archiveCenterOpen")
         self.tag_button = QPushButton("إضافة وسم")
+        self.tag_button.setObjectName("archiveCenterTag")
         self.remove_button = QPushButton("إزالة السجل")
+        self.remove_button.setObjectName("archiveCenterRemove")
         self.duplicates_button = QPushButton("كشف التكرار")
+        self.duplicates_button.setObjectName("archiveCenterDuplicates")
         for button in (self.add_button, self.open_button, self.tag_button,
                        self.remove_button, self.duplicates_button):
             actions.addWidget(button)
@@ -121,6 +131,7 @@ class ArchiveCenterDialog(QDialog):
 
         retention = QHBoxLayout()
         self.retention_days = QSpinBox(self)
+        self.retention_days.setObjectName("archiveCenterRetentionDays")
         self.retention_days.setRange(1, 36500)
         self.keep_forever = QCheckBox("بدون انتهاء")
         current_retention = self.controller.retention_days()
@@ -134,7 +145,9 @@ class ArchiveCenterDialog(QDialog):
             lambda checked: self.retention_days.setEnabled(not checked)
         )
         self.retention_button = QPushButton("حفظ سياسة الاحتفاظ")
+        self.retention_button.setObjectName("archiveCenterSaveRetention")
         self.purge_button = QPushButton("معاينة/تنظيف السجلات المنتهية")
+        self.purge_button.setObjectName("archiveCenterPurge")
         retention.addWidget(QLabel("الاحتفاظ بالأيام:"))
         retention.addWidget(self.retention_days)
         retention.addWidget(self.keep_forever)

@@ -65,6 +65,7 @@ class PersonalSystemsCenter(QDialog):
         self.time_ledger = time_ledger
         self.day_plan = day_plan
         self._finance_unlocked = False
+        self.setObjectName("personalSystemsCenterDialog")
         self.setWindowTitle("VEIO — الأنظمة الشخصية")
         self.setLayoutDirection(Qt.RightToLeft)
         self.resize(940, 680)
@@ -82,6 +83,7 @@ class PersonalSystemsCenter(QDialog):
         root.addWidget(intro)
 
         self.tabs = QTabWidget()
+        self.tabs.setObjectName("personalSystemsTabs")
         root.addWidget(self.tabs, 1)
         self._build_life_tab()
         self._build_coach_tab()
@@ -93,6 +95,7 @@ class PersonalSystemsCenter(QDialog):
         footer = QHBoxLayout()
         footer.addStretch(1)
         close_button = QPushButton("إغلاق")
+        close_button.setObjectName("personalSystemsClose")
         close_button.clicked.connect(self.accept)
         footer.addWidget(close_button)
         root.addLayout(footer)
@@ -101,6 +104,7 @@ class PersonalSystemsCenter(QDialog):
 
     def _tab(self, title: str) -> tuple[QWidget, QVBoxLayout]:
         page = QWidget()
+        page.setObjectName("personalSystemsTabPage")
         page.setLayoutDirection(Qt.RightToLeft)
         layout = QVBoxLayout(page)
         layout.setContentsMargins(14, 14, 14, 14)
@@ -111,6 +115,7 @@ class PersonalSystemsCenter(QDialog):
     @staticmethod
     def _output(layout: QVBoxLayout, *, minimum_height: int = 150) -> QTextBrowser:
         output = QTextBrowser()
+        output.setObjectName("personalSystemsOutput")
         output.setOpenExternalLinks(False)
         output.setMinimumHeight(minimum_height)
         layout.addWidget(output, 1)
@@ -118,6 +123,7 @@ class PersonalSystemsCenter(QDialog):
 
     def _button(self, label: str, callback: Callable[[], None]) -> QPushButton:
         button = QPushButton(label)
+        button.setObjectName("personalSystemsAction")
         button.setCursor(Qt.PointingHandCursor)
         button.clicked.connect(lambda _checked=False: self._dispatch(callback, label))
         return button

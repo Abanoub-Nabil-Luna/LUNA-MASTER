@@ -26,6 +26,7 @@ def build_windows_settings_tab(
 ) -> QWidget:
     """Build a page that exposes only consent-gated, read-only window discovery."""
     page = QWidget(parent)
+    page.setObjectName("windowsAutomationSettingsPage")
     layout = QVBoxLayout(page)
     layout.setContentsMargins(8, 8, 8, 8)
     layout.setSpacing(10)
@@ -41,18 +42,22 @@ def build_windows_settings_tab(
     layout.addWidget(screen_consent_note)
 
     status = QLabel("")
+    status.setObjectName("windowsAutomationStatus")
     status.setWordWrap(True)
     status.setObjectName("workspaceCardHint")
     layout.addWidget(status)
 
     actions = QHBoxLayout()
     scan_button = QPushButton("فحص النوافذ المفتوحة")
+    scan_button.setObjectName("windowsAutomationScan")
     features_button = QPushButton("إدارة مهارة فهم الشاشة")
+    features_button.setObjectName("windowsAutomationFeatures")
     actions.addWidget(scan_button)
     actions.addWidget(features_button)
     layout.addLayout(actions)
 
     output = QTextBrowser()
+    output.setObjectName("windowsAutomationOutput")
     output.setMinimumHeight(150)
     output.setPlaceholderText("تظهر هنا أسماء النوافذ المرئية بعد طلب الفحص.")
     layout.addWidget(output, 1)
@@ -100,6 +105,7 @@ def build_focus_settings_tab(
 ) -> QWidget:
     """Build a persisted VEIO focus panel; Windows Focus Assist remains user-controlled."""
     page = QWidget(parent)
+    page.setObjectName("veioFocusSettingsPage")
     layout = QVBoxLayout(page)
     layout.setContentsMargins(8, 8, 8, 8)
     layout.setSpacing(10)

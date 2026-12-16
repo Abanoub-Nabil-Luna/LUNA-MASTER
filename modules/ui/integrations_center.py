@@ -67,6 +67,7 @@ def open_integrations_center(embedded=False):
         open_settings_section('integrations')
         return settings_manage_integrations_page
     dialog = QWidget(window) if embedded else QDialog(window)
+    dialog.setObjectName('integrationsCenter')
     dialog.setWindowTitle('التكاملات وحالة الأنظمة')
     dialog.resize(760, 760)
     dialog.setLayoutDirection(Qt.RightToLeft)
@@ -106,8 +107,9 @@ def open_integrations_center(embedded=False):
             state_labels.get(item['state'], item['state']),
             'statusOk' if item['state'] in {'ready', 'running', 'adapted'} else 'workspaceCardHint'
         )
-        result = _plain_label('', 'workspaceCardHint', wrap=True)
+        result = _plain_label('', 'integrationsResult', wrap=True)
         test_button = QPushButton('اختبار الاتصال')
+        test_button.setObjectName('integrationTestButton')
         test_button.setCursor(Qt.PointingHandCursor)
         # السجلات المحلية (local/capability) بلا زر اختبار خارجي أصلًا؛
         # الباقي: جاهز + سماح سحابي صريح فقط — حارس الخصوصية المركزي.
