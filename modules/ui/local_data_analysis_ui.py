@@ -11,9 +11,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 
+from modules.ui.i18n import active_language, translate_text
+
 from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QPushButton, QVBoxLayout,
                                QWidget)
+
+
+
+def _tr(value: str) -> str:
+    return translate_text(value, active_language())
+
 
 _BAR_WIDTH = 24
 
@@ -28,11 +36,12 @@ def _bar(count: int, max_count: int) -> str:
 def format_distribution(result: dict[str, Any]) -> str:
     """توزيع عمود: ملخص + مدرج تكراري نصي من histogram الحقيقي."""
     if not isinstance(result, dict) or "histogram" not in result:
-        return "نتيجة توزيع غير صالحة."
+        return _tr("نتيجة توزيع غير صالحة.")
     lines = [
-        f"العمود: {result.get('column', '')} — عدد القيم الرقمية: {result.get('n', 0)}",
-        f"أدنى: {result.get('min')} · أعلى: {result.get('max')} · المتوسط: {result.get('mean')} · الوسيط: {result.get('median')}",
-        "الأرباع: " + " · ".join(f"{k}={v}" for k, v in (result.get("quantiles") or {}).items()),
+        _tr("العمود: ") + str(result.get("column", "")) + _tr(" — عدد القيم الرقمية: ") + str(result.get("n", 0)),
+        _tr("أدنى: ") + str(result.get("min")) + _tr(" · أعلى: ") + str(result.get("max"))
+        + _tr(" · المتوسط: ") + str(result.get("mean")) + _tr(" · الوسيط: ") + str(result.get("median")),
+        _tr("الأرباع: ") + " · ".join(f"{k}={v}" for k, v in (result.get("quantiles") or {}).items()),
         "",
     ]
     histogram = result.get("histogram") or []
@@ -41,7 +50,7 @@ def format_distribution(result: dict[str, Any]) -> str:
         count = int(row.get("count", 0))
         lines.append(f"{row.get('bin', '')} — {count} {'| ' + _bar(count, max_count) if count else ''}")
     if result.get("truncated"):
-        lines.append("تنبيه: العينة اقتُطعت عند السقف الآمن (5000 صف).")
+        lines.append(_tr("تنبيه: العينة اقتُطعت عند السقف الآمن (5000 صف)."))
     lines.append(str(result.get("privacy", "")))
     return "\n".join(lines)
 
@@ -49,9 +58,10 @@ def format_distribution(result: dict[str, Any]) -> str:
 def format_correlations(result: dict[str, Any]) -> str:
     """ارتباطات بيرسون: أقوى الاقترانات أولًا — مع رفض صريح للسببية."""
     if not isinstance(result, dict) or "pairs" not in result:
-        return "نتيجة ارتباطات غير صالحة."
-    strength_ar = {"strong": "قوية", "moderate": "متوسطة", "weak": "ضعيفة"}
-    lines = [f"الملف: {result.get('file', '')} — صفوف محللة: {result.get('rows_analyzed', 0)}", ""]
+        return _tr("نتيجة ارتباطات غير صالحة.")
+    strength_ar = {"strong": _tr("قوية"), "moderate": _tr("متوسطة"), "weak": _tr("ضعيفة")}
+    lines = [_tr("الملف: ") + str(result.get("file", "")) + _tr(" — صفوف محللة: ")
+             + str(result.get("rows_analyzed", 0)), ""]
     pairs = sorted(result.get("pairs") or [], key=lambda p: -abs(float(p.get("pearson_r", 0))))
     for pair in pairs[:20]:
         lines.append(
@@ -59,7 +69,7 @@ def format_correlations(result: dict[str, Any]) -> str:
             f"({strength_ar.get(pair.get('strength'), pair.get('strength'))}) · n={pair.get('n')}"
         )
     if not pairs:
-        lines.append("لا توجد أعمدة رقمية كافية (يلزم 3 قيم على الأقل لكل عمود).")
+        lines.append(_tr("لا توجد أعمدة رقمية كافية (يلزم 3 قيم على الأقل لكل عمود)."))
     lines.append("")
     lines.append(str(result.get("note", "")))
     if result.get("truncated"):
@@ -70,15 +80,19 @@ def format_correlations(result: dict[str, Any]) -> str:
 def format_group_compare(result: dict[str, Any]) -> str:
     """مقارنة مجموعات: عدد/متوسط/وسيط/مدى لكل مجموعة — بلا صفوف فردية."""
     if not isinstance(result, dict) or "groups" not in result:
-        return "نتيجة مقارنة غير صالحة."
+        return _tr("نتيجة مقارنة غير صالحة.")
     lines = [
-        f"المجموعات حسب «{result.get('group_column', '')}» على «{result.get('value_column', '')}» "
-        f"— صفوف: {result.get('rows_analyzed', 0)}", "",
+        _tr("المجموعات حسب «") + str(result.get("group_column", "")) + _tr("» على «")
+        + str(result.get("value_column", "")) + _tr("» — صفوف: ")
+        + str(result.get("rows_analyzed", 0)), "",
     ]
     for group in result.get("groups") or []:
         lines.append(
-            f"{group.get('group')}: عدد={group.get('count')} · متوسط={group.get('mean')} "
-            f"· وسيط={group.get('median')} · مدى=[{group.get('min')}، {group.get('max')}]"
+            str(group.get("group")) + ": " + _tr("عدد=") + str(group.get("count"))
+            + _tr(" · متوسط=") + str(group.get("mean")) + _tr(" · وسيط=") + str(group.get("median"))
+            + _tr(" · مدى=[") + str(group.get("min"))
+            + (", " if active_language() == "en" else "، ")
+            + str(group.get("max")) + "]"
         )
     if result.get("truncated"):
         lines.append("تنبيه: العينة اقتُطعت عند السقف الآمن (5000 صف).")
@@ -100,10 +114,9 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
     layout = QVBoxLayout(section)
     layout.setContentsMargins(8, 8, 8, 8)
 
-    hint = QLabel(
-        "تحليل CSV محلي فقط: بلا شبكة ولا رفع بيانات؛ تُعرض إحصاءات مجمعة والارتباط لا يعني السببية. "
-        "القراءة مقيدة بمجلد المشروع ومجلدات بيانات المستخدم المألوفة."
-    )
+    hint = QLabel(_tr(
+        "تحليل CSV محلي فقط: بلا شبكة ولا رفع بيانات؛ تُعرض إحصاءات مجمعة والارتباط لا يعني السببية. القراءة مقيدة بمجلد المشروع ومجلدات بيانات المستخدم المألوفة."
+    ))
     hint.setObjectName("workspaceCardHint")
     hint.setWordWrap(True)
     layout.addWidget(hint)
@@ -111,12 +124,12 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
     path_row = QHBoxLayout()
     path_input = QLineEdit(section)
     path_input.setObjectName("dataAnalysisPathInput")
-    path_input.setPlaceholderText("مسار ملف CSV...")
-    browse = QPushButton("استعراض…", section)
+    path_input.setPlaceholderText(_tr("مسار ملف CSV..."))
+    browse = QPushButton(_tr("استعراض…"), section)
     browse.setObjectName("dataAnalysisBrowseButton")
 
     def _browse() -> None:
-        chosen, _filter = QFileDialog.getOpenFileName(section, "اختر ملف CSV", "", "CSV (*.csv);;كل الملفات (*)")
+        chosen, _filter = QFileDialog.getOpenFileName(section, _tr("اختر ملف CSV"), "", _tr("CSV (*.csv);;كل الملفات (*)"))
         if chosen:
             path_input.setText(chosen)
 
@@ -126,8 +139,8 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
     layout.addLayout(path_row)
 
     cols_row = QHBoxLayout()
-    value_col = QLineEdit(section); value_col.setObjectName("dataAnalysisValueColumn"); value_col.setPlaceholderText("عمود القيمة (رقمي)")
-    group_col = QLineEdit(section); group_col.setObjectName("dataAnalysisGroupColumn"); group_col.setPlaceholderText("عمود المجموعة (للمقارنة)")
+    value_col = QLineEdit(section); value_col.setObjectName("dataAnalysisValueColumn"); value_col.setPlaceholderText(_tr("عمود القيمة (رقمي)"))
+    group_col = QLineEdit(section); group_col.setObjectName("dataAnalysisGroupColumn"); group_col.setPlaceholderText(_tr("عمود المجموعة (للمقارنة)"))
     cols_row.addWidget(value_col, 1)
     cols_row.addWidget(group_col, 1)
     layout.addLayout(cols_row)
@@ -136,7 +149,7 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
     output.setObjectName("dataAnalysisOutput")
     output.setReadOnly(True)
     output.setMinimumHeight(220)
-    output.setPlaceholderText("النتائج تظهر هنا بعد اختيار ملف وتشغيل تحليل.")
+    output.setPlaceholderText(_tr("النتائج تظهر هنا بعد اختيار ملف وتشغيل تحليل."))
 
     def _run(kind: str) -> None:
         try:
@@ -144,7 +157,7 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
                 authorize()
             file_path = path_input.text().strip()
             if not file_path:
-                output.setPlainText("اختر ملف CSV أولًا.")
+                output.setPlainText(_tr("اختر ملف CSV أولًا."))
                 return
             engine = analyzer if analyzer is not None else _default_analyzer()
             if kind == "correlations":
@@ -152,14 +165,14 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
             elif kind == "distribution":
                 column = value_col.text().strip()
                 if not column:
-                    output.setPlainText("اكتب اسم عمود القيمة الرقمية للتوزيع.")
+                    output.setPlainText(_tr("اكتب اسم عمود القيمة الرقمية للتوزيع."))
                     return
                 text = format_distribution(engine.distribution(file_path, column))
             else:
                 group = group_col.text().strip()
                 value = value_col.text().strip()
                 if not group or not value:
-                    output.setPlainText("اكتب عمود المجموعة وعمود القيمة للمقارنة.")
+                    output.setPlainText(_tr("اكتب عمود المجموعة وعمود القيمة للمقارنة."))
                     return
                 text = format_group_compare(engine.group_compare(file_path, group, value))
             output.setPlainText(text)
@@ -168,9 +181,9 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
 
     buttons_row = QHBoxLayout()
     for label, kind, name in (
-        ("ارتباطات", "correlations", "dataAnalysisCorrButton"),
-        ("توزيع عمود", "distribution", "dataAnalysisDistButton"),
-        ("مقارنة مجموعات", "group_compare", "dataAnalysisGroupButton"),
+        (_tr("ارتباطات"), "correlations", "dataAnalysisCorrButton"),
+        (_tr("توزيع عمود"), "distribution", "dataAnalysisDistButton"),
+        (_tr("مقارنة مجموعات"), "group_compare", "dataAnalysisGroupButton"),
     ):
         button = QPushButton(label, section)
         button.setObjectName(name)
