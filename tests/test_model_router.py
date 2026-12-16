@@ -1204,3 +1204,18 @@ def test_deepseek_json_word_in_text_part_satisfies_json_mode_prompt_requirement(
     assert json.loads(result) == {"ok": True}
     assert captured["payload"]["response_format"] == {"type": "json_object"}
 
+def test_deepseek_json_mode_keyword_in_assistant_history_is_not_enough(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-json-test-secret")
+    router = ModelRouter("deepseek")
+    requests = []
+    monkeypatch.setattr(router, "_post_json", lambda *args, **kwargs: requests.append(args))
+    with pytest.raises(ModelRouterError, match="requires the word JSON"):
+        router.complete(
+            [
+                {"role": "assistant", "content": "I previously said JSON."},
+                {"role": "user", "content": "Return a structured object."},
+            ],
+            response_format={"type": "json_object"},
+        )
+    assert requests == []
+
