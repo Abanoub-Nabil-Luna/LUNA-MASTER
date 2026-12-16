@@ -7,6 +7,7 @@ up when Qt creates/shows them; dynamic labels are re-evaluated on show.
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QTimer
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QAbstractButton, QComboBox, QGroupBox, QLabel, QLineEdit, QMenu,
     QPlainTextEdit, QTabWidget, QTextEdit, QWidget,
@@ -374,6 +375,8 @@ class InterfaceLanguageManager(QObject):
                 rendered = translate_text(source, self.language)
                 if obj.tabText(index) != rendered:
                     obj.setTabText(index, rendered)
+        if isinstance(obj, QAction):
+            self._set_text_value(obj, obj.text, obj.setText, "text")
         if isinstance(obj, QMenu):
             self._set_text_value(obj, obj.title, obj.setTitle, "menu_title")
         if isinstance(obj, QWidget):
@@ -411,11 +414,18 @@ class InterfaceLanguageManager(QObject):
         self._translate_tree()
         return normalized
 
+    def _safe_translate_tree(self, root) -> None:
+        try:
+            self._translate_tree(root)
+        except RuntimeError:
+            # A transient Qt child can be deleted before the queued callback runs.
+            return
+
     def eventFilter(self, watched, event):
         if event.type() in (QEvent.ChildAdded, QEvent.Show):
             candidate = event.child() if event.type() == QEvent.ChildAdded else watched
             if candidate is not None:
-                QTimer.singleShot(0, lambda item=candidate: self._translate_tree(item))
+                QTimer.singleShot(0, lambda item=candidate: self._safe_translate_tree(item))
         return False
 
 
