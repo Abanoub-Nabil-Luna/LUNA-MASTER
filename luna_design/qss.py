@@ -1576,9 +1576,6 @@ QPushButton:focus, QToolButton:focus, QComboBox:focus,
 QCheckBox:focus, QRadioButton:focus, QSlider:focus {{
     outline: none;
 }}
-QPushButton:focus-visible, QToolButton:focus-visible {{
-    border: 1px solid {t['accent']};
-}}
 \n\n""".strip() + "\n"
 
 def menu_qss(name: str = 'dark', accent: str | None = None, font_scale: float = 1.0,
