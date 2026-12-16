@@ -2513,6 +2513,8 @@ def select_chat_provider(
         MODEL = MODEL_ROUTER.model
         if MODEL_ROUTER.provider == 'groq':
             API_KEY = MODEL_ROUTER.api_key()
+        WEB.llm = web_llm if _luna_model_is_ready('research') else None
+        refresh_system_prompt()
         _selection = {'provider': provider, 'model': MODEL_ROUTER.model}
         if _registered_model_id:
             _selection['registered_model_id'] = _registered_model_id
@@ -3590,49 +3592,69 @@ def open_group_one_center(embedded=False):
             item = GROUP_ONE.add_model(provider.text(), model.text(), endpoint.text(), keyenv.text())
             show(box, {"تم التسجيل": item, "تنبيه": "لم يتم حفظ مفتاح سري؛ يتم قراءة المفتاح من متغير البيئة عند الحاجة."})
             refresh_models()
+            populate_model_selector()
         except Exception as e: QMessageBox.warning(dialog, 'تعذر إضافة الموديل', str(e))
     def remove_model():
         rows = GROUP_ONE.list_models()
-        if not rows: return
+        if not rows:
+            return
         labels = [f"{x['provider']} / {x['model']}" for x in rows]
         choice, ok = QInputDialog.getItem(dialog, 'حذف موديل', 'اختر الموديل:', labels, 0, False)
-        if ok:
-            item = rows[labels.index(choice)]; GROUP_ONE.remove_model(item['id']); refresh_models()
+        if not ok:
+            return
+        item = rows[labels.index(choice)]
+        selected_id = ""
+        try:
+            saved_selection = json.loads(
+                PROVIDER_SELECTION_PATH.read_text(encoding='utf-8')
+            ) if PROVIDER_SELECTION_PATH.is_file() else {}
+            selected_id = str(saved_selection.get('registered_model_id') or '')
+        except (OSError, ValueError, TypeError):
+            saved_selection = {}
+        was_active = bool(item.get('active')) or selected_id == str(item.get('id') or '')
+        if not GROUP_ONE.remove_model(item['id']):
+            QMessageBox.information(dialog, 'حذف موديل', 'الموديل لم يعد موجودًا في السجل.')
+            refresh_models()
+            populate_model_selector()
+            return
+        if was_active:
+            # Removing the active custom adapter must not leave a dangling selection ID.
+            if not select_chat_provider(str(item.get('provider') or MODEL_ROUTER.provider)):
+                QMessageBox.warning(
+                    dialog, 'حذف موديل',
+                    'تم حذف السجل، لكن تعذر إعادة الموجّه إلى الإعداد الافتراضي. راجع اختيار المزود.',
+                )
+        populate_model_selector()
+        refresh_models()
     def activate_selected_model():
         rows = GROUP_ONE.list_models()
-        if not rows: return
+        if not rows:
+            return
         labels = [f"{x['provider']} / {x['model']}" for x in rows]
         choice, ok = QInputDialog.getItem(dialog, 'تفعيل موديل', 'اختر الموديل والمزود:', labels, 0, False)
-        if ok:
-            try:
-                selected = GROUP_ONE.activate_model(rows[labels.index(choice)]['id'])
-                global MODEL, API_KEY
-                provider_name = selected.get('provider', 'groq')
-                env_name = selected.get('api_key_env') or None
-                MODEL_ROUTER.configure(provider_name, selected['model'], selected.get('endpoint') or None, env_name)
-                MODEL = MODEL_ROUTER.model
-                if MODEL_ROUTER.provider == 'groq':
-                    API_KEY = MODEL_ROUTER.api_key()
-                try:
-                    PROVIDER_SELECTION_PATH.write_text(
-                        json.dumps({
-                            'provider': MODEL_ROUTER.provider,
-                            'model': MODEL_ROUTER.model,
-                            'registered_model_id': str(selected.get('id') or ''),
-                        }, ensure_ascii=False, indent=2),
-                        encoding='utf-8',
-                    )
-                except Exception:
-                    pass
-                refresh_provider_selector()
-                show(box, {'المزود النشط': MODEL_ROUTER.provider, 'الموديل النشط': MODEL,
-                           'متغير المفتاح': MODEL_ROUTER.api_key_env or 'لا يحتاج مفتاحًا',
-                           'المفتاح متاح': _luna_model_is_ready(),
-                           'ملاحظة': 'لم يتم حفظ أي قيمة سرية داخل ملفات المشروع.'})
-                refresh_model_selector()
-                WEB.llm = web_llm if _luna_model_is_ready('research') else None
-                refresh_system_prompt()
-            except Exception as e: QMessageBox.warning(dialog, 'تعذر تفعيل الموديل', str(e))
+        if not ok:
+            return
+        try:
+            selected = rows[labels.index(choice)]
+            if not select_chat_provider(
+                selected.get('provider', 'groq'),
+                selected.get('model'),
+                selected.get('endpoint') or None,
+                selected.get('api_key_env') or None,
+                selected.get('id'),
+            ):
+                return
+            populate_model_selector()
+            refresh_models()
+            show(box, {
+                'المزود النشط': MODEL_ROUTER.provider,
+                'الموديل النشط': MODEL,
+                'متغير المفتاح': MODEL_ROUTER.api_key_env or 'لا يحتاج مفتاحًا',
+                'المفتاح متاح': _luna_model_is_ready(),
+                'ملاحظة': 'لم يتم حفظ أي قيمة سرية داخل ملفات المشروع.',
+            })
+        except Exception as error:
+            QMessageBox.warning(dialog, 'تعذر تفعيل الموديل', str(error))
     add.clicked.connect(add_model); refresh.clicked.connect(refresh_models); remove.clicked.connect(remove_model); activate.clicked.connect(activate_selected_model); refresh_models()
 
     # 2 — compound task runner
