@@ -119,6 +119,7 @@ from luna_design import glass as _glass
 from luna_design.message_meta import stamp as _message_stamp
 from modules.ui.chat_transcript import ChatTranscript
 from modules.ui.accessibility import install_accessibility_autolabeler, register_shortcut
+from modules.ui.runtime import UiInteractionRuntime
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui.reveal import ReplyReveal
 from modules.ui import line_icons as _veio_line_icons
@@ -9038,7 +9039,7 @@ def _build_palette_commands():
         commands.append(dict(section='المظهر', label='لون التمييز: ' + _accent_label,
                              keywords='accent ' + _accent_key,
                              run=lambda k=_accent_key: apply_luna_theme(accent=k)))
-    return commands
+    return _ui_runtime.bind_commands(commands)
 
 
 command_palette = None
@@ -9495,6 +9496,7 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
         _taskboard_panel = None
 
 _accessibility_labeler = install_accessibility_autolabeler(window)
+_ui_runtime = UiInteractionRuntime(window)
 
 # Runtime localization is installed after the complete widget tree has been built.
 # The app-level observer also covers dialogs, menus and pages created later.
