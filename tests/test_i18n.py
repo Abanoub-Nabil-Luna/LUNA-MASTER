@@ -342,7 +342,7 @@ def test_apps_and_extensions_centers_translate_all_static_ui_copy():
 def test_main_shell_settings_copy_and_dynamic_status_segments_are_reversible():
     exact_examples = (
         ("المهارات  ◫", "Skills  ◫"),
-        ("الإيقاف المؤقت", "Pause"),
+        ("المشروعات", "Projects"),
         ("مصادر بحث الإنترنت الفعلية المستخدمة في هذه المحادثة فقط", "Actual web-search sources used in this conversation only"),
         ("إخفاء هامش المصادر", "Hide source panel"),
         ("راجع اقتراحات VEIO وقرر ما الذي تريد تطويره.", "Review VEIO suggestions and choose what you want to improve."),
