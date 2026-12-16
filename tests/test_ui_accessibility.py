@@ -314,7 +314,7 @@ def test_shortcut_registry_rejects_duplicates_and_supports_safe_replacement(monk
 
 
 def test_fallback_name_prefers_visible_text_then_tooltip_then_object_name():
-    button = FakeWidget("sendButton")
+    button = QPushButton("sendButton")
     button.text = lambda: "إرسال الرسالة"
     button.toolTip = lambda: "إرسال"
     assert infer_accessible_name(button) == "إرسال الرسالة"
