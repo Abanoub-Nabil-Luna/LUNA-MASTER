@@ -53,7 +53,7 @@ jobs:
         run: python -m pytest tests/test_ui_control_audit.py -q
 
       - name: Desktop accessibility contract tests
-        run: python -m pytest tests/test_ui_accessibility.py tests/test_ui_form_validation.py tests/test_ui_interaction_core.py tests/test_ui_controls.py tests/test_ui_batch_measure.py tests/test_glass_ui_merge.py tests/test_command_palette.py -q
+        run: python -m pytest tests/test_ui_accessibility.py tests/test_ui_form_validation.py tests/test_ui_interaction_core.py tests/test_ui_controls.py tests/test_ui_overlays.py tests/test_ui_batch_measure.py tests/test_glass_ui_merge.py tests/test_command_palette.py -q
 
       - name: Enforce minimum production UI batch size
         if: github.event_name == 'pull_request'
