@@ -10,7 +10,7 @@ from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (
     QCheckBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
-    QListWidget, QListWidgetItem, QPushButton, QKeySequenceEdit, QVBoxLayout,
+    QPushButton, QKeySequenceEdit, QVBoxLayout,
     QWidget,
 )
 
@@ -134,8 +134,16 @@ class ShortcutRegistry(QObject):
         if previous is not None:
             self._uninstall(spec.shortcut_id, previous.sequence)
         self._specs[spec.shortcut_id] = spec
-        if spec.enabled and spec.sequence and not self._suspended:
-            self._install(spec)
+        try:
+            if spec.enabled and spec.sequence and not self._suspended:
+                self._install(spec)
+        except Exception:
+            self._specs.pop(spec.shortcut_id, None)
+            if previous is not None:
+                self._specs[spec.shortcut_id] = previous
+                if previous.enabled and previous.sequence and not self._suspended:
+                    self._install(previous)
+            raise
         self._changed()
         return spec
 
@@ -198,8 +206,14 @@ class ShortcutRegistry(QObject):
             raise ShortcutConflictError(conflicts[0].sequence)
         self._uninstall(current.shortcut_id, current.sequence)
         self._specs[current.shortcut_id] = updated
-        if updated.enabled and updated.sequence and not self._suspended:
-            self._install(updated)
+        try:
+            if updated.enabled and updated.sequence and not self._suspended:
+                self._install(updated)
+        except Exception:
+            self._specs[current.shortcut_id] = current
+            if current.enabled and current.sequence and not self._suspended:
+                self._install(current)
+            raise
         self._changed()
         return updated
 
@@ -208,8 +222,14 @@ class ShortcutRegistry(QObject):
         updated = replace(current, enabled=bool(enabled))
         self._uninstall(current.shortcut_id, current.sequence)
         self._specs[current.shortcut_id] = updated
-        if updated.enabled and updated.sequence and not self._suspended:
-            self._install(updated)
+        try:
+            if updated.enabled and updated.sequence and not self._suspended:
+                self._install(updated)
+        except Exception:
+            self._specs[current.shortcut_id] = current
+            if current.enabled and current.sequence and not self._suspended:
+                self._install(current)
+            raise
         self._changed()
         return updated
 
@@ -230,6 +250,8 @@ class ShortcutRegistry(QObject):
 
     def apply(self, mapping: Mapping[str, ShortcutSpec]) -> None:
         candidate = dict(mapping)
+        if any(key != item.shortcut_id for key, item in candidate.items()):
+            raise ValueError("shortcut mapping keys must match shortcut IDs")
         conflicts = self.find_conflicts(candidate.values())
         if conflicts:
             raise ShortcutConflictError(conflicts[0].sequence)
@@ -266,9 +288,17 @@ class ShortcutRegistry(QObject):
         if not self._suspended:
             return
         self._suspended = False
-        for item in self._specs.values():
-            if item.enabled and item.sequence:
-                self._install(item)
+        installed: list[ShortcutSpec] = []
+        try:
+            for item in self._specs.values():
+                if item.enabled and item.sequence:
+                    self._install(item)
+                    installed.append(item)
+        except Exception:
+            for item in installed:
+                self._uninstall(item.shortcut_id, item.sequence)
+            self._suspended = True
+            raise
         self._changed()
 
     def remove(self, shortcut_id: str) -> bool:
@@ -384,9 +414,10 @@ class ShortcutProfiles:
     def apply(self, registry: ShortcutRegistry, profile_id: str) -> None:
         profile = self.get(profile_id)
         candidate = dict(registry._specs)
+        unknown = set(profile.bindings).difference(candidate)
+        if unknown:
+            raise KeyError("profile contains unknown shortcuts: " + ", ".join(sorted(unknown)))
         for key, sequence in profile.bindings.items():
-            if key not in candidate:
-                continue
             candidate[key] = replace(candidate[key], sequence=sequence)
         registry.apply(candidate)
 
