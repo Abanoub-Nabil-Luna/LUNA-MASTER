@@ -6,6 +6,8 @@ up when Qt creates/shows them; dynamic labels are re-evaluated on show.
 """
 from __future__ import annotations
 
+import re
+
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
@@ -3078,6 +3080,13 @@ _AR_TO_EN.update({
     "paused": "Paused",
 })
 
+_AR_TO_EN.update({
+    # Remaining dynamic-screen labels and exact validation copy.
+    "يجب أن تكون المدخلات كائن JSON يبدأ بـ {}.": "The input must be a JSON object beginning with {}.",
+    "إخفاء لوحة المهام": "Hide task board",
+    "مرآة عرض فقط — القرار والموافقة عبر البوابة المركزية": "Read-only mirror — decisions and approvals go through the central gate",
+})
+
 _ACTIVE_LANGUAGE = "ar"
 
 
@@ -3251,6 +3260,18 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.", "VEIO will connect to the MCP server to discover its tools."),
     ("تم ملء بيانات ", "Configuration for "),
     ("شغّل الخادم أولًا وفق متطلباته، وضع السر في متغير البيئة المحلي ", "Start the server according to its requirements and place the secret in the local environment variable "),
+    ("تعذّر إنشاء المشروع:\n", "Could not create project:\n"),
+    ("تعذّر الحفظ:\n", "Could not save:\n"),
+    ("تعذّرت إضافة بعض الملفات:\n", "Could not add some files:\n"),
+    ("الرابط غير صالح أو تعذرت إضافته:\n", "The link is invalid or could not be added:\n"),
+    ("لم يُحذف المشروع:\n", "Project was not deleted:\n"),
+    ("الخطوة التالية: ", "Next step: "),
+    ("تعذر تحميل متجر المهارات والإضافات (", "Could not load the skills and extensions store ("),
+    ("تعذر تنفيذ العملية: ", "Could not perform the operation: "),
+    ("تعذر تحديث قائمة النواتج: ", "Could not refresh the artifact list: "),
+    ("تعذر تجهيز المعاينة المعزولة: ", "Could not prepare the isolated preview: "),
+    ("تم حفظ المفتاح مشفرًا واختيار ", "The key was saved encrypted and the selected model is "),
+    ("أدخل ", "Enter "),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
@@ -3264,6 +3285,9 @@ _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" · بدون زجاج", " · No glass"),
     (" · غير متاح", " · unavailable"),
     (" — غير متصل", " — disconnected"),
+    (" أول مرة. إذا سبق حفظهما فلا يلزم إدخالهما مجددًا.", " the first time. If these values are already saved, they do not need to be entered again."),
+    (". لم يتم تنفيذ طلب API تلقائي.", ". No API request was made automatically."),
+    (": الخدمة غير متاحة في جلسة التشغيل الحالية.", ": service is unavailable in the current runtime session."),
 )
 
 
@@ -3480,6 +3504,58 @@ def translate_block(value: object, language: str = "ar") -> str:
     return "".join(translated)
 
 
+def _translate_counted_ui_text(value: str, use_english: bool) -> str | None:
+    """Translate known UI counters with correct English singular/plural grammar."""
+    arabic_to_ascii = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+    ascii_to_arabic = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+
+    if use_english:
+        project_match = re.fullmatch(r"([0-9٠-٩]+) مشروع", value)
+        if project_match:
+            count = int(project_match.group(1).translate(arabic_to_ascii))
+            return f"{count} project" if count == 1 else f"{count} projects"
+
+        evaluation_match = re.fullmatch(r"تم حفظ ([0-9]+) حالة تقييم\\.", value)
+        if evaluation_match:
+            count = int(evaluation_match.group(1))
+            suffix = "case" if count == 1 else "cases"
+            return f"Saved {count} evaluation {suffix}."
+
+        skill_match = re.fullmatch(r"([0-9]+) مهارة متاحة في سجل LUNA\\.", value)
+        if skill_match:
+            count = int(skill_match.group(1))
+            suffix = "skill" if count == 1 else "skills"
+            return f"{count} {suffix} available in the LUNA registry."
+
+        server_match = re.fullmatch(
+            r"([0-9]+) خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا\\.", value
+        )
+        if server_match:
+            count = int(server_match.group(1))
+            suffix = "server" if count == 1 else "servers"
+            return f"{count} saved {suffix}; this does not mean it is currently connected."
+    else:
+        project_match = re.fullmatch(r"([0-9]+) projects?", value)
+        if project_match:
+            count = int(project_match.group(1))
+            return f"{count}".translate(ascii_to_arabic) + " مشروع"
+
+        evaluation_match = re.fullmatch(r"Saved ([0-9]+) evaluation cases?\\.", value)
+        if evaluation_match:
+            return f"تم حفظ {evaluation_match.group(1)} حالة تقييم."
+
+        skill_match = re.fullmatch(r"([0-9]+) skills? available in the LUNA registry\\.", value)
+        if skill_match:
+            return f"{skill_match.group(1)} مهارة متاحة في سجل LUNA."
+
+        server_match = re.fullmatch(
+            r"([0-9]+) saved servers?; this does not mean it is currently connected\\.", value
+        )
+        if server_match:
+            return f"{server_match.group(1)} خادم محفوظ؛ لا يعني ذلك أنه متصل حاليًا."
+    return None
+
+
 def translate_text(value: object, language: str = "ar") -> str:
     """Translate known UI copy without rewriting user data embedded in status text."""
     text = str(value or "")
@@ -3487,6 +3563,9 @@ def translate_text(value: object, language: str = "ar") -> str:
     exact = _AR_TO_EN if use_english else _EN_TO_AR
     if text in exact:
         return exact[text]
+    counted = _translate_counted_ui_text(text, use_english)
+    if counted is not None:
+        return counted
 
     translated = text
     for arabic, english in _DYNAMIC_PREFIX_TRANSLATIONS:
