@@ -3061,6 +3061,8 @@ _DYNAMIC_PREFIX_TRANSLATIONS = (
     ("المراجعة: ", "Review: "),
     ("ملاحظة: ", "Note: "),
     ("المزودون الجاهزون: ", "Ready providers: "),
+    ("تم تطبيق وضع أداء الأفاتار: ", "Applied avatar performance mode: "),
+    ("تم تطبيق وضع أداء الأفاتار ", "Applied avatar performance mode "),
 )
 _DYNAMIC_SUFFIX_TRANSLATIONS = (
     (" — اضغط للإزالة", " — click to remove"),
@@ -3094,6 +3096,11 @@ _DYNAMIC_SEGMENT_TRANSLATIONS = (
     (" (اعتماديات: ", " (Dependencies: "),
     (" (جاهز)", " (Ready)"),
     (" (غير جاهز)", " (Not ready)"),
+    (" · حد التحديث ", " · Refresh limit "),
+    (" إطار/ث.", " FPS."),
+    ("اقتصادي", "Power saving"),
+    ("متوازن", "Balanced"),
+    ("أعلى جودة", "Highest quality"),
 )
 _DYNAMIC_SEGMENT_PREFIXES = (
     "Provider: ", "المزود: ", "Theme ", "الثيم ",
@@ -3118,6 +3125,8 @@ _DYNAMIC_SEGMENT_PREFIXES = (
     "وضع الخصوصية الحالي: ",
     "حزمة VoiceTuT جاهزة محليًا: ",
     "تعذر تحميل Windows UIA: ",
+    ("تم تطبيق وضع أداء الأفاتار: ", undefined),
+    ("تم تطبيق وضع أداء الأفاتار ", undefined),
 )
 def translate_block(value: object, language: str = "ar") -> str:
     """Translate system-generated multi-line status text line by line.
