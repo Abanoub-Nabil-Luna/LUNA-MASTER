@@ -198,9 +198,9 @@ class _DeepSeekProbeController(QObject):
                     flags = capability_record.get("capabilities") or {}
                     labels = [
                         label for key, label in (
-                            ("image_input", "صور"),
-                            ("native_tool_calls", "أدوات"),
-                            ("streaming", "بث"),
+                            ("image_input", _tr("صور")),
+                            ("native_tool_calls", _tr("أدوات")),
+                            ("streaming", _tr("بث")),
                             ("structured_output", "JSON-object"),
                         )
                         if flags.get(key)
@@ -208,9 +208,9 @@ class _DeepSeekProbeController(QObject):
                     if labels:
                         details.append("VEIO: " + "/".join(labels))
                     if capability_record.get("evidence") == EVIDENCE_ADAPTER:
-                        details.append("محول VEIO منفّذ")
+                        details.append(_tr("محول VEIO منفّذ"))
                     elif capability_record.get("evidence"):
-                        details.append("موثق من المزود؛ غير مختبر حيًا")
+                        details.append(_tr("موثق من المزود؛ غير مختبر حيًا"))
                 model_lines.append(
                     label + (f" — {'؛ '.join(details)}" if details else "")
                 )
