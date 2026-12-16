@@ -92,7 +92,11 @@ def build_local_plugin_discovery_section(parent: QWidget | None = None) -> QWidg
 
     folders_input = QLineEdit(section)
     folders_input.setObjectName("localPluginFoldersInput")
-    folders_input.setPlaceholderText("C:\\path\\to\\plugins؛ D:\\other\\folder")
+    folders_input.setPlaceholderText(
+        "C:\\path\\to\\plugins; D:\\other\\folder"
+        if active_language() == "en"
+        else "C:\\path\\to\\plugins؛ D:\\other\\folder"
+    )
     layout.addWidget(folders_input)
 
     result_label = QLabel("", section)
