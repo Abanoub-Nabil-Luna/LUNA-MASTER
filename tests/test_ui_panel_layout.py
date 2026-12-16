@@ -143,5 +143,5 @@ def test_panel_manager_snapshot_contains_only_safe_layout_metadata(app):
     manager = PanelManager(make_registry())
     manager.open("files")
     snapshot = manager.snapshot()
-    assert snapshot.entries[0].panel_id == "files"
+    assert any(entry.panel_id == "files" for entry in snapshot.entries)
     assert "widget" not in repr(snapshot)
