@@ -200,3 +200,244 @@ def test_restricted_providers_are_not_misrepresented_as_signin_ready():
     assert '"kind": "restricted"' in vercel and '"status": "approval_required"' in vercel
     assert "https://mcp.figma.com/mcp" in figma
     assert "https://mcp.vercel.com" in vercel
+
+
+def test_main_wires_user_scoped_durable_connection_index_without_replacing_oauth_store():
+    assert "ConnectionManager(" in MAIN
+    assert "_USER_SKILLS_ROOT.parent / 'connections.json'" in MAIN
+    assert "connection_manager=APP_CONNECTIONS" in MAIN
+    assert "APP_CONNECTIONS = None" in MAIN
+    assert "app_connection_store_unavailable" in MAIN
+    assert "MCPTokenStorage" in OAUTH
+    assert "CryptProtectData" in OAUTH
+
+
+def test_extension_manager_records_oauth_lifecycle_without_persisting_tokens():
+    source = (ROOT / "modules" / "core" / "integrations" / "loky_extensions.py").read_text(encoding="utf-8")
+    assert "connection_manager: ConnectionManager | None = None" in source
+    assert "def _sync_oauth_connection(" in source
+    assert 'provider="mcp"' in source
+    connect = _block(source, "def connect_mcp_oauth(", "def disconnect_mcp_oauth(")
+    assert "client.list_tools()" in connect
+    assert "self._sync_oauth_connection" in connect
+    assert "token_ref=" not in connect
+    disconnect = _block(source, "def disconnect_mcp_oauth(", "def remove_mcp_server(")
+    assert "clear_oauth_credentials" in disconnect
+    assert "connection_manager.revoke" in disconnect
+
+
+def test_connection_control_plane_is_composed_and_injected_into_apps_center():
+    assert "ConnectionControlPlane(" in MAIN
+    assert "APP_CONNECTION_CONTROL = None" in MAIN
+    assert "connection_control_plane=APP_CONNECTION_CONTROL" in MAIN
+    control_source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionHealthMonitor" in control_source
+    assert "ConnectionUsageLedger" in control_source
+
+
+def test_apps_center_runs_scope_preflight_before_any_network_grant_or_oauth_login():
+    body = _block(APPS, "def start_oauth_connection(", "def test_custom_mcp_connection(")
+    assert "_assess_oauth_scope_request(configured_item, scope_policy)" in body
+    assert "scope_assessment.decision is ScopeDecision.DENY" in body
+    assert "scope_assessment.decision is ScopeDecision.REVIEW" in body
+    assert body.index("_assess_oauth_scope_request(") < body.index("authorize_network(")
+    assert body.index("ScopeDecision.DENY") < body.index("manager.connect_mcp_oauth(")
+    assert body.index("ScopeDecision.REVIEW") < body.index("manager.connect_mcp_oauth(")
+    assert "بديل أقل صلاحية" in body
+
+
+def test_oauth_scope_namespace_mapping_uses_reviewed_provider_catalogues():
+    helper = _block(APPS, "def _oauth_scope_provider(", "def _card_status(")
+    assert 'app_id.startswith("google_")' in helper
+    assert '"slack": "slack"' in helper
+    assert '"notion": "notion"' in helper
+    assert '"github": "github"' in helper
+    assert '"linear": "linear"' in helper
+    assert '"atlassian": "atlassian"' in helper
+    assert 'return known.get(app_id, "mcp")' in helper
+
+
+def test_dynamic_oauth_apps_without_declared_scopes_are_not_given_fake_scope_grants():
+    helper = _block(APPS, "def _assess_oauth_scope_request(", "def _card_status(")
+    assert "if not scopes:" in helper
+    assert "return None" in helper
+    assert "evaluator.assess(_oauth_scope_provider(item), scopes)" in helper
+
+
+def test_provider_registry_store_is_user_scoped_and_fail_closed():
+    assert "ProviderRegistryStore(" in MAIN
+    assert "_USER_SKILLS_ROOT.parent / 'providers.json'" in MAIN
+    assert "provider_registry=APP_PROVIDER_REGISTRY" in MAIN
+    assert "provider_registry_store_unavailable" in MAIN
+    assert "class ProviderRegistryStore" in (
+        ROOT / "modules" / "integration" / "provider_registry_store.py"
+    ).read_text(encoding="utf-8")
+
+
+def test_connection_backup_is_restricted_to_token_free_metadata():
+    source = (ROOT / "modules" / "integration" / "connection_backup.py").read_text(encoding="utf-8")
+    assert "restore_revoked(" in source
+    assert "token_ref" not in source[source.index("def apply_import("):]
+    assert "explicit confirmation digest" in source
+    assert "imported_records_will_be_revoked" in source
+
+
+def test_control_plane_exposes_preview_and_confirmed_backup_methods():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "export_connection_metadata_backup" in source
+    assert "preview_connection_metadata_import" in source
+    assert "apply_connection_metadata_import" in source
+    assert "ConnectionBackupManager" in source
+
+
+def test_connection_activity_service_is_wired_through_the_control_plane():
+    assert "ConnectionActivityLedger(" in MAIN
+    assert "connection_activity.json" in MAIN
+    assert "activity_ledger=APP_CONNECTION_ACTIVITY" in MAIN
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "verify_activity_history" in source
+    assert "query_activity" in source
+    assert "export_activity_history" in source
+
+
+def test_connection_activity_ledger_never_serializes_account_or_token_values():
+    source = (ROOT / "modules" / "integration" / "connection_activity.py").read_text(encoding="utf-8")
+    assert '"account"' in source
+    assert '"email"' in source
+    assert '"access_token"' in source
+    assert "ConnectionActivityEvent" in source
+    assert "previous_digest" in source
+    assert "event_digest" in source
+
+
+def test_activity_audit_projection_drops_personal_and_unknown_fields():
+    assert "def project_connection_activity_payload(payload):" in MAIN
+    assert "allowed = {" in MAIN
+    helper = _block(
+        MAIN,
+        "def project_connection_activity_payload(",
+        "def _audit_connection_activity(",
+    )
+    for field in ("'provider'", "'action'", "'status'", "'decision'", "'reason_code'"):
+        assert field in helper
+    for field in ("'account'", "'email'", "'access_token'", "'refresh_token'", "'payload'"):
+        assert field not in helper
+
+
+def test_oauth_flow_guard_and_provider_lifecycle_are_composed_in_control_plane():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "OAuthFlowGuard(" in source
+    assert "def begin_oauth_flow(" in source
+    assert "def validate_oauth_callback(" in source
+    assert "ProviderLifecycleManager(" in source
+    assert "def prepare_provider_install(" in source
+    assert "def apply_provider_mutation(" in source
+
+
+def test_oauth_flow_guard_is_not_a_replacement_for_existing_mcp_sdk_oauth():
+    source = (ROOT / "modules" / "core" / "integrations" / "luna_oauth.py").read_text(encoding="utf-8")
+    assert "OAuthClientProvider(" in source
+    guard = (ROOT / "modules" / "integration" / "oauth_flow_guard.py").read_text(encoding="utf-8")
+    assert "does not perform HTTP requests or token exchange" in guard
+    assert "code_challenge_method" in guard
+
+
+def test_provider_lifecycle_never_auto_promotes_user_defined_manifest_during_install():
+    source = (ROOT / "modules" / "integration" / "provider_lifecycle.py").read_text(encoding="utf-8")
+    install = _block(source, "def prepare_install(", "def prepare_update(")
+    assert "trust=ProviderTrust.USER_DEFINED" in install
+    assert "enabled=False" in install
+    assert "prepare_review" in source
+
+
+def test_connection_diagnostics_service_is_exposed_by_control_plane():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionDiagnostics(" in source
+    assert "def run_diagnostics(" in source
+    assert "def compare_diagnostics(" in source
+    assert "def export_diagnostics(" in source
+
+
+def test_diagnostics_are_read_only_and_do_not_invoke_provider_probes():
+    source = (ROOT / "modules" / "integration" / "connection_diagnostics.py").read_text(encoding="utf-8")
+    assert "def run(" in source
+    assert "health_check(" not in source
+    assert "connect_mcp_oauth(" not in source
+    assert "revoke(" not in source
+    assert "token_ref" not in source
+
+
+def test_diagnostic_report_filters_out_personal_account_fields():
+    source = (ROOT / "modules" / "integration" / "connection_diagnostics.py").read_text(encoding="utf-8")
+    assert "_fingerprint(" in source
+    assert "resource_fingerprint" in source
+    assert "account" not in source[source.index("class DiagnosticFinding"):source.index("class DiagnosticSummary")]
+
+
+def test_policy_profile_manager_is_composed_with_control_plane():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionPolicyProfileManager(" in source
+    assert "def evaluate_action_with_profile(" in source
+    assert "def evaluate_oauth_scopes_with_profile(" in source
+    assert "def apply_policy_profile_change(" in source
+    assert "def export_policy_profiles(" in source
+
+
+def test_profile_policy_keeps_execution_gate_as_a_separate_requirement():
+    source = (ROOT / "modules" / "integration" / "integration_policy_profiles.py").read_text(encoding="utf-8")
+    assert "require_central_approval" in source
+    assert "require_approval_for_write" in source
+    assert "require_approval_for_destructive" in source
+    assert "begin_action(" not in source
+
+
+def test_named_policy_profiles_are_available_on_the_control_plane():
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionPolicyProfileManager(" in source
+    assert "def active_policy_profile(" in source
+    assert "def prepare_policy_profile_activation(" in source
+    assert "def apply_policy_profile_change(" in source
+    assert "def evaluate_action_with_profile(" in source
+
+
+def test_policy_profile_evaluation_does_not_replace_scope_or_execution_guards():
+    source = (ROOT / "modules" / "integration" / "integration_policy_profiles.py").read_text(encoding="utf-8")
+    assert "advisory preflight" in source
+    assert "require_central_approval" in source
+    assert "require_approval_for_destructive" in source
+    assert "ConnectionScopePolicy" in source
+
+
+def test_policy_profile_store_is_wired_into_desktop_control_plane():
+    assert "ConnectionPolicyProfileStore(" in MAIN
+    assert "integration_policy_profiles.json" in MAIN
+    assert "policy_profile_store=APP_POLICY_PROFILE_STORE" in MAIN
+    assert "require_policy_profile_persistence=True" in MAIN
+    source = (ROOT / "modules" / "integration" / "connection_control_plane.py").read_text(encoding="utf-8")
+    assert "ConnectionPolicyProfileStore" in source
+    assert "self.policy_profile_store.load_or_create" in source
+
+
+def test_policy_profile_persistence_is_atomic_and_stale_writes_are_rejected():
+    source = (ROOT / "modules" / "integration" / "integration_policy_profile_store.py").read_text(encoding="utf-8")
+    assert "os.replace" in source
+    assert "path_lock" in source
+    assert "expected_digest" in source
+    assert "has_reparse_component" in source
+    assert "changed since it was read" in source
+
+
+def test_policy_profile_catalog_is_persisted_and_required_in_desktop_main():
+    assert "ConnectionPolicyProfileStore(" in MAIN
+    assert "integration_policy_profiles.json" in MAIN
+    assert "policy_profile_store=APP_POLICY_PROFILE_STORE" in MAIN
+    assert "require_policy_profile_persistence=True" in MAIN
+
+
+def test_connection_diagnostics_inspects_policy_profile_store_drift_without_mutating_it():
+    source = (ROOT / "modules" / "integration" / "connection_diagnostics.py").read_text(encoding="utf-8")
+    assert "def _profile_diagnostics(" in source
+    assert "policy_profile_memory_disk_drift" in source
+    assert "policy_profile_store_unreadable" in source
+    assert "load_into(" not in source
+    assert "save(" not in source

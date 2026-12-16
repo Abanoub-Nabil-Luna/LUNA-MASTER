@@ -76,6 +76,25 @@ jobs:
             tests/test_app_credentials.py \
             tests/test_veio_apps_center_contract.py \
             tests/test_veio_connectors_approval.py \
+            tests/test_extensions_manager.py \
+            tests/test_connection_control_plane.py \
+            tests/test_connection_access.py \
+            tests/test_connection_backup.py \
+            tests/test_connection_activity.py
+            tests/test_persistent_connection_usage.py
+            tests/test_provider_lifecycle.py
+            tests/test_oauth_flow_guard.py
+            tests/test_connection_diagnostics.py
+            tests/test_integration_policy_profiles.py
+            tests/test_integration_policy_profile_store.py \
+            tests/test_connection_health.py \
+            tests/test_connection_reconciler.py \
+            tests/test_connection_scope_policy.py \
+            tests/test_connection_usage.py \
+            tests/test_oauth_diagnostics.py \
+            tests/test_provider_catalog.py \
+            tests/test_provider_registry.py \
+            tests/test_provider_registry_store.py \
             tests/test_foundation_path_lock.py \
             tests/test_path_safety.py \
             tests/test_json_store.py \

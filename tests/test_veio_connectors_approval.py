@@ -412,3 +412,201 @@ def test_approval_inbox_sanitizes_action_target_summary_source_and_reason():
 
     resolved = inbox.resolve(request.id, approved=False, reason=f"denied token={google_key}")
     assert google_key not in repr(resolved)
+
+
+# --- استمرارية اتصالات التطبيقات ---------------------------------------------------
+
+def test_persistent_connection_survives_manager_restart(tmp_path):
+    store = tmp_path / "integrations" / "connections.json"
+    first = ConnectionManager(store_path=store)
+    created = first.connect(
+        provider="Gmail", account="User@Example.com",
+        scopes=("mail.read", "mail.send"), token_ref="vault:gmail:user-1",
+    )
+
+    assert store.is_file()
+    saved = store.read_text(encoding="utf-8")
+    assert "vault:gmail:user-1" in saved
+    assert "access_token" not in saved.lower()
+
+    restored = ConnectionManager(store_path=store)
+    assert restored.get("gmail", "user@example.com") == created
+    assert restored.list()[0]["scopes"] == ["mail.read", "mail.send"]
+
+
+def test_persistent_revoke_is_durable_and_erases_vault_reference(tmp_path):
+    store = tmp_path / "connections.json"
+    manager = ConnectionManager(store_path=store)
+    manager.connect(
+        provider="google", account="person@example.com",
+        scopes=("drive.read",), token_ref="vault:google:person",
+    )
+
+    assert manager.revoke("google", "person@example.com", reason="user disconnected")
+    restored = ConnectionManager(store_path=store)
+    row = restored.list()[0]
+    assert row["status"] == "revoked"
+    assert row["token_ref"] == ""
+    assert restored.get("google", "person@example.com") is None
+
+
+def test_second_manager_observes_revocation_from_another_process(tmp_path):
+    store = tmp_path / "connections.json"
+    first = ConnectionManager(store_path=store)
+    first.connect(provider="slack", account="team-a", token_ref="vault:slack:team-a")
+    second = ConnectionManager(store_path=store)
+
+    assert second.get("slack", "team-a") is not None
+    assert first.revoke("slack", "team-a")
+    assert second.get("slack", "team-a") is None
+    assert second.list()[0]["status"] == "revoked"
+
+
+def test_persistent_store_fails_closed_on_corruption_without_resetting(tmp_path):
+    store = tmp_path / "connections.json"
+    corrupt = '{"schema_version":1,"connections":[}'
+    store.write_text(corrupt, encoding="utf-8")
+
+    with pytest.raises(ConnectorError, match="corrupt"):
+        ConnectionManager(store_path=store)
+
+    assert store.read_text(encoding="utf-8") == corrupt
+
+
+def test_persistent_store_rejects_unsupported_schema(tmp_path):
+    store = tmp_path / "connections.json"
+    store.write_text(
+        '{"schema_version":99,"connections":[]}', encoding="utf-8"
+    )
+    with pytest.raises(ConnectorError, match="schema"):
+        ConnectionManager(store_path=store)
+
+
+def test_persistent_store_rejects_raw_credentials_in_vault_reference():
+    manager = ConnectionManager()
+    secret = "ghp_" + "Q" * 32
+    with pytest.raises(ConnectorError, match="raw credential") as caught:
+        manager.connect(provider="github", account="owner", token_ref=secret)
+    assert secret not in str(caught.value)
+
+
+def test_persistent_store_rejects_string_as_scope_collection():
+    manager = ConnectionManager()
+    with pytest.raises(ConnectorError, match="scopes"):
+        manager.connect(provider="google", account="person", scopes="mail.read")
+
+
+def test_persistent_write_failure_does_not_publish_uncommitted_connection(tmp_path, monkeypatch):
+    import modules.integration.veio_connectors as connectors_module
+
+    store = tmp_path / "connections.json"
+    manager = ConnectionManager(store_path=store)
+
+    def fail_replace(source, target):
+        raise OSError("simulated disk failure")
+
+    monkeypatch.setattr(connectors_module.os, "replace", fail_replace)
+    with pytest.raises(ConnectorError, match="could not be written"):
+        manager.connect(
+            provider="github", account="owner",
+            token_ref="vault:github:owner",
+        )
+
+    assert manager.get("github", "owner") is None
+    assert not list(tmp_path.glob(".connections.json.*.tmp"))
+
+
+def test_integration_hub_can_receive_persistent_connection_store(tmp_path):
+    store = tmp_path / "connections.json"
+    hub = VeioIntegrationHub(
+        authorize=lambda permission, description: None,
+        connection_store_path=store,
+    )
+    hub.connections.connect(
+        provider="fake", account="user", token_ref="vault:fake:user"
+    )
+    restored = VeioIntegrationHub(
+        authorize=lambda permission, description: None,
+        connection_store_path=store,
+    )
+    assert restored.connections.get("fake", "user")["token_ref"] == "vault:fake:user"
+
+
+def test_persistent_store_rejects_path_traversal(tmp_path):
+    from modules.integration.veio_connectors import ConnectorError as _ConnectorError
+
+    with pytest.raises(_ConnectorError):
+        ConnectionManager(store_path=tmp_path / ".." / "escaped.json")
+
+
+def test_persistent_store_rejects_duplicate_accounts_without_reset(tmp_path):
+    store = tmp_path / "connections.json"
+    row = {
+        "provider": "gmail", "account": "user@example.com", "scopes": [],
+        "status": "connected", "token_ref": "", 
+        "connected_at": "2026-12-16T12:00:00+00:00",
+        "revoked_at": "", "revoked_reason": "",
+    }
+    store.write_text(
+        __import__("json").dumps({
+            "schema_version": 1, "connections": [row, row],
+        }),
+        encoding="utf-8",
+    )
+    original = store.read_text(encoding="utf-8")
+    with pytest.raises(ConnectorError, match="duplicate"):
+        ConnectionManager(store_path=store)
+    assert store.read_text(encoding="utf-8") == original
+
+
+def test_restore_revoked_adds_metadata_atomically_without_token_reference():
+    manager = ConnectionManager()
+    restored = manager.restore_revoked(
+        provider="mcp",
+        account="notion",
+        scopes=("read_content",),
+        reason="metadata backup import",
+    )
+    assert restored is True
+    assert manager.get("mcp", "notion") is None
+    row = manager.list("mcp")[0]
+    assert row["status"] == "revoked"
+    assert row["token_ref"] == ""
+    assert row["scopes"] == ["read_content"]
+    assert row["revoked_reason"] == "metadata backup import"
+
+
+def test_restore_revoked_never_overwrites_an_existing_active_connection():
+    manager = ConnectionManager()
+    manager.connect(
+        provider="mcp", account="notion",
+        scopes=("write_content",), token_ref="vault://oauth/notion",
+    )
+    restored = manager.restore_revoked(
+        provider="mcp", account="notion",
+        scopes=("read_content",), reason="backup import",
+    )
+    assert restored is False
+    row = manager.get("mcp", "notion")
+    assert row["status"] == "connected"
+    assert row["scopes"] == ["write_content"]
+    assert row["token_ref"] == "vault://oauth/notion"
+
+
+def test_restore_revoked_persists_a_revoked_record_when_store_is_enabled(tmp_path):
+    path = tmp_path / "connections.json"
+    manager = ConnectionManager(store_path=path)
+    assert manager.restore_revoked(
+        provider="mcp", account="notion", scopes=("read_content",)
+    )
+    restored = ConnectionManager(store_path=path)
+    assert restored.get("mcp", "notion") is None
+    assert restored.list("mcp")[0]["status"] == "revoked"
+
+
+def test_restore_revoked_rejects_invalid_scope_values():
+    manager = ConnectionManager()
+    with pytest.raises(ConnectorError):
+        manager.restore_revoked(
+            provider="mcp", account="notion", scopes=("bad scope",)
+        )
