@@ -170,12 +170,13 @@ def update_team_panel(panel: QFrame, team_status: dict) -> None:
     label = lambda value: translate_text(value, language)
     lines = [
         label("الفريق ") + str(team_status.get("id", "?"))
-        + label(" — الحالة: ") + str(team_status.get("status", "?"))
+        + label(" — الحالة: ") + translate_text(str(team_status.get("status", "?")), language)
     ]
     for task in team_status.get("tasks", []):
         dependencies = len(task.get("depends_on", []) or [])
         lines.append(
-            "• " + str(task.get("role", "?")) + " — " + str(task.get("state", "?"))
+            "• " + str(task.get("role", "?")) + " — "
+            + translate_text(str(task.get("state", "?")), language)
             + label(" (اعتماديات: ") + str(dependencies) + ")"
         )
     review = str(team_status.get("review_output") or "")
