@@ -11,8 +11,9 @@ import re
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QAbstractButton, QComboBox, QGroupBox, QLabel, QLineEdit, QMenu,
-    QPlainTextEdit, QTabWidget, QTextEdit, QWidget,
+    QAbstractButton, QComboBox, QFileDialog, QGroupBox, QInputDialog,
+    QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QTabWidget,
+    QTextEdit, QWidget,
 )
 
 
@@ -3710,6 +3711,35 @@ class InterfaceLanguageManager(QObject):
                 last_tabs[index] = rendered
             setattr(obj, "_veio_i18n_tabs_source", original_tabs)
             setattr(obj, "_veio_i18n_tabs_last", last_tabs)
+        if not skip_text and isinstance(obj, QMessageBox):
+            self._set_text_value(obj, obj.text, obj.setText, "message_text")
+            self._set_text_value(
+                obj, obj.informativeText, obj.setInformativeText, "message_informative"
+            )
+            self._set_text_value(
+                obj, obj.detailedText, obj.setDetailedText, "message_detailed"
+            )
+        if not skip_text and isinstance(obj, QInputDialog):
+            self._set_text_value(obj, obj.labelText, obj.setLabelText, "input_label")
+        if not skip_text and isinstance(obj, QFileDialog):
+            original_filters = getattr(obj, "_veio_i18n_filters_source", None) or []
+            last_filters = getattr(obj, "_veio_i18n_filters_last", None) or []
+            current_filters = list(obj.nameFilters())
+            while len(original_filters) < len(current_filters):
+                original_filters.append(current_filters[len(original_filters)])
+            while len(last_filters) < len(current_filters):
+                last_filters.append(None)
+            rendered_filters = []
+            for index, current in enumerate(current_filters):
+                if last_filters[index] is not None and current != last_filters[index]:
+                    original_filters[index] = _EN_TO_AR.get(current, current)
+                rendered = translate_text(original_filters[index], self.language)
+                rendered_filters.append(rendered)
+                last_filters[index] = rendered
+            if rendered_filters != current_filters:
+                obj.setNameFilters(rendered_filters)
+            setattr(obj, "_veio_i18n_filters_source", original_filters)
+            setattr(obj, "_veio_i18n_filters_last", last_filters)
         if isinstance(obj, QAction):
             self._set_text_value(obj, obj.text, obj.setText, "text")
         if isinstance(obj, QMenu):
