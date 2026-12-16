@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import os
-
 import pytest
 
 from modules.ui.i18n import InterfaceLanguageManager, translate_text
