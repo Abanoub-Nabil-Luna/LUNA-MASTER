@@ -211,6 +211,8 @@ def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushBu
     assert result["checks"]["rail_blur_refreshes_floating_backdrop"], (
         "Changing rail opacity/blur did not rebuild the floating glass backdrop."
     )
+    hover_path = save_window(window, screen, output, "09-violet-glass-hover-rail.png")
+    screenshots.append(hover_path)
 
     rail_controller.set_hover(False)
     QTest.qWait(220)
@@ -222,6 +224,7 @@ def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushBu
     assert result["checks"]["rail_hover_disable_closes_overlay"], "Disabling hover did not close and dock the rail."
 
     rail_controller.set_collapsed(False)
+    QTest.qWait(220)
     QApplication.processEvents()
     result["checks"]["rail_restores_expanded_layout"] = (
         not rail_controller.is_collapsed()
