@@ -216,3 +216,19 @@ def test_revert_and_reset_are_wired_to_the_registry_and_persona():
     reset_block = display.split("def reset_identity_look", 1)[1].split("def _show_avatar_menu", 1)[0]
     assert "variants(slot)[0].id" in reset_block
     assert "apply_persona_look(self._base_dir, self._identity_manager.active_look())" in reset_block
+
+
+def test_saved_persona_sliders_are_forwarded_to_qt_and_talkinghead_avatar_paths():
+    root = Path(__file__).resolve().parents[1]
+    display = (root / "modules" / "core" / "core_vision" / "luna_avatar_display.py").read_text(encoding="utf-8")
+    host = (root / "modules" / "core" / "ui_support" / "luna_avatar_host.py").read_text(encoding="utf-8")
+    visual = (root / "modules" / "core" / "core_vision" / "lok_visual_avatar.py").read_text(encoding="utf-8")
+    main = (root / "main.py").read_text(encoding="utf-8")
+
+    assert "def set_persona_profile" in display
+    assert "self._fallback.set_persona_profile(profile)" in display
+    assert "self._talkinghead.set_persona_profile(profile)" in display
+    assert "window.VEIOAvatar && window.VEIOAvatar.setPersonaProfile(" in host
+    assert "self._persona_profile[\"expression\"]" in visual
+    assert "build_avatar_persona_profile(PARTIAL_FEATURES.state)" in main
+    assert "_sync_luna_avatar_persona()" in main
