@@ -97,13 +97,14 @@ _SHORTCUTS: "weakref.WeakKeyDictionary[Any, dict[str, ShortcutBinding]]" = weakr
 
 def normalize_shortcut(sequence: str) -> str:
     """Normalize whitespace without changing key names or platform modifiers."""
-    value = " ".join(str(sequence or "").strip().split())
+    raw = str(sequence or "").strip()
+    if any(ord(char) < 32 for char in raw):
+        raise AccessibilityError("shortcut contains control characters")
+    value = " ".join(raw.split())
     if not value:
         raise AccessibilityError("shortcut cannot be empty")
     if len(value) > 64:
         raise AccessibilityError("shortcut exceeds 64 characters")
-    if any(ord(char) < 32 for char in value):
-        raise AccessibilityError("shortcut contains control characters")
     return value
 
 
