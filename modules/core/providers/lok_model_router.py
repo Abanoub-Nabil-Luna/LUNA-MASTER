@@ -246,7 +246,7 @@ class ModelRouter:
     def _contains_json_prompt_word(messages: list[dict[str, Any]]) -> bool:
         """DeepSeek JSON mode requires the literal JSON keyword in prompt text."""
         for message in messages:
-            if not isinstance(message, dict):
+            if not isinstance(message, dict) or message.get("role") not in {"system", "user"}:
                 continue
             content = message.get("content")
             if isinstance(content, str) and re.search(r"\bjson\b", content, re.IGNORECASE):
