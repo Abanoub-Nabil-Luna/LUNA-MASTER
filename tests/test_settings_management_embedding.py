@@ -100,3 +100,6 @@ def test_deepseek_account_check_runs_off_the_ui_thread_and_redacts_errors():
     assert "QThreadPool.globalInstance().start(worker)" in SETTINGS_SLOTS
     assert "scrub_text(str(exc))" in SETTINGS_SLOTS
     assert "def settings_deepseek_probe_clicked():" in SETTINGS_SLOTS
+    assert "capabilities_for(\"deepseek\", model_id)" in SETTINGS_SLOTS
+    assert "موثق من المزود؛ غير مختبر حيًا" in SETTINGS_SLOTS
+    assert "محول VEIO منفّذ" in SETTINGS_SLOTS
