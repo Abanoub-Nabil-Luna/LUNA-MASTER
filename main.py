@@ -1586,6 +1586,7 @@ def apply_layout_direction(direction=None):
         _menu = globals().get(_menu_name)
         if _menu is not None:
             _menu.setLayoutDirection(_direction_flag)
+            _menu.setStyleSheet(UI.MENU_QSS)
     _plus_menu_ref = globals().get('_plus_menu')
     if _plus_menu_ref is not None:
         _plus_menu_ref.menu.setLayoutDirection(_direction_flag)
