@@ -613,3 +613,33 @@ def test_projects_and_memory_panels_translate_labels_not_user_owned_text(monkeyp
     manager.set_language("ar")
     root.close()
     app.processEvents()
+
+
+
+def test_all_dynamic_translation_tables_have_valid_pair_contracts():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "ui" / "i18n.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    for name in ("_DYNAMIC_PREFIX_TRANSLATIONS", "_DYNAMIC_SEGMENT_TRANSLATIONS"):
+        assignment = next(
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
+        )
+        pairs = ast.literal_eval(assignment.value)
+        assert pairs
+        assert all(
+            isinstance(pair, tuple) and len(pair) == 2
+            and all(isinstance(part, str) and part for part in pair)
+            for pair in pairs
+        )
+        assert len(pairs) == len(set(pairs))
+
+
+def test_windows_uia_machine_json_keys_remain_stable_in_english_ui():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "modules" / "ui" / "windows_status.py").read_text(encoding="utf-8")
+    assert "{'العنوان': str(row.get('title', ''))[:140]," in source
+    assert "'نوع النافذة': str(row.get('control_type', ''))[:40]" in source
+    assert "translate_text('العنوان', active_language())" not in source
+    assert "translate_text('نوع النافذة', active_language())" not in source
