@@ -175,7 +175,9 @@
         "code_files": [
           "modules/core/loky_document_tools.py",
           "modules/core/lok_capabilities.py",
-          "modules/core/luna_docling.py"
+          "modules/core/luna_docling.py",
+          "modules/core/core_foundation/lok_capabilities.py",
+          "modules/core/features/loky_document_tools.py"
         ],
         "test_files": [
           "tests/test_document_tools_exports.py",
@@ -189,10 +191,11 @@
           "tests/test_group_thirteen.py",
           "tests/test_document_reader_page_markers.py",
           "tests/test_document_export_boundaries.py",
-          "tests/test_archive_reporting_surface.py"
+          "tests/test_archive_reporting_surface.py",
+          "tests/test_path_boundaries_coverage_s5.py"
         ]
       },
-      "next_step_ar": "قبول UNC/الأقراص المتعددة على Windows — اختبار جهاز؛ وتعميم فحص reparse على نقاط الاستيراد/التصدير الست بانتظار دمج PR #428.",
+      "next_step_ar": "قبول UNC/الأقراص المتعددة وتنويعات الصيغ على Windows — اختبار جهاز (تعميم فحص reparse على نقاط الاستيراد/التصدير مدموج في PR #428).",
       "notes_ar": "قراءة مستندات وOffice آمنة، فهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار، وDocling اختياري PDF يعمل فقط بأوزان محلية وعلامات offline. حدود مسارات التصدير أصبحت مفروضة (رفض مجلدات النظام وجذر القرص وداخل المخزن) باختبارات. تبقى إدارة دورة حياة الأرشيف عند files_data مرتبطة بنطاق digital_archive. أضيفت في دفعة 8: اختبارات رفض المسارات غير الآمنة في محلل البيانات (مجلد بدل ملف، wildcard، مسار خارج الجذور المسموحة، غير موجود) وحدود قراءة ملفات الدراسة (ناقص/صيغة غير مدعومة/فوق 35 ميجابايت). tests/test_batch8_coverage.py. الدمج مع نسخة main: إثراء PR #332 بأدلة حدود التصدير وسطح تقارير الأرشيف.",
       "missing_components_ar": [
         "قبول Windows فعلي لكل صيغ المستندات وخلفيات MarkItDown/Docling وOCR.",
@@ -426,15 +429,18 @@
           "modules/learning/autonomous_learning.py",
           "modules/learning/proactive_engine.py",
           "modules/core/loky_persona.py",
-          "modules/core/features/loky_extra_hub.py"
+          "modules/core/features/loky_extra_hub.py",
+          "main.py",
+          "modules/ui/correction_stats_card.py"
         ],
         "test_files": [
           "tests/test_self_improvement_guards.py",
           "tests/test_persona_eval.py",
-          "tests/test_batch4_systems.py"
+          "tests/test_batch4_systems.py",
+          "tests/test_correction_stats_card.py"
         ]
       },
-      "next_step_ar": "دمج PR #420 (بطاقة إحصاءات تعلّم التصحيحات في صفحة القدرات الإضافية) ثم القبول الحي على Windows.",
+      "next_step_ar": "القبول الحي للبطاقة على Windows: إحصاءات تعلّم التصحيحات موصولة بجلسة فعلية (مدموج في PR #420).",
       "notes_ar": "التعلم من تصحيحات المستخدم صار بحراسة كاملة: رفض إزواج تحوي أنماط مفاتيح/توكنات/كلمات سر (sk-/ghp_/AKIA/xox/Bearer/password=، hex طويل) مع عدّ الرفوض، حد أقصى 2000 إزالة أقدم، نسيان صريح لتصحيح بعينه بلا نسخ مخفية، دفتر دائم ذري يتجاهل الأسرار عند التحميل، وتصدير to_memory_records بمصدر صريح للذاكرة العامة المشروعة. اكتمل الربط بالمسار الحي: ExtraHub.bind_semantic_memory يربط CorrectionLearner بنسخة SemanticMemory الواحدة التي يملكها main.py، وteach_correction يكتب التصحيح المقبول فورًا في الذاكرة العامة عبر learn_from_correction الموجود (بلا ذاكرة ثانية)، ورفض الأسرار لا يلمس الذاكرة إطلاقًا، وcorrection_stats يعرض memory_bound وrefused_secrets للإعدادات.",
       "missing_components_ar": [
         "ربط الملف الشخصي بالذاكرة المشروعة بالمستخدم فقط."
@@ -482,13 +488,15 @@
       "verified": false,
       "evidence": {
         "code_files": [
-          "modules/core/luna_system_diagnostics.py"
+          "modules/core/luna_system_diagnostics.py",
+          "scripts/device_acceptance_12_13_27.py"
         ],
         "test_files": [
-          "tests/test_luna_system_diagnostics.py"
+          "tests/test_luna_system_diagnostics.py",
+          "tests/test_device_acceptance_12_13_27.py"
         ]
       },
-      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 12 على Windows (بانتظار دمج PR #430) وتوثيق قراءات الحرارة إن وفرها الجهاز.",
+      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 12 على Windows وتوثيق قراءات الحرارة إن وفرها الجهاز (السكريبت مدموج في PR #430).",
       "notes_ar": "تنفيذ قراءة فقط للمعالج والذاكرة والـswap والقرص ووقت التشغيل وعدد العمليات، مع حرارة اختيارية عند إتاحتها من النظام. لا توجد تغييرات تلقائية في موارد الجهاز.",
       "missing_components_ar": [
         "اختبار قراءات المستشعرات والحرارة على أجهزة Windows فعلية (كثير من الأجهزة لا توفرها)."
@@ -515,14 +523,16 @@
       "evidence": {
         "code_files": [
           "modules/core/luna_system_diagnostics.py",
-          "modules/core/luna_capability_runtime.py"
+          "modules/core/luna_capability_runtime.py",
+          "scripts/device_acceptance_12_13_27.py"
         ],
         "test_files": [
           "tests/test_luna_system_diagnostics.py",
-          "tests/test_capability_runtime.py"
+          "tests/test_capability_runtime.py",
+          "tests/test_device_acceptance_12_13_27.py"
         ]
       },
-      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 13 على Windows خلف موافقة الشبكة (بانتظار دمج PR #430).",
+      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 13 على Windows خلف موافقة الشبكة (السكريبت مدموج في PR #430).",
       "notes_ar": "تنفيذ قراءة محلية لحالة الواجهات والسرعة وMTU وعدادات النقل دون جمع IP/MAC، مع اختبار اتصال اختياري إلى وجهة ثابتة عبر TCP وموافقة شبكة صريحة.",
       "missing_components_ar": [
         "اختبار حالة الواجهات وسلوك TCP probe على Windows خلف موافقة الشبكة."
@@ -727,14 +737,18 @@
         "code_files": [
           "modules/core/loky_notify.py",
           "apps/android/app/src/main/java/com/veio/companion/MainActivity.kt",
-          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt"
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
+          "apps/android/app/src/main/java/com/veio/companion/data/AttachmentUploadPolicy.kt",
+          "modules/core/integrations/loky_link.py"
         ],
         "test_files": [
           "tests/test_social_notify_avatars.py",
-          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt",
+          "apps/android/app/src/test/java/com/veio/companion/data/AttachmentUploadPolicyTest.kt",
+          "tests/test_loky_link_voice.py"
         ]
       },
-      "next_step_ar": "دمج PR #429 (مرفقات العميل على الأندرويد)؛ تبقى بعدها بنود APK على محاكي/هاتف: push، المزامنة الخلفية، الصوت — اختبار جهاز.",
+      "next_step_ar": "بنود APK على محاكي/هاتف: تجربة إرسال مرفقات فعلية، push، المزامنة الخلفية، الصوت — اختبار جهاز (مرفقات العميل مدموجة في PR #429).",
       "notes_ar": "إشعارات فعالة باختبارات؛ الرسائل والقنوات الخارجية غير منفذة. أضيف عميل Android أصلي أولي للشات وسجل الرسائل واقتران الأجهزة وإظهار الصلاحيات؛ لا يوجد FCM/Push أو مزامنة خلفية بعد، ولم يتم بناء APK بعد. استوعب نطاق الأنظمة المدموجة فيه: digital_communication_hub (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "إشعارات Push اختيارية مع إذن المستخدم وإعدادات الهدوء والخصوصية.",
@@ -936,15 +950,17 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/agents/loky_computer_agent.py"
+          "modules/core/agents/loky_computer_agent.py",
+          "scripts/device_acceptance_12_13_27.py"
         ],
         "test_files": [
           "tests/test_gemini_vision_auth.py",
           "tests/test_batch4_systems.py",
-          "tests/test_batch8_coverage.py"
+          "tests/test_batch8_coverage.py",
+          "tests/test_device_acceptance_12_13_27.py"
         ]
       },
-      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 27 للتحقق من بوابات الكاميرا (بانتظار دمج PR #430) ثم القائمة اليدوية الحية داخل التطبيق.",
+      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 27 لبوابات الكاميرا (مدموج في PR #430) ثم القائمة اليدوية الحية داخل التطبيق.",
       "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا. استوعب نطاق الأنظمة المدموجة فيه: reality_engine (قرار موثق في تدقيق الأنظمة الستين). أضيف الاحتياطي المحلي: analyze_image_bytes (PNG كامل بفك فلاتر عبر zlib فقط، JPEG أبعاد) يعطي أبعادًا وسطوعًا وألوانًا مسيطرة بلا مفتاح ولا شبكة ولا مكتبات، وLocalVision بنفس توقيع GeminiVision يُستخدم في مسار شرح الشاشة عند غياب المفتاح — بلا رفع سحابي، والوصف يصرّح في كل مرة بغياب الفهم الدلالي. أضيفت في دفعة 8: 11 اختبار تغطية للفروع غير المختبرة — مرشحات PNG الأربع وأنواع الألوان (رمادي/لوحة ألوان)، تدهور التحليل الأمان للتداخل والعمق غير المدعوم وIDAT التالف وغياب IHDR، رفض JPEG بلا SOF، هندسة إحداثيات fail-safe، بوابة الموافقات للحساس (shell/مفاتيح خطرة/نص سرّي/كلمات حساسة)، وبصمة الإجراء. tests/test_batch8_coverage.py."
     },
     {
@@ -978,14 +994,17 @@
           "lok_ui_kit.py",
           "luna_design/tokens.py",
           "luna_design/themes.py",
-          "luna_design/qss.py"
+          "luna_design/qss.py",
+          "main.py",
+          "modules/ui/frost_surface_observer.py"
         ],
         "test_files": [
           "tests/test_design_system.py",
-          "tests/test_phase4_ui.py"
+          "tests/test_phase4_ui.py",
+          "tests/test_frost_surface_observer.py"
         ]
       },
-      "next_step_ar": "دمج PR #427 (تعميم Frost على كل النوافذ العليا) ثم القبول البصري RTL/الإنجليزية وأحجام الشاشات على Windows — اختبار جهاز.",
+      "next_step_ar": "القبول البصري RTL/الإنجليزية وأحجام الشاشات مع الزجاج على Windows — اختبار جهاز (المراقب مدموج في PR #427).",
       "notes_ar": "نظام تصميم وثيمات (داكن/فاتح/نظام) ورموز تصميم باختبارات؛ تغطية كل الصفحات غير مكتملة.",
       "missing_components_ar": [
         "تعميم Frost UI على كل الصفحات واختبار RTL/الإنجليزية وأحجام الشاشات على Windows."
@@ -1241,14 +1260,17 @@
       "evidence": {
         "code_files": [
           "modules/core/features/loky_decision_simulator.py",
-          "modules/core/agents/loky_cognition.py"
+          "modules/core/agents/loky_cognition.py",
+          "main.py",
+          "modules/ui/decision_simulator_panel.py"
         ],
         "test_files": [
           "tests/test_batch4_systems.py",
-          "tests/test_batch7_systems.py"
+          "tests/test_batch7_systems.py",
+          "tests/test_decision_simulator_panel.py"
         ]
       },
-      "next_step_ar": "دمج PR #425 (لوحة محاكي القرار فوق SCENARIO_LAB) ثم القبول الحي على Windows.",
+      "next_step_ar": "القبول الحي للوحة فوق جلسة SCENARIO_LAB فعلية على Windows (مدموج في PR #425).",
       "notes_ar": "نُفِّذ كنظام واحد مع digital_simulation (23) بلا محاكاتين: محاكاة عددية حتمية صافية بلا نموذج ولا شبكة — قيمة متوقعة وانحراف معياري وأفضل/أسوأ حالة واحتمال خسارة نسبةً للكلفة لكل سيناريو، ترتيب وتوصية تقديرية مصرّحة بحدودها، وأعلام مخاطر نصية معاد استخدامها من predict_risks في cognition (2) بلا إعادة تنفيذ. التحقق صارم: احتمالات يجب أن تجمع 1 ولا تُطبَّع صامتًا، ولا NaN ولا لانهاية. أضيفت في دفعة 7: تسجيل المحاكي في ExtraHub FEATURES (decision_simulator) مع add/run/clear محمية بالبوابة _require، واختبارات tests/test_batch7_systems.py.",
       "missing_components_ar": []
     },
@@ -1514,7 +1536,9 @@
       "evidence": {
         "code_files": [
           "modules/core/lok_capabilities.py",
-          "modules/core/loky_document_tools.py"
+          "modules/core/loky_document_tools.py",
+          "main.py",
+          "modules/ui/retention_review_panel.py"
         ],
         "test_files": [
           "tests/test_backup_manager.py",
@@ -1527,10 +1551,11 @@
           "tests/test_smart_archive_page_contract.py",
           "tests/test_document_reader_page_markers.py",
           "tests/test_document_export_boundaries.py",
-          "tests/test_archive_reporting_surface.py"
+          "tests/test_archive_reporting_surface.py",
+          "tests/test_retention_review_panel.py"
         ]
       },
-      "next_step_ar": "دمج PR #422 (لوحة استرجاع الأرشيف ومراجعة مرشحي الاحتفاظ) ثم القبول الحي على Windows.",
+      "next_step_ar": "القبول الحي للوحة الاسترجاع ومراجعة الاحتفاظ على جلسة أرشيف فعلية (مدموج في PR #422).",
       "notes_ar": "طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي. أضيفت فوق ArchiveIndex: دفتر دائم (حفظ/تحميل بذكاء تجاه الملف التالف)، إدارة وسوم (إعادة تسمية/حذف/إحصاء)، سجل إصدارات الملف عند تغير المحتوى، وسياسة احتفاظ إبلاغية ترشح دون أي حذف. تبقى واجهة استرجاع بصرية. أضيفت في دفعة 7: تدفق قرارات الاحتفاظ على ArchiveIndex — record_retention_decision (keep/archive/delete_approved/dismiss، delete_approved تسجيل موافقة فقط بلا تنفيذ حذف)، pending_retention_candidates، retention_history، مع اختبارات tests/test_batch7_systems.py. أضيفت في دفعة 8: اختبارات قرارات الاحتفاظ الموسعة — dismiss يستبعد من المعلقين، delete_approved لا يحذف ولا يعدّل الملف، سجل التاريخ بترتيب قراراته، سقف الملاحظة 300 حرف مع بقاءها بعد إعادة التحميل. tests/test_batch8_coverage.py. الدمج مع نسخة main: قاعدة SQLite بقرارات احتفاظ ملحقة-فقط (جدول archive_retention_decisions) وأدلة PR #332.",
       "missing_components_ar": [
         "تشغيل pytest/Ruff وWindows build على Runner حقيقي؛ التشغيلات الأخيرة تفشل قبل أول خطوة ولا تعطي Logs.",
