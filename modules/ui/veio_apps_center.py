@@ -867,13 +867,15 @@ def open_apps_center(
         answer = QMessageBox.question(
             dialog,
             "السماح باتصال التطبيق",
-            "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق "
-            "لاكتشاف الأدوات وبدء OAuth 2.1.\n\n"
-            f"التطبيق: {configured_item['name']}\n"
-            f"الخادم: {configured_item['endpoint']}\n"
-            f"الصلاحيات المعلنة: {configured_item['access']}\n\n"
-            "بعد تسجيل الدخول، ستظل كل أداة تحتاج موافقة VEIO المركزية عند استخدامها. "
-            "هل تسمح ببدء الاتصال؟",
+            _tr(
+                "قبل فتح صفحة تسجيل الدخول، سيُجري VEIO اتصال HTTPS بخادم التطبيق "
+                "لاكتشاف الأدوات وبدء OAuth 2.1.\n\n"
+                f"التطبيق: {configured_item['name']}\n"
+                f"الخادم: {configured_item['endpoint']}\n"
+                f"الصلاحيات المعلنة: {configured_item['access']}\n\n"
+                "بعد تسجيل الدخول، ستظل كل أداة تحتاج موافقة VEIO المركزية عند استخدامها. "
+                "هل تسمح ببدء الاتصال؟"
+            ),
             QMessageBox.Yes | QMessageBox.Cancel,
             QMessageBox.Cancel,
         )
@@ -905,10 +907,10 @@ def open_apps_center(
             str(configured_item["name"]),
             lambda: manager.connect_mcp_oauth(configured_item["mcp_name"]),
             lambda result: (
-                note.setText(
+                note.setText(_tr(
                     f"تم تسجيل الدخول. الخادم أعلن {result.get('tool_count', 0)} أداة. "
                     "سيظل كل استخدام للأداة خاضعًا لبوابة موافقات VEIO."
-                ) if note else None,
+                )) if note else None,
                 button.setText(_tr("تم الربط")) if button else None,
             ),
             lambda _error: (
@@ -926,12 +928,14 @@ def open_apps_center(
         answer = QMessageBox.question(
             dialog,
             "السماح باختبار الاتصال",
-            f"سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.\n\n"
-            f"الخادم: {name}\n"
-            f"العنوان: {item.get('endpoint', '')}\n"
-            f"الصلاحيات: {item.get('access', '')}\n\n"
-            "سيُجري VEIO عملية اكتشاف أدوات واحدة؛ إذا كانت هذه أول مرة فسيتضمن الطلب تهيئة MCP تلقائيًا. "
-            "لن تُنفّذ أي أداة من أدوات الخادم الآن. هل تسمح باختبار الاتصال؟",
+            _tr(
+                f"سيُجري VEIO اتصالًا بخادم MCP لاكتشاف أدواته.\n\n"
+                f"الخادم: {name}\n"
+                f"العنوان: {item.get('endpoint', '')}\n"
+                f"الصلاحيات: {item.get('access', '')}\n\n"
+                "سيُجري VEIO عملية اكتشاف أدوات واحدة؛ إذا كانت هذه أول مرة فسيتضمن الطلب تهيئة MCP تلقائيًا. "
+                "لن تُنفّذ أي أداة من أدوات الخادم الآن. هل تسمح باختبار الاتصال؟"
+            ),
             QMessageBox.Yes | QMessageBox.Cancel,
             QMessageBox.Cancel,
         )
@@ -1008,7 +1012,7 @@ def open_apps_center(
     def open_app_details(item: dict[str, Any]) -> None:
         status, connected = _card_status(item, manager, integration_hub, credential_store)
         dialog = QDialog(page)
-        dialog.setWindowTitle("اتصال " + item["name"])
+        dialog.setWindowTitle(_tr("اتصال " + item["name"]))
         dialog.setMinimumWidth(520)
         dialog.setLayoutDirection(Qt.RightToLeft)
         layout = QVBoxLayout(dialog)
@@ -1061,7 +1065,7 @@ def open_apps_center(
                 secret.setPlaceholderText("OAuth Client Secret")
                 form.addRow("Client ID:", client_id)
                 form.addRow("Client Secret:", secret)
-                callback = QLabel("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:\n" + OAUTH_CALLBACK_URI)
+                callback = QLabel(_tr("عنوان الرجوع الذي يجب تسجيله في تطبيق المطوّر:\n" + OAUTH_CALLBACK_URI))
                 callback.setObjectName("appsHint")
                 callback.setTextInteractionFlags(Qt.TextSelectableByMouse)
                 callback.setWordWrap(True)
@@ -1307,7 +1311,7 @@ def open_apps_center(
 
     def open_model_dialog(item: dict[str, Any]) -> None:
         dialog = QDialog(page)
-        dialog.setWindowTitle("ربط " + item["name"])
+        dialog.setWindowTitle(_tr("ربط " + item["name"]))
         dialog.setMinimumWidth(480)
         dialog.setLayoutDirection(Qt.RightToLeft)
         layout = QVBoxLayout(dialog)
