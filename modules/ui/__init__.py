@@ -54,6 +54,12 @@ from .search import (
     SearchProviderSpec, SearchQuery, SearchResult, SearchResultRow,
     SearchResultsWidget,
 )
+from .workspace import (
+    WorkspaceController, WorkspaceError, WorkspaceHeader,
+    WorkspaceLayoutState, WorkspaceLayoutStore, WorkspaceShell,
+    WorkspaceSidebar, WorkspaceStatusBar, WorkspaceTab, WorkspaceTabBar,
+    WorkspaceTabModel,
+)
 
 __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "StateBanner", "bind", "bound", "ActionButton", "CopyableValue",
@@ -86,6 +92,10 @@ __all__ = ["ControlHud", "HeroOrbButton", "MessageInput", "QuickCard",
            "SearchProviderError", "SearchProviderFailure", "SearchProviderRegistry",
            "SearchProviderSpec", "SearchQuery", "SearchResult", "SearchResultRow",
            "SearchResultsWidget",
+           "WorkspaceController", "WorkspaceError", "WorkspaceHeader",
+           "WorkspaceLayoutState", "WorkspaceLayoutStore", "WorkspaceShell",
+           "WorkspaceSidebar", "WorkspaceStatusBar", "WorkspaceTab",
+           "WorkspaceTabBar", "WorkspaceTabModel",
            "_AgentJobCompletionBridge", "_IntegrationTestBridge",
            "_ReminderDeliveryBridge", "_SourcesVisibilityFilter",
            "bind_bridges"]
