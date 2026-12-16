@@ -123,6 +123,7 @@ from modules.ui.runtime import UiInteractionRuntime
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui.reveal import ReplyReveal
 from modules.ui import line_icons as _veio_line_icons
+from modules.ui.frost_surface_observer import FrostSurfaceObserver
 
 def _repolish(widget):
     style = widget.style()
@@ -9661,6 +9662,9 @@ _ui_language_manager = InterfaceLanguageManager(
     app, window, language=_current_interface_language()
 )
 _ui_language_manager.refresh()
+# Frost surfaces (system #29): same app-level observer pattern — every
+# top-level window shown later gets the same glass surface as the main window.
+_frost_surfaces = FrostSurfaceObserver(app, window, UI, _glass)
 pages.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 settings_tabs.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 settings_manage_tabs.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
