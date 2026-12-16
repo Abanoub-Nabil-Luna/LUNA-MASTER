@@ -481,8 +481,10 @@ class ProviderLifecycleManager:
         current = self.registry.resolve(manifest.provider_id)
         if current is None:
             raise ProviderLifecycleError("provider is not registered")
-        if current.trust is not ProviderTrust.USER_DEFINED:
-            raise ProviderLifecycleError("reviewed or built-in providers cannot be replaced by user manifests")
+        if current.provider_id in _RESERVED_PROVIDER_IDS or current.trust not in (
+            ProviderTrust.USER_DEFINED, ProviderTrust.REVIEWED
+        ):
+            raise ProviderLifecycleError("curated or restricted providers cannot be replaced by user manifests")
         candidate = replace(
             manifest,
             trust=ProviderTrust.USER_DEFINED,
@@ -562,8 +564,10 @@ class ProviderLifecycleManager:
         current = self.registry.resolve(provider_id)
         if current is None:
             raise ProviderLifecycleError("provider is not registered")
-        if current.trust is not ProviderTrust.USER_DEFINED:
-            raise ProviderLifecycleError("curated or reviewed providers cannot be removed by this flow")
+        if current.provider_id in _RESERVED_PROVIDER_IDS or current.trust not in (
+            ProviderTrust.USER_DEFINED, ProviderTrust.REVIEWED
+        ):
+            raise ProviderLifecycleError("curated or restricted providers cannot be removed by this flow")
         active = self._active_connection_rows(current.provider_id)
         with self._lock:
             return self._make_plan(
