@@ -26,7 +26,7 @@ def _tr(value: str) -> str:
 def _format_anomaly_note(entry: dict) -> str:
     note = str(entry.get("note") or "")
     if note and active_language() == "en":
-        match = re.fullmatch(r"صفحة (.+?) تجاوزت ([0-9]+(?:\\.[0-9]+)?) (?:ثانية|ثوانٍ?|ثوان)\\.", note)
+        match = re.fullmatch(r"صفحة (.+?) تجاوزت ([0-9]+(?:\.[0-9]+)?) (?:ثانية|ثوانٍ?|ثوان)\.", note)
         if match:
             return f"Page {match.group(1)} exceeded {match.group(2)} seconds."
     if note:
