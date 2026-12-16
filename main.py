@@ -1884,6 +1884,7 @@ _hour = datetime.now().hour
 _greeting = 'صباح الخير' if 5 <= _hour < 12 else 'مساء الخير'
 hero_greeting = QLabel(_greeting); hero_greeting.setObjectName('dashboardGreeting')
 hero_title = QLabel(_account_name); hero_title.setObjectName('dashboardWelcome')
+hero_title.setProperty('veioI18nSkip', True)
 hero_subtitle = QLabel('مساحة عملك الذكية جاهزة.'); hero_subtitle.setObjectName('dashboardSubtitle')
 hero_text_col = QVBoxLayout(); hero_text_col.setSpacing(5)
 hero_text_col.addWidget(hero_greeting)
