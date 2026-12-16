@@ -68,6 +68,7 @@ def _windows_ui_status_for_settings():
         + f"\nالسماح المحلي: {'مفعّل' if consent else 'متوقف'}"
         + f" · مهارة فهم الشاشة: {'مفعّلة' if skill else 'متوقفة'}"
         + f" · الخصوصية: {'مسموح' if privacy_ok else 'وضع خاص'}"
-        + f" · إيقاف الطوارئ: {'مفعّل' if LOK.emergency_stopped else 'متوقف'}"
-    , active_language())
+        + f" · إيقاف الطوارئ: {'مفعّل' if LOK.emergency_stopped else 'متوقف'}",
+        active_language(),
+    )
     return allowed, detail
