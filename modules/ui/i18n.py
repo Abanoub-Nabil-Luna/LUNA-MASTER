@@ -1593,23 +1593,86 @@ for _arabic, _english in _AR_TO_EN.items():
     _EN_TO_AR.setdefault(_english, _arabic)
 
 
+_DYNAMIC_PREFIX_TRANSLATIONS = (
+    ("فتح المشروع ", "Open project "),
+    ("تعذّر التحقق من الصلاحية: ", "Could not verify permission: "),
+    ("تعذّرت قراءة المشاريع: ", "Could not read projects: "),
+    ("تعذّر فتح المشروع: ", "Could not open project: "),
+    ("إنشاء مشروع محلي باسم ", "Create a local project named "),
+    ("حفظ تعديلات المشروع ", "Save changes to project "),
+    ("إضافة رابط إلى المشروع ", "Add a link to project "),
+    ("حذف المشروع ", "Delete project "),
+    ("تم حذف المشروع لكن تعذر تحديث المحادثات المرتبطة: ", "Project was deleted, but linked conversations could not be updated: "),
+    ("تعذر تحديث الأرشيف: ", "Could not refresh archive: "),
+    ("تعذر حفظ سياسة الاحتفاظ: ", "Could not save retention policy: "),
+    ("تعذر قراءة الإحصاءات: ", "Could not read statistics: "),
+    ("تعذر قراءة الأرشيف: ", "Could not read archive: "),
+    ("تعذر قراءة سياسة الاحتفاظ: ", "Could not read retention policy: "),
+    ("تعذر قراءة الذاكرة الدلالية: ", "Could not read semantic memory: "),
+    ("تعذر التحقق من جاهزية Windows UIA: ", "Could not verify Windows UIA readiness: "),
+    ("تعذر فحص النوافذ: ", "Could not inspect windows: "),
+    ("تعذر قراءة حالة التركيز: ", "Could not read focus status: "),
+    ("تعذر بدء التركيز: ", "Could not start focus: "),
+    ("تعذر إيقاف التركيز: ", "Could not stop focus: "),
+    ("تعذر فتح إعدادات Windows: ", "Could not open Windows settings: "),
+    ("تمت فهرسة البيانات الوصفية؛ تعذر استخراج النص: ", "Metadata was indexed; text extraction failed: "),
+    ("تمت فهرسة البيانات الوصفية، ولم يُحفظ النص: ", "Metadata was indexed; text was not saved: "),
+    ("تمت فهرسة البيانات الوصفية فقط؛ تعذر استخراج النص: ", "Only metadata was indexed; text extraction failed: "),
+    ("تمت فهرسة ", "Indexed "),
+    ("تعذر قراءة ", "Could not read "),
+    ("تعذر ربط ", "Could not connect "),
+    ("تعذر فصل ", "Could not disconnect "),
+    ("تعذر إعداد ", "Could not configure "),
+    ("تعذر حفظ ", "Could not save "),
+    ("تعذر حذف ", "Could not delete "),
+    ("تم نشر المهارة: ", "Skill published: "),
+    ("تعذر تصدير ", "Could not export "),
+    ("تم إنشاء الحزمة: ", "Package created: "),
+    ("تعذر التصدير: ", "Export failed: "),
+    ("تعذر التحديث: ", "Update failed: "),
+    ("سلسلة الاستمرار: ", "Study streak: "),
+    ("دقائق المذاكرة النهاردة: ", "Study minutes today: "),
+    ("بطاقات مستحقة الآن: ", "Flashcards due now: "),
+    ("بطاقة: ", "Flashcard: "),
+    ("مهمة ", "Task "),
+    ("بطاقات مستحقة: ", "Flashcards due: "),
+    ("امتحان ", "Exam "),
+    ("نصيحة: ", "Tip: "),
+    ("ترتيب المراجعة المقترح حسب المتطلبات السابقة:", "Suggested review order based on prerequisites:"),
+    ("إجابتك في الخطوة الحالية:", "Your answer for the current step:"),
+    ("إجابة المعلّم: ", "Tutor answer: "),
+    ("درّسني: ", "Teach me: "),
+    ("فشل الإجراء: ", "Action failed: "),
+    ("تعذر تحديث قائمة المهارات: ", "Could not refresh the skills list: "),
+)
+_DYNAMIC_SUFFIX_TRANSLATIONS = (
+    (" — اضغط للإزالة", " — click to remove"),
+    (" نهائيًا ومرفقاته", " permanently with its attachments"),
+    (" · الملف غير موجود", " · file not found"),
+    (" · لم تُمس الملفات الأصلية.", " · original files were not touched."),
+)
+
+
 def translate_text(value: object, language: str = "ar") -> str:
-    """Translate known interface copy while preserving dynamic names and identifiers."""
+    """Translate known UI copy without rewriting user data embedded in status text."""
     text = str(value or "")
     use_english = str(language).lower() in {"en", "english"}
-    suffixes = (
-        (" — اضغط للإزالة", " — click to remove"),
-    )
-    for arabic_suffix, english_suffix in suffixes:
-        if text.endswith(arabic_suffix):
-            base = text[:-len(arabic_suffix)]
-            return base + (english_suffix if use_english else arabic_suffix)
-        if text.endswith(english_suffix):
-            base = text[:-len(english_suffix)]
-            return base + (english_suffix if use_english else arabic_suffix)
-    if not use_english:
-        return _EN_TO_AR.get(text, text)
-    return _AR_TO_EN.get(text, text)
+    exact = _AR_TO_EN if use_english else _EN_TO_AR
+    if text in exact:
+        return exact[text]
+
+    translated = text
+    for arabic, english in _DYNAMIC_PREFIX_TRANSLATIONS:
+        source, target = (arabic, english) if use_english else (english, arabic)
+        if translated.startswith(source):
+            translated = target + translated[len(source):]
+            break
+    for arabic, english in _DYNAMIC_SUFFIX_TRANSLATIONS:
+        source, target = (arabic, english) if use_english else (english, arabic)
+        if translated.endswith(source):
+            translated = translated[:-len(source)] + target
+            break
+    return translated
 
 
 class InterfaceLanguageManager(QObject):
