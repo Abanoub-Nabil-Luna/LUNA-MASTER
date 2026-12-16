@@ -67,7 +67,7 @@
 
 - `scripts/audit_ui_controls.py` تجرد عناصر Qt التفاعلية في `main.py` و`lok_ui_kit.py` و`modules/ui` و`luna_design`، وتعرض مؤشرات توصيل الإشارات وبيانات الوصول.
 - `modules/ui/accessibility.py` توفر عقود الاسم والوصف والتلميح والتركيز والاختصارات، وتضيف أسماء وصول احتياطية للعناصر الحالية والديناميكية، وتستفيد من تسميات حقول النماذج دون قراءة محتوى حقول المستخدم.
-- `modules/ui/form_validation.py` توفر مخطط تحقق موحدًا، وحالة touched/dirty، والتحقق الفوري للحقول، وربطًا آمنًا مع `QLineEdit` و`QTextEdit` و`QComboBox` دون تسريب قيم الحقول في تقارير التشخيص.
+- `modules/ui/form_validation.py` توفر مخطط تحقق موحدًا، وحالة touched/dirty، والتحقق الفوري للحقول، وربطًا آمنًا مع `QLineEdit` و`QTextEdit` و`QComboBox`، والتحقق من روابط HTTP(S) دون قبول بيانات دخول مضمّنة أو تسريب قيم الحقول في تقارير التشخيص.
 - تم ربط العقود في `glass_chat.py` و`projects_workspace_page.py` و`command_palette.py`، وتوحيد تسجيل اختصارات النافذة في `main.py`، وتشغيل الملصق الديناميكي على النافذة الرئيسية.
 - أضيفت فحوصات إلى `scripts/windows_ui_smoke.py` للتحقق المرئي من أسماء الحالة والمرفقات والتنقل.
 
