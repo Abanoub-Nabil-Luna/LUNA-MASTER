@@ -436,13 +436,19 @@ def install_accessibility_autolabeler(root: Any) -> Any:
         def __init__(self, target: Any):
             super().__init__(target)
             self._root = target
-            target.installEventFilter(self)
+            self._watched: set[int] = set()
             self.scan(target)
 
         def scan(self, target: Any) -> int:
             changed = 0
             for widget in [target, *_children(target)]:
                 try:
+                    identity = id(widget)
+                    if identity not in self._watched:
+                        install = getattr(widget, "installEventFilter", None)
+                        if callable(install):
+                            install(self)
+                            self._watched.add(identity)
                     changed += int(apply_fallback_accessibility(widget))
                 except Exception:
                     continue
