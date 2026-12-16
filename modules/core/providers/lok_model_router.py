@@ -242,6 +242,25 @@ class ModelRouter:
             response_format=response_format,
         )["text"]
 
+    @staticmethod
+    def _contains_json_prompt_word(messages: list[dict[str, Any]]) -> bool:
+        """DeepSeek JSON mode requires the literal JSON keyword in prompt text."""
+        for message in messages:
+            if not isinstance(message, dict):
+                continue
+            content = message.get("content")
+            if isinstance(content, str) and re.search(r"\bjson\b", content, re.IGNORECASE):
+                return True
+            if isinstance(content, list):
+                for part in content:
+                    if (
+                        isinstance(part, dict)
+                        and isinstance(part.get("text"), str)
+                        and re.search(r"\bjson\b", part["text"], re.IGNORECASE)
+                    ):
+                        return True
+        return False
+
     def complete_with_info(self, messages: list[dict[str, Any]], *, temperature: float = 0.7,
                            max_tokens: int = 2048, purpose: str = "chat",
                            allow_cloud: bool = True, tools: list[dict[str, Any]] | None = None,
@@ -267,20 +286,7 @@ class ModelRouter:
                 raise ModelRouterError(
                     "DeepSeek JSON-object mode and native tool calls must be requested in separate turns."
                 )
-            if not any(
-                re.search(r"\\bjson\\b", part, re.IGNORECASE)
-                for message in messages if isinstance(message, dict)
-                for part in (
-                    [message.get("content", "")]
-                    if isinstance(message.get("content", ""), str)
-                    else [
-                        item.get("text", "")
-                        for item in message.get("content", [])
-                        if isinstance(item, dict)
-                    ] if isinstance(message.get("content"), list) else []
-                )
-                if isinstance(part, str)
-            ):
+            if not self._contains_json_prompt_word(messages):
                 raise ModelRouterError(
                     "DeepSeek JSON mode requires the word JSON in a system or user message before the API request."
                 )
