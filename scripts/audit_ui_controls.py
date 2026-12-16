@@ -162,8 +162,16 @@ def audit_source(source: str, source_path: str = "<memory>") -> list[dict[str, A
         control.pop("class_scope", None)
         control.pop("function_scope", None)
         control["signal_status"] = "signal_connection_seen" if connected else "review_connection_not_found"
+        if "setAccessibleName" in properties:
+            name_evidence = "explicit"
+        elif control.get("label"):
+            name_evidence = "visible_label"
+        elif "setToolTip" in properties or "setStatusTip" in properties:
+            name_evidence = "help_text_fallback"
+        else:
+            name_evidence = "review_candidate"
         control["accessibility"] = {
-            "accessible_name": "explicit" if "setAccessibleName" in properties else "not_explicit",
+            "accessible_name": name_evidence,
             "accessible_description": "explicit" if "setAccessibleDescription" in properties else "not_explicit",
             "help_text": "explicit" if properties.intersection({"setToolTip", "setStatusTip"}) else "not_explicit",
             "keyboard_shortcut": "explicit" if "setShortcut" in properties else "not_explicit",
