@@ -86,3 +86,14 @@ def test_windows_ui_smoke_require_blur_rejects_disabled_or_simulated_modes():
     assert 'if not result["clear_succeeded"]:' in script
     assert 'if not result["checks"]["reapply_native_blur"]:' in script
 
+def test_windows_ui_smoke_records_full_preview_capture_failure_before_writing_report():
+    script = (ROOT / "scripts" / "windows_ui_smoke.py").read_text(encoding="utf-8")
+
+    start = script.index('    try:\n        full_path = save_window(')
+    end = script.index('    report["errors"] = errors', start)
+    block = script[start:end]
+
+    assert "except Exception as error:" in block
+    assert 'errors.append(f"Full UI screenshot:' in block
+    assert 'report["screenshots"].append(full_path)' in block
+
