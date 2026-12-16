@@ -204,8 +204,7 @@ def test_static_arabic_copy_in_feature_centers_and_control_room_has_english_tran
                 continue
             if not any("\\u0600" <= char <= "\\u06ff" for char in value):
                 continue
-            if value in internal_docstrings or "{"
-                in value or "}" in value or "\\n" in value:
+            if value in internal_docstrings or "{" in value or "}" in value or "\n" in value:
                 continue
             assert translate_text(value, "en") != value, (
                 f"Missing English UI translation in {path.name}: {value!r}"
