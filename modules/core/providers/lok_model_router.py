@@ -1099,9 +1099,9 @@ class ModelRouter:
     @staticmethod
     def _detect_deepseek_image_mime(data: bytes) -> str | None:
         """Detect the real image type from its file signature, not caller MIME."""
-        if data.startswith(b"\\xff\\xd8\\xff"):
+        if data.startswith(b"\xff\xd8\xff"):
             return "image/jpeg"
-        if data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
             return "image/png"
         if data.startswith((b"GIF87a", b"GIF89a")):
             return "image/gif"

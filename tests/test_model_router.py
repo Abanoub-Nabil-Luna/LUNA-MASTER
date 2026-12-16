@@ -1257,7 +1257,7 @@ def _deepseek_test_png():
             + struct.pack(">I", zlib.crc32(payload) & 0xFFFFFFFF)
         )
 
-    signature = b"\\x89PNG\\r\\n\\x1a\\n"
+    signature = b"\x89PNG\r\n\x1a\n"
     header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
-    pixels = zlib.compress(b"\\x00\\x00\\x00\\x00\\x00")
+    pixels = zlib.compress(b"\x00\x00\x00\x00\x00")
     return signature + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
