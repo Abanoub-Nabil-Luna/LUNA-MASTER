@@ -249,6 +249,64 @@ def test_guard_config_validation():
         ReplayGuard(nonce_cache_size=-1)
 
 
+# -- توسعات حدية (دفعة w5 التكميلية) -----------------------------------------
+
+def test_nonce_boundaries_and_charset():
+    state, guard = _guard()
+    # أقصى طول مسموح للـ nonce = 128 حرفًا.
+    max_nonce = "n" * 128
+    envelope, _ = _signed(nonce=max_nonce)
+    assert verify_request(_KEY, envelope, guard, now_ms=1_000_000).allowed is True
+    # طول 129 = رفض صيغة.
+    envelope2, _ = _signed(nonce="n" * 129)
+    assert verify_request(_KEY, envelope2, guard, now_ms=1_000_001).reasons == ("nonce_invalid",)
+    # مسافة أو رموز خارج النمط مرفوضة.
+    envelope3, _ = _signed(nonce="bad nonce!!")
+    assert verify_request(_KEY, envelope3, guard, now_ms=1_000_002).reasons == ("nonce_invalid",)
+
+
+def test_sequence_upper_cap_enforced():
+    state, guard = _guard()
+    # فوق سقف 2**53: رفض صيغة قبل أي مقارنة.
+    envelope, _ = _signed(sequence=2 ** 53 + 1)
+    assert verify_request(_KEY, envelope, guard, now_ms=1_000_000).reasons == ("sequence_invalid",)
+    # على السقف تمامًا: مقبول.
+    envelope2, _ = _signed(sequence=2 ** 53, nonce="cap-ok-" + "z" * 22)
+    assert verify_request(_KEY, envelope2, guard, now_ms=1_000_000).allowed is True
+
+
+def test_uppercase_signature_hex_rejected():
+    envelope, _ = _signed()
+    tampered = dict(envelope)
+    tampered["signature"] = envelope["signature"].upper()
+    state, guard = _guard()
+    assert verify_request(_KEY, tampered, guard, now_ms=1_000_000).reasons == ("signature_invalid",)
+
+
+def test_timestamp_zero_and_body_bytearray():
+    envelope, _ = _signed(timestamp_ms=0)
+    state, guard = _guard()
+    # طابع 0 خارج نافذة الانحراف بالنسبة لساعة 1_000_000: رفض زمني وليس صيغة.
+    assert verify_request(_KEY, envelope, guard, now_ms=1_000_000).reasons == ("timestamp_too_old",)
+    # bytearray نصًّا للطلب: مقبول كـ bytes.
+    envelope2, body = _signed()
+    assert verify_request(_KEY, envelope2, guard, now_ms=1_000_000, body=bytearray(body)).allowed is True
+
+
+def test_unicode_path_rejected_by_shape():
+    envelope, _ = _signed(path="/مسار-عربي")
+    state, guard = _guard()
+    # الشكل يرفض قبل التوقيع: قانون لا يُبنى أصلًا.
+    assert verify_request(_KEY, envelope, guard, now_ms=1_000_000).reasons == ("path_invalid",)
+
+
+def test_guard_now_fn_used_when_now_ms_omitted():
+    state, guard = _guard()
+    envelope, _ = _signed(timestamp_ms=1_000_000)
+    state["now"] = 1_000_000 + 60_000  # داخل النافذة
+    assert verify_request(_KEY, envelope, guard).allowed is True  # بلا now_ms صريح
+
+
 def test_verdict_helpers():
     ok = Verdict.ok()
     assert ok.allowed and ok.reasons == ("ok",)
