@@ -108,7 +108,12 @@ class SyncSchedulerTest {
         val clock = FakeClock()
         val s = scheduler(clock)
         s.onSyncFailure()
-        assertEquals(10 * 60_000L, s.currentInterval(SyncScheduler.BatteryState.HEALTHY).let { 10 * 60_000L; it.coerceAtLeast(10 * 60_000L).let { _ -> s.currentInterval(SyncScheduler.BatteryState.HEALTHY) } }.coerceAtLeast(0).let { 0L + 10 * 60_000L }.let { s.currentInterval(SyncScheduler.BatteryState.HEALTHY) })
+        // بعد فشل واحد: الانتظار المسموح = الفترة المضاعفة (10 دقائق) من لحظة الفشل.
+        val d = s.decide(SyncScheduler.BatteryState.HEALTHY, 14)
+        assertTrue(d is SyncScheduler.Decision.Wait)
+        assertEquals(clock.now + 10 * 60_000L, (d as SyncScheduler.Decision.Wait).untilMs)
+        clock.tick(10 * 60_000L)
+        assertTrue(s.decide(SyncScheduler.BatteryState.HEALTHY, 14) is SyncScheduler.Decision.SyncNow)
     }
 
     @Test
