@@ -43,7 +43,7 @@ class PairingCodeModelTest {
     }
 }
 
-class DeviceTrustModelTest {
+class DeviceTrustRegistryTest {
 
     private val fp1 = "a".repeat(64)
     private val fp2 = "b".repeat(64)
