@@ -1,0 +1,519 @@
+{
+ "summary": {
+  "batch": "batch1",
+  "files": 84,
+  "lines": 2963,
+  "by_category": {
+   "docs": 2963
+  },
+  "by_kind": {
+   "content": 2963
+  }
+ },
+ "files": [
+  {
+   "path": "docs/encyclopedia/generated/productivity/overview.md",
+   "category": "docs",
+   "lines": 32,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/task_capture.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/priority_triage.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/weekly_review.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/meeting_notes.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/focus_session.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/delegation.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/smart_scheduling.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/reminder_cascade.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/habit_stacking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/time_audit.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/buffer_planning.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/deadline_negotiation.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/overview.md",
+   "category": "docs",
+   "lines": 32,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scene_control.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/energy_schedule.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/arrival_departure.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/safety_checks.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/guest_mode.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/maintenance_reminders.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/expense_logging.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/budget_review.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/subscription_audit.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/savings_goal.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/bill_reminders.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/debt_payoff.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/sleep_hygiene.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/medication_reminders.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/hydration_tracking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/symptom_journal.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/appointment_prep.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/screen_time_wellness.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/workout_plan.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/progress_tracking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/recovery_guidance.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/step_goals.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/form_checklist.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/race_prep.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/overview.md",
+   "category": "docs",
+   "lines": 30,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/meal_planning.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/grocery_list.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/recipe_scaling.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/leftover_management.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/kitchen_inventory.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/cooking_schedule.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/study_plan.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/active_recall.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/language_practice.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/note_summarization.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/exam_countdown.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/skill_project.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/packing_list.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/itinerary_build.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/booking_checklist.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/travel_day_plan.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/expenses_split.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/home_away_setup.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/overview.md",
+   "category": "docs",
+   "lines": 30,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/message_drafting.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/inbox_triage.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/followup_tracking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/meeting_requests.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/difficult_conversations.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/thanks_recognition.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/overview.md",
+   "category": "docs",
+   "lines": 30,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/watchlist.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/playlist_building.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/reading_queue.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/podcast_digest.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/gaming_sessions.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/shared_favorites.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/price_watch.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/comparison_matrix.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/warranty_tracking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/return_window.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/needs_vs_wants.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/gift_planning.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "summary": {
+  "batch": "batch5",
+  "files": 12,
+  "lines": 880458,
+  "by_category": {
+   "data": 880458
+  },
+  "by_kind": {
+   "data": 880458
+  }
+ },
+ "files": [
+  {
+   "path": "evals/generated/transcripts/productivity_transcripts.json",
+   "category": "data",
+   "lines": 73209,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/time_transcripts.json",
+   "category": "data",
+   "lines": 73529,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/smart_home_transcripts.json",
+   "category": "data",
+   "lines": 73419,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/finance_transcripts.json",
+   "category": "data",
+   "lines": 73759,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/health_transcripts.json",
+   "category": "data",
+   "lines": 73339,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/fitness_transcripts.json",
+   "category": "data",
+   "lines": 73169,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/food_transcripts.json",
+   "category": "data",
+   "lines": 73439,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/learning_transcripts.json",
+   "category": "data",
+   "lines": 73129,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/travel_transcripts.json",
+   "category": "data",
+   "lines": 73249,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/communication_transcripts.json",
+   "category": "data",
+   "lines": 73599,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/media_transcripts.json",
+   "category": "data",
+   "lines": 73319,
+   "kind": "data"
+  },
+  {
+   "path": "evals/generated/transcripts/shopping_transcripts.json",
+   "category": "data",
+   "lines": 73299,
+   "kind": "data"
+  }
+ ]
+}

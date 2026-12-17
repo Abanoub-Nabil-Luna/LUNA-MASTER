@@ -1,0 +1,44 @@
+name: regenerate-expansion-corpus
+
+on:
+  push:
+    branches: [expansion/3m-lines]
+    paths:
+      - '.github/workflows/regen-expansion.yml'
+      - 'scripts/generators/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: regen-expansion
+  cancel-in-progress: false
+
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout expansion branch
+        uses: actions/checkout@v4
+        with:
+          ref: expansion/3m-lines
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Regenerate all expansion corpora (deterministic)
+        run: python scripts/generators/regen_all.py
+
+      - name: Commit regenerated corpus
+        run: |
+          git config user.name "Abanoub-Nabil-Luna"
+          git config user.email "abanoubnabil0987@gmail.com"
+          git add -A
+          git diff --cached --quiet && echo "NOTHING_TO_COMMIT" && exit 0
+          git commit -m "regen: إعادة توليد مخرجات دفعات التوسيع (skills/docs/prompts/evals/transcripts/ui) — مولدات حتمية"
+          git push origin expansion/3m-lines
