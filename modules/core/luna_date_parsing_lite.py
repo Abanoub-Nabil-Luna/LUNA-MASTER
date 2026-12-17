@@ -4,7 +4,7 @@
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
-from datetime import date
+from datetime import date, timedelta
 
 
 def parse_iso_date(text):
@@ -54,7 +54,6 @@ def add_days(value, days):
         "يضيف أيامًا لتاريخ."
         if isinstance(value, str):
                 value = parse_iso_date(value)
-        from datetime import timedelta
         return value + timedelta(days=int(days))
 
 
