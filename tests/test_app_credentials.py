@@ -107,7 +107,7 @@ def test_store_refuses_symlinked_credential_file(tmp_path):
 
 def test_store_does_not_write_plaintext_on_non_windows_without_test_protector(tmp_path, monkeypatch):
     import app_credentials
-    monkeypatch.setattr(app_credentials.os, "name", "posix")
+    monkeypatch.setattr(app_credentials, "_platform_name", lambda: "posix")
     store = AppCredentialStore(tmp_path / "no-fallback", env={})
     with pytest.raises(AppCredentialError, match="DPAPI"):
         store.set_secret("OPENAI_API_KEY", "secret")

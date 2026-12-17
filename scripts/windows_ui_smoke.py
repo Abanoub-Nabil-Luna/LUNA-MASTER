@@ -23,6 +23,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+# Match the module search paths used by main.py and pytest.ini. This script
+# runs as a standalone Windows process (not under pytest), so pytest.ini's
+# pythonpath setting is not applied automatically.
+_MODULES_ROOT = REPO_ROOT / "modules"
+for _module_group in ("company", "ui", "learning", "study", "core"):
+    _module_path = _MODULES_ROOT / _module_group
+    if _module_path.is_dir() and str(_module_path) not in sys.path:
+        sys.path.insert(0, str(_module_path))
+
 from PySide6.QtCore import QPoint, Qt, qVersion
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -155,7 +164,9 @@ def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushBu
 
     # Attachment chips remove only the selected temporary item and disappear
     # when the collection becomes empty.
-    chips.refresh(attachments)
+    # The main smoke window populated the production chip component before
+    # showing it. Do not refresh it twice: this test only verifies the live item.
+    QApplication.processEvents()
     chip_buttons = chips.findChildren(QPushButton)
     result["checks"]["attachment_chip_visible"] = (
         chips.isVisible() and len(chip_buttons) == len(attachments) == 1
@@ -341,6 +352,9 @@ def run_projects_smoke(page: ProjectsWorkspacePage, store: ProjectWorkspaceStore
 
     page.show_list()
     page.search.setText("this-project-does-not-exist")
+    # SearchField deliberately debounces typing (180 ms); wait for its
+    # query_changed signal before asserting the empty-result UI.
+    QTest.qWait(240)
     QApplication.processEvents()
     result["checks"]["empty_search_state"] = page.empty.isVisible()
     assert result["checks"]["empty_search_state"], "Empty search state is not visible."

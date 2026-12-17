@@ -1,7 +1,36 @@
 # -*- mode: python ; coding: utf-8 -*-
+import re
 from pathlib import Path
 
 PROJECT_ROOT = Path(SPECPATH).resolve()
+
+# Compatibility shims in modules/ deliberately resolve their canonical
+# implementation with importlib.import_module(). PyInstaller cannot reliably
+# infer those string-based imports, so collect local VEIO module targets
+# explicitly. Skip vendored/test trees to avoid pulling unrelated code in.
+_DYNAMIC_IMPORT_PATTERNS = (
+    re.compile(r"(?:importlib\.)?import_module\s*\(\s*['\"](modules(?:\.[A-Za-z_][A-Za-z0-9_]*)+)['\"]"),
+    re.compile(r"__import__\s*\(\s*['\"](modules(?:\.[A-Za-z_][A-Za-z0-9_]*)+)['\"]"),
+)
+_DYNAMIC_IMPORT_EXCLUDES = {"vendor", "third_party", "tests", "test", "node_modules", "__pycache__"}
+dynamic_hiddenimports = set()
+for _source_path in (PROJECT_ROOT / "modules").rglob("*.py"):
+    if _DYNAMIC_IMPORT_EXCLUDES.intersection(_source_path.parts):
+        continue
+    try:
+        _source_text = _source_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        continue
+    for _pattern in _DYNAMIC_IMPORT_PATTERNS:
+        dynamic_hiddenimports.update(_pattern.findall(_source_text))
+
+# Make namespace-package ancestors explicit as PyInstaller hidden imports too.
+# The source tree intentionally uses PEP 420 for modules/ and modules/core/.
+for _module_name in tuple(dynamic_hiddenimports):
+    _parts = _module_name.split(".")
+    for _depth in range(1, len(_parts)):
+        dynamic_hiddenimports.add(".".join(_parts[:_depth]))
+
 MODULE_PATHS = [
     PROJECT_ROOT / "modules" / "core",
     PROJECT_ROOT / "modules" / "core" / "integrations",
@@ -181,7 +210,9 @@ datas = [
 
 a = Analysis(
     [str(PROJECT_ROOT / "main.py")],
-    pathex=[str(path) for path in MODULE_PATHS],
+    # Preserve the repository root so PEP 420 namespace imports such as
+    # modules.core.core_foundation.* resolve in the frozen application.
+    pathex=[str(PROJECT_ROOT), *[str(path) for path in MODULE_PATHS]],
     binaries=[*forecast_binaries, *google_binaries, *markitdown_binaries, *optional_runtime_binaries],
     datas=datas,
     hiddenimports=[
@@ -191,6 +222,10 @@ a = Analysis(
         "integrations.app_credentials",
         "integrations.luna_oauth",
         "modules.foundation.startup_diagnostics",
+        # main.py imports a flat compatibility shim which resolves this canonical
+        # implementation with importlib at runtime; PyInstaller cannot infer it.
+        "modules.core.core_foundation.veio_session_event_store",
+        *sorted(dynamic_hiddenimports),
         *local_adapter_hiddenimports,
         *forecast_hiddenimports,
         *google_hiddenimports,

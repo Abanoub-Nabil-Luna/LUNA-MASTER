@@ -38,7 +38,7 @@ from luna_avatar_presentation import normalize_avatar_presentation, resolve_avat
 # ---------------------------------------------------------------------------
 # small math helpers
 # ---------------------------------------------------------------------------
-def _clamp(value: float, low: float, high: float) -> float:
+def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return low if value < low else high if value > high else value
 
 

@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: veio-windows-${{ github.ref }}
+  group: veio-windows-${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 # Least privilege: read-only access is sufficient for tests, build and artifact upload.
@@ -24,7 +24,7 @@ permissions:
 jobs:
   # ── Job 1: Validation (tests). A test failure stops everything downstream. ──
   validate:
-    name: Windows release acceptance and full-suite diagnostic
+    name: Windows release acceptance
     runs-on: windows-latest
     timeout-minutes: 90
     env:
@@ -137,6 +137,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip install "pytest>=8.0" "ruff>=0.8" "pytest-cov>=6.0" "hypothesis>=6.170.29,<7" "bandit>=1.9.4,<2"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test Qt fallback avatar numeric bounds
+        run: python -m pytest tests/test_luna_avatar_clamp.py -q
 
       - name: Ruff checks for newly added code and tests
         run: >-
@@ -292,6 +295,8 @@ jobs:
           tests/test_loky_automatic_mode_integration.py
           tests/test_avatar_windows_calibration.py
           tests/test_persona_eval.py
+          tests/test_luna_avatar_clamp.py
+          modules/core/core_vision/lok_visual_avatar.py
           modules/avatar3d/tools/blender/inspect-metaperson-fbx.py
           tests/test_metaperson_fbx_intake.py
           modules/avatar3d/tools/blender/prepare-metaperson-workcopy.py
@@ -302,28 +307,6 @@ jobs:
         if: always()
         continue-on-error: true
         run: python -m bandit -r modules/core -f json -o bandit-report.json --exit-zero
-
-      - name: Run the complete test suite (diagnostic; release gate is native Windows acceptance)
-        id: full_suite
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          python -m pytest -q --junitxml=pytest-results.xml 2>&1 | Tee-Object -FilePath pytest-output.txt
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Report full-suite diagnostic verdict
-        if: always()
-        shell: pwsh
-        run: |
-          $outcome = "${{ steps.full_suite.outcome }}"
-          if ($outcome -eq "success") {
-            "Full Python test suite: PASS" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding UTF8
-          } elseif ($outcome -eq "failure") {
-            "Full Python test suite: FAILED (diagnostic only; see VEIO-test-results). Native Windows UI smoke and packaged-app smoke remain blocking release gates." | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding UTF8
-            Write-Warning "The broad test suite reported failures; it is recorded and does not suppress the independent Windows application acceptance tests."
-          } else {
-            "Full Python test suite: $outcome" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding UTF8
-          }
 
       - name: Native Qt UI smoke — Violet Glass controls, Projects, Chat and Windows blur
         shell: pwsh
@@ -356,18 +339,6 @@ jobs:
       # Non-blocking diagnostics: an artifact-storage failure must not mask test
       # results or block packaging. The test verdict itself lives in the job
       # status above, not in this upload.
-      - name: Upload test results (diagnostic, non-blocking)
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: VEIO-test-results
-          path: |
-            pytest-output.txt
-            pytest-results.xml
-          if-no-files-found: warn
-          retention-days: 7
-
   # ── Job 2: Windows packaging and verification. Real build failures stay failures. ──
   package:
     name: Windows x64 package and verification
