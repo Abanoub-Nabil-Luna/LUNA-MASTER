@@ -8,7 +8,8 @@ Covers the code half of the audit gap for system 18 (workflow_builder):
 Design:
 - declarative step catalog with typed params and risk classes;
 - fail-closed validation: unknown types or params, missing params, duplicate
-  or dangling step ids, cycles, unreachable steps, and hard size bounds;
+  or dangling step ids, cycles, and hard size bounds (في DAG السليم كل خطوة
+  تصل من جذورها، فلا حاجة لفحص unreachable منفصل)؛
 - deterministic textual preview in topological order, with secret-looking
   param values redacted via modules.foundation.outbound_guard so previews
   never leak credentials;
@@ -153,7 +154,7 @@ def validate_workflow(workflow: Mapping[str, Any], config: WorkflowConfig | None
     if reasons:
         return _deny(*reasons)
 
-    # فحص الدورات بخوارزمية Kahn ثم الوصولية من الجذور.
+    # فحص الدورات بخوارزمية Kahn — في DAG السليم يغطي الترتيب كل الخطوات.
     indegree = {step_id: 0 for step_id in order}
     edges: dict[str, list[str]] = {step_id: [] for step_id in order}
     for step in steps:
@@ -173,11 +174,6 @@ def validate_workflow(workflow: Mapping[str, Any], config: WorkflowConfig | None
                 queue.append(target)
     if len(topo) != len(order):
         return _deny("cycle_detected")
-
-    reachable = set(topo)
-    unreachable = [step_id for step_id in order if step_id not in reachable]
-    if unreachable:
-        return _deny(*("unreachable_step:" + step_id for step_id in unreachable))
 
     overall = "read"
     for step_id in order:
