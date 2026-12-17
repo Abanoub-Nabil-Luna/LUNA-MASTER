@@ -13,6 +13,8 @@
 
 __all__ = ["DpiTierError", "DPI_TIERS", "screen_dpi_tier"]
 
+DPI_TIERS = ("منخفض", "قياسي", "عالٍ", "فائق")
+
 
 class DpiTierError(ValueError):
     """خطأ فئة الكثافة — الرسائل عربية للمستخدم."""
@@ -30,9 +32,9 @@ def screen_dpi_tier(dpi):
     if isinstance(dpi, bool) or not isinstance(dpi, int) or dpi <= 0:
         raise DpiTierError("الكثافة يجب أن تكون عددًا صحيحًا موجبًا")
     if dpi < 120:
-        return "منخفض"
+        return DPI_TIERS[0]
     if dpi < 200:
-        return "قياسي"
+        return DPI_TIERS[1]
     if dpi < 300:
-        return "عالٍ"
-    return "فائق"
+        return DPI_TIERS[2]
+    return DPI_TIERS[3]

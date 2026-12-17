@@ -13,6 +13,8 @@
 
 __all__ = ["LatencyTierError", "LATENCY_TIERS", "network_latency_tier"]
 
+LATENCY_TIERS = ("فوري", "سريع", "عادي", "بطيء")
+
 
 class LatencyTierError(ValueError):
     """خطأ فئة الاستجابة — الرسائل عربية للمستخدم."""
@@ -32,9 +34,9 @@ def network_latency_tier(ms):
     if ms < 0:
         raise LatencyTierError("الزمن يجب أن يكون غير سالب")
     if ms < 20:
-        return "فوري"
+        return LATENCY_TIERS[0]
     if ms < 60:
-        return "سريع"
+        return LATENCY_TIERS[1]
     if ms < 120:
-        return "عادي"
-    return "بطيء"
+        return LATENCY_TIERS[2]
+    return LATENCY_TIERS[3]

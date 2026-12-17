@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from modules.ui.i18n import active_language, translate_block
+from modules.ui.i18n import active_language, translate_block, translate_text
 
 from PySide6.QtCore import QObject, QThread, Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices

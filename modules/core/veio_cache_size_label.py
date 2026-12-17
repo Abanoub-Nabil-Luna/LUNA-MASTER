@@ -12,6 +12,8 @@
 
 __all__ = ["CacheLabelError", "CACHE_LABELS", "cache_size_label"]
 
+CACHE_LABELS = ("داخل الحد", "قريب من الحد", "فوق الحد")
+
 _NEAR_RATIO = 0.10
 
 
@@ -35,7 +37,7 @@ def cache_size_label(size_bytes, limit_bytes):
     if size_bytes < 0:
         raise CacheLabelError("الحجم يجب أن يكون غير سالب")
     if size_bytes > limit_bytes:
-        return "فوق الحد"
+        return CACHE_LABELS[2]
     if size_bytes >= limit_bytes * (1 - _NEAR_RATIO):
-        return "قريب من الحد"
-    return "داخل الحد"
+        return CACHE_LABELS[1]
+    return CACHE_LABELS[0]

@@ -14,6 +14,8 @@
 
 __all__ = ["TimeAgoError", "TIME_AGO_BUCKETS", "time_ago_bucket"]
 
+TIME_AGO_BUCKETS = ("الآن", "دقائق مضت", "ساعات مضت", "أيام مضت")
+
 
 class TimeAgoError(ValueError):
     """خطأ دلو الزمن — الرسائل عربية للمستخدم."""
@@ -33,9 +35,9 @@ def time_ago_bucket(seconds_ago):
     if seconds_ago < 0:
         raise TimeAgoError("الزمن يجب أن يكون غير سالب")
     if seconds_ago < 60:
-        return "الآن"
+        return TIME_AGO_BUCKETS[0]
     if seconds_ago < 3600:
-        return "دقائق مضت"
+        return TIME_AGO_BUCKETS[1]
     if seconds_ago < 86400:
-        return "ساعات مضت"
-    return "أيام مضت"
+        return TIME_AGO_BUCKETS[2]
+    return TIME_AGO_BUCKETS[3]

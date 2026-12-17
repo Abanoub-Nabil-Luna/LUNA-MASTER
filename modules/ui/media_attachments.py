@@ -10,7 +10,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping
 from uuid import uuid4
 
-from PySide6.QtCore import Qt, Signal, QUrl
+from PySide6.QtCore import QObject, Qt, Signal, QUrl
 from PySide6.QtGui import QDesktopServices, QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
     QFileDialog, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton,

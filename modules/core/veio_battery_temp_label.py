@@ -14,6 +14,8 @@
 
 __all__ = ["BatteryTempError", "BATTERY_TEMP_LABELS", "battery_temp_label"]
 
+BATTERY_TEMP_LABELS = ("متجمد", "طبيعي", "ساخن", "خطر")
+
 
 class BatteryTempError(ValueError):
     """خطأ وسم الحرارة — الرسائل عربية للمستخدم."""
@@ -33,9 +35,9 @@ def battery_temp_label(celsius):
     if celsius < -20 or celsius > 80:
         raise BatteryTempError("الحرارة خارج المدى من -20 إلى 80")
     if celsius < 0:
-        return "متجمد"
+        return BATTERY_TEMP_LABELS[0]
     if celsius <= 45:
-        return "طبيعي"
+        return BATTERY_TEMP_LABELS[1]
     if celsius <= 60:
-        return "ساخن"
-    return "خطر"
+        return BATTERY_TEMP_LABELS[2]
+    return BATTERY_TEMP_LABELS[3]

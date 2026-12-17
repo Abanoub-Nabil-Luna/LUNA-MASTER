@@ -13,6 +13,8 @@
 
 __all__ = ["BatteryPhaseError", "BATTERY_PHASES", "battery_charge_phase"]
 
+BATTERY_PHASES = ("منخفض", "متوسط", "مرتفع", "مكتمل")
+
 
 class BatteryPhaseError(ValueError):
     """خطأ طور الشحن — الرسائل عربية للمستخدم."""
@@ -32,9 +34,9 @@ def battery_charge_phase(percent):
     if percent < 0 or percent > 100:
         raise BatteryPhaseError("النسبة خارج المدى من 0 إلى 100")
     if percent <= 15:
-        return "منخفض"
+        return BATTERY_PHASES[0]
     if percent <= 79:
-        return "متوسط"
+        return BATTERY_PHASES[1]
     if percent <= 99:
-        return "مرتفع"
-    return "مكتمل"
+        return BATTERY_PHASES[2]
+    return BATTERY_PHASES[3]

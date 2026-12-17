@@ -14,6 +14,8 @@
 
 __all__ = ["GpuMemoryError", "GPU_MEMORY_TIERS", "gpu_memory_tier"]
 
+GPU_MEMORY_TIERS = ("أساسي", "متوسط", "عالٍ", "فائق")
+
 
 class GpuMemoryError(ValueError):
     """خطأ فئة الذاكرة — الرسائل عربية للمستخدم."""
@@ -31,9 +33,9 @@ def gpu_memory_tier(vram_gb):
     if isinstance(vram_gb, bool) or not isinstance(vram_gb, int) or vram_gb <= 0:
         raise GpuMemoryError("الحجم يجب أن يكون عددًا صحيحًا موجبًا")
     if vram_gb < 4:
-        return "أساسي"
+        return GPU_MEMORY_TIERS[0]
     if vram_gb < 8:
-        return "متوسط"
+        return GPU_MEMORY_TIERS[1]
     if vram_gb < 16:
-        return "عالٍ"
-    return "فائق"
+        return GPU_MEMORY_TIERS[2]
+    return GPU_MEMORY_TIERS[3]

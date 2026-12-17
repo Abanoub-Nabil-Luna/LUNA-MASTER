@@ -23,6 +23,9 @@ _PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
 _DOLLAR = "\x24"
 
 
+MAX_DEPTH = 5
+
+
 class EnvError(ValueError):
     """استيفاء بيئة غير صالح — رسائل عربية."""
 

@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_json_query import (
     flatten,
+    loads,
     has_path,
     parse_path,
     query,

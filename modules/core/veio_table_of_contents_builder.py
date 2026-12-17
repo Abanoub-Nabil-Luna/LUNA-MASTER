@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 import re
 
 __all__ = ["TableOfContentsBuilder", "TOCEntry", "TOCError", "MAX_LEVEL", "anchor_slug"]
@@ -112,5 +113,3 @@ class TableOfContentsBuilder:
                          f"[{entry.title}](#{entry.anchor})")
         return "\n".join(lines)
 
-
-from dataclasses import dataclass  # noqa: E402  (تأخير مقصود لتركيز التعريفات أعلاه)

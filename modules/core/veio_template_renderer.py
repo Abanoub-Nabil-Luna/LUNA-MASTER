@@ -19,6 +19,7 @@ import re
 __all__ = ["TemplateRenderer", "TemplateError", "MAX_TEMPLATE_LEN", "_KEY_RE"]
 
 _KEY_RE = re.compile(r"\{([^{}]*)\}")
+MAX_TEMPLATE_LEN = 10_000
 
 
 class TemplateError(ValueError):
@@ -28,7 +29,7 @@ class TemplateError(ValueError):
 class TemplateRenderer:
     """مصيّر قوالب آمن — حتمي بالكامل."""
 
-    def __init__(self, max_template_len: object = 10000) -> None:
+    def __init__(self, max_template_len: object = MAX_TEMPLATE_LEN) -> None:
         if not isinstance(max_template_len, int) or isinstance(max_template_len, bool) \
                 or max_template_len < 10:
             raise TemplateError(f"حد الطول ≥10: {max_template_len!r}")

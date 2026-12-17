@@ -17,6 +17,7 @@ __all__ = ["SortIndicatorPolicy", "SortError", "DIRECTIONS", "MAX_MULTI_SORT"]
 
 
 DIRECTIONS = ("none", "asc", "desc")
+MAX_MULTI_SORT = 3
 NEXT_DIRECTION = {"none": "asc", "asc": "desc", "desc": "none"}
 
 
@@ -27,12 +28,12 @@ class SortError(ValueError):
 class SortIndicatorPolicy:
     """سياسة مؤشر ترتيب أعمدة — حتمية."""
 
-    def __init__(self, multi_sort: object = False, max_multi: object = 3) -> None:
+    def __init__(self, multi_sort: object = False, max_multi: object = MAX_MULTI_SORT) -> None:
         if not isinstance(multi_sort, bool):
             raise SortError(f"multi_sort منطقي: {multi_sort!r}")
         if not isinstance(max_multi, int) or isinstance(max_multi, bool) \
-                or not (1 <= max_multi <= 5):
-            raise SortError(f"حد التعدد بين 1 و5: {max_multi!r}")
+                or not (1 <= max_multi <= MAX_MULTI_SORT):
+            raise SortError(f"حد التعدد بين 1 و{MAX_MULTI_SORT}: {max_multi!r}")
         self._multi = multi_sort
         self._max_multi = max_multi
         self._states: "dict" = {}

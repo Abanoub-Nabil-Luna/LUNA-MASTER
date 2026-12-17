@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_http_status import (
     arabic,
+    backoff_hint,
     category,
     codes_in_category,
     describe,

@@ -14,6 +14,8 @@
 
 __all__ = ["TimeBucketError", "TIME_BUCKETS", "time_bucket"]
 
+TIME_BUCKETS = ("لحظات", "ربع ساعة", "أقل من ساعة", "ساعة أو أكثر")
+
 
 class TimeBucketError(ValueError):
     """خطأ دلو المدة — الرسائل عربية للمستخدم."""
@@ -33,9 +35,9 @@ def time_bucket(minutes):
     if minutes < 0:
         raise TimeBucketError("المدة يجب أن تكون غير سالبة")
     if minutes < 5:
-        return "لحظات"
+        return TIME_BUCKETS[0]
     if minutes < 15:
-        return "ربع ساعة"
+        return TIME_BUCKETS[1]
     if minutes < 60:
-        return "أقل من ساعة"
-    return "ساعة أو أكثر"
+        return TIME_BUCKETS[2]
+    return TIME_BUCKETS[3]

@@ -13,6 +13,8 @@
 
 __all__ = ["ParityError", "PARITY_LABELS", "parity_label"]
 
+PARITY_LABELS = ("زوجي", "فردي")
+
 
 class ParityError(ValueError):
     """خطأ الزوجية — الرسائل عربية للمستخدم."""
@@ -31,5 +33,5 @@ def parity_label(number):
     if number < 0:
         raise ParityError("العدد يجب أن يكون غير سالب")
     if number % 2 == 0:
-        return "زوجي"
-    return "فردي"
+        return PARITY_LABELS[0]
+    return PARITY_LABELS[1]

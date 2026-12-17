@@ -14,7 +14,8 @@
 
 __all__ = ["SentenceCountError", "SENTENCE_ENDINGS", "sentence_count"]
 
-_SENT_ENDINGS = ".\u061f!"
+SENTENCE_ENDINGS = ".\u061f!"
+_SENT_ENDINGS = SENTENCE_ENDINGS
 
 
 class SentenceCountError(ValueError):

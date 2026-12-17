@@ -13,6 +13,8 @@
 
 __all__ = ["BrightnessStepError", "BRIGHTNESS_STEPS", "brightness_step_label"]
 
+BRIGHTNESS_STEPS = ("مطفأ", "خافت", "معتدل", "ساطع", "أقصى")
+
 
 class BrightnessStepError(ValueError):
     """خطأ درجة السطوع — الرسائل عربية للمستخدم."""
@@ -32,11 +34,11 @@ def brightness_step_label(level):
     if level < 0 or level > 100:
         raise BrightnessStepError("السطوع خارج المدى من 0 إلى 100")
     if level == 0:
-        return "مطفأ"
+        return BRIGHTNESS_STEPS[0]
     if level <= 25:
-        return "خافت"
+        return BRIGHTNESS_STEPS[1]
     if level <= 50:
-        return "معتدل"
+        return BRIGHTNESS_STEPS[2]
     if level <= 75:
-        return "ساطع"
-    return "أقصى"
+        return BRIGHTNESS_STEPS[3]
+    return BRIGHTNESS_STEPS[4]

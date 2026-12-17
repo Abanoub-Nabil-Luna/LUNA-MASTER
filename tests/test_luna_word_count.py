@@ -10,6 +10,7 @@ from modules.core.luna_word_count import (
     count_lines,
     count_paragraphs,
     count_words,
+    clean_word,
     keyword_density,
     longest_line,
     ngrams,

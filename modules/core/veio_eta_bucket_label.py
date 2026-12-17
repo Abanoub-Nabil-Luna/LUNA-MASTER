@@ -13,6 +13,8 @@
 
 __all__ = ["EtaBucketError", "ETA_LABELS", "eta_bucket_label"]
 
+ETA_LABELS = ("أقل من دقيقة", "أقل من ساعة", "ساعة أو أكثر")
+
 
 class EtaBucketError(ValueError):
     """خطأ وسم الانتهاء — الرسائل عربية للمستخدم."""
@@ -32,7 +34,7 @@ def eta_bucket_label(seconds):
     if seconds < 0:
         raise EtaBucketError("الزمن يجب أن يكون غير سالب")
     if seconds < 60:
-        return "أقل من دقيقة"
+        return ETA_LABELS[0]
     if seconds < 3600:
-        return "أقل من ساعة"
-    return "ساعة أو أكثر"
+        return ETA_LABELS[1]
+    return ETA_LABELS[2]

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """اختبارات سجل البحث — pytest محلي خالص."""
 
+import pytest
+
 from modules.core.loky_link_search_history import SearchHistory, SearchHistoryError
 
 

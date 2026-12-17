@@ -57,7 +57,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run lint:motion
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm run format:check:motion
+          npm run format:check:app
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

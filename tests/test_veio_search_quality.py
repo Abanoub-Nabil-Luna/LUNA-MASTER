@@ -65,7 +65,9 @@ def test_dedupe_by_normalized_title(mod):
 
 
 def test_score_composite_weights(mod):
-    items = [result(rid=f"r{i}", source=f"s{i}", title=f"س{i}"), result(rid="dup", title="س0")]
+    items = [
+        result(rid=f"r{i}", source=f"s{i}", title=f"س{i}") for i in range(3)
+    ] + [result(rid="dup", title="س0")]
     report = mod.evaluate_results(items, "س0", now_iso=NOW)
     expected = sum(report["components"][name] * weight for name, weight in report["weights"].items())
     assert report["score"] == pytest.approx(round(expected * 100, 1))

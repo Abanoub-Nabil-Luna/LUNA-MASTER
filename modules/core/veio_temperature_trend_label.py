@@ -12,6 +12,8 @@
 
 __all__ = ["TrendLabelError", "TREND_LABELS", "temperature_trend_label"]
 
+TREND_LABELS = ("ارتفاع", "انخفاض", "ثابت")
+
 
 class TrendLabelError(ValueError):
     """خطأ وسم الاتجاه — الرسائل عربية للمستخدم."""
@@ -28,7 +30,7 @@ def temperature_trend_label(delta_c):
     if isinstance(delta_c, bool) or not isinstance(delta_c, int):
         raise TrendLabelError("التغير يجب أن يكون عددًا صحيحًا")
     if delta_c > 0:
-        return "ارتفاع"
+        return TREND_LABELS[0]
     if delta_c < 0:
-        return "انخفاض"
-    return "ثابت"
+        return TREND_LABELS[1]
+    return TREND_LABELS[2]

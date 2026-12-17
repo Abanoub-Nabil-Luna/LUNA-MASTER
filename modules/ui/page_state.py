@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from threading import RLock
 from typing import Any, Callable, Mapping
+from uuid import uuid4
 from weakref import ref as weakref_ref
 
 from PySide6.QtCore import QObject, Signal

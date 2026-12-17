@@ -13,6 +13,8 @@
 
 __all__ = ["TempoLabelError", "TEMPO_LABELS", "tempo_label"]
 
+TEMPO_LABELS = ("بطيء", "معتدل", "سريع", "سريع جدًا")
+
 
 class TempoLabelError(ValueError):
     """خطأ وسم الإيقاع — الرسائل عربية للمستخدم."""
@@ -32,9 +34,9 @@ def tempo_label(bpm):
     if bpm <= 0:
         raise TempoLabelError("السرعة يجب أن تكون موجبة")
     if bpm < 80:
-        return "بطيء"
+        return TEMPO_LABELS[0]
     if bpm < 120:
-        return "معتدل"
+        return TEMPO_LABELS[1]
     if bpm < 160:
-        return "سريع"
-    return "سريع جدًا"
+        return TEMPO_LABELS[2]
+    return TEMPO_LABELS[3]
