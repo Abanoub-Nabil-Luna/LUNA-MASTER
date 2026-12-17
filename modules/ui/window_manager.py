@@ -253,7 +253,7 @@ class WindowManager(QObject):
             widget.activateWindow()
             return widget
         except Exception as error:
-            if widget is not None:
+            if isinstance(widget, QWidget):
                 record = next(
                     (item for item in self._records.values() if item.widget is widget),
                     None,

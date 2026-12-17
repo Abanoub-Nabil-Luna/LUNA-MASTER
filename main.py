@@ -118,7 +118,8 @@ from command_palette import CommandPalette
 from luna_design import glass as _glass
 from luna_design.message_meta import stamp as _message_stamp
 from modules.ui.chat_transcript import ChatTranscript
-from modules.ui.accessibility import install_accessibility_autolabeler, register_shortcut
+from modules.ui.accessibility import install_accessibility_autolabeler
+from modules.ui.accessibility import register_shortcut
 from modules.ui.runtime import UiInteractionRuntime
 from modules.ui.projects_workspace_page import ProjectsWorkspacePage
 from modules.ui.reveal import ReplyReveal

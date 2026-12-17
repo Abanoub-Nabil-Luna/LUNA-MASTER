@@ -172,7 +172,7 @@ def test_dynamic_form_widget_shows_conditional_fields_and_skips_hidden_values(ap
 
 def test_dynamic_form_widget_can_render_a_validated_subset(app):
     definition = basic_definition()
-    form = DynamicFormWidget(definition, visible_fields=("name",))
+    form = DynamicFormWidget(definition, initial={"name": "VEIO"}, visible_fields=("name",))
     assert set(form.fields) == {"name"}
     assert form.validate() == []
     with pytest.raises(KeyError):
@@ -201,7 +201,7 @@ def test_form_dialog_requires_valid_data_before_accepting(app):
 
 def test_form_wizard_validates_each_step_and_carries_values_forward(app):
     first = FormDefinition((FormFieldSpec("name", "الاسم", required=True),))
-    second = FormDefinition((FormFieldSpec("description", "الوصف", required=True),))
+    second = FormDefinition((FormFieldSpec("description", "الوصف", kind=FormKind.MULTILINE, required=True),))
     wizard = FormWizard("إنشاء مساحة", (("الأساسيات", first), ("التفاصيل", second)))
     events = []
     wizard.step_changed.connect(lambda *args: events.append(args))
@@ -216,7 +216,7 @@ def test_form_wizard_validates_each_step_and_carries_values_forward(app):
 
 def test_form_wizard_restores_previous_step_values(app):
     first = FormDefinition((FormFieldSpec("name", "الاسم", required=True),))
-    second = FormDefinition((FormFieldSpec("description", "الوصف"),))
+    second = FormDefinition((FormFieldSpec("description", "الوصف", kind=FormKind.MULTILINE),))
     wizard = FormWizard("إنشاء مساحة", (("الأساسيات", first), ("التفاصيل", second)))
     wizard.current_form().field_widget("name").setText("VEIO")
     wizard.next_step()

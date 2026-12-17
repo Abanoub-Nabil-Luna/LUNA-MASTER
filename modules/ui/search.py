@@ -266,6 +266,10 @@ class SearchEngine:
                         current, total, f"{provider.title}: {message}"
                     ) if progress else None,
                 )
+                if rows is None:
+                    rows = ()
+                elif isinstance(rows, (str, bytes, Mapping)) or not isinstance(rows, Iterable):
+                    raise TypeError("search providers must return an iterable of SearchResult items")
                 count = 0
                 for row in rows or ():
                     cancellation.raise_if_cancelled()
@@ -276,7 +280,7 @@ class SearchEngine:
                     if previous is None or row.score > previous.score:
                         unique[row.dedupe_key] = row
                 counts[provider.provider_id] = count
-            except TaskCancelled:
+            except (TaskCancelled, TypeError):
                 raise
             except Exception as error:
                 failures.append(SearchProviderFailure(

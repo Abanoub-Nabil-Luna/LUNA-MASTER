@@ -23,7 +23,8 @@ def app():
 
 
 def tab(key, **kwargs):
-    return WorkspaceTab(key, key.title(), **kwargs)
+    title = kwargs.pop("title", key.title())
+    return WorkspaceTab(key, title, **kwargs)
 
 
 def make_registry():

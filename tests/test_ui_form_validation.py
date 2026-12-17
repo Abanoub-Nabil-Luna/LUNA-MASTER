@@ -150,6 +150,9 @@ class FakeField:
     def setAccessibleDescription(self, value):
         self.description = value
 
+    def accessibleDescription(self):
+        return self.description
+
     def style(self):
         return self
 

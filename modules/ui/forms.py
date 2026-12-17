@@ -302,11 +302,17 @@ class FormDraft:
         if values is None:
             self._values = dict(self._original)
         else:
-            self._values = self.definition.defaults()
-            self._values.update({
-                key: value for key, value in dict(values).items()
+            supplied = dict(values)
+            unknown = set(supplied).difference(self.definition.fields)
+            if unknown and self.definition.strict_unknown:
+                raise ValueError("unknown reset form fields: " + ", ".join(sorted(unknown)))
+            reset_values = self.definition.defaults()
+            reset_values.update({
+                key: value for key, value in supplied.items()
                 if key in self.definition.fields
             })
+            self._original = dict(reset_values)
+            self._values = dict(reset_values)
         self._revision += 1
         self._touched.clear()
 

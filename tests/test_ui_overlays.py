@@ -159,6 +159,8 @@ def test_overlay_registry_repositions_and_removes_child_overlays(app):
     registry.register("busy", overlay)
     assert overlay.parentWidget() is host
     assert overlay.geometry() == host.rect()
+    host.show()
+    app.processEvents()
     host.resize(700, 400)
     app.processEvents()
     assert overlay.geometry() == host.rect()

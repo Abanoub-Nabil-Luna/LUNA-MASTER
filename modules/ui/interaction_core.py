@@ -56,10 +56,10 @@ _ALLOWED_TRANSITIONS = {
     ActionPhase.RUNNING: {
         ActionPhase.SUCCEEDED, ActionPhase.FAILED, ActionPhase.CANCELLED,
     },
-    ActionPhase.SUCCEEDED: {ActionPhase.IDLE, ActionPhase.QUEUED, ActionPhase.RUNNING},
-    ActionPhase.FAILED: {ActionPhase.IDLE, ActionPhase.QUEUED, ActionPhase.RUNNING},
-    ActionPhase.CANCELLED: {ActionPhase.IDLE, ActionPhase.QUEUED, ActionPhase.RUNNING},
-    ActionPhase.BLOCKED: {ActionPhase.IDLE, ActionPhase.QUEUED, ActionPhase.RUNNING},
+    ActionPhase.SUCCEEDED: {ActionPhase.IDLE, ActionPhase.QUEUED},
+    ActionPhase.FAILED: {ActionPhase.IDLE, ActionPhase.QUEUED},
+    ActionPhase.CANCELLED: {ActionPhase.IDLE, ActionPhase.QUEUED},
+    ActionPhase.BLOCKED: {ActionPhase.IDLE, ActionPhase.QUEUED},
 }
 
 
@@ -729,8 +729,16 @@ class ActionDispatcher(QObject):
         self._lock = RLock()
 
     def dispatch(self, action_id: str, *args: Any, **kwargs: Any) -> str:
-        spec = self.registry.get(action_id)
         execution_id = uuid4().hex
+        key = _clean_identifier(action_id)
+        try:
+            spec = self.registry.get(key)
+        except UnknownActionError:
+            with self._lock:
+                if key in self._active:
+                    self.action_blocked.emit(key, "الإجراء قيد التنفيذ بالفعل")
+                    return execution_id
+            raise
         if not spec.enabled:
             self.action_blocked.emit(spec.action_id, "الإجراء غير متاح حاليًا")
             return execution_id
