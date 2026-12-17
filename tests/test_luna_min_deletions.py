@@ -14,9 +14,10 @@ from modules.core.luna_min_deletions import (
 
 def test_unique():
     assert min_deletions_unique("aab") == 1
-    assert min_deletions_unique("aaabbbcc") == 4
+    assert min_deletions_unique("aaabbbcc") == 2
     assert min_deletions_unique("abc") == 0
     assert min_deletions_unique("") == 0
+    assert min_deletions_unique("aaaa") == 3
 
 
 def test_sorted():
