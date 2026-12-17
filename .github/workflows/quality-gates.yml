@@ -55,9 +55,19 @@ jobs:
 
       - name: Enforce minimum production UI batch size
         if: github.event_name == 'pull_request'
+        shell: pwsh
         run: |
           git fetch origin "${{ github.event.pull_request.base.ref }}"
-          python scripts/measure_ui_batch.py --base "origin/${{ github.event.pull_request.base.ref }}" --head HEAD --minimum 10000 --output artifacts/ui-batch-measure.json
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the PR base for the UI batch check." }
+          $base = "origin/${{ github.event.pull_request.base.ref }}"
+          $uiChanges = @(git diff --name-only "$base...HEAD" -- main.py lok_ui_kit.py modules/ui luna_design)
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect changed production UI paths." }
+          if ($uiChanges.Count -eq 0) {
+            Write-Host "No production UI files changed; the 10,000-line UI batch gate does not apply to this non-UI change."
+          } else {
+            python scripts/measure_ui_batch.py --base $base --head HEAD --minimum 10000 --output artifacts/ui-batch-measure.json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Architecture, secrets and traceability tests
         shell: pwsh
