@@ -24,6 +24,13 @@ for _source_path in (PROJECT_ROOT / "modules").rglob("*.py"):
     for _pattern in _DYNAMIC_IMPORT_PATTERNS:
         dynamic_hiddenimports.update(_pattern.findall(_source_text))
 
+# Make namespace-package ancestors explicit as PyInstaller hidden imports too.
+# The source tree intentionally uses PEP 420 for modules/ and modules/core/.
+for _module_name in tuple(dynamic_hiddenimports):
+    _parts = _module_name.split(".")
+    for _depth in range(1, len(_parts)):
+        dynamic_hiddenimports.add(".".join(_parts[:_depth]))
+
 MODULE_PATHS = [
     PROJECT_ROOT / "modules" / "core",
     PROJECT_ROOT / "modules" / "core" / "integrations",
