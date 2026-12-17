@@ -20,27 +20,28 @@ def coin_paths_count(coins, amount):
 
 
 def coin_paths_list(coins, amount, limit=50):
-        "أول تكوينات ممكنة."
+        "أول تكوينات فريدة ممكنة."
         coins = sorted({int(c) for c in coins if int(c) > 0}, reverse=True)
         amount = int(amount)
         paths = []
 
-        def walk(remaining, picked):
+        def walk(start_index, remaining, picked):
                 if len(paths) >= limit:
                         return
                 if remaining == 0:
-                        paths.append(sorted(picked))
+                        entry = sorted(picked)
+                        if entry not in paths:
+                                paths.append(entry)
                         return
-                if remaining < 0:
-                        return
-                for index, coin in enumerate(coins):
+                for index in range(start_index, len(coins)):
+                        coin = coins[index]
                         if coin > remaining:
                                 continue
                         picked.append(coin)
-                        walk(remaining - coin, picked[index:])
+                        walk(index, remaining - coin, picked)
                         picked.pop()
 
-        walk(amount, [])
+        walk(0, amount, [])
         return paths
 
 
