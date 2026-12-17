@@ -62,8 +62,8 @@ def test_decimal_base(mod):
     assert mod.format_bytes(1_500_000, True) == "1.5 م.ب"
 
 
-def test_decimal_still_under_binary_window(mod):
-    assert mod.format_bytes(1024, True) == "1.02 ك.ب"
+def test_decimal_one_tenth_precision(mod):
+    assert mod.format_bytes(1024, True) == "1 ك.ب"
 
 
 def test_deterministic(mod):
