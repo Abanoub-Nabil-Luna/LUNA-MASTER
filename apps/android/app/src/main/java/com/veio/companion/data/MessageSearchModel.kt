@@ -57,6 +57,9 @@ class MessageSearchModel(
         val q = cleanQuery(query)
         if (q.isBlank()) return 0
         val terms = q.split(' ').filter { it.isNotBlank() }
-        return messages.count { (_, _) -> true && normalize(it.first).let { n -> terms.any { n.contains(it) } } }
+        return messages.count { (messageText, _) ->
+            val normalized = normalize(messageText)
+            terms.any { term -> normalized.contains(term) }
+        }
     }
 }
