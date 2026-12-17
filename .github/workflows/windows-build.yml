@@ -138,6 +138,9 @@ jobs:
           python -m pip install "pytest>=8.0" "ruff>=0.8" "pytest-cov>=6.0" "hypothesis>=6.170.29,<7" "bandit>=1.9.4,<2"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Test Qt fallback avatar numeric bounds
+        run: python -m pytest tests/test_luna_avatar_clamp.py -q
+
       - name: Ruff checks for newly added code and tests
         run: >-
           python -m ruff check
@@ -292,6 +295,8 @@ jobs:
           tests/test_loky_automatic_mode_integration.py
           tests/test_avatar_windows_calibration.py
           tests/test_persona_eval.py
+          tests/test_luna_avatar_clamp.py
+          modules/core/core_vision/lok_visual_avatar.py
           modules/avatar3d/tools/blender/inspect-metaperson-fbx.py
           tests/test_metaperson_fbx_intake.py
           modules/avatar3d/tools/blender/prepare-metaperson-workcopy.py
