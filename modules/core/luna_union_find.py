@@ -88,7 +88,7 @@ def connected_components(n, edges):
 
 
 def kruskal_min_spanning_tree(n, weighted_edges):
-    "حswick最小... يشيد الحد الأدنى للشجرة الممتدة (كرسقال)."
+    "يبني الحد الأدنى للشجرة الممتدة (خوارزمية كروسكال)."
     uf = UnionFind(n)
     total = 0
     picked = []
