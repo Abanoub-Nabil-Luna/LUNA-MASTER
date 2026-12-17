@@ -51,8 +51,8 @@ def _require_max_len(max_len) -> None:
         raise FilenameError("حد الطول يجب أن يكون بين 1 و255، ووصل: " + str(max_len))
 
 
-def _clean(name: str) -> str:
-    """يطبق خطوات التنقية بالترتيب: تعويض المحارف ثم تشذيب الأطراف."""
+def _clean(name: str):
+    """يطبق خطوات التنقية ويعيد (النص المنقّى، عدد الاستبدالات)."""
     out = []
     replaced = 0
     for ch in name:
@@ -90,7 +90,7 @@ def sanitize_filename(name: str, max_len: int = 120) -> str:
     return cleaned
 
 
-def sanitize_report(name: str, max_len: int = 120) -> Dict[str, Union[int, bool]]:
+def sanitize_report(name: str, max_len: int = 120) -> Dict[str, Union[int, bool, str]]:
     """يعرض تقرير ما فعله التنقية: عدد الاستبدالات والأعلام.
 
     العقد: التقرير حتمي، وcleaned فيه يساوي sanitize_filename بالمعاملات
@@ -99,8 +99,8 @@ def sanitize_report(name: str, max_len: int = 120) -> Dict[str, Union[int, bool]
     _require_text(name)
     _require_max_len(max_len)
     before = len(name)
-    cleaned, replaced = _clean(name)
-    base = cleaned.split(".", 1)[0].upper() if cleaned else ""
+    _cleaned, replaced = _clean(name)
+    base = _cleaned.split(".", 1)[0].upper() if _cleaned else ""
     reserved = base in RESERVED_NAMES
     final = sanitize_filename(name, max_len)
     return {
@@ -109,8 +109,8 @@ def sanitize_report(name: str, max_len: int = 120) -> Dict[str, Union[int, bool]
         "cleaned_len": len(final),
         "forbidden_replaced": replaced,
         "reserved_pinned": reserved,
-        "trimmed_end": name != name.strip() or name != name.rstrip(". ") or final != final + "",
-        "truncated": len(final) < before and len(name) > max_len,
+        "trimmed_end": name != name.strip() or name != name.rstrip(". "),
+        "truncated": len(name) > max_len and len(final) < len(name),
     }
 
 

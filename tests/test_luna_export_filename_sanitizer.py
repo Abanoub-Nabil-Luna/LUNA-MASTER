@@ -43,7 +43,7 @@ def test_leading_spaces_removed(mod):
 
 
 def test_control_char_replaced(mod):
-    result = mod.sanitize_filename("a" + String.fromCharCode(7) + "b.txt")
+    result = mod.sanitize_filename("a\x07b.txt")
     assert result == "a_b.txt"
 
 
@@ -51,8 +51,8 @@ def test_long_name_truncated(mod):
     long_name = "x" * 200 + ".txt"
     result = mod.sanitize_filename(long_name, 50)
     assert len(result) == 50
-    assert result.endswith(".txt") is False or True  # القص يعتمد على الترتيب فقط
     assert result == "x" * 50
+    assert not result.endswith(".txt")
 
 
 def test_report_flags(mod):
