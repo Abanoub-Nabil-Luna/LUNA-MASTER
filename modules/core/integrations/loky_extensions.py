@@ -256,6 +256,30 @@ DEFAULT_CATALOGS = (
 )
 
 
+def _import_loky_trust_policy():
+    """استيراد وحدة سياسة الثقة بأي مسار متاح؛ None عند تعذر التحميل (تعطيل آمن)."""
+    import importlib
+
+    for name in ("modules.core.integrations.loky_trust_policy", "integrations.loky_trust_policy"):
+        try:
+            return importlib.import_module(name)
+        except Exception:
+            continue
+    return None
+
+
+def _import_loky_extension_guard():
+    """استيراد وحدة حارس الإضافات بأي مسار متاح؛ None عند تعذر التحميل (تعطيل آمن)."""
+    import importlib
+
+    for name in ("modules.core.integrations.loky_extension_guard", "integrations.loky_extension_guard"):
+        try:
+            return importlib.import_module(name)
+        except Exception:
+            continue
+    return None
+
+
 class ExtensionError(RuntimeError):
     """Safe, user-facing extension-management failure."""
 
@@ -308,15 +332,86 @@ class ExtensionManager:
         http_session=None,
         state_path: str | Path | None = None,
         connection_manager: ConnectionManager | None = None,
+        extension_guard=None,
     ):
         self.skills_root = Path(skills_root).expanduser()
         self.skill_registry = skill_registry
         self.integrations_path = Path(integrations_path).expanduser()
         self.integration_hub = integration_hub
         self.connection_manager = connection_manager
+        self.extension_guard = extension_guard
+        self.last_guard_note: str | None = None
         self.env = os.environ if env is None else env
         self.http_session = http_session
         self.state_path = Path(state_path).expanduser() if state_path is not None else self.skills_root.parent / "extensions_state.json"
+
+    # ---------------- حارس الإضافات (نظام #25): الربط قبل التسجيل ----------------
+
+    def _guard_new_extension_directory(self, directory, *, source_kind: str, source_url: str, repository: str) -> None:
+        """يفحص مجلد إضافة جديدة عبر حارس الإضافات قبل إتمام تسجيلها.
+
+        - بلا حارس مُمرَّر أو مُفعَّل: لا أي تغيير في السلوك القائم.
+        - فشل تحميل الحارس أو سياسة الثقة: تعطيل آمن يُسجَّل في last_guard_note
+          ويُسمح بالتسجيل وفق السلوك القائم.
+        - قرار حجب من الحارس: يُرفع ExtensionError قبل أي تثبيت نهائي.
+        """
+        guard = getattr(self, "extension_guard", None)
+        if guard is None:
+            return
+        try:
+            trust = _import_loky_trust_policy()
+            if trust is None:
+                self.last_guard_note = "تعذر تحميل سياسة الثقة؛ عُطّل حارس الإضافات بأمان لهذا التسجيل."
+                return
+            kind = str(source_kind or "").strip().lower()
+            if kind in {"github", "github_release"}:
+                origin = trust.PackageOrigin(
+                    kind=trust.ORIGIN_GITHUB_RELEASE,
+                    repository=str(repository or ""),
+                    url=str(source_url or ""),
+                )
+            elif kind in {"local", "local_folder"}:
+                origin = trust.PackageOrigin(
+                    kind=trust.ORIGIN_LOCAL_FOLDER,
+                    local_path=str(source_url or directory),
+                    url=str(source_url or ""),
+                )
+            else:
+                origin = trust.PackageOrigin(kind=trust.ORIGIN_UNKNOWN, url=str(source_url or ""))
+            guard_module = _import_loky_extension_guard()
+            if guard_module is None:
+                self.last_guard_note = "تعذر تحميل حارس الإضافات؛ عُطّل بأمان وتمّ التسجيل وفق السلوك القائم."
+                return
+            decision = guard.guard_skill_directory(directory=directory, origin=origin)
+            decision.require_allowed()
+        except Exception as exc:
+            guard_module = _import_loky_extension_guard()
+            blocked = getattr(guard_module, "ExtensionBlockedError", None) if guard_module is not None else None
+            if blocked is not None and isinstance(exc, blocked):
+                raise ExtensionError("حجب حارس الإضافات قبل التسجيل: " + str(exc)) from exc
+            self.last_guard_note = (
+                "فشل الحارس (" + type(exc).__name__ + ")؛ عُطّل بأمان وتمّ التسجيل وفق السلوك القائم."
+            )
+            return
+        self.last_guard_note = None
+
+    def enable_default_extension_guard(self) -> bool:
+        """يفعّل الحارس الافتراضي صراحةً من نقطة تهيئة الإضافات (مركز الإضافات).
+
+        idempotent: حارس مُمرَّر أو مُفعَّل سابقًا يبقى كما هو. عند تعذر تحميل
+        الحارس تُعاد False ويبقى السلوك القائم كما هو بلا أي استثناء.
+        """
+        if getattr(self, "extension_guard", None) is not None:
+            return True
+        guard_module = _import_loky_extension_guard()
+        if guard_module is None:
+            return False
+        try:
+            self.extension_guard = guard_module.ExtensionGuard()
+        except Exception:
+            self.extension_guard = None
+            return False
+        return True
 
     @staticmethod
     def catalog_sources() -> list[dict[str, str]]:
@@ -1872,6 +1967,12 @@ class ExtensionManager:
                     target = stage.joinpath(*safe.parts)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(data)
+                self._guard_new_extension_directory(
+                    stage,
+                    source_kind=str(item.source_kind),
+                    source_url=str(preview.source_url),
+                    repository="claude-plugin/" + str(preview.name),
+                )
                 metadata = {
                     "manager": "VEIO Extension Manager",
                     "source": preview.source_url,
@@ -2099,6 +2200,12 @@ class ExtensionManager:
                 target = staged.joinpath(*safe.parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
+            self._guard_new_extension_directory(
+                staged,
+                source_kind=str(preview.source_kind),
+                source_url=str(preview.source_url),
+                repository=f"{preview.owner}/{preview.repository}",
+            )
             metadata = {
                 "manager": "VEIO Extension Manager",
                 "source": preview.source_url,
