@@ -173,6 +173,38 @@ def test_host_compatibility_semver():
     assert check_host_compatibility(low, "2.1.0") is True
 
 
+# -- توسعات حدية (دفعة تكميلية) ------------------------------------------------
+
+def test_issue_cap_at_200():
+    entries = [("bad{}.json".format(index), "{oops") for index in range(250)]
+    report = scan(entries)
+    assert len(report.issues) == 200  # سقف الملاحظات الصارم
+    assert not report.manifests
+
+
+def test_re_enable_after_disable():
+    index = _index_with()
+    index.enable("word-count")
+    index.disable("word-count")
+    assert index.enable("word-count") is True  # التفعيل المتكرر مسموح
+    assert index.is_enabled("word-count") is True
+
+
+def test_empty_index_summary():
+    index = DiscoveryIndex()
+    assert index.summary() == {"total": 0, "enabled": 0, "risky_enabled": 0}
+    with pytest.raises(DiscoveryError) as unknown:
+        index.get("ghost")
+    assert unknown.value.reason == "extension_unknown"
+
+
+def test_render_digestless_line_without_risky_marker():
+    report = scan([("p", _raw())])
+    rendered = render_scan(report)
+    assert "بلا-بصمة" in rendered
+    assert "أذونات-حساسة" not in rendered
+
+
 def test_render_scan_deterministic_arabic():
     report = scan([
         ("a.json", _raw(content_digest="a" * 64)),
