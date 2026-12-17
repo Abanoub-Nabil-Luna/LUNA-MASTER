@@ -31,15 +31,14 @@ def test_bfs_blocked():
     assert solve_bfs(blocked, (0, 0), (1, 1)) is None
 
 
+def test_bfs_wall_start():
+    assert solve_bfs(MAZE, (0, 2), (0, 0)) is None
+
+
 def test_bfs_bad():
     try:
         solve_bfs(MAZE, (9, 9), (0, 0))
         assert False, "expected IndexError"
-    except IndexError:
-        pass
-    try:
-        solve_bfs(MAZE, (0, 2), (0, 0))
-        assert False, "expected None for wall start"
     except IndexError:
         pass
 
