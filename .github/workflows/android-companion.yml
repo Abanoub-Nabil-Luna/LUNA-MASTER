@@ -41,7 +41,8 @@ jobs:
           "ANDROID_HOME=$sdkRoot" | Add-Content -Path $env:GITHUB_ENV
           "ANDROID_SDK_ROOT=$sdkRoot" | Add-Content -Path $env:GITHUB_ENV
           $sdkManager.DirectoryName | Add-Content -Path $env:GITHUB_PATH
-          & $sdkManager.FullName "--sdk_root=$sdkRoot" --licenses
+          $licenseAnswers = (@("y") * 20) -join "`n"
+          $licenseAnswers | & $sdkManager.FullName "--sdk_root=$sdkRoot" --licenses
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install Android platform and build tools
@@ -49,7 +50,7 @@ jobs:
         run: |
           $sdkManager = Get-ChildItem -Path (Join-Path $env:ANDROID_HOME "cmdline-tools") -Filter "sdkmanager.bat" -Recurse -File | Select-Object -First 1
           if (-not $sdkManager) { throw "sdkmanager.bat was not found." }
-          & $sdkManager.FullName "--sdk_root=$env:ANDROID_HOME" "platform-tools" "platforms;android-37" "build-tools;36.0.0"
+          & $sdkManager.FullName "--sdk_root=$env:ANDROID_HOME" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Set up Gradle 9.6.0
