@@ -42,12 +42,12 @@ def test_result_within_limit(mod):
 
 def test_ellipsis_in_middle_position(mod):
     result = mod.middle_ellipsis("abcdefghij", 6)
+    assert result == "ab…hij"
     assert result[2] == "…"
-    assert result == "abc…hij"
 
 
 def test_custom_ellipsis(mod):
-    assert mod.middle_ellipsis("abcdefgh", 6, "...") == "a...h"
+    assert mod.middle_ellipsis("abcdefgh", 6, "...") == "a...gh"
 
 
 def test_newlines_collapsed(mod):
@@ -66,7 +66,7 @@ def test_reject_limit_too_small(mod):
 
 
 def test_custom_ellipsis_allows_smaller_limit(mod):
-    assert mod.middle_ellipsis("abcdef", 4, ".") == "ab.f"
+    assert mod.middle_ellipsis("abcdef", 4, ".") == "a.ef"
 
 
 def test_reject_bool_limit(mod):
