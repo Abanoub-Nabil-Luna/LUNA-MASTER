@@ -5,45 +5,47 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_monotonic_stack import (
-        largest_rectangle_histogram,
-        next_greater,
-        next_smaller,
-        previous_greater,
-        stock_span_impl,
-        trapping_rain_water,
+    asteroid_collision,
+    remove_adjacent_duplicates,
+    remove_k_digits,
+    sum_subarray_mins,
+    validate_stack_sequence,
 )
 
 
-def test_next_greater():
-        assert next_greater([4, 5, 2, 25]) == [5, 25, 25, -1]
-        assert next_greater([5, 4, 3]) == [-1, -1, -1]
-        assert next_greater([]) == []
+def test_adjacent_dupes():
+    assert remove_adjacent_duplicates("abbaca") == "ca"
+    assert remove_adjacent_duplicates("") == ""
+    assert remove_adjacent_duplicates("aab") == "b"
 
 
-def test_next_greater_cyclic():
-        assert next_greater([1, 2, 1], cyclic=True) == [2, -1, 2]
+def test_remove_k_digits():
+    assert remove_k_digits("1432219", 3) == "1219"
+    assert remove_k_digits("10200", 1) == "200"
+    assert remove_k_digits("10", 2) == "0"
 
 
-def test_next_smaller():
-        assert next_smaller([4, 8, 5, 2]) == [2, 5, 2, -1]
+def test_remove_k_errors():
+    try:
+        remove_k_digits("123", 5)
+        assert False
+    except ValueError:
+        pass
 
 
-def test_previous_greater():
-        assert previous_greater([1, 5, 3]) == [-1, -1, 5]
+def test_asteroids():
+    assert asteroid_collision([5, 10, -5]) == [5, 10]
+    assert asteroid_collision([8, -8]) == []
+    assert asteroid_collision([-2, -1]) == [-2, -1]
+    assert asteroid_collision([10, 2, -5]) == [10]
 
 
-def test_stock_span():
-        assert stock_span_impl([100, 80, 60, 70, 60, 75, 85]) == [1, 1, 1, 2, 1, 4, 6]
+def test_subarray_mins():
+    assert sum_subarray_mins([3, 1, 2]) == 17
+    assert sum_subarray_mins([2]) == 2
+    assert sum_subarray_mins([]) == 0
 
 
-def test_largest_rectangle():
-        assert largest_rectangle_histogram([2, 1, 5, 6, 2, 3]) == 10
-        assert largest_rectangle_histogram([]) == 0
-        assert largest_rectangle_histogram([5]) == 5
-
-
-def test_trapping_rain():
-        assert trapping_rain_water([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]) == 6
-        assert trapping_rain_water([4, 2, 3]) == 1
-        assert trapping_rain_water([1, 2]) == 0
-        assert trapping_rain_water([]) == 0
+def test_stack_sequence():
+    assert validate_stack_sequence([1, 2, 3, 4, 5], [4, 5, 3, 2, 1]) is True
+    assert validate_stack_sequence([1, 2, 3], [3, 1, 2]) is False
