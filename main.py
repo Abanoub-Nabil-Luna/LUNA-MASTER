@@ -327,6 +327,10 @@ from modules.ui.page_actions import bind as _bind_page_actions_services
 from modules.ui.windows_status import (_list_windows_for_settings,
                                           _windows_ui_status_for_settings)
 from modules.ui.windows_status import bind as _bind_windows_status_services
+from modules.services.focus_session import (start_focus_session,
+                                          stop_focus_session,
+                                          open_windows_focus_assist)
+from modules.services.focus_session import bind as _bind_focus_session_services
 from modules.services.llm_wrappers import (_thinking_llm,
                                           web_llm,
                                           study_llm,
@@ -451,37 +455,6 @@ PERSONALITY_ENGINE = PersonalityEngine(BASE_DIR / 'lok_data' / 'luna_personality
                                        persona_state=PARTIAL_FEATURES.state)
 
 
-def start_focus_session(minutes=25, allow_reminders=False):
-    session = FOCUS.start(PARTIAL_FEATURES.state, minutes, allow_reminders=allow_reminders)
-    PARTIAL_FEATURES._save()
-    try:
-        LOK.audit('focus_mode_started', {
-            'duration_minutes': session['duration_minutes'],
-            'allow_reminders': bool(allow_reminders),
-        })
-    except Exception:
-        pass
-    return FOCUS.describe(PARTIAL_FEATURES.state)
-
-
-def stop_focus_session():
-    result = FOCUS.stop(PARTIAL_FEATURES.state)
-    PARTIAL_FEATURES._save()
-    try:
-        LOK.audit('focus_mode_stopped', {'was_active': result['was_active']})
-    except Exception:
-        pass
-    return 'تم إيقاف وضع التركيز.' if result['was_active'] else 'وضع التركيز متوقف بالفعل.'
-
-
-def open_windows_focus_assist():
-    if os.name != 'nt':
-        return 'إعدادات Focus Assist متاحة على Windows فقط.'
-    try:
-        os.startfile('ms-settings:quiethours')
-        return 'فتحت إعدادات Focus Assist في Windows. اختيار تشغيله أو إيقافه يظل بيدك.'
-    except Exception as error:
-        return 'تعذر فتح إعدادات Focus Assist: ' + type(error).__name__
 try:
     AVATARS = AvatarStore(BASE_DIR)
     UI.set_avatars(AVATARS.path('user'), AVATARS.path('luna'), AVATARS.enabled)
@@ -9486,6 +9459,9 @@ set_voice_rate(str(PARTIAL_FEATURES.state.get('voice_rate', '-5%') or '-5%'))
 _bind_windows_status_services(CAPABILITIES=CAPABILITIES,
                    LOK=LOK,
                    PARTIAL_FEATURES=PARTIAL_FEATURES)
+_bind_focus_session_services(FOCUS=FOCUS,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   LOK=LOK)
 _bind_llm_wrappers_services(_MOBILE_PROMPT=_MOBILE_PROMPT,
                    _luna_model_complete=_luna_model_complete,
                    build_system_prompt=build_system_prompt)

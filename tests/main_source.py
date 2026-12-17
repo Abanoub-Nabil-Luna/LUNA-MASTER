@@ -14,6 +14,7 @@ EXTRACTED_PARTS = (
     'services/llm_wrappers',
     'services/voice_runtime',
     'services/chat_runtime',
+    'services/focus_session',
     'ui/study_menu',
     'ui/feature_centers',
     'ui/integrations_center',
