@@ -10,9 +10,8 @@ package com.veio.companion.data
  * - HALF_OPEN: بعد التبريد؛ يمر طلب واحد اختباري (probe)، ونجاحه يعيد CLOSED
  *   وفشله يعيد OPEN بفترة تبريد مضاعفة حتى سقف.
  *
- * النافذة المنزلقة عددية (آخر windowSize نتيجة) وتحتاج قياسًا زمنيًا؟ لا:
- * النافذة زمنية منطقية عبر علامة الزمن المحقون (nowMs) لتجنب جدران الحائط
- * في الاختبارات، والقرارات كلهها دالة نقية في الحالة.
+ * النافذة المنزلقة عددية (آخر windowSize نتيجة). القرارات كلها دالة نقية في
+ * الحالة، والزمن يُحقن كاملًا لجعل الاختبار حتميًا.
  *
  * أمان: لا شبكة هنا إطلاقًا — هذا نموذج قرار نقّي تستدعيه طبقة الشبكة قبل
  * كل طلب، وتعطيه النتيجة بعده. لا يقرأ ملفات ولا أذونات ولا معرفات أجهزة.
@@ -32,7 +31,7 @@ class ConnectionHealthMonitor(
         val cooldownMs: Long = 30_000L,
         /** سقف التبريد بعد فشل البروب المتكرر (تراجع أُسّي). */
         val maxCooldownMs: Long = 5 * 60_000L,
-        /** صلاحية نجاح واحد داخل النافذة قبل أن يفقد وقوده (ملي ثانية). */
+        /** صلاحية النتائج داخل النافذة: النتائج الأقدم من عشرة أضعافها تُطوى. */
         val successTtlMs: Long = 60_000L
     ) {
         init {
@@ -176,7 +175,7 @@ class ConnectionHealthMonitor(
     private fun shouldOpen(): Boolean {
         val failures = window.count { it is Cell.Failure }
         if (failures >= config.failureThreshold) return true
-        // النسبة تُحتسب فقط عندما تمتلئ النافذة كاملة (تجنب فتح مبكر على 2/3 عينات).
+        // النسبة تُحتسب فقط عندما تمتلئ النافذة كاملة (تجنب فتح مبكر على عينات قليلة).
         if (window.size >= config.windowSize) {
             val ratio = failures.toDouble() / window.size
             if (ratio >= config.failureRatio) return true
@@ -186,7 +185,6 @@ class ConnectionHealthMonitor(
 
     private fun trimWindow(now: Long) {
         while (window.size > config.windowSize) window.removeFirst()
-        // النجاحات القديمة تفقد وقودها: النجاح بعمر أطول من TTL لا يعوّض الفشل.
         while (window.isNotEmpty() && now - window.first().atMs > config.successTtlMs * 10) {
             window.removeFirst()
         }

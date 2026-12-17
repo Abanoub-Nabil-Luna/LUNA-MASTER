@@ -86,7 +86,7 @@ class ConnectionHealthMonitorTest {
     fun partialWindowDoesNotOpenOnRatioAlone() {
         val clock = FakeClock()
         val m = monitor(clock, { it.copy(failureThreshold = 20, windowSize = 10, failureRatio = 0.5) })
-        // 9 فشل من 10 محتملة لكن النافذة غير ممتلئة ولا عتبة العدد تحققت (عتبة 20).
+        // 9 فشل لكن النافذة غير ممتلئة ولا عتبة العدد تحققت (عتبة 20).
         repeat(9) { m.recordFailure(); clock.tick(1) }
         assertEquals(ConnectionHealthMonitor.State.CLOSED, m.current())
     }
