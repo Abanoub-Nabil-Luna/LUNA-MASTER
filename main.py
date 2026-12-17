@@ -327,6 +327,10 @@ from modules.ui.page_actions import bind as _bind_page_actions_services
 from modules.ui.windows_status import (_list_windows_for_settings,
                                           _windows_ui_status_for_settings)
 from modules.ui.windows_status import bind as _bind_windows_status_services
+from modules.services.focus_session import (start_focus_session,
+                                          stop_focus_session,
+                                          open_windows_focus_assist)
+from modules.services.focus_session import bind as _bind_focus_session_services
 from modules.services.llm_wrappers import (_thinking_llm,
                                           web_llm,
                                           study_llm,
@@ -451,37 +455,6 @@ PERSONALITY_ENGINE = PersonalityEngine(BASE_DIR / 'lok_data' / 'luna_personality
                                        persona_state=PARTIAL_FEATURES.state)
 
 
-def start_focus_session(minutes=25, allow_reminders=False):
-    session = FOCUS.start(PARTIAL_FEATURES.state, minutes, allow_reminders=allow_reminders)
-    PARTIAL_FEATURES._save()
-    try:
-        LOK.audit('focus_mode_started', {
-            'duration_minutes': session['duration_minutes'],
-            'allow_reminders': bool(allow_reminders),
-        })
-    except Exception:
-        pass
-    return FOCUS.describe(PARTIAL_FEATURES.state)
-
-
-def stop_focus_session():
-    result = FOCUS.stop(PARTIAL_FEATURES.state)
-    PARTIAL_FEATURES._save()
-    try:
-        LOK.audit('focus_mode_stopped', {'was_active': result['was_active']})
-    except Exception:
-        pass
-    return 'تم إيقاف وضع التركيز.' if result['was_active'] else 'وضع التركيز متوقف بالفعل.'
-
-
-def open_windows_focus_assist():
-    if os.name != 'nt':
-        return 'إعدادات Focus Assist متاحة على Windows فقط.'
-    try:
-        os.startfile('ms-settings:quiethours')
-        return 'فتحت إعدادات Focus Assist في Windows. اختيار تشغيله أو إيقافه يظل بيدك.'
-    except Exception as error:
-        return 'تعذر فتح إعدادات Focus Assist: ' + type(error).__name__
 try:
     AVATARS = AvatarStore(BASE_DIR)
     UI.set_avatars(AVATARS.path('user'), AVATARS.path('luna'), AVATARS.enabled)
@@ -510,6 +483,17 @@ try:
 except Exception as _memory_plus_error:
     MEMORY_PLUS = None
     LOK.audit('memory_plus_init_failed', {'error': str(_memory_plus_error)[:250]})
+# جسر Projects × الذاكرة الموحدة: المحادثات المرتبطة بمشروع تسجّل في مساحة
+# المشروع (memory_namespace) وتسترجع منها عبر محرك الذاكرة الموجود نفسه —
+# بلا أي مخزن ثانٍ. فشل الجسر لا يمس مسار الذاكرة العامة إطلاقًا.
+PROJECT_MEMORY_BRIDGE = None
+try:
+    if PROJECT_WORKSPACES is not None and MEMORY_PLUS is not None:
+        from modules.core.features.projects_memory_bridge import ProjectMemoryBridge
+        PROJECT_MEMORY_BRIDGE = ProjectMemoryBridge(PROJECT_WORKSPACES, MEMORY_PLUS)
+except Exception as _project_bridge_error:
+    PROJECT_MEMORY_BRIDGE = None
+    LOK.audit('project_memory_bridge_init_failed', {'error': str(_project_bridge_error)[:250]})
 GROUP_ONE = GroupOneServices(BASE_DIR, FOUNDATION, BACKUPS, PROFILE_MANAGER)
 GROUP_TWO = GroupTwoServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
 GROUP_THREE = GroupThreeServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
@@ -2465,6 +2449,18 @@ def _after_project_delete(deleted_project_id: str) -> None:
         _refresh_projects_sidebar()
     except Exception as error:
         LOK.audit("project_delete_session_detach_failed", {"error_type": type(error).__name__})
+    # نسيان كامل لذاكرة المشروع المحذوف من مساحته في الذاكرة الموحدة
+    # (إكمال الحذف عبر كل المخازن) — عزل كامل: فشل التنظيف لا يمس
+    # فصل الجلسات أعلاه ولا مسار الحذف نفسه.
+    try:
+        if PROJECT_MEMORY_BRIDGE is not None:
+            _purged_items = PROJECT_MEMORY_BRIDGE.purge_project(str(deleted_project_id))
+            if _purged_items:
+                LOK.audit('project_memory_purged', {
+                    'project_id': str(deleted_project_id)[:80],
+                    'items': int(_purged_items)})
+    except Exception as error:
+        LOK.audit('project_memory_purge_failed', {'error_type': type(error).__name__})
 
 
 def _after_project_page_change() -> None:
@@ -2473,6 +2469,13 @@ def _after_project_page_change() -> None:
         refresh_system_prompt()
     except Exception as error:
         LOK.audit("project_page_refresh_failed", {"error_type": type(error).__name__})
+    # مزامنة فورية لتعديلات صفحة المشاريع (تعليمات/روابط/مرفقات) مع مساحات
+    # الذاكرة — رخيصة عند لا تغيير، وفشلها لا يمس تحديث الواجهة أعلاه.
+    try:
+        if PROJECT_MEMORY_BRIDGE is not None:
+            PROJECT_MEMORY_BRIDGE.sync_all()
+    except Exception as error:
+        LOK.audit("project_memory_sync_failed", {"error_type": type(error).__name__})
 
 
 try:
@@ -3347,6 +3350,10 @@ def delete_chat_session(item):
         try:
             _luna_gate.require("fs_write", description, origin="user")
             PROJECT_WORKSPACES.remove_conversation(project_id, str(session.get("id", "")))
+            if PROJECT_MEMORY_BRIDGE is not None:
+                # إكمال النسيان: ما سُجّل في ذاكرة المشروع من هذه المحادثة
+                # المحذوفة يُنسى من مساحة المشروع في الذاكرة الموحدة أيضًا.
+                PROJECT_MEMORY_BRIDGE.forget_conversation(project_id, str(session.get("id", "")))
         except Exception as project_error:
             LOK.audit("project_chat_unlink_error", {
                 "project_id": project_id[:80],
@@ -4564,6 +4571,17 @@ def on_ai_reply(answer, new_facts):
             _publish_foundation_event('memory.updated', {'memory_id': 'user_facts'})
     except Exception:
         pass
+    # تسجيل رد المساعد في مساحة ذاكرة المشروع المرتبطة بالمحادثة —
+    # بـprovenance المحادثة نفسها، وعزل كامل: فشل التسجيل لا يمس مسار الرد.
+    try:
+        if PROJECT_MEMORY_BRIDGE is not None and str(clean_answer or '').strip():
+            _reply_project_id = str(active_session().get('project_id', '') or '').strip()
+            _reply_conversation = str(_ORIGIN_CHAT_REQUEST.get('sid', '') or '') or str(active_session().get('id', '') or '')
+            if _reply_project_id and _reply_conversation:
+                PROJECT_MEMORY_BRIDGE.remember_exchange(
+                    _reply_project_id, _reply_conversation, str(clean_answer), role='assistant')
+    except Exception as _project_reply_error:
+        LOK.audit('project_memory_reply_error', {'error_type': type(_project_reply_error).__name__})
 
 
 def on_vision_reply(answer, image_names=None):
@@ -7471,6 +7489,22 @@ def send_message():
                 if MEMORY_PLUS is not None:
                     # تعطيل الرقاقة يمنع الاسترجاع فقط؛ يظل التعلم مسموحًا وفق موافقة الذاكرة العامة.
                     MEMORY_PLUS.observe(message, source='chat')
+                if PROJECT_MEMORY_BRIDGE is not None:
+                    # سياق المشروع المشترك: استرجاع ما قيل في محادثات هذا
+                    # المشروع السابقة (ومرفقاته ومراجعه) عبر مساحة المشروع في
+                    # الذاكرة الموحدة، ثم تسجيل هذه الرسالة فيها بـprovenance
+                    # كامل — بنفس موافقة الذاكرة العامة ودون أي مسّ لمسارها.
+                    try:
+                        _project_pid = str(active_session().get('project_id', '') or '').strip()
+                        if _project_pid:
+                            _project_conversation = str(active_session().get('id', '') or '')
+                            _project_recall = PROJECT_MEMORY_BRIDGE.recall_block(_project_pid, message)
+                            if _project_recall:
+                                memory_context = (memory_context + '\n' + _project_recall).strip() if memory_context else _project_recall
+                            PROJECT_MEMORY_BRIDGE.remember_exchange(
+                                _project_pid, _project_conversation, message, role='user')
+                    except Exception as _project_memory_error:
+                        LOK.audit('project_memory_path_error', {'error_type': type(_project_memory_error).__name__})
             if memory_context:
                 full_message += '\n\n' + memory_context
             if _memory_panel is not None and COMPOSER_CHIP_STATE is not None:
@@ -8147,6 +8181,18 @@ semantic_memory_search.textChanged.connect(refresh_semantic_memory_page)
 semantic_memory_refresh_button.clicked.connect(refresh_semantic_memory_page)
 semantic_memory_delete_button.clicked.connect(delete_semantic_memory_from_page)
 semantic_memory_export_button.clicked.connect(export_semantic_memory_from_page)
+# Windows-acceptance fix: this refresh used to run before the page services
+# were bound (the bind lived near the end of main.py), so the page module
+# read its still-None service names and boot crashed with
+# AttributeError: 'NoneType' object has no attribute 'clear'
+# (proven standalone against the blob-identical module d0b6e425).
+_bind_semantic_memory_page_services(MEMORY_PLUS=MEMORY_PLUS,
+                   semantic_memory_delete_button=semantic_memory_delete_button,
+                   semantic_memory_export_button=semantic_memory_export_button,
+                   semantic_memory_feedback=semantic_memory_feedback,
+                   semantic_memory_list=semantic_memory_list,
+                   semantic_memory_note=semantic_memory_note,
+                   semantic_memory_search=semantic_memory_search)
 refresh_semantic_memory_page()
 
 
@@ -8752,6 +8798,26 @@ settings_manage_tabs = QTabWidget()
 settings_manage_tabs.setObjectName('settingsManagementSections')
 settings_management_layout.addWidget(settings_manage_tabs, 1)
 
+def _prebind_center_services(bind_fn):
+    """Windows-acceptance fix: early-bind a center module's REQUIRED names.
+
+    The embedded settings centers are built before the final binding block
+    at the bottom of main.py, so they read their own module service names
+    while still None and boot crashes. This early bind passes the values
+    already defined now (None for the rest); the final binding below then
+    restores every real value before any user interaction, so the modules
+    keep their fail-closed bind contract unmodified.
+    """
+    import sys as _sys
+    _module = _sys.modules.get(bind_fn.__module__)
+    _required = getattr(_module, 'REQUIRED', None)
+    if not _required:
+        return
+    _g = globals()
+    bind_fn(**{name: _g.get(name) for name in _required})
+
+
+_prebind_center_services(_bind_feature_centers_services)
 settings_manage_features_page = open_features_center(embedded=True)
 settings_manage_tabs.addTab(settings_manage_features_page, 'الميزات')
 
@@ -8770,6 +8836,7 @@ settings_manage_apps_page = open_apps_center(
 )
 settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')
 
+_prebind_center_services(_bind_integrations_center_services)
 settings_manage_integrations_page = open_integrations_center(embedded=True)
 settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')
 
@@ -9268,8 +9335,6 @@ desktop_companion_action.triggered.connect(
 app.aboutToQuit.connect(companion_controller.shutdown)
 app.aboutToQuit.connect(_close_all_luna_browser_agents)
 
-# افتح VEIO مكبّرة حتى تشغل مساحة العمل أكبر مساحة ممكنة وتظهر الرسائل بوضوح.
-window.showMaximized()
 if PARTIAL_FEATURES.state.get('wake_word_enabled', False):
     QTimer.singleShot(1200, start_wake_word_listener)
 LOK.audit('application_start', {'version': 'integrated-foundation-2026.11'})
@@ -9376,13 +9441,6 @@ _bind_integrations_center_services(APP_FOUNDATION=APP_FOUNDATION,
                    open_settings_section=open_settings_section,
                    settings_manage_integrations_page=settings_manage_integrations_page,
                    window=window)
-_bind_semantic_memory_page_services(MEMORY_PLUS=MEMORY_PLUS,
-                   semantic_memory_delete_button=semantic_memory_delete_button,
-                   semantic_memory_export_button=semantic_memory_export_button,
-                   semantic_memory_feedback=semantic_memory_feedback,
-                   semantic_memory_list=semantic_memory_list,
-                   semantic_memory_note=semantic_memory_note,
-                   semantic_memory_search=semantic_memory_search)
 _bind_settings_slots_services(CAPABILITIES=CAPABILITIES,
                    FONT_SCALE_STEPS=FONT_SCALE_STEPS,
                    LOK=LOK,
@@ -9486,6 +9544,9 @@ set_voice_rate(str(PARTIAL_FEATURES.state.get('voice_rate', '-5%') or '-5%'))
 _bind_windows_status_services(CAPABILITIES=CAPABILITIES,
                    LOK=LOK,
                    PARTIAL_FEATURES=PARTIAL_FEATURES)
+_bind_focus_session_services(FOCUS=FOCUS,
+                   PARTIAL_FEATURES=PARTIAL_FEATURES,
+                   LOK=LOK)
 _bind_llm_wrappers_services(_MOBILE_PROMPT=_MOBILE_PROMPT,
                    _luna_model_complete=_luna_model_complete,
                    build_system_prompt=build_system_prompt)
@@ -9652,6 +9713,11 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
         _taskboard_bridge = None
         _taskboard_panel = None
 
+# Windows-acceptance fix: the window was shown maximized BEFORE the
+# module-service binding blocks above, so show-time event filters read
+# names still unbound (None) and boot crashed. Showing is moved to run
+# after every bind, immediately before the accessibility/runtime setup.
+window.showMaximized()
 _accessibility_labeler = install_accessibility_autolabeler(window)
 _ui_runtime = UiInteractionRuntime(window)
 app.aboutToQuit.connect(_ui_runtime.shutdown)
