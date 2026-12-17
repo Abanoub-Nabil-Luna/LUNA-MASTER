@@ -35,8 +35,8 @@ class ReactionPaletteModel {
             ?.filter { it.value > 0 } ?: emptyMap()
 
     fun myReaction(messageId: String, userId: String): String? =
-        byMessage[messageId]?.reactions
-            ?.firstOrNull { it.value.contains(userId) }?.key
+        byMessage[messageId]?.reactions?.entries
+            ?.firstOrNull { entry -> entry.value.contains(userId) }?.key
 
     fun total(messageId: String): Int =
         counts(messageId).values.sum()
