@@ -179,6 +179,51 @@ def test_transition_does_not_mutate_inputs():
 
 # -- العرض الحتمي ----------------------------------------------------------------
 
+# -- توسعات حدية (دفعة تكميلية) ------------------------------------------------
+
+def test_full_sixty_system_catalog_passes():
+    systems = [
+        _system(number=n, sys_id="sys_{}".format(n),
+                state="specification_only" if n % 2 else "partial",
+                missing_components_ar=["فجوة"] if n % 2 == 0 else [])
+        for n in range(1, 61)
+    ]
+    report = validate_catalog(_catalog(systems))
+    assert report.valid
+    assert report.issues == ()
+
+
+def test_over_limit_systems_flagged():
+    systems = [_system(number=n, sys_id="s{}".format(n)) for n in range(1, 61)]
+    systems.append(_system(number=61, sys_id="extra"))  # رقم خارج المدى أيضًا
+    report = validate_catalog(_catalog(systems))
+    assert any(i.code == "system_number_invalid" for i in report.issues)
+
+
+def test_deprecated_exempt_from_next_step_string_check():
+    # deprecated بلا next_step_ar إطلاقًا: لا ملاحظة next_step_not_string.
+    system = _system(state="deprecated", notes_ar="أُدمج (merge): في #39", missing_components_ar=[])
+    del system["next_step_ar"]
+    report = validate_catalog(_catalog([system]))
+    assert not any(i.code == "next_step_not_string" for i in report.issues)
+
+
+def test_empty_evidence_lists_pass_but_verified_tests_fail():
+    # قوائم أدلة فارغة تُقبل للجزئي، بينما المكتمل يُطالَب باختبارات موثقة.
+    system = _system(evidence={"code_files": [], "test_files": []})
+    report = validate_catalog(_catalog([system]))
+    assert not any(i.code == "evidence_files_invalid" for i in report.issues)
+    verified = _system(state="verified_complete", evidence={"code_files": [], "test_files": []})
+    report2 = validate_catalog(_catalog([verified]))
+    assert any(i.code == "verified_requires_tests" for i in report2.issues)
+
+
+def test_partial_with_non_string_gap_flagged():
+    system = _system(missing_components_ar=["نص", 5])
+    report = validate_catalog(_catalog([system]))
+    assert any(i.code == "partial_requires_missing_components" for i in report.issues)
+
+
 def test_render_report_deterministic_arabic():
     report = validate_catalog(_catalog([_system(state="bad")]))
     rendered = render_validation_report(report)
