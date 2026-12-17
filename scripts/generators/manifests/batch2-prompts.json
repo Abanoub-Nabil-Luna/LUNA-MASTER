@@ -1,0 +1,5199 @@
+{
+ "summary": {
+  "batch": "batch2",
+  "files": 864,
+  "lines": 47520,
+  "by_category": {
+   "docs": 47520
+  },
+  "by_kind": {
+   "content": 47520
+  }
+ },
+ "files": [
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/task_capture-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/priority_triage-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/weekly_review-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/meeting_notes-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/focus_session-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/productivity/delegation-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/smart_scheduling-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/reminder_cascade-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/habit_stacking-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/time_audit-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/buffer_planning-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/time/deadline_negotiation-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/scene_control-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/energy_schedule-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/arrival_departure-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/safety_checks-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/guest_mode-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/smart_home/maintenance_reminders-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/expense_logging-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/budget_review-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/subscription_audit-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/savings_goal-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/bill_reminders-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/finance/debt_payoff-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/sleep_hygiene-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/medication_reminders-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/hydration_tracking-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/symptom_journal-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/appointment_prep-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/health/screen_time_wellness-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/workout_plan-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/progress_tracking-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/recovery_guidance-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/step_goals-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/form_checklist-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/fitness/race_prep-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/meal_planning-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/grocery_list-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/recipe_scaling-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/leftover_management-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/kitchen_inventory-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/food/cooking_schedule-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/study_plan-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/active_recall-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/language_practice-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/note_summarization-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/exam_countdown-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/learning/skill_project-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/packing_list-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/itinerary_build-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/booking_checklist-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/travel_day_plan-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/expenses_split-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/travel/home_away_setup-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/message_drafting-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/inbox_triage-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/followup_tracking-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/meeting_requests-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/difficult_conversations-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/communication/thanks_recognition-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/watchlist-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/playlist_building-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/reading_queue-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/podcast_digest-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/gaming_sessions-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/media/shared_favorites-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/price_watch-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/comparison_matrix-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/warranty_tracking-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/return_window-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/needs_vs_wants-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-daily.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-weekly.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-urgent.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-shared.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-travel.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-low_power.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-accessibility.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-family.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-budget.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-first_time.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-work_mode.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  },
+  {
+   "path": "docs/prompts/generated/shopping/gift_planning-night.md",
+   "category": "docs",
+   "lines": 55,
+   "kind": "content"
+  }
+ ]
+}
