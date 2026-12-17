@@ -7,7 +7,8 @@
 العقد:
 - العلامات المعالجة حرفيًا: الفاصلة "،" والنقطة "." والفاصلة
   المنقوطة "؛" والاستفهام "؟" والتعجب "!" والنقطتان ":".
-- الفراغ قبل العلامة يُحذف، وبعدها يبقى فراغ واحد إن وُجد نص بعده.
+- الفراغ قبل العلامة يُحذف، وبعدها يبقى فراغ واحد إن وُجد نص بعده
+  (الفراغات المتعددة بعدها تطوى إلى واحد).
 - تكرار العلامات المتشابهة (مثل "،،") يطوى إلى واحدة.
 - النص غير النصي مرفوض برسالة عربية.
 - offscreen بالكامل: بلا واجهات ولا ملفات.
@@ -39,8 +40,9 @@ def has_double_punct(text: str) -> bool:
     """
     _require_text(text)
     for index in range(len(text) - 1):
-        pair = text[index:index + 2]
-        if len(pair) == 2 and pair[0] == pair[1] and pair[0] in PUNCT_CHARS:
+        first = text[index]
+        second = text[index + 1]
+        if first == second and first in PUNCT_CHARS:
             return True
     return False
 
@@ -51,7 +53,8 @@ def fix_spacing(text: str) -> str:
     أمثلة:
     - "كلام ، كلام" تعطي "كلام، كلام".
 
-    العقد: حتمية تمامًا؛ ولا تلمس الأحرف غير العلامات.
+    العقد: حتمية تمامًا؛ ولا تلمس الأحرف غير العلامات؛ والفراغات
+    المتعددة بعد العلامة تطوى إلى فراغ واحد.
     """
     _require_text(text)
     collapsed: list = []
@@ -60,13 +63,22 @@ def fix_spacing(text: str) -> str:
             continue
         collapsed.append(char)
     joined = "".join(collapsed)
-    output_chars: list = []
-    for index, char in enumerate(joined):
-        if char == " " and index + 1 < len(joined) and joined[index + 1] in PUNCT_CHARS:
+    output: list = []
+    length = len(joined)
+    index = 0
+    while index < length:
+        char = joined[index]
+        if char == " " and index + 1 < length and joined[index + 1] in PUNCT_CHARS:
+            index += 1
             continue
-        output_chars.append(char)
+        output.append(char)
         if char in PUNCT_CHARS:
-            next_index = index + 1
-            if next_index < len(joined) and joined[next_index] not in (" ", ""):
-                output_chars.append(" ")
-    return "".join(output_chars).strip()
+            lookahead = index + 1
+            while lookahead < length and joined[lookahead] == " ":
+                lookahead += 1
+            if lookahead < length:
+                output.append(" ")
+            index = lookahead
+            continue
+        index += 1
+    return "".join(output).strip()
