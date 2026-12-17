@@ -157,7 +157,7 @@ class ConnectionPolicyProfileStore:
     def load_or_create(self, manager: ConnectionPolicyProfileManager) -> str:
         """Load a valid catalogue, or seed a missing store from safe built-ins."""
         self._check_manager(manager)
-        with self._lock:
+        with self._lock, self._file_lock:
             self._reject_reparse_point()
             if self.path.exists():
                 catalog, raw = self._read_catalog()
@@ -171,7 +171,7 @@ class ConnectionPolicyProfileStore:
     def load_into(self, manager: ConnectionPolicyProfileManager) -> str:
         """Load and validate the catalogue before changing the supplied manager."""
         self._check_manager(manager)
-        with self._lock:
+        with self._lock, self._file_lock:
             catalog, raw = self._read_catalog()
             try:
                 manager.import_document(catalog)
@@ -187,7 +187,7 @@ class ConnectionPolicyProfileStore:
     ) -> str:
         """Atomically save; an expected digest makes the write compare-and-swap."""
         self._check_manager(manager)
-        with self._lock:
+        with self._lock, self._file_lock:
             self._reject_reparse_point()
             if expected_digest is not None and self.digest() != expected_digest:
                 raise PolicyProfileStoreError("profile store changed since it was loaded")
