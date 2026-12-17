@@ -19,7 +19,7 @@ def is_anagram(left, right, ignore_case=True):
         if ignore_case:
                 left = normalize_word(left)
                 right = normalize_word(right)
-        return sorted(left) == sorted(right) and left != "" and left == right
+        return sorted(left) == sorted(right)
 
 
 def is_anagram_counts(left, right):
