@@ -45,7 +45,8 @@ class ConversationArchiver(
 
     fun delete(id: String): Boolean = items.remove(id) != null
 
-    private fun cleanTitle(t: String): String = " ".join(t.split(' ').filter { it.isNotBlank() }).take(60)
+    private fun cleanTitle(t: String): String =
+        t.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.joinToString(" ").take(60)
 
     private fun trim() {
         while (items.size > maxArchived) {
