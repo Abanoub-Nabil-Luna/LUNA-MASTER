@@ -8182,7 +8182,6 @@ semantic_memory_search.textChanged.connect(refresh_semantic_memory_page)
 semantic_memory_refresh_button.clicked.connect(refresh_semantic_memory_page)
 semantic_memory_delete_button.clicked.connect(delete_semantic_memory_from_page)
 semantic_memory_export_button.clicked.connect(export_semantic_memory_from_page)
-refresh_semantic_memory_page()
 
 
 # 3) Vision — sends the selected image through the existing image-aware chat pipeline.
@@ -9418,6 +9417,7 @@ _bind_semantic_memory_page_services(MEMORY_PLUS=MEMORY_PLUS,
                    semantic_memory_list=semantic_memory_list,
                    semantic_memory_note=semantic_memory_note,
                    semantic_memory_search=semantic_memory_search)
+refresh_semantic_memory_page()
 _bind_settings_slots_services(CAPABILITIES=CAPABILITIES,
                    FONT_SCALE_STEPS=FONT_SCALE_STEPS,
                    LOK=LOK,
