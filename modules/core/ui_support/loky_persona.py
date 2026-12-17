@@ -132,3 +132,84 @@ def persona_speech_speed(state: dict, rate: str = "-5%") -> float:
     values = persona_values(state if isinstance(state, dict) else {})
     modifier = ((50 - values["formality"]) * 0.0007) + ((50 - values["detail"]) * 0.0003)
     return max(0.85, min(1.20, base * (1.0 + modifier)))
+
+# ------------------------------------------------- ذاكرة الملف الشخصي (النظام 10)
+_PERSONA_SOURCE = 'persona_profile'
+_PERSONA_KIND = 'user'
+_PROFILE_PREFIX = 'تفضيلات شخصية لونا:'
+
+
+class PersonaMemoryLink:
+    """ربط منزلقات الشخصية بالذاكرة الدلالية المشروعة الواحدة (النظام 10).
+
+    الكتابة مقصورة بقائمة بيضاء على أربع قيم معروفة 0-100 بأسماء ثابتة — أي
+    مفتاح آخر في الحالة لا يُلمس ولا يُكتب أبدًا. القراءة لاستعادة التفضيلات
+    فقط، والتعطيل آمن: بلا ذاكرة تكون الحالة unbound وبلا أي استثناءات.
+    """
+
+    KEYS = ('humor', 'bluntness', 'detail', 'formality')
+
+    def __init__(self) -> None:
+        self._memory = None
+        self.last_sync: str = ''
+
+    def bind(self, memory) -> dict:
+        """اربط النسخة الواحدة من الذاكرة (None = فك الربط بأمان)."""
+        self._memory = memory
+        return {'status': 'bound' if memory is not None else 'unbound'}
+
+    @property
+    def memory_bound(self) -> bool:
+        return self._memory is not None
+
+    def sync_profile_to_memory(self, state: dict) -> dict:
+        """اكتب تفضيلات الشخصية الأربعة المقيّدة كسجل واحد بمصدر صريح."""
+        values = persona_values(state if isinstance(state, dict) else {})
+        summary = _PROFILE_PREFIX + ' ' + ', '.join(
+            f'{LABELS[key]}={values[key]}' for key in self.KEYS)
+        if self._memory is None:
+            return {'status': 'unbound', 'values': dict(values)}
+        try:
+            result = self._memory.add(
+                summary, kind=_PERSONA_KIND, project='personal',
+                source=_PERSONA_SOURCE)
+            action = str(result.get('action', ''))
+            if action:
+                self.last_sync = action
+            return {'status': 'ok', 'action': action, 'values': dict(values)}
+        except Exception as exc:
+            return {'status': 'error', 'error': type(exc).__name__,
+                    'values': dict(values)}
+
+    def profile_from_memory(self) -> dict:
+        """استعد آخر تفضيلات شخصية مسجلة في الذاكرة (قراءة فقط)."""
+        if self._memory is None:
+            return {'status': 'unbound'}
+        try:
+            rows = [item for item in self._memory.search(
+                _PROFILE_PREFIX, limit=5, kind=_PERSONA_KIND)
+                if isinstance(item, dict) and item.get('source') == _PERSONA_SOURCE]
+            if not rows:
+                return {'status': 'missing'}
+            text = str(rows[0].get('text', ''))
+            values: dict[str, int] = {}
+            for key in self.KEYS:
+                found = re.search(re.escape(LABELS[key]) + r'\s*[:=\-]\s*(\d{1,3})', text)
+                if found:
+                    values[key] = max(0, min(100, int(found.group(1))))
+            if len(values) != len(self.KEYS):
+                return {'status': 'unparsable', 'values': values}
+            return {'status': 'ok', 'values': values}
+        except Exception as exc:
+            return {'status': 'error', 'error': type(exc).__name__}
+
+
+_MEMORY_LINK: 'PersonaMemoryLink | None' = None
+
+
+def memory_link() -> PersonaMemoryLink:
+    """النسخة الواحدة لربط الملف الشخصي بالذاكرة — تُستخدم من ExtraHub."""
+    global _MEMORY_LINK
+    if _MEMORY_LINK is None:
+        _MEMORY_LINK = PersonaMemoryLink()
+    return _MEMORY_LINK
