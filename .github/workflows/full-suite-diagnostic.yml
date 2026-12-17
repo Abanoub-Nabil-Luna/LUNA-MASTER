@@ -1,0 +1,77 @@
+name: VEIO Full Python test suite (Windows diagnostic)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veio-full-suite-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  full_suite_diagnostic:
+    name: Full Python test suite (diagnostic)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Upgrade packaging tools
+        run: python -m pip install --upgrade pip setuptools wheel
+
+      - name: Install core and focused test dependencies
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install "pytest>=8.0" "ruff>=0.8" "pytest-cov>=6.0" "hypothesis>=6.170.29,<7"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run the full Python test suite
+        id: full_suite
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          python -m pytest -q --junitxml=pytest-results.xml 2>&1 | Tee-Object -FilePath pytest-output.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Report full-suite diagnostic verdict
+        if: always()
+        shell: pwsh
+        run: |
+          $outcome = "${{ steps.full_suite.outcome }}"
+          if ($outcome -eq "success") {
+            "Full Python test suite: PASS" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding UTF8
+          } elseif ($outcome -eq "failure") {
+            "Full Python test suite: FAILED (diagnostic only; must be reviewed before declaring all features fully verified)." | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding UTF8
+            Write-Warning "The full suite reported failures. These do not gate the independent Windows packaging acceptance job."
+          } else {
+            "Full Python test suite: $outcome" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding UTF8
+          }
+
+      - name: Upload full-suite test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEIO-test-results
+          path: |
+            pytest-output.txt
+            pytest-results.xml
+          if-no-files-found: warn
+          retention-days: 14
