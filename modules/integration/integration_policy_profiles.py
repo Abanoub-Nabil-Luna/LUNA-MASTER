@@ -2,8 +2,10 @@
 """Named least-privilege policy profiles for VEIO app connections.
 
 Profiles add a global ceiling above provider OAuth scopes and action contracts.
-They never grant a missing OAuth scope and never replace the existing
-ConnectionScopeGuard or VEIO central execution permission gate.
+Their evaluation is an advisory preflight: it can narrow access or require
+central approval, while the connection control plane still applies the saved
+OAuth scope guard and VEIO's central execution permission gate. This module
+never dispatches remote actions.
 """
 from __future__ import annotations
 

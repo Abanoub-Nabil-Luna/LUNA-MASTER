@@ -265,7 +265,7 @@ def builtin_provider_manifests() -> tuple[ProviderManifest, ...]:
                 "must use a separately approved action path."
             ),
             metadata=(
-                ("token_type", "fine_grained_personal_access_token"),
+                ("auth_scheme", "fine_grained_personal_access_token"),
                 ("default_access", "read_only"),
             ),
         ),
