@@ -228,6 +228,69 @@ def test_render_timeline_flags_future_events():
     assert "!حدث-مستقبلي" not in render_timeline([record])
 
 
+# -- توسعات حدية (دفعة w5 التكميلية) -----------------------------------------
+
+def test_datetime_prefix_with_invalid_calendar_is_none():
+    assert parse_date_loose("2025-13-05T10:00:00Z") is None
+    assert parse_date_loose("2025-02-30T00:00:00") is None
+    assert parse_date_loose("2025-01-05T") is None  # بادئة ناقصة
+
+
+def test_add_accepts_datetime_strings_for_event_date():
+    timeline, _ = _timeline()
+    record = timeline.add("حدث", "2025-01-05T14:30:00Z", publish_date_raw="2025/1/6")
+    assert record.event_date == date(2025, 1, 5)
+    assert record.publish_date == date(2025, 1, 6)
+
+
+def test_staleness_boundary_exactly_at_cutoff_is_fresh():
+    timeline, _ = _timeline()
+    timeline.add("على-الحد", "2024-11-13")
+    # الآن 2025-06-01 ناقص 200 يوم = 2024-11-13 بالضبط: ليس أقدم من الحد.
+    stale = timeline.staleness(now="2025-06-01", max_age_days=200)
+    assert len(stale) == 0
+    # يوم إضافي واحد يدفعه للقِدم.
+    stale2 = timeline.staleness(now="2025-06-02", max_age_days=200)
+    assert [r.title for r in stale2] == ["على-الحد"]
+
+
+def test_range_same_start_end_and_single_day():
+    timeline, _ = _timeline()
+    timeline.add("واحد", "2024-05-05")
+    timeline.add("خارج", "2024-05-06")
+    same = timeline.range_query("2024-05-05", "2024-05-05")
+    assert [r.title for r in same] == ["واحد"]
+
+
+def test_renderer_empty_list_and_anomalies_ordering():
+    assert render_timeline([]).startswith("الخط الزمني — الأحداث: 0")
+    timeline, _ = _timeline()
+    timeline.add("متأخر-أ", "2024-01-01", publish_date_raw="2025-06-01")
+    timeline.add("متأخر-ب", "2024-02-01", publish_date_raw="2025-06-01")
+    flagged = timeline.anomalies()
+    assert [r.title for r in flagged] == ["متأخر-أ", "متأخر-ب"]  # ترتيب زمني
+
+
+def test_titles_are_case_sensitive_distinct_records():
+    timeline, _ = _timeline()
+    a = timeline.add("Event", "2025-01-05")
+    b = timeline.add("event", "2025-01-05")
+    assert a.event_id != b.event_id
+    assert timeline.size == 2
+
+
+def test_note_and_source_limits_enforced():
+    timeline, _ = _timeline()
+    long_source = "s" * 300
+    record = timeline.add("حدث", "2025-01-05", source=long_source)
+    assert record.source == long_source
+    from modules.core.luna_event_timeline import MAX_NOTE_LENGTH, MAX_SOURCE_LENGTH
+    with pytest.raises(TimelineError):
+        timeline.add("حدث", "2025-01-05", source="s" * (MAX_SOURCE_LENGTH + 1))
+    with pytest.raises(TimelineError):
+        timeline.add("حدث", "2025-01-05", note="ن" * (MAX_NOTE_LENGTH + 1))
+
+
 def test_render_timeline_rejects_malformed_input():
     with pytest.raises(TimelineError) as not_list:
         render_timeline("nope")
