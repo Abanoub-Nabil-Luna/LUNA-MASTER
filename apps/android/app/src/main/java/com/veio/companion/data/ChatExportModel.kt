@@ -17,7 +17,7 @@ class ChatExportModel {
 
     fun export(messages: List<Msg>, title: String): String? {
         if (messages.isEmpty()) return null
-        val taken = messages.sortedBy { it.ts }.take(exportLimit)
+        val taken = messages.sortedBy { it.ts }.takeLast(exportLimit)
         val sb = StringBuilder()
         sb.append(header(title, taken.size)).append('\n')
         var prevDay = -1L
