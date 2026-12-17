@@ -246,6 +246,69 @@ def test_summary_and_invalid_registry_config():
 
 # -- الوصف الحتمي -------------------------------------------------------------
 
+# -- توسعات حدية (دفعة w5 التكميلية) -----------------------------------------
+
+def test_from_dict_null_expiry_allowed():
+    descriptor = MemoryDescriptor.from_dict(
+        {"memory_id": "mem-null", "owner_id": "user-1", "kind": "preferences",
+         "source": "explicit_user", "created_at_ms": 5, "expires_at_ms": None}
+    )
+    assert descriptor.expires_at_ms is None
+
+
+def test_multi_kind_consent_covers_each():
+    consent = _consent(kinds=("conversation_summary", "corrections"))
+    assert consent.covers("conversation_summary", now_ms=_NOW)
+    assert consent.covers("corrections", now_ms=_NOW)
+    assert not consent.covers("preferences", now_ms=_NOW)
+
+
+def test_bind_with_explicit_at_ms_ignores_clock():
+    registry = ProfileBindingRegistry(clock_ms=lambda: 999_999)
+    record = registry.bind("profile-a", _memory(), _policy(), at_ms=5_000)
+    assert record.bound_at_ms == 5_000
+    with pytest.raises(RegistryError) as bad:
+        registry.bind("profile-a", _memory(memory_id="mem-other"), _policy(), at_ms=-1)
+    assert bad.value.reason == "timestamp_invalid"
+
+
+def test_list_bindings_newest_first_ordering():
+    registry = ProfileBindingRegistry(clock_ms=lambda: _NOW)
+    registry.bind("profile-a", _memory(memory_id="mem-old"), _policy(), at_ms=1_000)
+    registry.bind("profile-a", _memory(memory_id="mem-new"), _policy(), at_ms=2_000)
+    ids = [r.memory_id for r in registry.list_bindings(profile_id="profile-a")]
+    assert ids == ["mem-new", "mem-old"]
+
+
+def test_describe_unknown_reason_passes_through_with_marker():
+    decision = BindingDecision.deny("سبب-مخصص")
+    assert describe_decision(decision) == "قرار الشرعية: مرفوض (سبب-مخصص)"
+
+
+def test_binding_record_direct_validation():
+    with pytest.raises(RegistryError) as bad_kind:
+        BindingRecord(
+            binding_id="binding-1", profile_id="profile-a", owner_id="user-1",
+            memory_id="mem-1", kind="raw_chat", bound_at_ms=1,
+        )
+    assert bad_kind.value.reason == "kind_not_bindable"
+    with pytest.raises(RegistryError) as bad_active:
+        BindingRecord(
+            binding_id="binding-1", profile_id="profile-a", owner_id="user-1",
+            memory_id="mem-1", kind="preferences", bound_at_ms=1, active="yes",
+        )
+    assert bad_active.value.reason == "active_invalid"
+
+
+def test_registry_at_capacity_rejects_even_valid_decisions():
+    registry = ProfileBindingRegistry(max_bindings=1, clock_ms=lambda: _NOW)
+    registry.bind("profile-a", _memory(memory_id="mem-full"), _policy())
+    # قرار سليم لكن السعة ممتلئة: فشل مغلق بلا طرد.
+    with pytest.raises(RegistryError) as full:
+        registry.bind("profile-a", _memory(memory_id="mem-next"), _policy())
+    assert full.value.reason == "capacity_full"
+
+
 def test_describe_decision_deterministic_arabic():
     allowed = describe_decision(BindingDecision.ok())
     denied = describe_decision(BindingDecision.deny("owner_mismatch"))
