@@ -206,6 +206,56 @@ def test_policy_summary_and_grants_capacity():
         policy_summary("nope")
 
 
+# -- توسعات حدية (دفعة تكميلية) ------------------------------------------------
+
+def test_quiet_hours_ignored_without_local_minute_fn():
+    # ساعات هدوء معرفة بلا مصدر دقيقة محلية: فحص الهدوء يُتخطى كله.
+    quiet = QuietHours(start_minute=0, end_minute=1439)  # الهدوء شبه دائم
+    engine, _ = _engine(quiet_hours=quiet)  # بلا local_minute_fn
+    _allow(engine)
+    assert engine.decide("desktop", priority="low").allowed
+
+
+def test_revoke_then_regrant_flow():
+    engine, _ = _engine()
+    _allow(engine)
+    engine.revoke_grant("desktop")
+    assert engine.decide("desktop", priority="low").reasons == ("channel_revoked",)
+    # إعادة منح بإذن جديد جديد الختم يعيد التفعيل.
+    engine.set_grant(_grant(granted_at_ms=_NOW))
+    assert engine.decide("desktop", priority="low").allowed
+
+
+def test_record_sent_counts_are_per_channel():
+    engine, _ = _engine(config=PolicyConfig(max_per_hour={"desktop": 1, "email": 1}))
+    _allow(engine)
+    _allow(engine, channel="email")
+    engine.record_sent("desktop")
+    engine.record_sent("email")
+    engine.record_sent("email")
+    assert engine.decide("desktop", priority="low").reasons == ("rate_limited",)
+    # email تجاوزت حصتها هي أيضًا (سجلنا إثنتين وحدّها 1).
+    assert engine.decide("email", priority="low").reasons == ("rate_limited",)
+
+
+def test_revoked_grant_keeps_original_granted_at():
+    engine, _ = _engine()
+    engine.set_grant(_grant(granted_at_ms=1_234))
+    revoked = engine.revoke_grant("desktop")
+    assert revoked.granted is False
+    assert revoked.granted_at_ms == 1_234  # التوثيق باقٍ
+
+
+def test_grants_capacity_limit():
+    engine, _ = _engine()
+    # أربع قنوات فقط معرفة؛ ملء القائمة يتطلب 64 — نتحقق من الحد عبر قناة صحيحة
+    # متكررة التحديث لا تستهلك سعة جديدة.
+    for _ in range(10):
+        engine.set_grant(_grant(granted_at_ms=_NOW))
+    summary = policy_summary(engine)
+    assert summary["grants_total"] == 1  # التحديث يستبدل ولا يتراكم
+
+
 def test_describe_decision_deterministic():
     allowed = describe_decision(PolicyDecision.ok())
     denied = describe_decision(PolicyDecision.deny("quiet_hours"))
