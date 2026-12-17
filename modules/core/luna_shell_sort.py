@@ -7,11 +7,18 @@ from __future__ import annotations
 
 
 def shell_sort(values, key=None, reverse=False):
-        "ترتيب صدفي."
+        "ترتيب صدفي بفجوات كنوث."
         values = list(values)
         size = len(values)
+
         def take(v):
                 return v if key is None else key(v)
+
+        def comes_before(a, b):
+                if reverse:
+                        return take(a) > take(b)
+                return take(a) < take(b)
+
         gap = 1
         while gap < size // 3:
                 gap = gap * 3 + 1
@@ -19,12 +26,7 @@ def shell_sort(values, key=None, reverse=False):
                 for index in range(gap, size):
                         current = values[index]
                         position = index
-                        while position >= gap and (
-                                (take(current) < take(values[position - gap]))
-                                != reverse
-                                and take(current) != take(values[position - gap])
-                                or (take(current) < take(values[position - gap]))
-                        ):
+                        while position >= gap and comes_before(current, values[position - gap]):
                                 values[position] = values[position - gap]
                                 position -= gap
                         values[position] = current
@@ -33,7 +35,7 @@ def shell_sort(values, key=None, reverse=False):
 
 
 def shell_sort_simple(values):
-        "نسخة مبسطة بفجوات نصفية."
+        "نسخة مبسطة بفجوات نصفية (تصاعدي فقط)."
         values = list(values)
         size = len(values)
         gap = size // 2
@@ -50,7 +52,7 @@ def shell_sort_simple(values):
 
 
 def gap_sequence_knuth(limit):
-        "متتالية فجوات كنوث حتى حد."
+        "متتالية فجوات كنوث حتى حد (تنازليًا)."
         limit = int(limit)
         gaps = []
         gap = 1
