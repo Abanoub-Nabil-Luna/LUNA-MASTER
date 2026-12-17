@@ -76,7 +76,7 @@ def test_schema_field_validation_paths():
 
 def test_risky_permissions_flagged():
     manifest = scan([("p", _raw(permissions=["shell", "network"]))]).manifests[0]
-    assert manifest.risky_permissions == ("network", "shell")  # ترتيب حتمي حسب التعريف
+    assert manifest.risky_permissions == ("shell", "network")  # ترتيب الإعلان يُحفظ
 
 
 def test_duplicate_id_conflict_documented():

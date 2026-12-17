@@ -171,6 +171,10 @@ def scan(entries: Any) -> ScanReport:
             issues.append(DiscoveryIssue(path="?", code="entry_not_pair"))
             continue
         path, raw = entry
+        if not isinstance(path, str) or not isinstance(raw, str):
+            # عنصر زوج بنوع خاطئ: ملاحظة موثقة بدل تمريره للتحليل.
+            issues.append(DiscoveryIssue(path=str(path)[:60], code="entry_not_pair"))
+            continue
         parsed = _parse_manifest_text(path, raw)
         if isinstance(parsed, DiscoveryIssue):
             issues.append(parsed)
