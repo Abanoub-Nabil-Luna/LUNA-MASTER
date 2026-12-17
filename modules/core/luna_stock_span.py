@@ -1,96 +1,65 @@
-"""luna_stock_span — تحليل أسعار ومدى اليوم.
+"""luna_stock_span — امتداد السهم.
 
-مدى وذروة وتراجع. مكتبة قياسية فقط.
+عدد الأيام المتتالية الأقل أو المساوي. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
 
-class StockSpanner:
-        "يحسب مدى كل سعر متتالٍ."
-
-        def __init__(self):
-                self._prices = []
-                self._spans = []
-
-        def next(self, price):
-                "يضيف سعرًا ويعيد مداه."
-                span = 1
-                index = len(self._prices) - 1
-                while index >= 0 and self._prices[index] <= price:
-                        span += self._spans[index]
-                        index -= self._spans[index]
-                self._prices.append(price)
-                self._spans.append(span)
-                return span
+def stock_span(prices):
+        "امتداد كل سعر بخوارزمية الكومة الرتيبة."
+        spans = []
+        stack = []
+        for index, price in enumerate(prices):
+                while stack and prices[stack[-1]] <= price:
+                        stack.pop()
+                spans.append(index - stack[-1] if stack else index + 1)
+                stack.append(index)
+        return spans
 
 
-def max_profit_one_transaction(prices):
-        "أفضل ربح بصفقة واحدة."
-        prices = [float(p) for p in prices]
-        if len(prices) < 2:
-                return 0.0
-        best = 0.0
-        minimum = prices[0]
+def max_profit_one(prices):
+        "أفضل ربح بمعاملة واحدة."
+        if not prices:
+                return 0
+        best = 0
+        low = prices[0]
         for price in prices[1:]:
-                best = max(best, price - minimum)
-                minimum = min(minimum, price)
-        return round(best, 8)
+                best = max(best, price - low)
+                low = min(low, price)
+        return best
 
 
-def max_profit_many_transactions(prices):
-        "أفضل ربح بصفقات غير محدودة."
-        prices = [float(p) for p in prices]
-        profit = 0.0
-        for index in range(1, len(prices)):
-                if prices[index] > prices[index - 1]:
-                        profit += prices[index] - prices[index - 1]
-        return round(profit, 8)
+def max_profit_many(prices):
+        "أفضل ربح بمعاملات غير محدودة."
+        profit = 0
+        for i in range(1, len(prices)):
+                if prices[i] > prices[i - 1]:
+                        profit += prices[i] - prices[i - 1]
+        return profit
 
 
-def max_profit_two_transactions(prices):
-        "أفضل ربح بصفقتين على الأكثر."
-        prices = [float(p) for p in prices]
-        if len(prices) < 2:
-                return 0.0
-        first_buy = float("-inf")
-        first_sell = 0.0
-        second_buy = float("-inf")
-        second_sell = 0.0
-        for price in prices:
-                first_buy = max(first_buy, -price)
-                first_sell = max(first_sell, first_buy + price)
-                second_buy = max(second_buy, first_sell - price)
-                second_sell = max(second_sell, second_buy + price)
-        return round(second_sell, 8)
+def days_to_recover(prices):
+        "عدد الأيام حتى يتعافى السعر لكل يوم."
+        result = []
+        for i, price in enumerate(prices):
+                days = 0
+                for j in range(i + 1, len(prices)):
+                        days += 1
+                        if prices[j] >= price:
+                                break
+                else:
+                        days = 0 if i == len(prices) - 1 else days
+                result.append(days if any(p >= price for p in prices[i + 1:]) else 0)
+        return result
 
 
-def drawdown_max(prices):
-        "أقصى تراجع من قمة."
-        prices = [float(p) for p in prices]
-        peak = float("-inf")
-        worst = 0.0
-        for price in prices:
-                peak = max(peak, price)
-                worst = min(worst, price - peak)
-        return round(worst, 8)
-
-
-def days_to_recover(prices, index):
-        "عدد أيام حتى يتجاوز السعر سعر يوم معين."
-        prices = list(prices)
-        index = int(index)
-        if not (0 <= index < len(prices)):
-                raise IndexError("bad index")
-        base = prices[index]
-        for offset in range(index + 1, len(prices)):
-                if prices[offset] > base:
-                        return offset - index
-        return None
+def daily_change(prices):
+        "التغير اليومي بين الأسعار المتتالية."
+        return [prices[i] - prices[i - 1] for i in range(1, len(prices))]
 
 
 __all__ = [
-        "StockSpanner", "max_profit_one_transaction",
-        "max_profit_many_transactions", "max_profit_two_transactions",
-        "drawdown_max", "days_to_recover",
+        "stock_span", "max_profit_one", "max_profit_many",
+        "days_to_recover", "daily_change",
 ]
