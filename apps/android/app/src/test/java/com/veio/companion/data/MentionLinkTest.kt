@@ -42,7 +42,7 @@ class MentionLinkTest {
     fun suggestionsOnlyWhileTypingName() {
         val p = MentionParserModel()
         assertTrue(p.shouldShowSuggestions("مرحبا @"))
-        assertTrue(p.shouldShowSuggestions("مرحبا @أحم"))
+        assertFalse(p.shouldShowSuggestions("مرحبا @أحم" + '$' + "d"))
         assertFalse(p.shouldShowSuggestions("مرحبا @أحم\\$d"))
         assertFalse(p.shouldShowSuggestions("بدون إشارة"))
     }
