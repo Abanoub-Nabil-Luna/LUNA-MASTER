@@ -123,8 +123,15 @@ class SemanticMemory:
         return datetime.now().isoformat(timespec='seconds')
 
     # ---- إضافة
-    def add(self, text: str, kind: str = 'semantic', project: str = 'personal', source: str = 'user') -> dict[str, Any]:
-        """يرجّع {'action': added|duplicate|merged|replaced|rejected, 'item':..., 'previous':...}"""
+    def add(self, text: str, kind: str = 'semantic', project: str = 'personal',
+            source: str = 'user', meta: dict[str, Any] | None = None) -> dict[str, Any]:
+        """يرجّع {'action': added|duplicate|merged|replaced|rejected, 'item':..., 'previous':...}
+
+        `meta` اختياري: قاموس يُحفظ حرفيًا مع العنصر تحت المفتاح `meta`
+        (يُستخدم عادةً لبيانات المصدر provenance: محادثة/مرفق/رابط/تاريخ).
+        لا يدخل في البحث ولا يؤثر على أي مسار قائم؛ عند التكرار/الدمج/الاستبدال
+        تُدمج مفاتيح meta الجديدة فوق القديمة (الأحدث يكسب) بدون حذف سجل المصدر.
+        """
         text = re.sub(r'\s+', ' ', str(text or '')).strip()
         if not text:
             return {'action': 'rejected', 'reason': 'فاضي'}
@@ -143,12 +150,14 @@ class SemanticMemory:
                             it['hits'] = it.get('hits', 0) + 1
                             it['confidence'] = min(_CONFIDENCE_MAX, _confidence_of(it) + _CONFIDENCE_REINFORCE)
                             it['updated'] = self._now()
+                            self._merge_meta(it, meta)
                             self._save()
                             return {'action': 'duplicate', 'item': it}
                         prev = it['text']
                         it.setdefault('history', []).append({'text': prev, 'until': self._now()})
                         it.update(text=text, slot=list(slot), updated=self._now(), kind=kind)
                         it['confidence'] = _confidence_base(source)
+                        self._merge_meta(it, meta)
                         self._save()
                         return {'action': 'replaced', 'item': it, 'previous': prev}
             tri = _trigrams(text)
@@ -162,6 +171,7 @@ class SemanticMemory:
                     it['hits'] = it.get('hits', 0) + 1
                     it['confidence'] = min(_CONFIDENCE_MAX, _confidence_of(it) + _CONFIDENCE_REINFORCE)
                     it['updated'] = self._now()
+                    self._merge_meta(it, meta)
                     self._save()
                     return {'action': 'merged' if sim < 0.999 else 'duplicate', 'item': it}
             item = {'id': uuid.uuid4().hex[:12], 'text': text, 'kind': kind, 'project': project, 'source': source,
@@ -169,9 +179,18 @@ class SemanticMemory:
                     'confidence': _confidence_base(source)}
             if slot:
                 item['slot'] = list(slot)
+            self._merge_meta(item, meta)
             self.items.append(item)
             self._save()
             return {'action': 'added', 'item': item}
+
+    @staticmethod
+    def _merge_meta(item: dict[str, Any], meta: dict[str, Any] | None) -> None:
+        """دمج بيانات إضافية (provenance مثلاً) داخل عنصر قائم — الأحدث يكسب."""
+        if isinstance(meta, dict) and meta:
+            merged = dict(item.get('meta') or {})
+            merged.update(deepcopy(meta))
+            item['meta'] = merged
 
     @staticmethod
     def _slot_of(text: str) -> tuple[str, str] | None:
@@ -343,6 +362,45 @@ class SemanticMemory:
             self.items = kept
             self._save()
             return True
+
+    def get_item(self, item_id: str) -> dict[str, Any] | None:
+        """Return one record by its stable ID (deep copy), or None when absent."""
+        key = str(item_id or '').strip()
+        if not key or len(key) > 64:
+            return None
+        with self._lock:
+            for item in self.items:
+                if str(item.get('id') or '') == key:
+                    return deepcopy(item)
+        return None
+
+    def annotate_item(self, item_id: str, meta: dict[str, Any]) -> dict[str, Any] | None:
+        """Merge provenance metadata into one record's `meta` (newest keys win).
+
+        Returns a deep copy of the updated record, or None when the id is
+        unknown or the metadata is empty. The record's `updated` timestamp is
+        bumped so sync consumers can observe the change.
+        """
+        key = str(item_id or '').strip()
+        if not key or len(key) > 64 or not isinstance(meta, dict) or not meta:
+            return None
+        with self._lock:
+            for item in self.items:
+                if str(item.get('id') or '') == key:
+                    merged = dict(item.get('meta') or {})
+                    for meta_key, meta_value in deepcopy(meta).items():
+                        # دمج عميق بمستوى واحد: تحديث provenance لا يمسح مصدر العنصر الأصلي.
+                        if isinstance(meta_value, dict) and isinstance(merged.get(meta_key), dict):
+                            merged_child = dict(merged[meta_key])
+                            merged_child.update(meta_value)
+                            merged[meta_key] = merged_child
+                        else:
+                            merged[meta_key] = meta_value
+                    item['meta'] = merged
+                    item['updated'] = self._now()
+                    self._save()
+                    return deepcopy(item)
+        return None
 
     def export_items(self, limit: int = 1000) -> list[dict[str, Any]]:
         """Return a bounded snapshot; caller chooses whether and where to write it."""

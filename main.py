@@ -483,6 +483,17 @@ try:
 except Exception as _memory_plus_error:
     MEMORY_PLUS = None
     LOK.audit('memory_plus_init_failed', {'error': str(_memory_plus_error)[:250]})
+# جسر Projects × الذاكرة الموحدة: المحادثات المرتبطة بمشروع تسجّل في مساحة
+# المشروع (memory_namespace) وتسترجع منها عبر محرك الذاكرة الموجود نفسه —
+# بلا أي مخزن ثانٍ. فشل الجسر لا يمس مسار الذاكرة العامة إطلاقًا.
+PROJECT_MEMORY_BRIDGE = None
+try:
+    if PROJECT_WORKSPACES is not None and MEMORY_PLUS is not None:
+        from modules.core.features.projects_memory_bridge import ProjectMemoryBridge
+        PROJECT_MEMORY_BRIDGE = ProjectMemoryBridge(PROJECT_WORKSPACES, MEMORY_PLUS)
+except Exception as _project_bridge_error:
+    PROJECT_MEMORY_BRIDGE = None
+    LOK.audit('project_memory_bridge_init_failed', {'error': str(_project_bridge_error)[:250]})
 GROUP_ONE = GroupOneServices(BASE_DIR, FOUNDATION, BACKUPS, PROFILE_MANAGER)
 GROUP_TWO = GroupTwoServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
 GROUP_THREE = GroupThreeServices(BASE_DIR, KNOWLEDGE, FOUNDATION, PROFILE_MANAGER)
@@ -2438,6 +2449,18 @@ def _after_project_delete(deleted_project_id: str) -> None:
         _refresh_projects_sidebar()
     except Exception as error:
         LOK.audit("project_delete_session_detach_failed", {"error_type": type(error).__name__})
+    # نسيان كامل لذاكرة المشروع المحذوف من مساحته في الذاكرة الموحدة
+    # (إكمال الحذف عبر كل المخازن) — عزل كامل: فشل التنظيف لا يمس
+    # فصل الجلسات أعلاه ولا مسار الحذف نفسه.
+    try:
+        if PROJECT_MEMORY_BRIDGE is not None:
+            _purged_items = PROJECT_MEMORY_BRIDGE.purge_project(str(deleted_project_id))
+            if _purged_items:
+                LOK.audit('project_memory_purged', {
+                    'project_id': str(deleted_project_id)[:80],
+                    'items': int(_purged_items)})
+    except Exception as error:
+        LOK.audit('project_memory_purge_failed', {'error_type': type(error).__name__})
 
 
 def _after_project_page_change() -> None:
@@ -2446,6 +2469,13 @@ def _after_project_page_change() -> None:
         refresh_system_prompt()
     except Exception as error:
         LOK.audit("project_page_refresh_failed", {"error_type": type(error).__name__})
+    # مزامنة فورية لتعديلات صفحة المشاريع (تعليمات/روابط/مرفقات) مع مساحات
+    # الذاكرة — رخيصة عند لا تغيير، وفشلها لا يمس تحديث الواجهة أعلاه.
+    try:
+        if PROJECT_MEMORY_BRIDGE is not None:
+            PROJECT_MEMORY_BRIDGE.sync_all()
+    except Exception as error:
+        LOK.audit("project_memory_sync_failed", {"error_type": type(error).__name__})
 
 
 try:
@@ -3320,6 +3350,10 @@ def delete_chat_session(item):
         try:
             _luna_gate.require("fs_write", description, origin="user")
             PROJECT_WORKSPACES.remove_conversation(project_id, str(session.get("id", "")))
+            if PROJECT_MEMORY_BRIDGE is not None:
+                # إكمال النسيان: ما سُجّل في ذاكرة المشروع من هذه المحادثة
+                # المحذوفة يُنسى من مساحة المشروع في الذاكرة الموحدة أيضًا.
+                PROJECT_MEMORY_BRIDGE.forget_conversation(project_id, str(session.get("id", "")))
         except Exception as project_error:
             LOK.audit("project_chat_unlink_error", {
                 "project_id": project_id[:80],
@@ -4537,6 +4571,17 @@ def on_ai_reply(answer, new_facts):
             _publish_foundation_event('memory.updated', {'memory_id': 'user_facts'})
     except Exception:
         pass
+    # تسجيل رد المساعد في مساحة ذاكرة المشروع المرتبطة بالمحادثة —
+    # بـprovenance المحادثة نفسها، وعزل كامل: فشل التسجيل لا يمس مسار الرد.
+    try:
+        if PROJECT_MEMORY_BRIDGE is not None and str(clean_answer or '').strip():
+            _reply_project_id = str(active_session().get('project_id', '') or '').strip()
+            _reply_conversation = str(_ORIGIN_CHAT_REQUEST.get('sid', '') or '') or str(active_session().get('id', '') or '')
+            if _reply_project_id and _reply_conversation:
+                PROJECT_MEMORY_BRIDGE.remember_exchange(
+                    _reply_project_id, _reply_conversation, str(clean_answer), role='assistant')
+    except Exception as _project_reply_error:
+        LOK.audit('project_memory_reply_error', {'error_type': type(_project_reply_error).__name__})
 
 
 def on_vision_reply(answer, image_names=None):
@@ -7444,6 +7489,22 @@ def send_message():
                 if MEMORY_PLUS is not None:
                     # تعطيل الرقاقة يمنع الاسترجاع فقط؛ يظل التعلم مسموحًا وفق موافقة الذاكرة العامة.
                     MEMORY_PLUS.observe(message, source='chat')
+                if PROJECT_MEMORY_BRIDGE is not None:
+                    # سياق المشروع المشترك: استرجاع ما قيل في محادثات هذا
+                    # المشروع السابقة (ومرفقاته ومراجعه) عبر مساحة المشروع في
+                    # الذاكرة الموحدة، ثم تسجيل هذه الرسالة فيها بـprovenance
+                    # كامل — بنفس موافقة الذاكرة العامة ودون أي مسّ لمسارها.
+                    try:
+                        _project_pid = str(active_session().get('project_id', '') or '').strip()
+                        if _project_pid:
+                            _project_conversation = str(active_session().get('id', '') or '')
+                            _project_recall = PROJECT_MEMORY_BRIDGE.recall_block(_project_pid, message)
+                            if _project_recall:
+                                memory_context = (memory_context + '\n' + _project_recall).strip() if memory_context else _project_recall
+                            PROJECT_MEMORY_BRIDGE.remember_exchange(
+                                _project_pid, _project_conversation, message, role='user')
+                    except Exception as _project_memory_error:
+                        LOK.audit('project_memory_path_error', {'error_type': type(_project_memory_error).__name__})
             if memory_context:
                 full_message += '\n\n' + memory_context
             if _memory_panel is not None and COMPOSER_CHIP_STATE is not None:

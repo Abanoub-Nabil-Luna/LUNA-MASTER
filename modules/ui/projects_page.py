@@ -4,9 +4,10 @@
 المخزن veio_project_workspace.ProjectWorkspaceStore هو المالك الوحيد للبيانات
 (بلا تخزين مكرر): هذه الوحدة تحكم وعرض فقط.
 * ربط محادثة بمشروع عبر add_conversation كما هو.
-* instructions وسياق المشروع يُقرآن من المخزن — الذاكرة القابلة للاسترجاع تبقى
-  عامة ومشتركة: حقل memory_namespace في بيانات المشروع metadata للعرض فقط
-  ولا يُستخدم لعزل الاسترجاع (قرار المالك: ذاكرة عامة واحدة).
+* instructions وسياق المشروع يُقرآن من المخزن — وذاكرة المشروع (محادثاته
+  السابقة ومرفقاته ومراجعه) تُسترجع وتُسجَّل عبر مساحة `memory_namespace`
+  في الذاكرة الموحدة الموجودة عبر ProjectMemoryBridge، بعزل تام بين المشاريع
+  ومع الحفاظ على الذاكرة العامة للمستخدم بين المحادثات.
 * حذف مشروع لا يتم إلا بـconfirm صريحة — سياسة المخزن نفسها بلا تجاوز.
 """
 from __future__ import annotations
@@ -63,7 +64,18 @@ class ProjectsPageController:
         return list(self.store.list_projects(include_archived=include_archived))
 
     def delete(self, project_id: str, *, confirm: bool = False) -> bool:
-        return bool(self.store.delete_project(project_id, confirm=confirm))
+        """حذف نهائي بشرط التأكيد الصريح (عقد الصفحة: بلا confirm → False).
+
+        حارس المخزن يرفض الطلب بلا تأكيد قبل لمس أي ملف؛ هنا يُترجم الرفض
+        إلى False بلا استثناء (كما يتوقع عقد الاختبار)، ومع confirm=True
+        تُمرَّر الأخطاء الحقيقية كما هي بلا إخفاء.
+        """
+        try:
+            return bool(self.store.delete_project(project_id, confirm=confirm))
+        except Exception:
+            if confirm:
+                raise
+            return False
 
     @staticmethod
     def format_list(rows: list, include_archived: bool = False) -> str:
