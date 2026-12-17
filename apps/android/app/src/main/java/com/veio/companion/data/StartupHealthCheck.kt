@@ -42,7 +42,7 @@ class StartupHealthCheck {
 
         if (input.lastSyncAgeMs > MAX_FRESH_SYNC_AGE_MS) {
             if (level != Level.NEEDS_REPAIR) level = Level.DEGRADED
-            notes += "آخر مزامنة أقدم من يوم؛ تحقق من اتصال الرفيق."
+            notes += "آخر مزامنة مرّ عليها أكثر من يوم؛ تحقق من اتصال الرفيق."
         }
 
         if (!input.journalReadable) {
