@@ -85,7 +85,7 @@ class UploadReschedulePolicyTest {
 
     @Test
     fun giveUpAtMaxAttempts() {
-        val d = p.afterFailure(p.maxAttempts, networkBack = false)
+        val d = p.afterFailure(8, networkBack = false)
         assertEquals(UploadReschedulePolicy.Action.GIVE_UP, d.action)
         assertTrue(d.reason.contains("استُنفدت"))
         assertTrue(d.reason.contains("المراجعة اليدوية"))
