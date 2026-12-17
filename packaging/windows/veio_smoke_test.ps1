@@ -28,9 +28,25 @@ function Write-SmokeReportToLog {
 }
 
 function Find-InPackage([string]$LeafName) {
-    # PyInstaller onedir builds run the entry script from <package>/_internal,
-    # so application-writable files may live at the package root OR under
-    # _internal. Search recursively and return the newest match (or $null).
+    # Startup polling must stay cheap: the release contains thousands of skill
+    # files, so never recurse through the whole package every 500 ms. VEIO writes
+    # audit data beside main.py and early diagnostics under BASE_DIR/logs.
+    $Candidates = @(
+        (Join-Path $TempDirectory $LeafName),
+        (Join-Path $TempDirectory "logs\$LeafName"),
+        (Join-Path $TempDirectory "lok_data\$LeafName"),
+        (Join-Path $TempDirectory "_internal\$LeafName"),
+        (Join-Path $TempDirectory "_internal\logs\$LeafName"),
+        (Join-Path $TempDirectory "_internal\lok_data\$LeafName")
+    )
+    foreach ($Candidate in $Candidates) {
+        if (Test-Path -LiteralPath $Candidate -PathType Leaf) { return $Candidate }
+    }
+    return $null
+}
+
+function Find-InPackageRecursive([string]$LeafName) {
+    # One-shot fallback for diagnostics only, never used in the hot startup loop.
     $Found = Get-ChildItem -LiteralPath $TempDirectory -Recurse -Force -File `
         -Filter $LeafName -ErrorAction SilentlyContinue
     if (-not $Found) { return $null }
@@ -44,6 +60,7 @@ function Add-DiagnosticsToReport {
     $script:DiagnosticsPrinted = $true
     foreach ($Name in @("startup_diagnostics.log", "loky_errors.log", "audit_log.jsonl")) {
         $Found = Find-InPackage $Name
+        if (-not $Found) { $Found = Find-InPackageRecursive $Name }
         if ($Found) {
             $Report.Add("--- $Name ($Found) ---")
             (Get-Content -LiteralPath $Found -Tail 80) | ForEach-Object { $Report.Add($_) }
@@ -180,6 +197,7 @@ finally {
             New-Item -ItemType Directory -Path $DiagnosticsDirectory -Force | Out-Null
             foreach ($Name in @("startup_diagnostics.log", "loky_errors.log", "audit_log.jsonl")) {
                 $Found = Find-InPackage $Name
+                if (-not $Found) { $Found = Find-InPackageRecursive $Name }
                 if ($Found) {
                     Copy-Item -LiteralPath $Found -Destination (Join-Path $DiagnosticsDirectory $Name) -Force
                     $Report.Add("Diagnostic retained: $Name")
