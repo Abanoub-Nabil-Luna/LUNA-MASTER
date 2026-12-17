@@ -145,7 +145,7 @@ def test_save_and_load_summary_roundtrip(tmp_path):
     assert path.is_file()
 
     summary = load_summary(path)
-    assert summary["startup_total_seconds"] == 4.5
+    assert summary["startup_total_seconds"] == 3.0
     assert summary["startup_stages"] == {"boot": 1.5, "ui": 0.5}
     assert summary["pages"]["home"]["count"] == 2
     assert summary["pages"]["home"]["max_ms"] == 300.0

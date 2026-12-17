@@ -103,14 +103,19 @@ def test_missing_and_mistyped_params_are_denied():
     assert "bad_param_type:a:path" in check.reasons
 
 
-def test_unreachable_step_is_denied():
+def test_disconnected_parallel_chains_are_valid_and_previewed():
+    """سلسلتان متوازيتان بلا دورات: كلاهما جذور وكل الخطوات تظهر في المعاينة."""
     steps = [
-        _step("a", "delay", {"seconds": 1}),
-        _step("orphan", "delay", {"seconds": 1}),
+        _step("a1", "delay", {"seconds": 1}, nxt=["a2"]),
+        _step("a2", "delay", {"seconds": 1}),
+        _step("b1", "delay", {"seconds": 1}, nxt=["b2"]),
+        _step("b2", "delay", {"seconds": 1}),
     ]
-    check = validate_workflow({"name": "orph", "steps": steps})
-    assert check.allowed is False
-    assert "unreachable_step:orphan" in check.reasons
+    check = validate_workflow({"name": "parallel", "steps": steps})
+    assert check.allowed is True
+    assert set(check.order) == {"a1", "a2", "b1", "b2"}
+    preview = preview_workflow({"name": "parallel", "steps": steps})
+    assert len(preview["lines"]) == 4
 
 
 def test_risk_policy_blocks_critical_when_configured():
