@@ -61,8 +61,9 @@ class AttachmentCompressionPlannerTest {
 
     @Test
     fun hopelessImageFallsBackToLastRung() {
-        // 24MP بحجم 30MB: لا تقدير ينجح، تسقط لأدنى سلم بعلامة -1.
-        val p = planner.plan(image(6000, 4000, 30.0))
+        // 16MP بحجم 300MB (نسبة بايت/بكسل مستحيلة عمليًا): لا تقدير ينجح
+        // على أي درجة، فيسقط المخطط لأدنى سلم بعلامة -1 ليحكم الترميز الحقيقي.
+        val p = planner.plan(image(4096, 4096, 300.0))
         val r = p as AttachmentCompressionPlanner.Plan.Recompress
         assertEquals(800, r.targetWidth)
         assertEquals(55, r.quality)
@@ -73,7 +74,7 @@ class AttachmentCompressionPlannerTest {
     fun fitsEstimateAgreesWithPlan() {
         val p1 = planner.plan(image(4000, 3000, 6.0))
         assertTrue(planner.fitsEstimate(p1))
-        val p2 = planner.plan(image(6000, 4000, 30.0))
+        val p2 = planner.plan(image(4096, 4096, 300.0))
         assertFalse(planner.fitsEstimate(p2))
     }
 
