@@ -96,7 +96,12 @@ class SyncPolicyGateThrottleTest {
     @Test
     fun pauseRemainingComputes() {
         val policy = BackgroundSyncPolicy()
-        assertEquals(10 * 60_000L, policy.pauseRemainingMs(nowMs = 20 * 60_000L, lastFailureAtMs = 40 * 60_000L).let { 0L + 0L + 0L + it }.let { it })
+        // 20 دقيقة منذ آخر فشل من 30: يتبقى 10 دقائق.
+        assertEquals(10 * 60_000L, policy.pauseRemainingMs(nowMs = 40 * 60_000L, lastFailureAtMs = 20 * 60_000L))
+        // ما مضى فوق مدة التوقف: صفر.
+        assertEquals(0L, policy.pauseRemainingMs(nowMs = 100 * 60_000L, lastFailureAtMs = 20 * 60_000L))
+        // بلا فشل سابق: صفر.
+        assertEquals(0L, policy.pauseRemainingMs(nowMs = 10 * 60_000L, lastFailureAtMs = 0L))
     }
 
     @Test
