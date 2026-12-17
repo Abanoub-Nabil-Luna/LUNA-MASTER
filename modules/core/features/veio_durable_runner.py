@@ -454,6 +454,31 @@ class DurableRunner:
         self._emit(task)
         return task
 
+    # --- المصالحة الصريحة -------------------------------------------------------------
+    def clear_reconciliation(self, task_id: str, step_id: str) -> bool:
+        """يزيل خطوة من قائمة مصالحة الانهيار بعد قرار مصالحة موثق.
+
+        يُستدعى من Orchestrator حصرًا بعد حسم الأثر في سجل المآثر
+        (applied/unapplied) — بلا هذا القرار تبقى الخطوة محجوبة عن إعادة
+        التشغيل (fail-closed). الفشل في الحفظ يُرفع: العلامة على القرص هي
+        مصدر الحقيقة عند إعادة التشغيل، ولا يُعلن الإزالة قبل تثبيتها.
+        """
+        tid = _valid_task_id(task_id)
+        sid = _valid_step_id(step_id)
+        with self._lock:
+            task = self._tasks.get(tid)
+            if task is None:
+                raise DurableRunnerError(f"unknown task: {tid!r}")
+            if sid not in task.reconciliation_required:
+                return False
+            task.reconciliation_required = [
+                item for item in task.reconciliation_required if item != sid]
+            task.log.append(
+                f"step {sid!r} reconciled by explicit decision; "
+                "removed from crash-reconciliation list")
+            self._persist(task)
+        return True
+
     # --- التنفيذ -----------------------------------------------------------------
     def run_task(self, task_id: str, executor: Callable[[DurableStep], str],
                  *, allow_rerun_running: bool = False) -> DurableTask:
