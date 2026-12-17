@@ -13,7 +13,15 @@ data class PairResult(val token: String, val deviceId: String)
 
 class VeioApiClient(
     private val connectTimeoutMs: Int = 8_000,
-    private val readTimeoutMs: Int = 25_000
+    private val readTimeoutMs: Int = 25_000,
+    /**
+     * موقِّع الطلبات الاختياري (نظام #6 security_governance): الأجهزة المربوطة
+     * حديثًا تستلم مفتاح HMAC-SHA256 عند الاقتران ويصبح التوقيع إلزاميًا
+     * fail-closed على الخادم، والأجهزة الأقدم بلا مفتاح تعمل بدونه كما هي.
+     * عند التمرير تُضاف ترويسات X-VEIO-* الخمس لكل طلب آليًا (المسار الموقَّع
+     * بدون query) على نفس بايتات الجسم المكتوبة فعليًا.
+     */
+    private val requestSigner: RequestSigner? = null
 ) {
     fun pair(baseUrl: String, code: String, deviceName: String): PairResult {
         val response = request(
@@ -145,6 +153,19 @@ class VeioApiClient(
         }
     }
 
+    /**
+     * سحب الإشعارات المحلية من /v1/notifications (نظام #21). المسار مقفول
+     * افتراضيًا: يحتاج نطاق "notifications:read" الممنوح من المالك ومعالج
+     * مركز إشعارات مسجلًا على الكمبيوتر، وإلا فشل fail-closed (403 أو 503).
+     * التحليل عبر المحلل النقي NotificationFeedParser (بلا org.json) حتى
+     * يبقى مسار التحليل كله قابلًا للاختبار على JVM.
+     */
+    fun notifications(baseUrl: String, token: String, limit: Int = 50): List<NotificationItem> {
+        val bounded = limit.coerceIn(1, 100)
+        val json = request(baseUrl, "/v1/notifications?limit=" + bounded, "GET", token = token)
+        return NotificationFeedParser.parse(json.toString()).items
+    }
+
     private fun request(
         baseUrl: String,
         path: String,
@@ -165,10 +186,18 @@ class VeioApiClient(
             if (!token.isNullOrBlank()) {
                 connection.setRequestProperty("Authorization", "Bearer " + token)
             }
+            // بايتات الجسم تُحسب مرة واحدة: التوقيع يجب أن يغطي نفس البايتات المكتوبة.
+            val bodyBytes = body?.toString()?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
+            requestSigner?.let { signer ->
+                val signedHeaders = signer.signingHeaders(method, path, bodyBytes)
+                for ((headerName, headerValue) in signedHeaders) {
+                    connection.setRequestProperty(headerName, headerValue)
+                }
+            }
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                connection.outputStream.use { it.write(bodyBytes) }
             }
 
             val status = connection.responseCode

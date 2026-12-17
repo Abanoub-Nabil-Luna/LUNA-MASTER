@@ -1,0 +1,173 @@
+package com.veio.companion.data
+
+/**
+ * مراقب صحة الاتصال بخادم VEIO المحلي (نظام #21 — communication_manager).
+ *
+ * قاطع دارة بثلاث حالات يحمي رفيق Android من كشط خادم متعطل أو شبكة فاقدة:
+ * - CLOSED: الحالة الطبيعية؛ تُرسل الطلبات وتُغذّى النافذة المنزلقة بالنتائج.
+ * - OPEN: بعد تجاوز عتبة الفشل؛ تُرفض الطلبات fail-closed حتى انقضاء فترة
+ *   تبريد صريحة (بلا عدّاد زمني خفي — الزمن يُحقن).
+ * - HALF_OPEN: بعد التبريد؛ يمر طلب واحد اختباري (probe)، ونجاحه يعيد CLOSED
+ *   وفشله يعيد OPEN بفترة تبريد مضاعفة حتى سقف.
+ *
+ * أمان: لا شبكة هنا إطلاقًا — نموذج قرار نقّي تستدعيه طبقة الشبكة قبل كل طلب.
+ * الزمن يُحقن كاملًا لجعل القرارات حتمية وقابلة للاختبار بلا جدران حائط.
+ */
+class ConnectionHealthMonitor(
+    private val config: Config = Config(),
+    private val clock: () -> Long = { System.currentTimeMillis() }
+) {
+    data class Config(
+        val windowSize: Int = 20,
+        val failureThreshold: Int = 5,
+        val failureRatio: Double = 0.5,
+        val cooldownMs: Long = 30_000L,
+        val maxCooldownMs: Long = 5 * 60_000L,
+        val successTtlMs: Long = 60_000L
+    ) {
+        init {
+            require(windowSize > 0) { "حجم النافذة يجب أن يكون موجبًا" }
+            require(failureThreshold > 0) { "عتبة الفشل يجب أن تكون موجبة" }
+            require(failureRatio > 0.0 && failureRatio < 1.0) { "نسبة الفشل بين 0 و 1 حصريًا" }
+            require(cooldownMs > 0) { "التبريد يجب أن يكون موجبًا" }
+            require(maxCooldownMs >= cooldownMs) { "سقف التبريد لا يقل عن التبريد الأولي" }
+        }
+    }
+
+    enum class State { CLOSED, OPEN, HALF_OPEN }
+
+    sealed class Verdict {
+        object Allow : Verdict()
+        data class Reject(val retryAfterMs: Long, val state: State) : Verdict()
+    }
+
+    private sealed class Cell {
+        abstract val atMs: Long
+        data class Success(override val atMs: Long) : Cell()
+        data class Failure(override val atMs: Long) : Cell()
+    }
+
+    private val window = ArrayDeque<Cell>()
+    private var state: State = State.CLOSED
+    private var openedAtMs: Long = 0L
+    private var currentCooldownMs: Long = config.cooldownMs
+    private var probeInFlight: Boolean = false
+
+    @Synchronized
+    fun current(): State = effectiveState(clock())
+
+    @Synchronized
+    fun permit(): Verdict {
+        val now = clock()
+        return when (effectiveState(now)) {
+            State.CLOSED -> Verdict.Allow
+            State.HALF_OPEN -> if (probeInFlight) {
+                Verdict.Reject(config.cooldownMs / 4, State.HALF_OPEN)
+            } else {
+                probeInFlight = true
+                Verdict.Allow
+            }
+            State.OPEN -> Verdict.Reject(cooldownRemainingMs(now), State.OPEN)
+        }
+    }
+
+    @Synchronized
+    fun recordSuccess() {
+        val now = clock()
+        when (effectiveState(now)) {
+            State.HALF_OPEN -> {
+                state = State.CLOSED
+                probeInFlight = false
+                currentCooldownMs = config.cooldownMs
+                window.clear()
+            }
+            State.CLOSED -> {
+                window.addLast(Cell.Success(now))
+                trimWindow(now)
+            }
+            State.OPEN -> { /* نجاح متأخر خارج البروب لا يغيّر حالة مفتوحة. */ }
+        }
+    }
+
+    @Synchronized
+    fun recordFailure() {
+        val now = clock()
+        when (effectiveState(now)) {
+            State.HALF_OPEN -> reopen(now, doubled = true)
+            State.CLOSED -> {
+                window.addLast(Cell.Failure(now))
+                trimWindow(now)
+                if (shouldOpen()) open(now)
+            }
+            State.OPEN -> { /* فشل متأخر لا يضاعف التبريد إلا عبر البروب. */ }
+        }
+    }
+
+    @Synchronized
+    fun snapshot(): Snapshot {
+        val now = clock()
+        val failures = window.count { it is Cell.Failure }
+        val valid = window.size
+        return Snapshot(
+            state = effectiveState(now),
+            windowSize = valid,
+            failuresInWindow = failures,
+            successRatio = if (valid == 0) 1.0 else (valid - failures).toDouble() / valid,
+            cooldownRemainingMs = if (state == State.OPEN) cooldownRemainingMs(now) else 0L,
+            currentCooldownMs = currentCooldownMs
+        )
+    }
+
+    data class Snapshot(
+        val state: State,
+        val windowSize: Int,
+        val failuresInWindow: Int,
+        val successRatio: Double,
+        val cooldownRemainingMs: Long,
+        val currentCooldownMs: Long
+    )
+
+    private fun effectiveState(now: Long): State {
+        if (state == State.OPEN && cooldownRemainingMs(now) <= 0L) {
+            state = State.HALF_OPEN
+            probeInFlight = false
+        }
+        return state
+    }
+
+    private fun cooldownRemainingMs(now: Long): Long {
+        val elapsed = now - openedAtMs
+        return if (elapsed >= currentCooldownMs) 0L else currentCooldownMs - elapsed
+    }
+
+    private fun open(now: Long) {
+        state = State.OPEN
+        openedAtMs = now
+        probeInFlight = false
+    }
+
+    private fun reopen(now: Long, doubled: Boolean) {
+        probeInFlight = false
+        if (doubled) {
+            currentCooldownMs = minOf(currentCooldownMs * 2, config.maxCooldownMs)
+        }
+        open(now)
+    }
+
+    private fun shouldOpen(): Boolean {
+        val failures = window.count { it is Cell.Failure }
+        if (failures >= config.failureThreshold) return true
+        if (window.size >= config.windowSize) {
+            val ratio = failures.toDouble() / window.size
+            if (ratio >= config.failureRatio) return true
+        }
+        return false
+    }
+
+    private fun trimWindow(now: Long) {
+        while (window.size > config.windowSize) window.removeFirst()
+        while (window.isNotEmpty() && now - window.first().atMs > config.successTtlMs * 10) {
+            window.removeFirst()
+        }
+    }
+}
