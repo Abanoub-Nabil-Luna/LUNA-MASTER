@@ -37,9 +37,9 @@ def time_ago(seconds, depth=2):
     return " و".join(str(count) + " " + name for count, name in parts) + " مضت"
 
 
-def time_until(seconds):
+def time_until(seconds, depth=2):
     "وصف مستقبلي."
-    parts = breakdown(seconds)[: max(1, int(depth := 2))] if False else breakdown(seconds)[:2]
+    parts = breakdown(seconds)[: max(1, int(depth))]
     if not parts:
         return "الآن"
     return "بعد " + " و".join(str(count) + " " + name for count, name in parts)
