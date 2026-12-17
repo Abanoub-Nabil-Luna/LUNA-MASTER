@@ -2231,6 +2231,10 @@ def frost_pages_qss(name: str = "dark", accent: str | None = None,
     background-color: {_rgba(t['surface'], 0.42)};
     border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
 }
+#decisionSimulatorDecisions {
+    background-color: {_rgba(t['surface'], 0.42)};
+    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
+}
 #decisionSimulatorStatus { color: {t['muted']}; background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .70)}; border-radius: 12px; padding: 4px 10px; }
 #decisionSimulatorRun { background-color: {t['accent']}; color: {t['on_accent']}; border: none; border-radius: {chip_r}px; padding: 7px {sp['lg']}px; font-weight: 700; }
 #decisionSimulatorRun:hover { background-color: {t['accent_strong']}; }
