@@ -1,4 +1,3 @@
-successfully downloaded text file (SHA: 2f90cd353b74502b768c8958ee8db0cdb82c74ec)
 """VEIO mobile companion API (chat, shared memory and guarded PC controls).
 
 The server binds to loopback by default. A phone-accessible listener requires
@@ -45,7 +44,7 @@ DEFAULT_DEVICE_SCOPES = frozenset({"chat", "history", "memory:read", "memory:wri
 # صلاحيات الكمبيوتر المقسّمة (security_governance): النطاق الرئيسي pc:control
 # يمنح كل الفئات (توافقًا مع الأجهزة القديمة)، وكل فئة تُمنح منفصلة لكل جهاز.
 PC_DEVICE_SCOPES = frozenset({"pc:files", "pc:input", "pc:power", "pc:screen"})
-VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync", "voice:send", "notifications:read"} | PC_DEVICE_SCOPES
+VALID_DEVICE_SCOPES = DEFAULT_DEVICE_SCOPES | {"pc:control", "study:sync", "voice:send", "notifications:read", "attachments:send"} | PC_DEVICE_SCOPES
 MAX_BODY = 64 * 1024
 MAX_BODY_PC = 12 * 1024 * 1024          # رفع ملف للكمبيوتر (حد الملف 8 ميجا بعد base64)
 MAX_BODY_IMAGES = 12 * 1024 * 1024      # شات بصور (الموبايل بيصغّرها قبل الإرسال)
@@ -60,6 +59,7 @@ _VOICE_MIMES = {"audio/ogg", "audio/mp4", "audio/mpeg", "audio/webm"}
 MAX_BODY_VOICE = 6 * 1024 * 1024          # رسالة صوتية من الموبايل (حد base64 4 ميجا)
 MAX_VOICE_B64 = 4 * 1024 * 1024
 MAX_VOICE_MS = 10 * 60 * 1000             # أقصى مدة رسالة صوتية (10 دقائق)
+MAX_BODY_ATTACHMENTS = 20 * 1024 * 1024   # دفعة مرفقات شات (أربع × 4MB base64 كحد أقصى)
 
 _TAILSCALE = ipaddress.ip_network("100.64.0.0/10")   # شبكة Tailscale (للوصول من برّه البيت)
 MAX_TEXT = 4000
@@ -134,6 +134,7 @@ except ImportError:  # direct-module import used by the application bootstrap
 try:
     from .loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
 from loky_link_storage import LinkAttachmentStore
+from loky_link_uploads import LinkUploadStore
                                      required_pc_scope, scope_categories)
 except ImportError:  # direct-module import used by the application bootstrap
     from loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
@@ -201,6 +202,12 @@ class LinkManager:
         if "voice_note" not in handlers:
             self.h = dict(self.h)
             self.h["voice_note"] = self._default_voice_note_save
+        # نظام #21: مخزن مرفقات عام (صور/ملفات) — معالج افتراضي "attachments_save"
+        # يُسجَّل فقط إن لم يمرر التطبيق معالجه الخاص.
+        self.uploads = LinkUploadStore(Path(str(getattr(self, "dir", ""))) / "uploads")
+        if "attachments_save" not in self.h:
+            self.h = dict(self.h)
+            self.h["attachments_save"] = self._default_attachments_save
         self.settings = {"enabled": False, "pc_control": False}
         self._pc = None
         self._control_lock = control_lock
@@ -564,6 +571,22 @@ class LinkManager:
             raise ValueError("الرسالة الصوتية مش صالحة أو كبيرة قوي.")
         return {"mime": mime, "data": "".join(data.split()), "duration_ms": duration}
 
+    def attachments_upload(self, body: dict, device: dict) -> dict:
+        """نظام #21: استقبال دفعة مرفقات (صور/ملفات) عبر المعالج المسجل —
+        fail-closed عند غيابه، وحدود الجسم مفروضة في _body."""
+        handler = self.h.get("attachments_save")
+        if not callable(handler):
+            raise RuntimeError("attachments unavailable")
+        items = body.get("attachments")
+        if not isinstance(items, list):
+            raise ValueError("قائمة المرفقات مطلوبة.")
+        return {"attachments": handler(items=items, device_id=str(device.get("id", "")))}
+
+    def _default_attachments_save(self, items, device_id=""):
+        """نظام #21: المصدر الافتراضي لحفظ مرفقات الرفيق — يمرر لمخزن الرفع
+        المحلي بعد تحققه من النوع/الحجم/التوقيع السحري."""
+        return self.uploads.save_batch(items, device_id=device_id)
+
     def voice_note(self, body: dict, device: dict) -> dict:
         """استقبال رسالة صوتية من جهاز مربوط — يحتاج نطاق voice:send من المالك
         ومعالجًا مسجلًا باسم voice_note في handlers، وإلا يفشل fail-closed."""
@@ -870,6 +893,12 @@ class _Handler(BaseHTTPRequestHandler):
                 if not callable(handler):
                     return self._send(503, {"error": "استقبال الرسائل الصوتية غير متاح هنا."})
                 return self._send(200, self.mgr.voice_note(self._body(MAX_BODY_VOICE), device=device))
+            if method == "POST" and route == "/v1/attachments":
+                self.mgr._require_device_scope(device, "attachments:send")
+                handler = self.mgr.h.get("attachments_save")
+                if not callable(handler):
+                    return self._send(503, {"error": "استقبال المرفقات غير متاح هنا."})
+                return self._send(200, self.mgr.attachments_upload(self._body(MAX_BODY_ATTACHMENTS), device=device))
             if method == "GET" and route == "/v1/pc/status":
                 pc_scopes = self.mgr._device_scopes(device)
                 allowed = "pc:control" in pc_scopes or bool(pc_scopes & PC_DEVICE_SCOPES)
