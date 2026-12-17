@@ -1,4 +1,4 @@
-"""Bounded, local-only CSV profiling for VEIO's data-science capability.
+"""Bounded, local-only table profiling (CSV, JSON, Excel) for VEIO's data-science capability.
 
 The analyzer uses Python's standard library, never executes formulas/macros,
 never uploads rows, and returns aggregate statistics only. Reads are restricted
@@ -9,14 +9,22 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
 import math
 import statistics
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from typing import Any
 
 
 class DataAnalysisError(ValueError):
-    """A CSV input is unsupported, unsafe, or outside resource limits."""
+    """A table input (CSV/JSON/Excel) is unsupported, unsafe, or outside resource limits."""
+
+
+def _xml_local(tag: Any) -> str:
+    """الاسم المحلي لعنصر XML بغض النظر عن مساحة الأسماء."""
+    return str(tag).rsplit("}", 1)[-1]
 
 
 class LunaDataAnalyzer:
@@ -79,13 +87,24 @@ class LunaDataAnalyzer:
         return resolved
 
     def _resolve_input(self, value: str | Path) -> Path:
+        suffix = Path(value).suffix.lower()
+        if suffix in (".json", ".xlsx", ".xlsm"):
+            path_message = "اكتب مسار ملف بيانات صالحًا."
+            format_message = "تحليل البيانات الحالي يقبل CSV أو JSON أو Excel فقط."
+            size_message = "حجم الملف أكبر من 8 ميجابايت."
+        else:
+            # اللواحق غير المعروفة (مثل ‎.txt) تحتفظ برسائل CSV الحرفية بعقد
+            # الاختبارات القائمة في tests/test_luna_data_analysis.py.
+            path_message = "اكتب مسار ملف CSV صالحًا."
+            format_message = "تحليل البيانات الحالي يقبل CSV فقط."
+            size_message = "حجم CSV أكبر من 8 ميجابايت."
         return self._resolve_local_file(
             value,
-            allowed_suffixes=(".csv",),
+            allowed_suffixes=(".csv", ".json", ".xlsx", ".xlsm"),
             max_file_bytes=self.MAX_FILE_BYTES,
-            path_message="اكتب مسار ملف CSV صالحًا.",
-            format_message="تحليل البيانات الحالي يقبل CSV فقط.",
-            size_message="حجم CSV أكبر من 8 ميجابايت.",
+            path_message=path_message,
+            format_message=format_message,
+            size_message=size_message,
         )
 
     def resolve_local_dataset(
@@ -129,6 +148,11 @@ class LunaDataAnalyzer:
         """قراءة CSV مشتركة: أعمدة نصية + صف العناوين + إحصاء التكرار — تُستخدم
         من analyze_csv ومن الارتباطات والتوزيعات ومقارنات المجموعات."""
         path = self._resolve_input(file_path)
+        suffix = path.suffix.lower()
+        if suffix == ".json":
+            return self._read_json_table(path, max_rows)
+        if suffix in (".xlsx", ".xlsm"):
+            return self._read_xlsx_table(path, max_rows)
         try:
             limit = max(1, min(int(max_rows), self.MAX_ROWS))
         except (TypeError, ValueError, OverflowError):
@@ -190,6 +214,177 @@ class LunaDataAnalyzer:
                 f"تعذر تحليل CSV ({type(exc).__name__})."
             ) from None
         return path, names, columns, row_count, duplicate_rows, truncated
+
+    def read_user_table(self, file_path: str | Path, max_rows: int = 5_000) -> dict[str, Any]:
+        """ملخص جدول المستخدم (CSV/JSON/Excel): أسماء الأعمدة والأعداد فقط.
+
+        قراءة عرض آمنة بلا قيم صفوف فردية؛ التوجيه الداخلي عبر _read_csv
+        الذي يحل المسار ويوجه حسب اللاحقة إلى القارئ المناسب.
+        """
+        path, names, _columns, row_count, duplicate_rows, truncated = self._read_csv(
+            file_path, max_rows
+        )
+        return {
+            "file": path.name,
+            "format": path.suffix.lower().lstrip(".") or "csv",
+            "columns": names,
+            "row_count": row_count,
+            "duplicate_rows": duplicate_rows,
+            "truncated": truncated,
+            "privacy": "أسماء الأعمدة والأعداد فقط؛ لا قيم صفوف فردية تُرجَع.",
+        }
+
+    def _table_from_rows(
+        self, path: Path, header: list[str], rows: list[list[str]], truncated: bool
+    ):
+        """تحقق مشترك لبنية الجدول: عناوين صالحة، حد أعمدة، ثم بناء الأعمدة."""
+        if not header:
+            raise DataAnalysisError("الملف لا يحتوي صف عناوين.")
+        if len(header) > self.MAX_COLUMNS:
+            raise DataAnalysisError(f"عدد الأعمدة يتجاوز الحد ({self.MAX_COLUMNS}).")
+        header = [str(name)[: self.MAX_HEADER_CHARS] for name in header]
+        seen: set[str] = set()
+        for name in header:
+            if name in seen:
+                raise DataAnalysisError("عناوين الأعمدة المكررة غير مسموحة.")
+            seen.add(name)
+        width = len(header)
+        normalized: list[list[str]] = []
+        for row in rows[: self.MAX_ROWS]:
+            cells = ["" if cell is None else str(cell) for cell in row[:width]]
+            if len(cells) < width:
+                cells.extend([""] * (width - len(cells)))
+            normalized.append(cells)
+        counts: dict[tuple[str, ...], int] = {}
+        for row in normalized:
+            key = tuple(row)
+            counts[key] = counts.get(key, 0) + 1
+        duplicate_rows = sum(value - 1 for value in counts.values() if value > 1)
+        columns: list[list[str]] = [[] for _ in header]
+        for row in normalized:
+            for index, cell in enumerate(row):
+                columns[index].append(cell)
+        return path, header, columns, len(normalized), duplicate_rows, truncated
+
+    def _read_json_table(self, path: Path, max_rows: int = 5_000):
+        """قراءة JSON جدولي: قائمة كائنات أو كائن أعمدة — بلا تنفيذ أي تعبير."""
+        try:
+            limit = max(1, min(int(max_rows), self.MAX_ROWS))
+        except (TypeError, ValueError, OverflowError):
+            raise DataAnalysisError("حد الصفوف غير صالح.") from None
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except DataAnalysisError:
+            raise
+        except (OSError, ValueError) as exc:
+            raise DataAnalysisError(f"تعذر تحليل JSON ({type(exc).__name__}).") from None
+        if isinstance(payload, list) and all(isinstance(item, dict) for item in payload):
+            header: list[str] = []
+            seen_keys: set[str] = set()
+            for record in payload:
+                for key in record.keys():
+                    if key not in seen_keys:
+                        seen_keys.add(key)
+                        header.append(str(key))
+            rows = [[record.get(key) for key in header] for record in payload]
+            truncated = len(rows) > limit
+            return self._table_from_rows(path, header, rows[:limit], truncated)
+        if (
+            isinstance(payload, dict)
+            and payload
+            and all(isinstance(value, list) for value in payload.values())
+        ):
+            header = [str(key) for key in payload.keys()]
+            length = max((len(values) for values in payload.values()), default=0)
+            truncated = length > limit
+            rows = []
+            for index in range(min(length, limit)):
+                rows.append(
+                    [
+                        payload[key][index] if index < len(payload[key]) else None
+                        for key in payload.keys()
+                    ]
+                )
+            return self._table_from_rows(path, header, rows, truncated)
+        raise DataAnalysisError("بنية JSON غير مدعومة: استخدم قائمة كائنات أو كائن أعمدة.")
+
+    def _read_xlsx_table(self, path: Path, max_rows: int = 5_000):
+        """قراءة Excel (xlsx/xlsm) عبر XML فقط: بلا تنفيذ صيغ ولا وحدات ماكرو."""
+        try:
+            limit = max(1, min(int(max_rows), self.MAX_ROWS))
+        except (TypeError, ValueError, OverflowError):
+            raise DataAnalysisError("حد الصفوف غير صالح.") from None
+        try:
+            with zipfile.ZipFile(path) as archive:
+                shared = self._xlsx_shared_strings(archive)
+                sheet_name = "xl/worksheets/sheet1.xml"
+                if sheet_name not in archive.namelist():
+                    candidates = sorted(
+                        name
+                        for name in archive.namelist()
+                        if name.startswith("xl/worksheets/sheet") and name.endswith(".xml")
+                    )
+                    if not candidates:
+                        raise DataAnalysisError("ملف Excel لا يحتوي أوراق عمل مقروءة.")
+                    sheet_name = candidates[0]
+                root = ET.fromstring(archive.read(sheet_name))
+        except DataAnalysisError:
+            raise
+        except (OSError, KeyError, zipfile.BadZipFile, ET.ParseError) as exc:
+            raise DataAnalysisError(f"تعذر قراءة ملف Excel ({type(exc).__name__}).") from None
+        rows: list[list[str]] = []
+        for row_element in root.iter():
+            if _xml_local(row_element.tag) != "row":
+                continue
+            cells: dict[int, str] = {}
+            sequential = 0
+            for cell in row_element:
+                if _xml_local(cell.tag) != "c":
+                    continue
+                position = sequential
+                letters = "".join(ch for ch in (cell.get("r") or "") if ch.isalpha()).upper()
+                if letters:
+                    position = 0
+                    for ch in letters:
+                        position = position * 26 + (ord(ch) - ord("A") + 1)
+                    position -= 1
+                cells[position] = self._xlsx_cell_text(cell, shared)
+                sequential += 1
+            if cells:
+                width = max(cells) + 1
+                rows.append([cells.get(index, "") for index in range(width)])
+        if not rows:
+            raise DataAnalysisError("ملف Excel لا يحتوي صف عناوين.")
+        header = rows[0]
+        truncated = (len(rows) - 1) > limit
+        return self._table_from_rows(path, header, rows[1 : limit + 1], truncated)
+
+    @staticmethod
+    def _xlsx_shared_strings(archive: "zipfile.ZipFile") -> list[str]:
+        """سلاسل Excel المشتركة اختيارية: غيابها ليس خطأ."""
+        try:
+            root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
+        except KeyError:
+            return []
+        return [
+            "".join((node.text or "") for node in item.iter() if _xml_local(node.tag) == "t")
+            for item in root.iter()
+            if _xml_local(item.tag) == "si"
+        ]
+
+    @staticmethod
+    def _xlsx_cell_text(cell: "ET.Element", shared: list[str]) -> str:
+        """نص خلية Excel: مشتركة أو داخلية أو قيمة خام — بلا تفسير صيغ."""
+        kind = cell.get("t")
+        if kind == "s":
+            numbers = [node.text or "" for node in cell.iter() if _xml_local(node.tag) == "v"]
+            if numbers and numbers[0].isdigit() and int(numbers[0]) < len(shared):
+                return shared[int(numbers[0])]
+            return ""
+        if kind == "inlineStr":
+            return "".join((node.text or "") for node in cell.iter() if _xml_local(node.tag) == "t")
+        numbers = [node.text or "" for node in cell.iter() if _xml_local(node.tag) == "v"]
+        return numbers[0] if numbers else ""
 
     def analyze_csv(self, file_path: str | Path, max_rows: int = 5_000) -> dict[str, Any]:
         path, names, columns, row_count, duplicate_rows, truncated = self._read_csv(file_path, max_rows)
