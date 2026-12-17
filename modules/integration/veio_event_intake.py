@@ -43,9 +43,58 @@ def _stable_hash(value: str) -> str:
     return hashlib.sha256(value.encode('utf-8', 'replace')).hexdigest()[:16]
 
 
+PUBLISHED_AT_KEYS = (
+    'published_at', 'published', 'date_published', 'published_time',
+    'datepublished', 'pubdate', 'article:published_time', 'og:published_time',
+)
+PUBLISHED_AT_MAX_CHARS = 80
+
+
+def _validate_iso8601(value: Any) -> str | None:
+    """ISO-8601 with an explicit timezone only; returns the normalized
+    string or None (نظام #7: تاريخ النشر حقل مستقل عن تاريخ الحدث)."""
+    text_value = str(value).strip()
+    if not text_value or len(text_value) > PUBLISHED_AT_MAX_CHARS:
+        return None
+    candidate = text_value[:-1] + '+00:00' if text_value.endswith(('Z', 'z')) else text_value
+    try:
+        parsed = datetime.fromisoformat(candidate)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.isoformat()
+
+
+def extract_published_at(payload: Any) -> str | None:
+    """يستخرج تاريخ النشر من حمولة حدث بحثي — فصلًا صريحًا عن تاريخ الحدث.
+
+    بحث صارم في مفاتيح معروفة فقط داخل dict (بلا تخمين من نص حر — نفس مبدأ
+    lok_web._iso_published)، والقيمة يجب أن تكون ISO-8601 بتوقيت صريح؛
+    أي شيء آخر يُتجاهل بهدوء. التاريخ الناتج حقل مستقل: لا يدخل مفتاح
+    التكرار ولا يُستخدم في occurred_at.
+    """
+    if not isinstance(payload, dict):
+        return None
+    lowered: dict[str, Any] = {}
+    for key, value in payload.items():
+        if isinstance(key, str):
+            lowered[key.strip().lower()] = value
+    for key in PUBLISHED_AT_KEYS:
+        if key in lowered and lowered[key] is not None:
+            validated = _validate_iso8601(lowered[key])
+            if validated is not None:
+                return validated
+    meta = payload.get('meta')
+    if isinstance(meta, dict):
+        return extract_published_at(meta)
+    return None
+
+
 def normalize_external_event(*, source: str, kind: str, payload: Any,
                              external_id: str = '',
-                             occurred_at: str | None = None) -> dict:
+                             occurred_at: str | None = None,
+                             published_at: str | None = None) -> dict:
     """يطبّع حدثًا خارجيًا إلى الصيغة الموحدة — بلا قرارات وبلا شبكة.
 
     - source/kind: معرفات نصية قصيرة (مثل 'gmail'/'message.received').
@@ -71,6 +120,14 @@ def normalize_external_event(*, source: str, kind: str, payload: Any,
     ext = str(external_id or '').strip()[:200]
     fingerprint = ext or _stable_hash(clean)
     event_key = f'{src}:{knd}:{fingerprint}'
+    # published_at stays a separate stored field: it never joins the
+    # dedupe key and never replaces occurred_at (نظام #7).
+    if published_at is not None:
+        published = _validate_iso8601(published_at)
+        if published is None:
+            raise IntakeError('published_at must be an ISO-8601 date with explicit timezone')
+    else:
+        published = extract_published_at(payload)
     return {
         'event_key': event_key,
         'source': src,
@@ -78,6 +135,7 @@ def normalize_external_event(*, source: str, kind: str, payload: Any,
         'external_id': ext,
         'payload_text': clean,
         'occurred_at': str(occurred_at or _now_iso())[:80],
+        'published_at': published,
         'received_at': _now_iso(),
     }
 
@@ -205,14 +263,16 @@ class EventIntake:
             raise IntakeError("event intake dedupe checkpoint could not be saved") from None
 
     def submit(self, *, source: str, kind: str, payload: Any,
-               external_id: str = '', occurred_at: str | None = None) -> dict | None:
+               external_id: str = '', occurred_at: str | None = None,
+               published_at: str | None = None) -> dict | None:
         """يستقبل حدثًا: يرجع الحدث المطبَّع إن قُبل، أو None إن كان مكررًا.
 
         لا يرفع استثناء على التكرار — التكرار حالة متوقعة لا خطأ.
         """
         event = normalize_external_event(
             source=source, kind=kind, payload=payload,
-            external_id=external_id, occurred_at=occurred_at)
+            external_id=external_id, occurred_at=occurred_at,
+            published_at=published_at)
         with self._lock:
             if self.store_path is None:
                 latest = self._seen
