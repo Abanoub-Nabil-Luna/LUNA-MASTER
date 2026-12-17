@@ -55,8 +55,8 @@ def test_words_cut_at_space(mod):
 
 def test_words_no_space_hard_cut(mod):
     result = mod.truncate_words("كلمةطويلةبلافراغ", 8)
-    assert result == "كلمةطو…" if len("كلمةطويلةبلافراغ"[:7]) == 7 else True
-    assert len(result) <= 8
+    assert result == "كلمةطوي…"
+    assert len(result) == 8
 
 
 def test_words_short_untouched(mod):
