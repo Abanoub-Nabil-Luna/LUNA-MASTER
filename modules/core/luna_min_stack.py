@@ -1,92 +1,90 @@
-"""luna_min_stack — كومة بأدنى قيمة.
+"""luna_min_stack — كومة بأدنى.
 
-كومة مع دالة أدنى في زمن ثابت. مكتبة قياسية فقط.
+كومة تدعم الأدنى في O(1). مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
 
 class MinStack:
-        "كومة تدعم get_min في O(1)."
+        "كومة مع أدنى عنصر ثابت الزمن."
 
         def __init__(self):
-                self._items = []
-                self._mins = []
+                self.stack = []
+                self.mins = []
 
         def push(self, value):
-                "يضيف قيمة."
-                self._items.append(value)
-                if not self._mins or value <= self._mins[-1]:
-                        self._mins.append(value)
+                "يدفع قيمة."
+                self.stack.append(value)
+                if not self.mins or value <= self.mins[-1]:
+                        self.mins.append(value)
 
         def pop(self):
-                "يزيل ويعيد القمة."
-                if not self._items:
-                        raise IndexError("pop from empty stack")
-                value = self._items.pop()
-                if value == self._mins[-1]:
-                        self._mins.pop()
+                "يسحب القمة."
+                if not self.stack:
+                        raise IndexError("empty stack")
+                value = self.stack.pop()
+                if self.mins and value == self.mins[-1]:
+                        self.mins.pop()
                 return value
 
         def top(self):
-                "يعيد القمة."
-                if not self._items:
-                        raise IndexError("top from empty stack")
-                return self._items[-1]
+                "القمة دون سحب."
+                if not self.stack:
+                        return None
+                return self.stack[-1]
 
         def get_min(self):
-                "يعيد أدنى قيمة."
-                if not self._mins:
-                        raise IndexError("min from empty stack")
-                return self._mins[-1]
+                "الأدنى الحالي."
+                if not self.mins:
+                        return None
+                return self.mins[-1]
 
         def __len__(self):
-                return len(self._items)
+                return len(self.stack)
 
 
-class MaxStack:
-        "كومة تدعم get_max في O(1)."
-
-        def __init__(self):
-                self._items = []
-                self._maxes = []
-
-        def push(self, value):
-                self._items.append(value)
-                if not self._maxes or value >= self._maxes[-1]:
-                        self._maxes.append(value)
-
-        def pop(self):
-                if not self._items:
-                        raise IndexError("pop from empty stack")
-                value = self._items.pop()
-                if value == self._maxes[-1]:
-                        self._maxes.pop()
-                return value
-
-        def get_max(self):
-                if not self._maxes:
-                        raise IndexError("max from empty stack")
-                return self._maxes[-1]
-
-        def __len__(self):
-                return len(self._items)
-
-
-def min_stack_trace(operations):
-        "يشغّل أوامر نصية ويعيد نتائج get_min/pop."
+def max_stack_apply(values, ops):
+        "يطبق سلسلة عمليات على كومة أدنى ويعيد لقطات الأدنى."
         stack = MinStack()
-        outputs = []
-        for op in operations:
-                if op.startswith("push:"):
-                        stack.push(int(op.split(":", 1)[1]))
+        snapshots = []
+        for op, arg in ops:
+                if op == "push":
+                        stack.push(arg)
                 elif op == "pop":
-                        outputs.append(stack.pop())
+                        stack.pop()
                 elif op == "min":
-                        outputs.append(stack.get_min())
+                        snapshots.append(stack.get_min())
                 else:
-                        raise ValueError("unknown op")
-        return outputs
+                        raise ValueError("unknown op " + str(op))
+        return snapshots
 
 
-__all__ = ["MinStack", "MaxStack", "min_stack_trace"]
+def stack_balance_check(tokens):
+        "فحص توازن أقواس بكومة."
+        pairs = {")": "(", "]": "[", "}": "{"}
+        stack = []
+        for token in str(tokens):
+                if token in "([{":
+                        stack.append(token)
+                elif token in pairs:
+                        if not stack or stack.pop() != pairs[token]:
+                                return False
+        return not stack
+
+
+def hist_prev_smaller(heights):
+        "أقرب أصغر عنصر لكل عمود (المؤشر، أو -1)."
+        stack = []
+        out = []
+        for index, height in enumerate(heights):
+                while stack and heights[stack[-1]] >= height:
+                        stack.pop()
+                out.append(stack[-1] if stack else -1)
+                stack.append(index)
+        return out
+
+
+__all__ = [
+        "MinStack", "max_stack_apply", "stack_balance_check", "hist_prev_smaller",
+]

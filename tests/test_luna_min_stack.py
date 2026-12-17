@@ -4,37 +4,44 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from modules.core.luna_min_stack import MaxStack, MinStack, min_stack_trace
+from modules.core.luna_min_stack import (
+    MinStack,
+    hist_prev_smaller,
+    max_stack_apply,
+    stack_balance_check,
+)
 
 
-def test_min_stack():
+def test_push_min():
+    stack = MinStack()
+    stack.push(3)
+    stack.push(1)
+    stack.push(2)
+    assert stack.get_min() == 1
+    assert stack.top() == 2
+    assert len(stack) == 3
+
+
+def test_pop_updates_min():
     stack = MinStack()
     stack.push(5)
-    stack.push(3)
-    stack.push(7)
-    assert stack.get_min() == 3
-    assert stack.pop() == 7
-    assert stack.get_min() == 3
-    assert stack.pop() == 3
+    stack.push(1)
+    stack.pop()
     assert stack.get_min() == 5
-    assert len(stack) == 1
 
 
-def test_min_stack_empty():
+def test_empty():
     stack = MinStack()
-    try:
-        stack.get_min()
-        assert False, "expected IndexError"
-    except IndexError:
-        pass
+    assert stack.get_min() is None
+    assert stack.top() is None
     try:
         stack.pop()
-        assert False, "expected IndexError"
+        assert False
     except IndexError:
         pass
 
 
-def test_min_duplicates():
+def test_duplicate_min():
     stack = MinStack()
     stack.push(2)
     stack.push(2)
@@ -42,25 +49,18 @@ def test_min_duplicates():
     assert stack.get_min() == 2
 
 
-def test_max_stack():
-    stack = MaxStack()
-    stack.push(1)
-    stack.push(5)
-    stack.push(2)
-    assert stack.get_max() == 5
-    stack.pop()
-    assert stack.get_max() == 5
-    stack.pop()
-    assert stack.get_max() == 1
+def test_apply_ops():
+    shots = max_stack_apply(0, [("push", 4), ("push", 2), ("min", None), ("pop", None), ("min", None)])
+    assert shots == [2, 4]
 
 
-def test_trace():
-    assert min_stack_trace(["push:4", "push:2", "min", "pop", "min"]) == [2, 4]
+def test_balance():
+    assert stack_balance_check("()[]{}") is True
+    assert stack_balance_check("(]") is False
+    assert stack_balance_check("([)]") is False
+    assert stack_balance_check("") is True
 
 
-def test_trace_bad():
-    try:
-        min_stack_trace(["bogus"])
-        assert False, "expected ValueError"
-    except ValueError:
-        pass
+def test_prev_smaller():
+    assert hist_prev_smaller([2, 1, 3]) == [-1, -1, 1]
+    assert hist_prev_smaller([5, 4, 3]) == [-1, -1, -1]
