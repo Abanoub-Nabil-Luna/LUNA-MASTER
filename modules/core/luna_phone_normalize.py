@@ -88,7 +88,7 @@ def operator_of(text):
 
 
 def mask(text, visible=3):
-        "يخفي معظم الرقم: 01xxxxx789."
+    "يخفي معظم الرقم: 01xxxxx789."
     local = strip_noise(text)
     if len(local) <= visible:
         return "*" * len(local)
