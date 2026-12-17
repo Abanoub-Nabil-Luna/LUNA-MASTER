@@ -47,6 +47,11 @@ def bound() -> dict:
 
 
 def refresh_semantic_memory_page(*_args):
+    # The page wires its signals before main binds this module's UI services.
+    # Ignore that construction-time callback; main performs the first real refresh
+    # immediately after _bind_semantic_memory_page_services completes.
+    if any(globals()[name] is None for name in REQUIRED if name != 'MEMORY_PLUS'):
+        return
     semantic_memory_list.clear()
     if MEMORY_PLUS is None:
         semantic_memory_note.setText('محرك الذاكرة الدلالية غير متاح في هذه الجلسة.')
