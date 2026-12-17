@@ -67,8 +67,9 @@ class UploadQueuePersistence(
         var index = 0
         while (index < itemsJson.length && result.size < config.maxItems) {
             val obj = nextObject(itemsJson, index) ?: break
-            val item = parseItem(obj.first) ?: run { index = obj.second + 1; return@run null } ?: break
-            result.add(item)
+            // بند فاسد يُتخطى ولا يُسقط بقية البنود السليمة.
+            val parsed = parseItem(obj.first)
+            if (parsed != null) result.add(parsed)
             index = obj.second + 1
         }
         return result
