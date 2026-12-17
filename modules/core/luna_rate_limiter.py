@@ -66,7 +66,7 @@ class FixedWindowLimiter:
 
 
 class TokenBucket:
-        "دلو رموز: معدل مع سعة انفجار."
+    "دلو رموز: معدل مع سعة انفجار."
 
     def __init__(self, capacity, refill_per_second, now=0.0):
         capacity = float(capacity)
