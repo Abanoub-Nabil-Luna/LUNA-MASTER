@@ -9,8 +9,8 @@ PROJECT_ROOT = Path(SPECPATH).resolve()
 # infer those string-based imports, so collect local VEIO module targets
 # explicitly. Skip vendored/test trees to avoid pulling unrelated code in.
 _DYNAMIC_IMPORT_PATTERNS = (
-    re.compile(r"(?:importlib\\.)?import_module\\s*\\(\\s*['\\\"](modules(?:\\.[A-Za-z_][A-Za-z0-9_]*)+)['\\\"]"),
-    re.compile(r"__import__\\s*\\(\\s*['\\\"](modules(?:\\.[A-Za-z_][A-Za-z0-9_]*)+)['\\\"]"),
+    re.compile(r"(?:importlib\.)?import_module\s*\(\s*['\"](modules(?:\.[A-Za-z_][A-Za-z0-9_]*)+)['\"]"),
+    re.compile(r"__import__\s*\(\s*['\"](modules(?:\.[A-Za-z_][A-Za-z0-9_]*)+)['\"]"),
 )
 _DYNAMIC_IMPORT_EXCLUDES = {"vendor", "third_party", "tests", "test", "node_modules", "__pycache__"}
 dynamic_hiddenimports = set()
