@@ -23,7 +23,7 @@ def test_identical_zero(mod):
 
 
 def test_single_substitution(mod):
-    assert mod.edit_distance("كتاب", "كتاب") == 1
+    assert mod.edit_distance("سلام", "سلاق") == 1
 
 
 def test_single_insertion(mod):
