@@ -14,7 +14,7 @@ It performs no network I/O and neither imports nor modifies loky_deep_research.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Mapping
 
@@ -45,7 +45,6 @@ _TITLE_RE = re.compile(r"^\S(.*\S)?$")
 # صيغ مقبولة صراحةً فقط: ISO وتواريخ مفصولة بشرطة أو مائلة — لا تخمين.
 _ISO_DATE_RE = re.compile(r"^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})$")
 _SLASH_DATE_RE = re.compile(r"^([0-9]{4})/([0-9]{1,2})/([0-9]{1,2})$")
-_YEAR_MONTH_RE = re.compile(r"^([0-9]{4})-([0-9]{1,2})$")
 # بادئة تاريخ ISO داخل نص datetime كامل (2025-01-05T10:00:00Z).
 _DATETIME_PREFIX_RE = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})[T ]")
 
