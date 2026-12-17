@@ -16,7 +16,7 @@ import java.util.Base64
  * أي تجاوز → استثناء برسالة عربية قبل أي I/O. لا شبكة هنا إطلاقًا.
  */
 class UploadPayloadBuilder(
-    private val config: Config = Config()
+    val config: Config = Config()
 ) {
     data class Config(
         /** حد base64 للرسالة الصوتية — مطابق MAX_VOICE_B64 في الخادم. */
@@ -116,12 +116,17 @@ class UploadPayloadBuilder(
         sb.append('"')
         for (ch in text) {
             when (ch) {
-                '"' -> sb.append("\\"")
-                '\\' -> sb.append("\\\\")
-                '\n' -> sb.append("\\n")
-                '\r' -> sb.append("\\r")
-                '\t' -> sb.append("\\t")
-                else -> if (ch < ' ') sb.append("\\u").append(String.format("%04x", ch.code)) else sb.append(ch)
+                '"' -> { sb.append('\\'); sb.append('"') }
+                '\\' -> { sb.append('\\'); sb.append('\\') }
+                '\n' -> { sb.append('\\'); sb.append('n') }
+                '\r' -> { sb.append('\\'); sb.append('r') }
+                '\t' -> { sb.append('\\'); sb.append('t') }
+                else -> if (ch < ' ') {
+                    sb.append('\\').append('u')
+                        .append(String.format("%04x", ch.code))
+                } else {
+                    sb.append(ch)
+                }
             }
         }
         sb.append('"')

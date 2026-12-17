@@ -200,12 +200,17 @@ class UploadQueuePersistence(
         sb.append('"')
         for (ch in text) {
             when (ch) {
-                '"' -> sb.append("\\"")
-                '\\' -> sb.append("\\\\")
-                '\n' -> sb.append("\\n")
-                '\r' -> sb.append("\\r")
-                '\t' -> sb.append("\\t")
-                else -> if (ch < ' ') sb.append("\\u").append(String.format("%04x", ch.code)) else sb.append(ch)
+                '"' -> { sb.append('\\'); sb.append('"') }
+                '\\' -> { sb.append('\\'); sb.append('\\') }
+                '\n' -> { sb.append('\\'); sb.append('n') }
+                '\r' -> { sb.append('\\'); sb.append('r') }
+                '\t' -> { sb.append('\\'); sb.append('t') }
+                else -> if (ch < ' ') {
+                    sb.append('\\').append('u')
+                        .append(String.format("%04x", ch.code))
+                } else {
+                    sb.append(ch)
+                }
             }
         }
         sb.append('"')
