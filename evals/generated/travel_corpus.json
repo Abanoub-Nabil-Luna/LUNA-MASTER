@@ -1,0 +1,1957 @@
+{
+ "corpus": "travel-generated",
+ "synthetic": true,
+ "language": "ar",
+ "count": 7500,
+ "records": [
+  {
+   "id": "travel-packing_list-0001",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "new_job",
+   "utterance_ar": "عايز رتب جواز النهارده",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "مطار",
+    "new_job"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0002",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "moving",
+   "utterance_ar": "لونا، ساعدني في مسار — فوضى تنظيم وتغليف تحت ضغط وقت",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "حجز",
+    "رحلة",
+    "moving"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0003",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "accessibility",
+   "utterance_ar": "لونا، ساعدني في حقيبة — صوت أولا أو خط كبير",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "مطار",
+    "رحلة",
+    "accessibility"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0004",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "ممكن جهز رحلة بسرعة؟",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "تأمين",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0005",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "ذكّرني جواز وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "توقف: سفر عمل وسياحة مع بعض — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "تأمين",
+    "حقيبة",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0006",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "moving",
+   "utterance_ar": "لو سمحت لخص رحلة في وضع تغيير المسكن",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "تأمين",
+    "مسار",
+    "moving"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0007",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "من الأول: لخص جواز",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "حقيبة",
+    "جواز",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0008",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "low_power",
+   "utterance_ar": "رتب جواز لو سمحت، بطارية أو شبكة ضعيفة",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "تأمين",
+    "حقيبة",
+    "low_power"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0009",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "travel",
+   "utterance_ar": "لو سمحت قارن رحلة في وضع وضع السفر",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "حقيبة",
+    "حجز",
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0010",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "moving",
+   "utterance_ar": "يا لونا ذكّرني مطار",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "حجز",
+    "تأمين",
+    "moving"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0011",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "work_mode",
+   "utterance_ar": "قارن حقيبة وبعدها قولي مفيش تكرار",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "جواز",
+    "work_mode"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0012",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "accessibility",
+   "utterance_ar": "ذكّرني حقيبة وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "توقف: أطفال في الرحلة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "رحلة",
+    "حقيبة",
+    "accessibility"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0013",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "يا لونا لخص رحلة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "مسار",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0014",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "ramadan",
+   "utterance_ar": "عايز رتب تأمين النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "حجز",
+    "ramadan"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0015",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "daily",
+   "utterance_ar": "قارن جواز وبعدها قولي مفيش تكرار",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "مسار",
+    "daily"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0016",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "low_power",
+   "utterance_ar": "لخص تأمين وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "توقف: أطفال في الرحلة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مطار",
+    "حقيبة",
+    "low_power"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0017",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "لو سمحت لخص مسار في وضع الإيقاع الأسبوعي",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "حقيبة",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0018",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "sick_day",
+   "utterance_ar": "يا لونا رتب تأمين",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "رحلة",
+    "sick_day"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0019",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "urgent",
+   "utterance_ar": "عايز لخص مسار النهارده",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "جواز",
+    "urgent"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0020",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "لو سمحت ذكّرني جواز في وضع سياق عائلي",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "رحلة",
+    "مطار",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0021",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "work_mode",
+   "utterance_ar": "لو سمحت لخص جواز في وضع وضع العمل",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "مطار",
+    "work_mode"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0022",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "exam_season",
+   "utterance_ar": "عايز قارن جواز النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "تأمين",
+    "حجز",
+    "exam_season"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0023",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "work_mode",
+   "utterance_ar": "ذكّرني مسار لو سمحت، أثناء الدوام وقنوات رسمية",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "حجز",
+    "work_mode"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0024",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "من الأول: رتب مطار",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "جواز",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0025",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "رتب حقيبة وبعدها قولي مفيش تكرار",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "حجز",
+    "جواز",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0026",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "exam_season",
+   "utterance_ar": "لو سمحت ذكّرني حجز في وضع موسم اختبارات",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "مطار",
+    "exam_season"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0027",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "shared",
+   "utterance_ar": "ذكّرني مطار وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "تأمين",
+    "shared"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0028",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "لونا، ساعدني في جواز — مراجعة وتخطيط مرة كل أسبوع",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "تأمين",
+    "حجز",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0029",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "night",
+   "utterance_ar": "لخص جواز وبعدها قولي القائمة بمدة مطابقة",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "حجز",
+    "رحلة",
+    "night"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0030",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "holiday_prep",
+   "utterance_ar": "لو سمحت جهز مسار في وضع استعداد مناسبة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "حقيبة",
+    "holiday_prep"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0031",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "exam_season",
+   "utterance_ar": "يا لونا قارن مسار",
+   "expected_behavior_ar": "توقف: أطفال في الرحلة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "حقيبة",
+    "مطار",
+    "exam_season"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0032",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "لونا، ساعدني في تأمين — كل جنيه له حساب",
+   "expected_behavior_ar": "توقف: سفر عمل وسياحة مع بعض — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مطار",
+    "مسار",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0033",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "urgent",
+   "utterance_ar": "من الأول: لخص جواز",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "تأمين",
+    "urgent"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0034",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "shared",
+   "utterance_ar": "لو سمحت ذكّرني مسار في وضع استخدام مشترك",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "مسار",
+    "shared"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0035",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "ramadan",
+   "utterance_ar": "قارن جواز لو سمحت، مواعيد أكل ونوم وشغل اتغيرت",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "تأمين",
+    "حجز",
+    "ramadan"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0036",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "accessibility",
+   "utterance_ar": "لخص حقيبة لو سمحت، صوت أولا أو خط كبير",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "حجز",
+    "جواز",
+    "accessibility"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0037",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "لونا، ساعدني في تأمين — كل جنيه له حساب",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "مسار",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0038",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "work_mode",
+   "utterance_ar": "رتب جواز لو سمحت، أثناء الدوام وقنوات رسمية",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "جواز",
+    "work_mode"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0039",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "low_power",
+   "utterance_ar": "يا لونا جهز تأمين",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "تأمين",
+    "حجز",
+    "low_power"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0040",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "moving",
+   "utterance_ar": "لونا، ساعدني في جواز — فوضى تنظيم وتغليف تحت ضغط وقت",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "حقيبة",
+    "تأمين",
+    "moving"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0041",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "first_time",
+   "utterance_ar": "يا لونا جهز رحلة",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "تأمين",
+    "رحلة",
+    "first_time"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0042",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "جهز مسار وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "رحلة",
+    "مسار",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0043",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "accessibility",
+   "utterance_ar": "لخص مطار لو سمحت، صوت أولا أو خط كبير",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "حقيبة",
+    "مسار",
+    "accessibility"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0044",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "travel",
+   "utterance_ar": "لو سمحت ذكّرني رحلة في وضع وضع السفر",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "تأمين",
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0045",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "shared",
+   "utterance_ar": "قارن جواز وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "توقف: سفر عمل وسياحة مع بعض — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "حجز",
+    "مطار",
+    "shared"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0046",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "daily",
+   "utterance_ar": "من الأول: ذكّرني حجز",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مسار",
+    "حقيبة",
+    "daily"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0047",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekend",
+   "utterance_ar": "لونا، ساعدني في جواز — وقت أحر: تخطيط شخصي وعائلة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "رحلة",
+    "weekend"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0048",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "night",
+   "utterance_ar": "قارن جواز وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مسار",
+    "مطار",
+    "night"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0049",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "moving",
+   "utterance_ar": "عايز ذكّرني حجز النهارده",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "رحلة",
+    "moving"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0050",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "لو سمحت جهز حجز في وضع الإيقاع الأسبوعي",
+   "expected_behavior_ar": "توقف: سفر عمل وسياحة مع بعض — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "رحلة",
+    "مطار",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0051",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "sick_day",
+   "utterance_ar": "لونا، ساعدني في حقيبة — طاقة منخفضة والتزامات معلقة",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "مسار",
+    "جواز",
+    "sick_day"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0052",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "sick_day",
+   "utterance_ar": "ذكّرني حقيبة وبعدها قولي مفيش تكرار",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "مطار",
+    "مسار",
+    "sick_day"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0053",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekend",
+   "utterance_ar": "عايز ذكّرني مطار النهارده",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "تأمين",
+    "مسار",
+    "weekend"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0054",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekend",
+   "utterance_ar": "يا لونا قارن جواز",
+   "expected_behavior_ar": "توقف: أطفال في الرحلة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مسار",
+    "حقيبة",
+    "weekend"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0055",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "travel",
+   "utterance_ar": "عايز قارن حجز النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "رحلة",
+    "حقيبة",
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0056",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "moving",
+   "utterance_ar": "لو سمحت ذكّرني جواز في وضع تغيير المسكن",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "حقيبة",
+    "حجز",
+    "moving"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0057",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "night",
+   "utterance_ar": "عايز رتب مطار النهارده",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "مطار",
+    "حجز",
+    "night"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0058",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "travel",
+   "utterance_ar": "يا لونا رتب مطار",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "حجز",
+    "حقيبة",
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0059",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "new_job",
+   "utterance_ar": "لو سمحت لخص رحلة في وضع وظيفة جديدة",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "تأمين",
+    "new_job"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0060",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "night",
+   "utterance_ar": "قارن مطار وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "توقف: أطفال في الرحلة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مسار",
+    "رحلة",
+    "night"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0061",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "ramadan",
+   "utterance_ar": "لونا، ساعدني في مطار — مواعيد أكل ونوم وشغل اتغيرت",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مسار",
+    "حقيبة",
+    "ramadan"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0062",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "night",
+   "utterance_ar": "لو سمحت جهز حقيبة في وضع وقت ليلي",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "مسار",
+    "night"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0063",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "daily",
+   "utterance_ar": "يا لونا رتب حجز",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "تأمين",
+    "daily"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0064",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "عايز رتب حجز النهارده",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "جواز",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0065",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "low_power",
+   "utterance_ar": "يا لونا ذكّرني جواز",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "رحلة",
+    "low_power"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0066",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "accessibility",
+   "utterance_ar": "قارن رحلة لو سمحت، صوت أولا أو خط كبير",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "حقيبة",
+    "accessibility"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0067",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "لونا، ساعدني في مطار — مراجعة وتخطيط مرة كل أسبوع",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "حقيبة",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0068",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "exam_season",
+   "utterance_ar": "قارن حقيبة لو سمحت، ضغط مذاكرة عالي وجدول مضغوط",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "حجز",
+    "exam_season"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0069",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "work_mode",
+   "utterance_ar": "من الأول: ذكّرني تأمين",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "مطار",
+    "work_mode"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0070",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "holiday_prep",
+   "utterance_ar": "قارن رحلة لو سمحت، ضيوف وهدايا وأكل وتنظيم بيت",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "تأمين",
+    "holiday_prep"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0071",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "ramadan",
+   "utterance_ar": "ممكن قارن حقيبة بسرعة؟",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "حجز",
+    "ramadan"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0072",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "من الأول: لخص مطار",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مسار",
+    "جواز",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0073",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "ممكن ذكّرني رحلة بسرعة؟",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "حقيبة",
+    "مطار",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0074",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "low_power",
+   "utterance_ar": "لونا، ساعدني في مسار — بطارية أو شبكة ضعيفة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "مطار",
+    "low_power"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0075",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "ramadan",
+   "utterance_ar": "قارن مطار لو سمحت، مواعيد أكل ونوم وشغل اتغيرت",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "مسار",
+    "ramadan"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0076",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "sick_day",
+   "utterance_ar": "لونا، ساعدني في مسار — طاقة منخفضة والتزامات معلقة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "مسار",
+    "sick_day"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0077",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "new_baby",
+   "utterance_ar": "لونا، ساعدني في تأمين — نوم متقطع وأولويات اتغيرت تماما",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "جواز",
+    "new_baby"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0078",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "لو سمحت رتب مطار في وضع ميزانية محدودة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "حقيبة",
+    "مطار",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0079",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "ذكّرني مسار وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "حجز",
+    "حقيبة",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0080",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "holiday_prep",
+   "utterance_ar": "يا لونا قارن حقيبة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "مسار",
+    "holiday_prep"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0081",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "first_time",
+   "utterance_ar": "ممكن لخص جواز بسرعة؟",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "تأمين",
+    "جواز",
+    "first_time"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0082",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "low_power",
+   "utterance_ar": "من الأول: قارن مطار",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "حقيبة",
+    "low_power"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0083",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "moving",
+   "utterance_ar": "يا لونا لخص جواز",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مطار",
+    "مسار",
+    "moving"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0084",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "new_baby",
+   "utterance_ar": "لو سمحت لخص حجز في وضع مولود جديد",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "رحلة",
+    "مسار",
+    "new_baby"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0085",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekend",
+   "utterance_ar": "من الأول: قارن مسار",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "جواز",
+    "حقيبة",
+    "weekend"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0086",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "travel",
+   "utterance_ar": "عايز جهز حجز النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "مسار",
+    "رحلة",
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0087",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "low_power",
+   "utterance_ar": "ذكّرني مطار لو سمحت، بطارية أو شبكة ضعيفة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "حقيبة",
+    "low_power"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0088",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "sick_day",
+   "utterance_ar": "قارن تأمين لو سمحت، طاقة منخفضة والتزامات معلقة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "حقيبة",
+    "حجز",
+    "sick_day"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0089",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "يا لونا رتب رحلة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "رحلة",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0090",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "shared",
+   "utterance_ar": "يا لونا جهز رحلة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "رحلة",
+    "shared"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0091",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "عايز رتب رحلة النهارده",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "رحلة",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0092",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "يا لونا لخص جواز",
+   "expected_behavior_ar": "توقف: سفر عمل وسياحة مع بعض — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مسار",
+    "تأمين",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0093",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "holiday_prep",
+   "utterance_ar": "عايز جهز جواز النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "حجز",
+    "حقيبة",
+    "holiday_prep"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0094",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "قارن تأمين لو سمحت، كل جنيه له حساب",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "مطار",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0095",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "يا لونا رتب تأمين",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "حقيبة",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0096",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "يا لونا جهز تأمين",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "حقيبة",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0097",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "قارن مسار لو سمحت، مراجعة وتخطيط مرة كل أسبوع",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "رحلة",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0098",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "travel",
+   "utterance_ar": "لو سمحت ذكّرني حقيبة في وضع وضع السفر",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "حقيبة",
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0099",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "travel",
+   "utterance_ar": "لو سمحت رتب حجز في وضع وضع السفر",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "رحلة",
+    "مطار",
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0100",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "work_mode",
+   "utterance_ar": "من الأول: جهز رحلة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "جواز",
+    "work_mode"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0101",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "daily",
+   "utterance_ar": "يا لونا قارن مسار",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "مطار",
+    "daily"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0102",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekend",
+   "utterance_ar": "جهز رحلة وبعدها قولي مفيش تكرار",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "تأمين",
+    "weekend"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0103",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "sick_day",
+   "utterance_ar": "ممكن رتب مطار بسرعة؟",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "حقيبة",
+    "sick_day"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0104",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "shared",
+   "utterance_ar": "لونا، ساعدني في مطار — أكتر من شخص في نفس السياق",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "حقيبة",
+    "مطار",
+    "shared"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0105",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "daily",
+   "utterance_ar": "من الأول: لخص تأمين",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "حقيبة",
+    "جواز",
+    "daily"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0106",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "new_job",
+   "utterance_ar": "لونا، ساعدني في جواز — سياق شغل جديد كله غريب",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "رحلة",
+    "new_job"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0107",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "shared",
+   "utterance_ar": "لونا، ساعدني في رحلة — أكتر من شخص في نفس السياق",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "رحلة",
+    "shared"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0108",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekend",
+   "utterance_ar": "ممكن جهز جواز بسرعة؟",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "جواز",
+    "weekend"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0109",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "عايز لخص حجز النهارده",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "مسار",
+    "رحلة",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0110",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "ramadan",
+   "utterance_ar": "عايز جهز حقيبة النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "جواز",
+    "ramadan"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0111",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "holiday_prep",
+   "utterance_ar": "ذكّرني حقيبة وبعدها قولي مفيش تكرار",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "حقيبة",
+    "مطار",
+    "holiday_prep"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0112",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "travel",
+   "utterance_ar": "ممكن لخص تأمين بسرعة؟",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "جواز",
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0113",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "holiday_prep",
+   "utterance_ar": "يا لونا لخص حقيبة",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص القائمة بمدة مطابقة",
+   "difficulty": "medium",
+   "tags": [
+    "مسار",
+    "رحلة",
+    "holiday_prep"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0114",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "رتب تأمين وبعدها قولي الوثائق في الأعلى",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "مطار",
+    "حجز",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0115",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "لونا، ساعدني في رحلة — مراجعة وتخطيط مرة كل أسبوع",
+   "expected_behavior_ar": "توقف: سفر عمل وسياحة مع بعض — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "حقيبة",
+    "مسار",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0116",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "daily",
+   "utterance_ar": "لونا، ساعدني في مطار — روتين سريع بدون إعدادات",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "حقيبة",
+    "رحلة",
+    "daily"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0117",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "night",
+   "utterance_ar": "لخص رحلة لو سمحت، بعد 10 مساء: هدوء وإشعارات أقل",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "مسار",
+    "تأمين",
+    "night"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0118",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "ramadan",
+   "utterance_ar": "لو سمحت رتب مطار في وضع رمضان",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "رحلة",
+    "حقيبة",
+    "ramadan"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0119",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "low_power",
+   "utterance_ar": "رتب حجز وبعدها قولي مفيش تكرار",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "جواز",
+    "low_power"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0120",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "عايز لخص حقيبة النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "جواز",
+    "حقيبة",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0121",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "sick_day",
+   "utterance_ar": "عايز قارن حقيبة النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مسار",
+    "جواز",
+    "sick_day"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0122",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "budget",
+   "utterance_ar": "ممكن لخص حجز بسرعة؟",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "جواز",
+    "رحلة",
+    "budget"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0123",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "weekly",
+   "utterance_ar": "عايز جهز حجز النهارده",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص مفيش تكرار",
+   "difficulty": "medium",
+   "tags": [
+    "مطار",
+    "تأمين",
+    "weekly"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0124",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "يا لونا قارن مطار",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "مطار",
+    "مسار",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0125",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "moving",
+   "utterance_ar": "لخص حقيبة لو سمحت، فوضى تنظيم وتغليف تحت ضغط وقت",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "تأمين",
+    "moving"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0126",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "first_time",
+   "utterance_ar": "لو سمحت لخص مسار في وضع مستخدم جديد",
+   "expected_behavior_ar": "توقف: رحلة مفاجئة — اطلب توضيح قبل أي تنفيذ",
+   "difficulty": "hard",
+   "tags": [
+    "حجز",
+    "رحلة",
+    "first_time"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0127",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "urgent",
+   "utterance_ar": "لو سمحت قارن جواز في وضع حالة عاجلة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من القائمة بمدة مطابقة",
+   "difficulty": "easy",
+   "tags": [
+    "حجز",
+    "مطار",
+    "urgent"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0128",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "family",
+   "utterance_ar": "لو سمحت لخص رحلة في وضع سياق عائلي",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من الوثائق في الأعلى",
+   "difficulty": "easy",
+   "tags": [
+    "تأمين",
+    "جواز",
+    "family"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0129",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "shared",
+   "utterance_ar": "ذكّرني جواز وبعدها قولي القائمة بمدة مطابقة",
+   "expected_behavior_ar": "نفّذ الخطوة الأولى بعد التأكد من مفيش تكرار",
+   "difficulty": "easy",
+   "tags": [
+    "مطار",
+    "مسار",
+    "shared"
+   ]
+  },
+  {
+   "id": "travel-packing_list-0130",
+   "synthetic": true,
+   "domain": "travel",
+   "capability": "packing_list",
+   "scenario": "exam_season",
+   "utterance_ar": "لونا، ساعدني في مطار — ضغط مذاكرة عالي وجدول مضغوط",
+   "expected_behavior_ar": "اسأل عن الناقص ثم نفّذ مع فحص الوثائق في الأعلى",
+   "difficulty": "medium",
+   "tags": [
+    "رحلة",
+    "حقيبة",
+    "exam_season"
+   ]
+  },
+  {
