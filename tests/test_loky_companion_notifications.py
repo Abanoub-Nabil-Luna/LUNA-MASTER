@@ -143,7 +143,7 @@ def test_reads_are_capped_at_max_notifications(tmp_path):
 
 def test_concurrent_adds_all_indexed(tmp_path):
     s = store(tmp_path)
-        def worker(index):
+    def worker(index):
         s.add("إشعار " + str(index))
     threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
     for thread in threads:
