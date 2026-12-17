@@ -1,7 +1,29 @@
 # -*- mode: python ; coding: utf-8 -*-
+import re
 from pathlib import Path
 
 PROJECT_ROOT = Path(SPECPATH).resolve()
+
+# Compatibility shims in modules/ deliberately resolve their canonical
+# implementation with importlib.import_module(). PyInstaller cannot reliably
+# infer those string-based imports, so collect local VEIO module targets
+# explicitly. Skip vendored/test trees to avoid pulling unrelated code in.
+_DYNAMIC_IMPORT_PATTERNS = (
+    re.compile(r"(?:importlib\\.)?import_module\\s*\\(\\s*['\\\"](modules(?:\\.[A-Za-z_][A-Za-z0-9_]*)+)['\\\"]"),
+    re.compile(r"__import__\\s*\\(\\s*['\\\"](modules(?:\\.[A-Za-z_][A-Za-z0-9_]*)+)['\\\"]"),
+)
+_DYNAMIC_IMPORT_EXCLUDES = {"vendor", "third_party", "tests", "test", "node_modules", "__pycache__"}
+dynamic_hiddenimports = set()
+for _source_path in (PROJECT_ROOT / "modules").rglob("*.py"):
+    if _DYNAMIC_IMPORT_EXCLUDES.intersection(_source_path.parts):
+        continue
+    try:
+        _source_text = _source_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        continue
+    for _pattern in _DYNAMIC_IMPORT_PATTERNS:
+        dynamic_hiddenimports.update(_pattern.findall(_source_text))
+
 MODULE_PATHS = [
     PROJECT_ROOT / "modules" / "core",
     PROJECT_ROOT / "modules" / "core" / "integrations",
@@ -196,6 +218,7 @@ a = Analysis(
         # main.py imports a flat compatibility shim which resolves this canonical
         # implementation with importlib at runtime; PyInstaller cannot infer it.
         "modules.core.core_foundation.veio_session_event_store",
+        *sorted(dynamic_hiddenimports),
         *local_adapter_hiddenimports,
         *forecast_hiddenimports,
         *google_hiddenimports,
