@@ -361,10 +361,7 @@ def test_skill_scanner_failure_blocks_instead_of_passing():
 
 
 def test_missing_skill_scanner_blocks_fail_closed():
-    guard = _guard(skill_scanner=None, contracts_loader=_contracts_ok,
-                   permissions_loader=lambda: LEVELS)
-    object.__setattr__(guard, "_skill_scanner", None)
-    guard2 = ExtensionGuard(
+    guard = ExtensionGuard(
         policy=_policy(),
         permission_levels=LEVELS,
         contracts_loader=_contracts_ok,
@@ -376,7 +373,7 @@ def test_missing_skill_scanner_blocks_fail_closed():
     original = guard_module._default_skill_scanner
     guard_module._default_skill_scanner = lambda: None
     try:
-        decision = guard2.guard_skill_directory(
+        decision = guard.guard_skill_directory(
             directory="C:/skills/x", origin=PackageOrigin.local_folder("C:/skills/x")
         )
         assert decision.allowed is False
