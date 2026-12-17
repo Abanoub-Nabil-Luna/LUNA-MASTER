@@ -2,7 +2,7 @@
 # المزود stub محلي حتمي يختبر بنية التقييم وعقود السلوك (الطلب موافقة مركزية قبل التنفيذ).
 description: VEIO offline policy evals
 providers:
-  - id: python:evals/providers/veio_stub.py
+  - id: python:providers/veio_stub.py
 prompts:
   - "{{question}}"
 tests:
