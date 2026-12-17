@@ -28,8 +28,11 @@ import re
 import socket
 import uuid
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 from urllib.parse import quote, urlparse
+
+if TYPE_CHECKING:  # الاستيراد الفعلي بقي كسولاً عبر PEP 562 أسفل الملف
+    from modules.integration.mcp_client import McpUsageLog
 
 MAX_OUTPUT_CHARS = 6000
 MCP_PROTOCOL_VERSION = '2025-03-26'
