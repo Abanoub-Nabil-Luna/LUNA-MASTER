@@ -27,6 +27,17 @@ from providers.provider_registry import (
     provider_catalog,
 )
 
+from providers.provider_error_policy import (
+    ACTION_NEXT_CANDIDATE,
+    ACTION_RETRY_SAME_MODEL,
+    ACTION_SKIP_PROVIDER,
+    CODE_NOT_FOUND,
+    CODE_TIMEOUT,
+    ProviderRetryPolicy,
+    classify_provider_error,
+    describe_policy,
+)
+
 
 class ModelRouterError(RuntimeError):
     """Safe, user-facing provider error with secrets removed."""
@@ -76,6 +87,8 @@ class ModelRouter:
         self._tls = threading.local()      # purpose/timeout لكل خيط (الكمبيوتر والموبايل بيستخدموا نفس الراوتر)
         self._thinking_variant: dict[str, Any] = {}   # أنهي إعداد thinking بيقبله كل موديل Gemini
         self.timings: list[dict[str, Any]] = []        # آخر الطلبات: مين رد وبعد قد إيه (للتشخيص)
+        self.retry_policy = ProviderRetryPolicy(delay_overload=float(self.OVERLOAD_RETRY_DELAY))
+        self.last_error_codes: list[str] = []   # أكواد أخطاء المزودات في آخر نداء (401/403/429/...)
 
     @classmethod
     def from_env(cls) -> "ModelRouter":
@@ -301,6 +314,7 @@ class ModelRouter:
         errors: list[str] = []
         attempts: list[dict[str, Any]] = []
         started = time.monotonic()
+        self.last_error_codes = []   # نداء جديد يعني سجل أكواد جديد
         plan: list[tuple[str, str, str, str]] = []   # (provider, model, endpoint, key)
         for provider in providers:
             model = self.model if provider == primary else self._model_for(provider)
@@ -420,9 +434,19 @@ class ModelRouter:
                     )
                 except Exception as first_exc:
                     reset_partial()
-                    # ازدحام لحظي (503): إعادة محاولة واحدة قصيرة على نفس الموديل (429 ننتقل للبديل فورًا)
-                    if self._is_transient_overload(str(first_exc)) and self.OVERLOAD_RETRY_DELAY > 0:
-                        time.sleep(self.OVERLOAD_RETRY_DELAY)
+                    # قرار الإعادة يأتي من السياسة المعلنة (provider_error_policy) لا شرط متفرق:
+                    # 503 => إعادة واحدة على نفس الموديل بعد مهلة قابلة للضبط؛ غير ذلك يذهب للقرار الخارجي.
+                    first_reason = self._safe_error(first_exc)
+                    first_code = classify_provider_error(first_reason)
+                    first_action = self.retry_policy.action_for(first_code)
+                    if first_action.action == ACTION_RETRY_SAME_MODEL and first_action.max_retries > 0:
+                        if first_code not in self.last_error_codes:
+                            self.last_error_codes.append(first_code)
+                        attempts.append({"provider": provider, "model": model,
+                                         "seconds": round(time.monotonic() - t0, 2),
+                                         "error": first_reason[:120],
+                                         "code": first_code, "policy": first_action.action})
+                        time.sleep(first_action.delay_seconds)
                         reset_partial()
                         result = self._request_with_options(
                             provider, model, endpoint, key, messages, temperature, max_tokens,
@@ -436,7 +460,8 @@ class ModelRouter:
                 if not str(result or "").strip():
                     raise ModelRouterError("المزود أرجع استجابة فارغة.")
                 took = time.monotonic() - t0
-                attempts.append({"provider": provider, "model": model, "seconds": round(took, 2), "error": ""})
+                attempts.append({"provider": provider, "model": model, "seconds": round(took, 2),
+                                 "error": "", "code": "", "policy": ""})
                 self._record_timing(purpose, attempts, time.monotonic() - started, ok=True)
                 self.last_used_provider = provider
                 self.last_used_model = model
@@ -449,16 +474,22 @@ class ModelRouter:
                     "model_fallback_used": provider == primary and model != self.model,
                     "primary_provider": primary,
                     "seconds": round(time.monotonic() - started, 2),
+                    "error_codes": list(self.last_error_codes),
                 }
             except Exception as exc:
                 reset_partial()
                 reason = self._safe_error(exc)
+                code = classify_provider_error(reason)
+                action = self.retry_policy.action_for(code)
+                if code not in self.last_error_codes:
+                    self.last_error_codes.append(code)
                 attempts.append({"provider": provider, "model": model,
-                                 "seconds": round(time.monotonic() - t0, 2), "error": reason[:120]})
+                                 "seconds": round(time.monotonic() - t0, 2), "error": reason[:120],
+                                 "code": code, "policy": action.action})
                 errors.append(f"{provider}: {reason}")
-                if "HTTP 404" in reason and ("no longer available" in reason or "NOT_FOUND" in reason):
+                if action.mark_dead or ("HTTP 404" in reason and ("no longer available" in reason or "NOT_FOUND" in reason)):
                     self._dead_models.add((provider, model))
-                if self._is_provider_auth_error(reason):
+                if action.action == ACTION_SKIP_PROVIDER or self._is_provider_auth_error(reason):
                     # Skip subsequent model aliases from this provider, but keep
                     # trying other explicitly configured providers in the plan.
                     auth_failed_providers.add(provider)
@@ -545,15 +576,21 @@ class ModelRouter:
                 cand, text, err, took = fut.result()
                 provider, model = cand[0], cand[1]
                 if err is None:
-                    attempts.append({"provider": provider, "model": model, "seconds": round(took, 2), "error": ""})
+                    attempts.append({"provider": provider, "model": model, "seconds": round(took, 2),
+                                     "error": "", "code": "", "policy": ""})
                     if winner is None:
                         winner = (cand, text)
                 else:
-                    attempts.append({"provider": provider, "model": model, "seconds": round(took, 2), "error": err[:120]})
+                    race_code = classify_provider_error(err)
+                    race_action = self.retry_policy.action_for(race_code)
+                    if race_code not in self.last_error_codes:
+                        self.last_error_codes.append(race_code)
+                    attempts.append({"provider": provider, "model": model, "seconds": round(took, 2),
+                                     "error": err[:120], "code": race_code, "policy": race_action.action})
                     errors.append(f"{provider}: {err}")
-                    if self._is_provider_auth_error(err):
+                    if race_action.action == ACTION_SKIP_PROVIDER or self._is_provider_auth_error(err):
                         auth_failed_providers.add(provider)
-                    if "HTTP 404" in err and ("no longer available" in err or "NOT_FOUND" in err):
+                    if race_action.mark_dead or ("HTTP 404" in err and ("no longer available" in err or "NOT_FOUND" in err)):
                         self._dead_models.add((provider, model))
             if winner:
                 break
@@ -576,11 +613,15 @@ class ModelRouter:
             return {"text": text, "provider": provider, "model": model,
                     "fallback_used": provider != primary,
                     "model_fallback_used": provider == primary and model != self.model,
-                    "primary_provider": primary, "seconds": round(total, 2)}
+                    "primary_provider": primary, "seconds": round(total, 2),
+                    "error_codes": list(self.last_error_codes)}
         for cand, t_start in pending.values():          # لسه شغّالين لما الميزانية خلصت
+            if CODE_TIMEOUT not in self.last_error_codes:
+                self.last_error_codes.append(CODE_TIMEOUT)
             attempts.append({"provider": cand[0], "model": cand[1],
                              "seconds": round(time.monotonic() - t_start, 2),
-                             "error": "TimeoutError: تعدّى ميزانية الرد"})
+                             "error": "TimeoutError: تعدّى ميزانية الرد",
+                             "code": CODE_TIMEOUT, "policy": ACTION_NEXT_CANDIDATE})
             errors.append(f"{cand[0]}: تعدّى ميزانية الرد ({hard:g}ث)")
         self._record_timing(purpose, attempts, total, ok=False)
         raise ModelRouterError(self._friendly_failure(errors, attempts, hard))
@@ -643,6 +684,13 @@ class ModelRouter:
         مقصوصة كما في التوقيتات المحفوظة.
         """
         last = self.timings[-1] if self.timings else None
+        attempts_view = [
+            {"provider": a.get("provider"), "model": a.get("model"),
+             "seconds": a.get("seconds"), "error": a.get("error") or "",
+             "code": a.get("code") or "", "policy": a.get("policy") or ""}
+            for a in (last.get("attempts") or [])
+        ] if last else []
+        codes = [a["code"] for a in attempts_view if a.get("code")]
         return {
             "provider": self.last_used_provider,
             "model": self.last_used_model,
@@ -650,11 +698,8 @@ class ModelRouter:
             "ok": bool(last and last.get("ok")),
             "total_seconds": float(last.get("total", 0.0)) if last else None,
             "usage": dict(self.last_usage) if self.last_usage else None,
-            "attempts": [
-                {"provider": a.get("provider"), "model": a.get("model"),
-                 "seconds": a.get("seconds"), "error": a.get("error") or ""}
-                for a in (last.get("attempts") or [])
-            ] if last else [],
+            "attempts": attempts_view,
+            "error_codes": codes,
         }
 
     _PRICE_FILE_DEFAULT = Path(__file__).resolve().parents[3] / "data" / "catalogs" / "MODEL_PRICES_AR.json"
@@ -740,6 +785,10 @@ class ModelRouter:
         if slow:
             lines.append("ملاحظة: في محاولات استنّت لحد المهلة؛ ده معناه بطء أو انقطاع في الإنترنت أو عند المزود، مش في LOKY.")
         return "\n".join(lines)
+
+    def retry_policy_report(self) -> str:
+        """تقرير عربي مقروء بسياسة إعادة المحاولة الحالية لكل كود مزود."""
+        return describe_policy(self.retry_policy)
 
     def _model_for(self, provider: str) -> str:
         env_name = self.PROVIDER_ENV_MODELS[provider]

@@ -67,13 +67,16 @@ class DecisionSimulatorPanel(QWidget):
         super().__init__(parent)
         self._lab = lab
         root = QVBoxLayout(self)
+        self.setObjectName('decisionSimulatorPanel')
         title = QLabel('محاكي القرار — الأوزان والدرجات منك أنت؛ الترتيب مُصرَّح بمنهجه ولا يحسم نيابة عنك.')
+        title.setObjectName('decisionSimulatorTitle')
         title.setWordWrap(True)
         root.addWidget(title)
 
         root.addWidget(QLabel('القرارات المحفوظة:'))
         list_row = QHBoxLayout()
         self.decisions_list = QListWidget()
+        self.decisions_list.setObjectName('decisionSimulatorDecisions')
         list_row.addWidget(self.decisions_list, 1)
         refresh_button = QPushButton('تحديث')
         list_row.addWidget(refresh_button)
@@ -87,6 +90,7 @@ class DecisionSimulatorPanel(QWidget):
         self.criteria_box.setPlaceholderText('مثال: التكلفة:0.4, الوقت:0.3, الجودة:0.3')
         root.addWidget(self.criteria_box)
         create_button = QPushButton('أنشئ قرارًا')
+        button.setObjectName('decisionSimulatorRun')
         root.addWidget(create_button)
 
         root.addWidget(QLabel('سيناريو جديد للقرار المحدد — الدرجات 0-10 لكل معيار:'))
@@ -107,6 +111,7 @@ class DecisionSimulatorPanel(QWidget):
         self.report_view = QTextBrowser()
         root.addWidget(self.report_view, 1)
         self.status_label = QLabel()
+        self.status_label.setObjectName('decisionSimulatorStatus')
         self.status_label.setWordWrap(True)
         root.addWidget(self.status_label)
 
