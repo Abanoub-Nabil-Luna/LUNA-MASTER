@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """اختبارات نموذج عرض القياسات — offscreen بالكامل."""
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
@@ -8,21 +9,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "modules" / "core" / "veio_metrics_viewmodel.py"
 
-if str(ROOT) not in sys_path_guard():
-    pass
-
-
-def sys_path_guard():
-    import sys
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-    return sys.path
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 @pytest.fixture(scope="module")
 def mod():
-    import sys
-    sys_path_guard()
     spec = importlib.util.spec_from_file_location("veio_metrics_viewmodel", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -75,11 +67,8 @@ def test_top_components_sorted_and_limited(mod):
 
 def test_health_status_bands(mod):
     many = [ev() for _ in range(30)]
-    red = mod.health_status(many, window_minutes=60)
-    assert red["status"] == "red"
-    few = [ev()]
-    green = mod.health_status(few, window_minutes=60)
-    assert green["status"] == "green"
+    assert mod.health_status(many, window_minutes=60)["status"] == "red"
+    assert mod.health_status([ev()], window_minutes=60)["status"] == "green"
     mid = mod.health_status([ev() for _ in range(10)], window_minutes=60)
     assert mid["status"] == "yellow"
 
@@ -102,7 +91,7 @@ def test_dashboard_anomalies_passthrough(mod):
     series_counts = [1, 1, 1, 1, 40, 1, 1, 1]
     events = []
     for index, count in enumerate(series_counts):
-        for k in range(count):
+        for _ in range(count):
             events.append(ev(ts=f"2026-12-17T{index:02d}:00:00"))
     board = mod.dashboard_rows(events, interval_minutes=60, anomaly_threshold=2.0)
     assert any(a["kind"] == "spike" for a in board["anomalies"])
@@ -113,3 +102,8 @@ def test_rate_consistency_between_health_and_totals(mod):
     board = mod.dashboard_rows(events)
     assert board["totals"]["error"] == 5
     assert board["health"]["error_rate"] == 5.0
+
+
+def test_module_uses_unified_event_window(mod):
+    import modules.core.veio_event_query as eq
+    assert mod.dashboard_rows([ev()])["series"] == eq.bucket_by_interval([ev()], 60)

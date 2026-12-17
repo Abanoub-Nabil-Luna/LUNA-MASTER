@@ -1,30 +1,29 @@
 # -*- coding: utf-8 -*-
 """نموذج عرض القياسات والشواذ (الأنظمة 24/52) — حسابات لوحة خالصة.
 
-سجل الأخطاء الموحد يحتاج عرضًا ذكيًا: معدلات نوافذ متدحرجة، شواذ
-z-score، أعلى المكونات تسببًا، وحكم صحة أخضر/أصفر/أحمر بعتبات معلنة.
+سجل الأخطاء الموحد يحتاج عرضًا ذكيًا: معدلات نوافذ، شواذ z-score،
+أعلى المكونات تسببًا، وحكم صحة أخضر/أصفر/أحمر بعتبات معلنة.
 هذا النموذج العرضي كل ذلك بلا I/O — اللوحة تستهلك بنى جاهزة للعرض،
 والحساب قابل للاختبار offscreen بالكامل.
 
 العقد:
-- المدخل أحداث خام {ts, level, component, message} أو سلاسل عدّ جاهزة.
+- المدخل أحداث خام {ts, level, component, message}.
 - level المعروفة: error | warning | info؛ الغريب يُحصى unknown_level.
-- z-score على سلال متساوية الطول: شاذ = |z| ≥ threshold؛ سلة واحدة
-  أو انحراف معياري صفر لا تنتج شواذ مفتعلة — لا قسمة على صفر أبدًا.
+- z-score على سلال: شاذ = |z| ≥ threshold؛ سلتان أو تشتت صفري لا تنتج
+  شواذ مفتعلة — لا قسمة على صفر أبدًا.
 - الحكم الصحي عتبات معلنة في HealthThresholds — بلا سحر خفي.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
-from veio_event_query import bucket_by_interval, parse_ts
+from modules.core.veio_event_query import bucket_by_interval, parse_ts
 
 __all__ = [
     "LEVELS",
     "HealthThresholds",
     "DEFAULT_THRESHOLDS",
-    "window_counts",
     "error_rate",
     "zscore_anomalies",
     "top_components",
@@ -54,37 +53,23 @@ def _is_error_level(level: Any) -> bool:
     return isinstance(level, str) and level.strip().lower() == "error"
 
 
-def window_counts(
-    events: Iterable[Mapping],
-    interval_minutes: int = 60,
-) -> list[dict]:
-    """عدّ الأخطاء في سلال زمنية ثابتة — استخدم نافذة الأحداث الموحدة."""
-    series = bucket_by_interval(events, interval_minutes)
-    return [row for row in series if row["bucket_epoch"] != "بدون_زمن"]
-
-
 def error_rate(
     events: Iterable[Mapping],
     window_minutes: int = 60,
 ) -> float:
-    """معدل الأخطاء في آخر نافذة (خطأ/ساعة مكافئة) — الصفر صفر لا استنتاج."""
-    picked = [e for e in events if _is_error_level(e.get("level"))] if isinstance(events, list) else []
+    """معدل الأخطاء في نافذة (خطأ/ساعة مكافئة) — الصفر صفر لا استنتاج."""
+    picked = [e for e in events if _is_error_level(e.get("level"))]
     if not picked:
         return 0.0
-    times = [parse_ts(e.get("ts")) for e in picked]
-    known = [t for t in times if t is not None]
+    known = [t for t in (parse_ts(e.get("ts")) for e in picked) if t is not None]
     if not known:
         return 0.0
-    span_minutes = max(1.0, window_minutes)
-    return round(len(known) * 60.0 / span_minutes, 3)
+    span = max(1.0, float(window_minutes))
+    return round(len(known) * 60.0 / span, 3)
 
 
 def zscore_anomalies(counts: Sequence[int], threshold: float = 2.5) -> list[dict]:
-    """سلال شاذة إحصائيًا بz-score — محايد عند قلة البيانات أو التشتت الصفري.
-
-    لا ادعاء شذوذ من سلتين ولا من سلسلة مستوية: الحساب يحتاج متوسطًا
-    وتشتتًا ذا معنى، وإلا يعيد قائمة فارغة بلا شواذ مفتعلة.
-    """
+    """سلال شاذة إحصائيًا بz-score — محايد عند قلة البيانات أو التشتت الصفري."""
     if threshold <= 0:
         raise ValueError("عتبة z يجب أن تكون موجبة")
     values = [float(c) for c in counts]
@@ -154,8 +139,8 @@ def dashboard_rows(
             levels[level] += 1
         else:
             unknown += 1
-    error_series = bucket_by_interval(
-        [e for e in events if _is_error_level(e.get("level"))], interval_minutes)
+    error_events = [e for e in events if _is_error_level(e.get("level"))]
+    error_series = bucket_by_interval(error_events, interval_minutes)
     numeric_counts = [row["count"] for row in error_series if row["bucket_epoch"] != "بدون_زمن"]
     return {
         "totals": {**levels, "unknown_level": unknown},
