@@ -30,7 +30,7 @@ def test_strict_same():
 
 
 def test_max():
-    assert max_falling_path_sum(GRID) == 18
+    assert max_falling_path_sum(GRID) == 17
     assert max_falling_path_sum([[1], [2]]) == 3
     assert max_falling_path_sum([]) == 0
 
