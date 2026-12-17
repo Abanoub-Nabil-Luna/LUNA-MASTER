@@ -148,6 +148,45 @@ def test_plan_is_frozen():
         plan.blocked = True  # type: ignore[misc]
 
 
+# -- توسعات حدية (دفعة تكميلية) ------------------------------------------------
+
+def test_mapping_direct_levels():
+    mapping = RiskMapping()
+    assert mapping.map("safe") == (RiskLevel.LOW, False)
+    assert mapping.map("caution") == (RiskLevel.MEDIUM, True)
+    assert mapping.map("destructive") == (RiskLevel.HIGH, True)
+
+
+def test_register_uses_clock_when_at_ms_omitted():
+    from modules.core.loky_command_dashboard import DashboardModel as _DM
+
+    class FixedClock:
+        def __init__(self) -> None:
+            self.now = 7_777
+
+        def __call__(self) -> int:
+            return self.now
+
+    model = _DM(clock_ms=FixedClock())
+    record, _plan = register_command(model, "dir", "عرض")
+    assert record.submitted_at_ms == 7_777
+
+
+def test_bridge_limit_below_classifier_limit_still_classifies():
+    # 50_000 حرفًا: داخل حد الجسر (100_000) وفوق حد المصنّف (8_000) →
+    # المصنّف نفسه يحجزها critical/command-too-long.
+    plan = plan_registration("x" * 50_000, "طويل")
+    assert plan.blocked is True
+    assert plan.reasons == ("level_critical_blocked",)
+
+
+def test_findings_count_carries_through():
+    plan = plan_registration("format c:", "تهيئة")
+    assert plan.findings_count >= 1
+    safe = plan_registration("dir", "عرض")
+    assert safe.findings_count == 0
+
+
 def test_mapping_rejects_critical_directly():
     with pytest.raises(BridgeError) as not_mappable:
         RiskMapping().map("critical")
