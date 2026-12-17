@@ -61,7 +61,7 @@ class ServerContractTest {
             it.route == "/v1/notifications"
         }
         assertEquals("notifications:read", notifications.requiredScope)
-        assertFalse(notifications.requiredScope in defaultScopes)
+        assertFalse(defaultScopes.contains(notifications.requiredScope ?: ""))
     }
 
     @Test
