@@ -214,7 +214,8 @@ def test_sniff_mime_variants():
 
 
 def test_sanitize_name_strips_dangerous():
-    assert sanitize_name("../../etc/passwd") == "etcpasswd"
+    assert sanitize_name("../../etc/passwd") == "_etcpasswd"
+    assert sanitize_name("...") == ""
     assert sanitize_name("  ملف\u200f خطير.pdf  ") == "ملف خطير.pdf"
     assert sanitize_name("") == ""
     assert sanitize_name(None) == ""

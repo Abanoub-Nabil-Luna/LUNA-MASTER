@@ -68,6 +68,7 @@ def sanitize_name(name) -> str:
     text = str(name or "").strip()
     text = " ".join(text.split())
     text = _NAME_SAFE.sub("", text)
+    text = text.replace("..", "_").strip(". ")
     return text[:80]
 
 
