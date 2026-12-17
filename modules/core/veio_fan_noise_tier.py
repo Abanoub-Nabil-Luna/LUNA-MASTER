@@ -1,0 +1,40 @@
+# -*- coding: utf-8 -*-
+"""وحدة VEIO — فئة ضجيج المراوح (veio_fan_noise_tier).
+
+يترجم نسبة ضجيج المراوح إلى فئة عربية ثابتة، حتميًا.
+
+العقد:
+- الفئات الأربع حصرًا: صامت وهادئ وملحوظ ومرتفع.
+- الحدود: أقل من 25 صامتًا، أقل من 50 هادئًا، أقل من 75
+  ملحوظًا، وما فوق مرتفع.
+- خارج المدى أو غير عدد صحيح مرفوض برسالة عربية.
+- offscreen بالكامل: بلا واجهات ولا مراوح فعلية.
+"""
+
+__all__ = ["FanNoiseError", "FAN_NOISE_TIERS", "fan_noise_tier"]
+
+
+class FanNoiseError(ValueError):
+    """خطأ فئة الضجيج — الرسائل عربية للمستخدم."""
+
+
+def fan_noise_tier(percent):
+    """يعيد فئة الضجيج العربية لنسبة من 0 إلى 100.
+
+    أمثلة:
+    - 10 تعطي "صامت"، و35 تعطي "هادئ"، و60 تعطي "ملحوظ"،
+      و90 تعطي "مرتفع".
+
+    العقد: النتيجة من الفئات الأربع حصرًا؛ وخارج المدى مرفوض.
+    """
+    if isinstance(percent, bool) or not isinstance(percent, int):
+        raise FanNoiseError("النسبة يجب أن تكون عددًا صحيحًا")
+    if percent < 0 or percent > 100:
+        raise FanNoiseError("النسبة خارج المدى من 0 إلى 100")
+    if percent < 25:
+        return "صامت"
+    if percent < 50:
+        return "هادئ"
+    if percent < 75:
+        return "ملحوظ"
+    return "مرتفع"
