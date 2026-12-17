@@ -35,6 +35,10 @@ MAX_APPROVALS = 200
 MAX_DECISIONS = 200
 MAX_TASK_BOARD_FILE_BYTES = 2 * 1024 * 1024
 MAX_RESOLVED_APPROVAL_TOMBSTONES = 1000
+# ربط كل مهمة بسجل أذوناتها وأحداثها (بنود دورة حياة المهام): قوائم محدودة
+# لكل صف مهمة — أذونات الطلب/الاستهلاك وأحداث التحقق والاستعادة.
+MAX_TASK_PERMISSION_LINKS = 20
+MAX_TASK_EVENT_LINKS = 30
 
 # تسميات عرض مشتقة من مفردات foundation.tasks (orchestrator + task runner)
 # — لا قاموس حالة مواز: مجرد تجميع للعرض.
@@ -45,6 +49,7 @@ _STATE_BUCKETS: dict = {
     'retrying': 'running',
     'waiting_approval': 'waiting_for_user',
     'WAITING_FOR_APPROVAL': 'waiting_for_user',
+    'queued': 'queued', 'interrupted': 'other',
     'completed': 'completed', 'COMPLETED': 'completed',
     'failed': 'failed', 'FAILED': 'failed',
     'cancelled': 'cancelled', 'CANCELLED': 'cancelled',
@@ -92,6 +97,10 @@ class TaskBoard:
             self._bus.subscribe('task.cancelled', self._on_task_terminal),
             self._bus.subscribe('task.progress', self._on_task_progress),
             self._bus.subscribe('task.needs_approval', self._on_needs_approval),
+            self._bus.subscribe('task.permission', self._on_task_permission),
+            self._bus.subscribe('task.verification', self._on_task_verification),
+            self._bus.subscribe('task.recovered', self._on_task_recovered),
+            self._bus.subscribe('subagent.state', self._on_subagent_state),
             self._bus.subscribe('approval.requested', self._on_approval_requested),
             self._bus.subscribe('approval.resolved', self._on_approval_resolved),
             self._bus.subscribe('proactive.decision', self._on_decision),
@@ -122,7 +131,13 @@ class TaskBoard:
         task_id = str(event.payload.get('task_id', ''))[:120]
         if task_id:
             row = self._upsert(task_id, 'CREATED')
-            self._save({'kind': 'task_upsert', 'row': row})
+            journal_id = event.payload.get('journal_id')
+            with self._lock:
+                task = self._tasks.get(task_id)
+                if task is not None and isinstance(journal_id, int) and not isinstance(journal_id, bool):
+                    task['journal_id'] = journal_id
+            self._save({'kind': 'task_upsert', 'row': self._copy_task(
+                self._tasks.get(task_id, row))})
 
     def _on_task_terminal(self, event) -> None:
         state = {'task.completed': 'COMPLETED',
@@ -161,6 +176,69 @@ class TaskBoard:
                 error=str(event.payload.get('action', ''))[:300]
             )
             self._save({'kind': 'task_upsert', 'row': row})
+
+    # --- روابط الأذونات والأحداث لكل مهمة ------------------------------------------
+    def _append_task_link(self, task_id: str, field: str, row: dict, limit: int) -> None:
+        """إلحاق رابط أذونات/أحداث بصف مهمة معروفة — مهام غير معروفة لا تُختلق."""
+        with self._lock:
+            task = self._tasks.get(task_id)
+            if task is None:
+                return
+            links = task.setdefault(field, [])
+            links.append(row)
+            del links[:-limit]
+            task['updated_at'] = _now_iso()
+            self._save({
+                'kind': 'task_upsert',
+                'row': self._copy_task(task),
+            })
+
+    def _on_task_permission(self, event) -> None:
+        """ربط إذن: طلب موافقة أو استهلاكها لمهمة معروفة (من مسار التنفيذ الحقيقي)."""
+        task_id = str(event.payload.get('task_id', ''))[:120]
+        if not task_id:
+            return
+        self._append_task_link(task_id, 'permissions', {
+            'request_id': str(event.payload.get('request_id', ''))[:120],
+            'step_id': str(event.payload.get('step_id', ''))[:120],
+            'decision': str(event.payload.get('decision', ''))[:20],
+            'at': _now_iso(),
+        }, MAX_TASK_PERMISSION_LINKS)
+
+    def _on_task_verification(self, event) -> None:
+        """ربط تحقق: نتيجة فحص المخرجات — الإكمال لا يُعلن قبل اجتيازه."""
+        task_id = str(event.payload.get('task_id', ''))[:120]
+        if not task_id:
+            return
+        passed = event.payload.get('passed')
+        self._append_task_link(task_id, 'events', {
+            'kind': 'verification',
+            'passed': bool(passed) if isinstance(passed, bool) else None,
+            'reason': str(event.payload.get('reason', ''))[:200],
+            'at': _now_iso(),
+        }, MAX_TASK_EVENT_LINKS)
+
+    def _on_task_recovered(self, event) -> None:
+        """ربط استعادة: المهمة استؤنفت من القرص بعد إعادة تشغيل التطبيق."""
+        task_id = str(event.payload.get('task_id', ''))[:120]
+        if not task_id:
+            return
+        self._append_task_link(task_id, 'events', {
+            'kind': 'recovered',
+            'state': str(event.payload.get('state', ''))[:40],
+            'reason': 'dead_letter' if event.payload.get('dead_letter') else '',
+            'at': _now_iso(),
+        }, MAX_TASK_EVENT_LINKS)
+
+    def _on_subagent_state(self, event) -> None:
+        """حالة وكيل فرعي (من مسار الفرق الحقيقي) — مرآة بلا اختلاق حالات."""
+        task_id = str(event.payload.get('task_id', ''))[:120]
+        state = str(event.payload.get('state', ''))[:40]
+        if not task_id or not state:
+            return
+        row = self._upsert(task_id, state,
+                           error=str(event.payload.get('error', ''))[:300])
+        self._save({'kind': 'task_upsert', 'row': row})
 
     def _on_approval_requested(self, event) -> None:
         request_id = str(event.payload.get('request_id', ''))[:120]
@@ -217,7 +295,8 @@ class TaskBoard:
             task = self._tasks.get(task_id)
             if task is None:
                 task = {'task_id': task_id, 'goal': '', 'state': '',
-                        'error': '', 'progress': 0.0,
+                        'error': '', 'progress': 0.0, 'journal_id': 0,
+                        'permissions': [], 'events': [],
                         'created_at': now, 'updated_at': now, 'history': []}
                 self._tasks[task_id] = task
             if state and task['state'] != state:
@@ -235,6 +314,8 @@ class TaskBoard:
         return {
             **task,
             'history': [dict(item) for item in task.get('history', [])],
+            'permissions': [dict(item) for item in task.get('permissions', [])],
+            'events': [dict(item) for item in task.get('events', [])],
         }
 
     def _evict_tasks(self) -> None:
@@ -332,12 +413,39 @@ class TaskBoard:
                     if type(item) is dict and type(item.get('state')) is str and type(item.get('at')) is str:
                         clean_history.append({'state': item['state'][:40], 'at': item['at'][:80]})
                 key = task_id.strip()[:120]
+                journal_id = row.get('journal_id', 0)
+                if type(journal_id) is not int or isinstance(journal_id, bool) or journal_id < 0:
+                    journal_id = 0
+
+                def _clean_links(raw_links, limit):
+                    if type(raw_links) is not list:
+                        return []
+                    rows = []
+                    for item in raw_links[-limit:]:
+                        if type(item) is not dict:
+                            continue
+                        clean = {}
+                        for link_key, value in item.items():
+                            if type(link_key) is not str:
+                                continue
+                            if value is None or type(value) in (str, bool, int):
+                                clean[link_key[:40]] = value
+                            elif type(value) is float and math.isfinite(value):
+                                clean[link_key[:40]] = value
+                            else:
+                                clean[link_key[:40]] = str(value)[:300]
+                        rows.append(clean)
+                    return rows
+
                 loaded_tasks[key] = {
                     'task_id': key,
                     'goal': row.get('goal', '')[:300] if type(row.get('goal', '')) is str else '',
                     'state': row.get('state', '')[:40] if type(row.get('state', '')) is str else '',
                     'error': row.get('error', '')[:300] if type(row.get('error', '')) is str else '',
                     'progress': max(0.0, min(1.0, progress_value)),
+                    'journal_id': journal_id,
+                    'permissions': _clean_links(row.get('permissions'), MAX_TASK_PERMISSION_LINKS),
+                    'events': _clean_links(row.get('events'), MAX_TASK_EVENT_LINKS),
                     'created_at': row.get('created_at', '')[:80] if type(row.get('created_at', '')) is str else '',
                     'updated_at': row.get('updated_at', '')[:80] if type(row.get('updated_at', '')) is str else '',
                     'history': clean_history,

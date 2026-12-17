@@ -125,13 +125,26 @@ class AgentTeamBoard:
     """
 
     def __init__(self, manager: Any, teams_path: str | Path | None = None,
-                 orchestrator: Any = None, max_teams: int = MAX_TEAMS):
+                 orchestrator: Any = None, max_teams: int = MAX_TEAMS,
+                 bus: Any = None):
         self.manager = manager
         self.teams_path = Path(teams_path or DEFAULT_TEAMS_PATH).expanduser()
         self.orchestrator = orchestrator
         self.max_teams = max(10, min(int(max_teams), 200))
+        # الناقل المركزي اختياري: عند حقنه تُبث حالة كل وكيل فرعي كأحداث
+        # subagent.state تستهلكها لوحة المهام — ربط التوزيع بمسار العرض الحقيقي.
+        self._bus = bus
         self._lock = threading.RLock()
         self._teams: list[dict[str, Any]] = self._load()
+
+    def _publish(self, name: str, payload: dict[str, Any]) -> None:
+        """بث حدث حالة وكيل عبر الناقل — تعطل الناقل لا يعطّل تشغيل الفريق."""
+        if self._bus is None:
+            return
+        try:
+            self._bus.publish(name, payload, source='agent_team_board')
+        except Exception:
+            pass
 
     def bind_orchestrator(self, orchestrator: Any) -> None:
         self.orchestrator = orchestrator
@@ -480,10 +493,23 @@ class AgentTeamBoard:
         return self.finalize_team(team_id)
 
     def _run_entry(self, sub_id: str) -> dict[str, Any]:
+        """تشغيل وكيل واحد مع بث حالته ونتيجته وخطئه — لا ابتلاع صامت للأخطاء."""
+        self._publish('subagent.state', {'task_id': sub_id, 'state': 'running'})
         try:
-            return self.manager.run(sub_id)
-        except Exception:
-            return {"id": sub_id, "status": "failed"}
+            result = self.manager.run(sub_id)
+        except Exception as exc:
+            # نوع الاستثناء فقط — الرسائل قد تحمل محتوى المستخدم.
+            error = type(exc).__name__[:80]
+            self._publish('subagent.state',
+                          {'task_id': sub_id, 'state': 'failed', 'error': error})
+            return {'id': sub_id, 'status': 'failed', 'error': error}
+        state = str(result.get('status', 'failed')) if isinstance(result, dict) else 'failed'
+        error = str(result.get('error', ''))[:80] if isinstance(result, dict) else ''
+        payload: dict[str, Any] = {'task_id': sub_id, 'state': state}
+        if error:
+            payload['error'] = error
+        self._publish('subagent.state', payload)
+        return result if isinstance(result, dict) else {'id': sub_id, 'status': state}
 
     def finalize_team(self, team_id: str) -> dict[str, Any]:
         """يقفل حالة الفريق بعد اكتمال الجولات: إنجاز بمراجعة، فشل، أو توقف."""
