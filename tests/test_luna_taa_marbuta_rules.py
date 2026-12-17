@@ -56,7 +56,7 @@ def test_feminine_empty_false(mod):
 
 
 def test_only_middle_taa_untouched(mod):
-    assert mod.strip_taa_marbuta("مexcelةكتاب") == "مexcelةكتاب"
+    assert mod.strip_taa_marbuta("مكتبةكتاب") == "مكتبةكتاب"
 
 
 def test_reject_non_string_strip(mod):
