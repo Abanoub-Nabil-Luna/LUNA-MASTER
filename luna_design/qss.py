@@ -2276,6 +2276,74 @@ def frost_pages_qss(name: str = "dark", accent: str | None = None,
     border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
     color: {t['text']};
 }}
+
+#appDescription {{ color: {_rgba(t['text'], .75)}; font-size: {fs['body']}px; }}
+#appFilter {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}}
+#appGlyph {{ color: {t['accent']}; font-size: {fs['title']}px; }}
+#appMeta {{ color: {_rgba(t['text'], .68)}; font-size: {fs['body']}px; }}
+#appName {{ color: {t['text']}; font-size: {fs['body']}px; font-weight: 600; }}
+#appPlus {{
+    background-color: {_rgba(t['accent_dim'], .70)}; color: {t['accent']};
+    border: 1px solid {_rgba(t['accent'], .55)}; border-radius: {chip_r}px;
+    padding: 5px {sp['lg']}px; font-size: {fs['body']}px;
+}}
+#appPlus:hover {{ background-color: {_rgba(t['accent'], .32)}; }}
+#appSearch {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}}
+#appSecondary {{
+    background-color: {_rgba(t['accent_dim'], .70)}; color: {t['accent']};
+    border: 1px solid {_rgba(t['accent'], .55)}; border-radius: {chip_r}px;
+    padding: 5px {sp['lg']}px; font-size: {fs['body']}px;
+}}
+#appSecondary:hover {{ background-color: {_rgba(t['accent'], .32)}; }}
+#appTile {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#appTile[connected="true"] {{
+    background-color: {_rgba(t['accent_dim'], .28)};
+    border: 1px solid {_rgba(t['accent'], .65)}; border-radius: {card_r}px;
+}}
+#appsHint {{ color: {_rgba(t['text'], .62)}; font-size: {fs['body']}px; }}
+#appsTitle {{ color: {t['text']}; font-size: {fs['title']}px; font-weight: 700; }}
+#oauthClientId {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}}
+#oauthClientSecret {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}}
+#oauthContinue {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}}
+#oauthProgress {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}}
+#oauthScopes {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}}
+#secretInput {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}}
+#veioAppsCenter {{ background-color: {_rgba(t['surface'], .30)}; color: {t['text']}; }}
 """
 
 
