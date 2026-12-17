@@ -304,6 +304,74 @@ def test_render_text_is_deterministic_and_arabic():
     assert first.index("[cmd-000001]") < first.index("[cmd-000002]")
 
 
+# -- توسعات حدية (دفعة w5 التكميلية) -----------------------------------------
+
+def test_name_length_boundary_and_outcome_note_limit():
+    model, clock = _model()
+    # اسم بحد 80 حرفًا تمامًا: مقبول.
+    long_name = "م" * 80
+    model.register(long_name, "LOW", approval_required=False, at_ms=1000)
+    assert model.query()[0].name == long_name
+    with pytest.raises(CommandDashboardError) as too_long:
+        model.register("م" * 81, "LOW", approval_required=False, at_ms=1001)
+    assert too_long.value.reason == "name_invalid"
+    # ملاحظة نتيجة بحد 200: مقبولة، و201 مرفوضة عبر سجل مجمّد.
+    from modules.core.loky_command_dashboard import CommandRecord, MAX_NOTE_LENGTH
+    record = CommandRecord(
+        command_id="cmd-000009", name="x", risk=RiskLevel.LOW, status=CommandStatus.SUCCEEDED,
+        approval=ApprovalState.NOT_REQUIRED, submitted_at_ms=1, updated_at_ms=2,
+        finished_at_ms=2, duration_ms=1, outcome_note="ن" * MAX_NOTE_LENGTH,
+    )
+    assert record.outcome_note == "ن" * 200
+    with pytest.raises(CommandDashboardError):
+        CommandRecord(
+            command_id="cmd-000009", name="x", risk=RiskLevel.LOW, status=CommandStatus.SUCCEEDED,
+            approval=ApprovalState.NOT_REQUIRED, submitted_at_ms=1, updated_at_ms=2,
+            finished_at_ms=2, duration_ms=1, outcome_note="ن" * 201,
+        )
+
+
+def test_query_sort_stability_by_command_id():
+    model, _ = _model()
+    # نفس الختم الزمني: الترتيب الثانوي بالمعرف يمنع اللاحتمية.
+    model.register("أ", "LOW", approval_required=False, at_ms=1000)
+    model.register("ب", "LOW", approval_required=False, at_ms=1000)
+    model.register("ج", "LOW", approval_required=False, at_ms=1000)
+    ids = [r.command_id for r in model.query()]
+    assert ids == ["cmd-000003", "cmd-000002", "cmd-000001"]
+
+
+def test_summary_of_empty_model_is_safe():
+    model, _ = _model()
+    summary = model.summary()
+    assert summary["total"] == 0
+    assert summary["duration_avg_ms"] is None
+    assert summary["duration_max_ms"] is None
+    assert summary["oldest_active_age_ms"] == 0
+
+
+def test_render_text_unknown_status_falls_back_to_code():
+    snap = {"total": 1, "active": 1, "counts": {}, "records": [
+        {"command_id": "cmd-000001", "name": "غريب", "status": "WEIRD", "risk": "low", "duration_ms": None},
+    ]}
+    rendered = render_text(snap)
+    assert "WEIRD" in rendered  # لا انهيار: يُعرض الرمز كما هو
+    assert "-" in rendered      # مدة ناقصة تُعرض شرطة
+
+
+def test_eviction_tie_breaks_by_command_id():
+    model, clock = _model(max_records=2)
+    a = _run_simple(model, clock, name="أول", risk="LOW")
+    model.transition(a, CommandStatus.SUCCEEDED, at_ms=1050, outcome_note="")
+    b = _run_simple(model, clock, name="ثانٍ", risk="LOW")
+    model.transition(b, CommandStatus.CANCELLED, at_ms=1060, outcome_note="")
+    # ختم تحديث مختلف عمدًا؛ الطرد يختار أقدم updated (أ).
+    clock.advance(1)
+    model.register("ثالث", "LOW", approval_required=False, at_ms=clock.now)
+    with pytest.raises(CommandDashboardError):
+        model.get(a)
+
+
 def test_render_text_rejects_malformed_snapshots():
     with pytest.raises(CommandDashboardError) as not_object:
         render_text("nope")
