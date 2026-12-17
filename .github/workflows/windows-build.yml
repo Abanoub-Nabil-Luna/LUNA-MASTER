@@ -43,6 +43,8 @@ jobs:
 
       - name: Test and build local TalkingHead and MotionEngine avatar
         shell: pwsh
+        env:
+          VEIO_EVENT_BEFORE: ${{ github.event.before }}
         run: |
           Push-Location modules/avatar3d
           npm ci --no-audit --no-fund
@@ -57,29 +59,47 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run lint:motion
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # GITHUB_EVENT_BEFORE is not a standard Actions environment variable.
+          # Pass github.event.before explicitly as VEIO_EVENT_BEFORE above.
           $compareRef = $null
-          if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_EVENT_BEFORE -and $env:GITHUB_EVENT_BEFORE.Length -eq 40 -and $env:GITHUB_EVENT_BEFORE -ne "0000000000000000000000000000000000000000") {
-            $compareRef = $env:GITHUB_EVENT_BEFORE
+          $skipFormatCheck = $false
+          if ($env:GITHUB_EVENT_NAME -eq "push") {
+            if ($env:VEIO_EVENT_BEFORE -and $env:VEIO_EVENT_BEFORE.Length -eq 40 -and $env:VEIO_EVENT_BEFORE -ne "0000000000000000000000000000000000000000") {
+              $compareRef = $env:VEIO_EVENT_BEFORE
+            } else {
+              Write-Host "This is the first push for the ref; no previous commit exists for changed-file formatting."
+              $skipFormatCheck = $true
+            }
+          } elseif ($env:GITHUB_EVENT_NAME -eq "pull_request") {
+            $compareRef = "${{ github.event.pull_request.base.sha }}"
           } elseif ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") {
+            # The checkout is shallow; deepen the selected ref so HEAD^ is available.
+            git fetch --no-tags --deepen=1 origin "${{ github.ref_name }}"
+            if ($LASTEXITCODE -ne 0) { throw "Could not deepen the selected ref for the manual app-format check." }
             $compareRef = "HEAD^"
           } else {
-            $compareRef = "${{ github.event.pull_request.base.sha }}"
+            throw "Unsupported event type for the app-format check: $env:GITHUB_EVENT_NAME"
           }
-          if (-not $compareRef) { throw "Could not identify the base commit for the app-format check." }
-          git fetch --no-tags origin $compareRef
-          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the base commit for the app-format check." }
-          $changedPaths = @(git diff --name-only $compareRef HEAD -- modules/avatar3d/src modules/avatar3d/scripts modules/avatar3d/package.json)
-          if ($LASTEXITCODE -ne 0) { throw "Could not calculate changed avatar application files." }
-          $formatPaths = @($changedPaths | ForEach-Object { $_ -replace '^modules/avatar3d/', '' })
-          if ($formatPaths.Count -gt 0) {
-            Push-Location modules/avatar3d
-            npm run format:check:app -- $formatPaths
-            $formatExit = $LASTEXITCODE
-            Pop-Location
-            if ($formatExit -ne 0) { exit $formatExit }
-          } else {
-            Write-Host "No VEIO-owned avatar files changed; Prettier check is scoped to changed files."
+
+          if (-not $skipFormatCheck) {
+            if (-not $compareRef) { throw "Could not identify the base commit for the app-format check." }
+            git fetch --no-tags origin $compareRef
+            if ($LASTEXITCODE -ne 0) { throw "Could not fetch the base commit for the app-format check." }
+            $changedPaths = @(git diff --name-only $compareRef HEAD -- modules/avatar3d/src modules/avatar3d/scripts modules/avatar3d/package.json)
+            if ($LASTEXITCODE -ne 0) { throw "Could not calculate changed avatar application files." }
+            $formatPaths = @($changedPaths | ForEach-Object { $_ -replace '^modules/avatar3d/', '' })
+            if ($formatPaths.Count -gt 0) {
+              Push-Location modules/avatar3d
+              npm run format:check:app -- $formatPaths
+              $formatExit = $LASTEXITCODE
+              Pop-Location
+              if ($formatExit -ne 0) { exit $formatExit }
+            } else {
+              Write-Host "No VEIO-owned avatar files changed; Prettier check is scoped to changed files."
+            }
           }
+
           npm run build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
@@ -382,8 +402,11 @@ jobs:
       - name: Upgrade packaging tools
         run: python -m pip install --upgrade pip setuptools wheel
 
+      # Ship the core desktop app plus WebEngine for the offline 3D avatar.
+      # Keep optional ASR/ML/training stacks out of the default release package:
+      # users install those explicitly when needed, and the target laptop has 8 GB RAM.
       - name: Install application dependencies
-        run: python -m pip install -r requirements.txt -r requirements-optional.txt
+        run: python -m pip install -r requirements.txt "PySide6-WebEngine>=6.10,<7.0"
 
       - name: Set up Node.js for offline LUNA VRM viewer build
         uses: actions/setup-node@v4
