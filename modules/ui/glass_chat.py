@@ -254,11 +254,6 @@ class AttachmentChips(QWidget):
             item = self._row.takeAt(0)
             widget = item.widget()
             if widget is not None:
-                # Detach synchronously so findChildren/layout queries never see
-                # stale chips from a previous refresh while DeferredDelete waits
-                # for the next Qt event-loop turn.
-                widget.hide()
-                widget.setParent(None)
                 widget.deleteLater()
         for attachment in items or ():
             name = str(attachment.get("name", "ملف"))

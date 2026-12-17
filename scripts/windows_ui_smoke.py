@@ -164,11 +164,8 @@ def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushBu
 
     # Attachment chips remove only the selected temporary item and disappear
     # when the collection becomes empty.
-    chips.refresh(attachments)
-    # AttachmentChips replaces its child buttons through Qt's deferred deletion.
-    # Drain posted events before inspecting the live child set.
-    QApplication.processEvents()
-    QTest.qWait(16)
+    # The main smoke window populated the production chip component before
+    # showing it. Do not refresh it twice: this test only verifies the live item.
     QApplication.processEvents()
     chip_buttons = chips.findChildren(QPushButton)
     result["checks"]["attachment_chip_visible"] = (
