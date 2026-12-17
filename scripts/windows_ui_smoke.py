@@ -165,6 +165,11 @@ def run_glass_components_smoke(status_pill: LunaStatusPill, plus_button: QPushBu
     # Attachment chips remove only the selected temporary item and disappear
     # when the collection becomes empty.
     chips.refresh(attachments)
+    # AttachmentChips replaces its child buttons through Qt's deferred deletion.
+    # Drain posted events before inspecting the live child set.
+    QApplication.processEvents()
+    QTest.qWait(16)
+    QApplication.processEvents()
     chip_buttons = chips.findChildren(QPushButton)
     result["checks"]["attachment_chip_visible"] = (
         chips.isVisible() and len(chip_buttons) == len(attachments) == 1
@@ -350,6 +355,9 @@ def run_projects_smoke(page: ProjectsWorkspacePage, store: ProjectWorkspaceStore
 
     page.show_list()
     page.search.setText("this-project-does-not-exist")
+    # SearchField deliberately debounces typing (180 ms); wait for its
+    # query_changed signal before asserting the empty-result UI.
+    QTest.qWait(240)
     QApplication.processEvents()
     result["checks"]["empty_search_state"] = page.empty.isVisible()
     assert result["checks"]["empty_search_state"], "Empty search state is not visible."
