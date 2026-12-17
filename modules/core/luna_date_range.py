@@ -1,154 +1,134 @@
-"""luna_date_range — نطاقات تواريخ وتكرارات (يومي، أسبوعي، شهري) بلا مكتبات.
+"""luna_date_range — توليد نطاقات تواريخ وقوائم.
 
-على datetime.date القياسية مع تجاوز نهايات الشهر وعدّ الأيام.
-مكتبة قياسية فقط، بلا اعتماديات. جزء من دفعة w6 في LUNA.
+أيام وأشهر وشبكات تقويم. مكتبة قياسية فقط.
+جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-import datetime as _dt
+from modules.core.luna_date_diff import (
+    add_days,
+    days_in_month,
+    is_leap,
+    to_ordinal,
+    validate_date,
+)
 
 
-def parse_date(text):
-    "يحلل تاريخ ISO (YYYY-MM-DD) أو يرفع خطأ."
-    try:
-        return _dt.date.fromisoformat(str(text or "").strip())
-    except ValueError as exc:
-        raise ValueError("invalid date: " + str(text)) from exc
-
-
-def parse_or_none(text):
-    "تحليل متسامح: يرجع None لغير الصالح."
-    try:
-        return parse_date(text)
-    except ValueError:
-        return None
-
-
-def days_between(start, end):
-    "عدد الأيام بين تاريخين (سالب لو معكوس)."
-    a = start if isinstance(start, _dt.date) else parse_date(start)
-    b = end if isinstance(end, _dt.date) else parse_date(end)
-    return (b - a).days
-
-
-def iterate_days(start, end, step=1):
-    "يولد تواريخ من البداية للنهاية بخطوة أيام."
-    a = start if isinstance(start, _dt.date) else parse_date(start)
-    b = end if isinstance(end, _dt.date) else parse_date(end)
-    if step <= 0:
+def date_range(start, end, step_days=1):
+    "كل التواريخ من البداية للنهاية (شاملة)."
+    step_days = int(step_days)
+    if step_days <= 0:
         raise ValueError("step must be positive")
+    validate_date(*start)
+    validate_date(*end)
     out = []
-    current = a
-    while current <= b:
+    current = start
+    while current <= end:
         out.append(current)
-        current += _dt.timedelta(days=step)
+        current = add_days(current, step_days)
     return out
 
 
-def iterate_weeks(start, end, weekday=0):
-    "يولد أيام أسبوع محددة (0=اثنين) داخل النطاق."
+def month_range(start_year, start_month, count):
+    "أزواج (سنة، شهر) لعدد أشهر."
+    start_year = int(start_year)
+    start_month = int(start_month)
+    count = int(count)
+    if count < 0:
+        raise ValueError("count must be >= 0")
+    if start_month < 1 or start_month > 12:
+        raise ValueError("bad month")
     out = []
-    for day in iterate_days(start, end):
-        if day.weekday() == weekday:
-            out.append(day)
-    return out
-
-
-def _add_months_safe(day, months):
-    "يضيف أشهرًا مع قصر اليوم على نهاية الشهر."
-    month_index = day.month - 1 + months
-    year = day.year + month_index // 12
-    month = month_index % 12 + 1
-    import calendar as _cal
-    last = _cal.monthrange(year, month)[1]
-    return _dt.date(year, month, min(day.day, last))
-
-
-def iterate_months(start, end, step=1, preserve_eom=False):
-    "يولد تواريخ شهريًا مع تعامل آمن مع نهايات الشهور."
-    a = start if isinstance(start, _dt.date) else parse_date(start)
-    b = end if isinstance(end, _dt.date) else parse_date(end)
-    if step <= 0:
-        raise ValueError("step must be positive")
-    out = []
-    import calendar as _cal
-    eom_anchor = a.day == _cal.monthrange(a.year, a.month)[1]
-    count = 0
-    while True:
-        candidate = _add_months_safe(a, step * count)
-        if preserve_eom and eom_anchor:
-            import calendar as _cal2
-            last = _cal2.monthrange(candidate.year, candidate.month)[1]
-            candidate = candidate.replace(day=last)
-        if candidate > b:
-            break
-        out.append(candidate)
-        count += 1
-    return out
-
-
-def month_starts(start, end):
-    "أول يوم لكل شهر في النطاق."
-    out = []
-    a = start if isinstance(start, _dt.date) else parse_date(start)
-    b = end if isinstance(end, _dt.date) else parse_date(end)
-    cursor = _dt.date(a.year, a.month, 1)
-    while cursor <= b:
-        if cursor >= a:
-            out.append(cursor)
-        cursor = _add_months_safe(cursor, 1)
-    return out
-
-
-def quarters_in(start, end):
-    "أرباع السنة الممثلة بأول أيامها داخل النطاق."
-    out = []
-    a = start if isinstance(start, _dt.date) else parse_date(start)
-    b = end if isinstance(end, _dt.date) else parse_date(end)
-    year = a.year
-    quarter = (a.month - 1) // 3
-    while True:
-        month = quarter * 3 + 1
-        cursor = _dt.date(year, month, 1)
-        if cursor > b:
-            break
-        if cursor >= a:
-            out.append(cursor)
-        quarter += 1
-        if quarter == 4:
-            quarter = 0
+    year, month = start_year, start_month
+    for _ in range(count):
+        out.append((year, month))
+        month += 1
+        if month > 12:
+            month = 1
             year += 1
     return out
 
 
-def is_weekend(day, weekend={4, 5}):
-    "هل يوم نهاية أسبوع (جمعة وسبت افتراضيًا كمصر)."
-    return day.weekday() in weekend
+def calendar_month(year, month, start_weekday=6):
+    "شبكة شهر: أسابيع بقوائم (0 = فراغ)."
+    validate_date(year, month, 1)
+    start_weekday = int(start_weekday)
+    if start_weekday < 0 or start_weekday > 6:
+        raise ValueError("bad start weekday")
+    weekday = (to_ordinal(year, month, 1) + 6) % 7
+    offset = (weekday - start_weekday) % 7
+    weeks = []
+    week = [0] * offset
+    for day in range(1, days_in_month(year, month) + 1):
+        week.append(day)
+        if len(week) == 7:
+            weeks.append(week)
+            week = []
+    if week:
+        week.extend([0] * (7 - len(week)))
+        weeks.append(week)
+    return weeks
 
 
-def split_range(start, end, parts):
-    "يقسم نطاقًا إلى أجزاء متساوية تقريبًا من أزواج (بداية، نهاية)."
-    total = days_between(start, end)
-    if parts <= 0:
-        raise ValueError("parts must be positive")
-    if total < 0:
-        raise ValueError("start must be <= end")
+def weekly_slots(start, count, step_days=7):
+    "حصص أسبوعية من تاريخ."
+    count = int(count)
+    if count < 0:
+        raise ValueError("count must be >= 0")
+    return [add_days(start, i * int(step_days)) for i in range(count)]
+
+
+def days_in_year(year):
+    "365 أو 366."
+    year = int(year)
+    return 366 if is_leap(year) else 365
+
+
+def year_dates(year):
+    "كل أيام السنة."
+    year = int(year)
     out = []
-    a = start if isinstance(start, _dt.date) else parse_date(start)
-    b = end if isinstance(end, _dt.date) else parse_date(end)
-    chunk = total // parts
-    extra = total % parts
-    cursor = a
-    for i in range(parts):
-        span = chunk + (1 if i < extra else 0)
-        piece_end = cursor + _dt.timedelta(days=span)
-        out.append((cursor, min(piece_end, b)))
-        cursor = piece_end + _dt.timedelta(days=1)
+    current = (year, 1, 1)
+    for _ in range(days_in_year(year)):
+        out.append(current)
+        current = add_days(current, 1)
+    return out
+
+
+def first_last_of_month(year, month):
+    "(أول يوم، آخر يوم)."
+    validate_date(year, month, 1)
+    return (int(year), int(month), 1), (int(year), int(month), days_in_month(year, month))
+
+
+def weekends_in_month(year, month):
+    "أيام السبت والأحد في شهر."
+    first, last = first_last_of_month(year, month)
+    out = []
+    current = first
+    while current <= last:
+        weekday = (to_ordinal(*current) + 6) % 7
+        if weekday >= 5:
+            out.append(current)
+        current = add_days(current, 1)
+    return out
+
+
+def business_days(start, end, holidays=None):
+    "أيام عمل مستثنيًا العطل المحددة."
+    holidays = set(holidays or [])
+    out = []
+    current = start
+    while current <= end:
+        weekday = (to_ordinal(*current) + 6) % 7
+        if weekday < 5 and current not in holidays:
+            out.append(current)
+        current = add_days(current, 1)
     return out
 
 
 __all__ = [
-    "parse_date", "parse_or_none", "days_between", "iterate_days",
-    "iterate_weeks", "iterate_months", "month_starts", "quarters_in",
-    "is_weekend", "split_range",
+    "date_range", "month_range", "calendar_month", "weekly_slots",
+    "days_in_year", "year_dates", "first_last_of_month",
+    "weekends_in_month", "business_days",
 ]
