@@ -131,12 +131,13 @@ def test_vault_rejects_unsafe_names(tmp_path):
         assert error.value.reason == "name_invalid"
 
 
-def test_vault_lists_only_valid_names(tmp_path):
+def test_vault_lists_only_valid_names_in_sorted_order(tmp_path):
     vault = SecretVault(tmp_path, backend=FakeDpapiBackend())
     vault.set_secret("good.one", b"1")
     vault.set_secret("good-two", b"2")
     (tmp_path / "BAD name.secret").write_bytes(b"junk")
-    assert vault.list_names() == ("good-one"[:0] + "good.two", "good-two")
+    # الترتيب ASCII: '-' (45) يسبق '.' (46)، والأحرف الكبيرة تُفلتر لأنها أسماء غير صالحة.
+    assert vault.list_names() == ("good-two", "good.one")
 
 
 def test_is_supported_matches_platform():

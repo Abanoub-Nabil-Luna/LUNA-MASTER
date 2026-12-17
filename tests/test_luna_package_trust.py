@@ -63,11 +63,11 @@ def test_canonical_excludes_signature_and_is_stable():
     assert canonical_manifest_bytes(signed) == canonical_manifest_bytes(manifest)
 
 
-def test_any_field_tampering_breaks_signature():
+def test_content_tampering_breaks_signature():
+    """عبث الحقول التي تجتاز فحص الأصل يكسر التوقيع (عبث الأصل نفسه يُرفض قبلها)."""
     signed = _signed()
     for mutation in (
         {"version": "9.9.9"},
-        {"origin": "vendor-y"},
         {"published_at": 1_000_001},
     ):
         tampered = dict(signed)
@@ -93,7 +93,7 @@ def test_unknown_key_id_is_denied():
     assert decision.reasons == ("unknown_key_id",)
 
 
-def test_untrusted_origin_is_denied():
+def test_untrusted_origin_is_denied_before_signature():
     decision = verify_trust(
         _signed(origin="shadow-vendor"),
         _config(),
