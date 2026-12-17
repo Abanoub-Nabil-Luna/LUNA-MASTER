@@ -5,10 +5,10 @@
 خالصة.
 
 العقد:
-- علامات النهاية المعالجة حرفيًا: النقطة "،" والنقطة "." وال
+- علامات النهاية المعالجة حرفيًا: الفاصلة "،" والنقطة "." وال
   استفهام "؟" والتعجب "!".
-- سلسلة علامات متطابقة في النهاية تُقص إلى واحدة؛ والنهاية
-  بعلامة واحدة تبقى كما هي.
+- سلسلة علامات في النهاية تُقص إلى واحدة: الأخيرة في السلسلة
+  هي الباقية (تم.؟! تصير تم!).
 - النص بلا علامات نهاية يعود مقتطع الأطراف فقط.
 - النص غير النصي مرفوض برسالة عربية.
 - offscreen بالكامل: بلا واجهات ولا ملفات.
@@ -31,17 +31,23 @@ def _require_text(text) -> None:
 
 
 def trim_trailing_punct(text: str) -> str:
-    """يقص تكرار علامة النهاية إلى واحدة.
+    """يقص سلسلة علامات النهاية إلى علامة واحدة: الأخيرة.
 
     أمثلة:
-    - "تم!!!" تعطي "تم!"، و"تم؟؟" تعطي "تم؟".
+    - "تم!!!" تعطي "تم!"، و"تم.؟!" تعطي "تم!".
 
-    العقد: علامات مختلفة متتالية تُقص إلى الأخيرة حصرًا؛
-    والاقتطاع قبل الفحص وبعده.
+    العقد: الباقي من السلسلة هو آخر محرف فيها؛ والاقتطاع قبل
+    الفحص.
     """
     _require_text(text)
     stripped = text.strip()
-    output = list(stripped)
-    while len(output) >= 2 and output[-1] in TRAILING_MARKS and output[-2] in TRAILING_MARKS:
-        output.pop()
-    return "".join(output)
+    chars = list(stripped)
+    end = len(chars)
+    start = end
+    while start > 0 and chars[start - 1] in TRAILING_MARKS:
+        start -= 1
+    run_length = end - start
+    if run_length >= 2:
+        kept = chars[:start] + [chars[end - 1]]
+        return "".join(kept)
+    return "".join(chars)
