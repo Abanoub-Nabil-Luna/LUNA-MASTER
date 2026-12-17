@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import threading
 import time
@@ -68,6 +69,13 @@ SOURCE_PREFIX = 'task:'
 EVENT_SOURCE = 'task_orchestrator'
 STATE_WAITING_APPROVAL = 'waiting_approval'
 STATE_NEEDS_RECONCILIATION = 'needs_reconciliation'
+
+# المهام الفرعية (بند 56): أب مجمّع لا ينفذ بنفسه — كل فرعية مهمة دائمة كاملة
+# المواصفات (طابور/موافقات/سجل مآثر/سجل حياة/تحقق)، والأب لا يُعلن إكماله
+# إلا بعد تحقق كل الفرقية. الحد يوافق حد مهام الفريق الواحد في luna_agent_teams.
+MAX_SUBTASKS = 12
+PARENT_PREFIX = 'parent-'
+_AGENT_ROLE_RE = re.compile(r'[a-z][a-z0-9_]{0,40}\Z')
 
 
 class TaskOrchestratorError(RuntimeError):
@@ -109,6 +117,7 @@ class AgentTaskOrchestrator:
         self._queue = queue
         self._verifier = verifier
         self._default_executor: Callable[[Any], str] | None = None
+        self._agent_executors: dict[str, Callable[[Any], str]] = {}
         self._store_dir = Path(store_dir).expanduser()
         self._lock = threading.RLock()
         self._exec_lock = threading.Lock()
@@ -185,12 +194,16 @@ class AgentTaskOrchestrator:
     # --- الإدخال -------------------------------------------------------------------
     def submit(self, goal: str, steps: list[dict], *, priority: int = DEFAULT_PRIORITY,
                mode: str = 'other',
-               verifier: Callable[[dict, dict], tuple[bool, str]] | None = None) -> dict:
+               verifier: Callable[[dict, dict], tuple[bool, str]] | None = None,
+               agent_role: str | None = None,
+               parent_task_id: str | None = None) -> dict:
         """ينشئ مهمة دائمة من خطوات ويدخلها طابور الأولويات.
 
         كل خطوة قاموس: {name, payload?, idempotency_key?, external?, permission?, target?}.
         الخطوة الخارجية (external=True) تحتاج permission من PERMISSION_LEVELS —
         ولها مفتاح idempotency تلقائي إن لم يقدَّم؛ وتُنفَّذ فقط بعد موافقة مُستهلكة.
+        agent_role يربط المهمة بدور وكيل (توزيع على الوكلاء — بند 56)؛
+        parent_task_id يربطها بمهمة أب تجمع نتائج الفرقية.
         """
         goal_text = str(goal or '').strip()
         if not goal_text or len(goal_text) > 500:
@@ -203,6 +216,17 @@ class AgentTaskOrchestrator:
             raise TaskOrchestratorError('priority must be an integer') from None
         if not MIN_PRIORITY <= level <= MAX_PRIORITY:
             raise TaskOrchestratorError(f'priority must be within [{MIN_PRIORITY}, {MAX_PRIORITY}]')
+        role = str(agent_role or '').strip()
+        if role and not _AGENT_ROLE_RE.fullmatch(role):
+            raise TaskOrchestratorError(
+                'agent role must match [a-z][a-z0-9_]{0,40}') from None
+        parent_id = None
+        if parent_task_id is not None:
+            parent_id = str(parent_task_id).strip() or None
+            if parent_id is not None and (
+                    not parent_id.startswith(PARENT_PREFIX) or '/' in parent_id
+                    or '\\' in parent_id or '..' in parent_id or len(parent_id) > 80):
+                raise TaskOrchestratorError('parent task id is not a parent container id')
 
         runner_steps: list[dict] = []
         specs: list[dict | None] = []
@@ -245,6 +269,10 @@ class AgentTaskOrchestrator:
                       for step, spec in zip(task.steps, specs)},
             'created_at': _now_iso(),
         }
+        if role:
+            meta['agent_role'] = role
+        if parent_id:
+            meta['parent_task_id'] = parent_id
         journal_id = None
         try:
             journal_id = int(self._lifecycle.begin(meta['mode']))
@@ -268,8 +296,238 @@ class AgentTaskOrchestrator:
             'task_id': task.id, 'goal': scrub_text(goal_text, max_chars=200),
             'priority': level, 'journal_id': journal_id, 'steps': len(task.steps),
         })
+        if parent_id:
+            self._publish('task.subtask', {
+                'task_id': task.id, 'parent_id': parent_id, 'agent_role': role})
         return {'task_id': task.id, 'journal_id': journal_id,
                 'priority': level, 'steps': len(task.steps)}
+
+    # --- المهام الفرعية والتوزيع على الوكلاء (بند 56) --------------------------------
+    def submit_parent(self, goal: str, subtasks: list[dict], *,
+                      priority: int = DEFAULT_PRIORITY, mode: str = 'other') -> dict:
+        """ينشئ أبًا مجمّعًا وفرعية حقيقية موزعة على أدوار وكلاء.
+
+        كل فرعية مهمة دائمة مستقلة بكل مسار الأمان (موافقات لكل خطوة خارجية،
+        سجل مآثر لكل أثر، سجل حياة، تحقق قبل إعلان إكمالها). الأب لا ينفذ شيئًا:
+        حالته مشتقة من الفرقية ولا يُنشر completed له إلا بعد تحقق كل فرعية.
+        كل عنصر في subtasks: {goal, steps, agent_role?, priority?}.
+        """
+        goal_text = str(goal or '').strip()
+        if not goal_text or len(goal_text) > 500:
+            raise TaskOrchestratorError('goal is required (max 500 chars)')
+        if type(subtasks) is not list or not 1 <= len(subtasks) <= MAX_SUBTASKS:
+            raise TaskOrchestratorError(
+                f'subtasks must be a list of 1..{MAX_SUBTASKS} items')
+        try:
+            level = int(priority)
+        except (TypeError, ValueError):
+            raise TaskOrchestratorError('priority must be an integer') from None
+        if not MIN_PRIORITY <= level <= MAX_PRIORITY:
+            raise TaskOrchestratorError(f'priority must be within [{MIN_PRIORITY}, {MAX_PRIORITY}]')
+
+        normalized: list[tuple[str, list[dict], str, int]] = []
+        for index, raw in enumerate(subtasks):
+            if type(raw) is not dict:
+                raise TaskOrchestratorError(f'subtask {index}: must be an object')
+            sub_goal = str(raw.get('goal') or '').strip()
+            if not sub_goal or len(sub_goal) > 500:
+                raise TaskOrchestratorError(
+                    f'subtask {index}: goal is required (max 500 chars)')
+            sub_steps = raw.get('steps')
+            if type(sub_steps) is not list or not sub_steps:
+                raise TaskOrchestratorError(f'subtask {index}: at least one step is required')
+            sub_role = str(raw.get('agent_role') or '').strip()
+            if sub_role and not _AGENT_ROLE_RE.fullmatch(sub_role):
+                raise TaskOrchestratorError(
+                    f'subtask {index}: agent role must match [a-z][a-z0-9_]{{0,40}}')
+            try:
+                sub_level = int(raw.get('priority', level))
+            except (TypeError, ValueError):
+                raise TaskOrchestratorError(
+                    f'subtask {index}: priority must be an integer') from None
+            if not MIN_PRIORITY <= sub_level <= MAX_PRIORITY:
+                raise TaskOrchestratorError(
+                    f'subtask {index}: priority must be within [{MIN_PRIORITY}, {MAX_PRIORITY}]')
+            normalized.append((sub_goal, sub_steps, sub_role, sub_level))
+
+        parent_id = f'{PARENT_PREFIX}{uuid.uuid4().hex[:16]}'
+        journal_id = None
+        created: list[dict] = []
+        try:
+            journal_id = int(self._lifecycle.begin(str(mode or 'other')[:16]))
+            for sub_goal, sub_steps, sub_role, sub_level in normalized:
+                created.append(self.submit(
+                    sub_goal, sub_steps, priority=sub_level, mode=mode,
+                    agent_role=sub_role or None, parent_task_id=parent_id))
+        except BaseException:
+            # تراجع ذري: لا يُترك أب نصف مُنشأ — تُلغى الفرقية المنشأة وسجل الأب،
+            # ويرتفع الخطأ الأصلي كما هو.
+            for row in created:
+                try:
+                    self.cancel(str(row['task_id']))
+                except Exception:
+                    pass
+            if journal_id:
+                try:
+                    self._lifecycle.cancel_if_active(journal_id)
+                except Exception:
+                    pass
+            raise
+
+        roles = {row['task_id']: sub_role
+                 for row, (_, _, sub_role, _) in zip(created, normalized)}
+        meta = {
+            'kind': 'parent', 'task_id': parent_id, 'goal': goal_text[:500],
+            'subtask_ids': [row['task_id'] for row in created],
+            'agent_roles': roles, 'priority': level,
+            'mode': str(mode or 'other')[:16], 'journal_id': journal_id,
+            'created_at': _now_iso(), 'derived_state': 'running',
+        }
+        self._write_meta(parent_id, meta)
+        self._publish('task.created', {
+            'task_id': parent_id, 'goal': scrub_text(goal_text, max_chars=200),
+            'priority': level, 'journal_id': journal_id, 'steps': len(created),
+        })
+        return {'task_id': parent_id, 'journal_id': journal_id,
+                'subtask_ids': [row['task_id'] for row in created]}
+
+    def bind_agent(self, role: str, executor: Callable[[Any], str]) -> None:
+        """يربط منفّذًا بدور وكيل — مهام ذلك الدور تُنفَّذ به دون منفّذ عام."""
+        role_text = str(role or '').strip()
+        if not _AGENT_ROLE_RE.fullmatch(role_text):
+            raise TaskOrchestratorError('agent role must match [a-z][a-z0-9_]{0,40}')
+        if not callable(executor):
+            raise TaskOrchestratorError('executor must be callable')
+        self._agent_executors[role_text] = executor
+
+    def _parent_children(self, meta: dict) -> list[dict]:
+        rows: list[dict] = []
+        for cid in meta.get('subtask_ids') or []:
+            child_meta = self.load_meta(str(cid)) or {}
+            outcome = child_meta.get('last_outcome')
+            outcome = outcome if type(outcome) is dict else {}
+            try:
+                durable = self._runner.get(str(cid)) if hasattr(self._runner, 'get') else None
+            except Exception:
+                durable = None
+            durable_state = durable.get('state') if isinstance(durable, dict) else None
+            rows.append({
+                'task_id': str(cid),
+                'agent_role': str(child_meta.get('agent_role') or ''),
+                'state': str(outcome.get('state') or durable_state or 'pending'),
+                'durable_state': durable_state,
+                'verified': bool(outcome.get('verified')),
+                'error': str(outcome.get('reason') or ''),
+            })
+        return rows
+
+    @staticmethod
+    def _derive_parent_state(rows: list[dict]) -> tuple[str, bool, str]:
+        """حالة الأب مشتقة حصرًا من نتائج الفرقية الموثقة — لا إعلان قبل تحققها."""
+        if not rows:
+            return 'failed', False, 'parent has no subtasks'
+        failed_states = ('failed', 'verification_failed', 'denied', 'error')
+        terminal_states = ('completed', 'failed', 'verification_failed',
+                           'denied', 'error', 'cancelled')
+        for row in rows:
+            if row['state'] in failed_states:
+                return 'failed', False, (row['error']
+                                         or f"subtask {row['task_id']} is {row['state']}")
+        if all(row['state'] == 'completed' and row['verified'] for row in rows):
+            return 'completed', True, ''
+        if all(row['state'] in terminal_states for row in rows):
+            return 'cancelled', False, ''
+        return 'running', False, ''
+
+    def _refresh_parent(self, parent_id: str) -> str:
+        """يعيد اشتقاق حالة الأب ويحسم سجل حياته عند الانتقال لحالة نهائية."""
+        with self._lock:
+            meta = self.load_meta(parent_id)
+            if meta is None or meta.get('kind') != 'parent':
+                return 'unknown'
+            rows = self._parent_children(meta)
+            state, all_verified, first_error = self._derive_parent_state(rows)
+            previous = str(meta.get('derived_state') or '')
+            if state == previous:
+                return state
+            meta['derived_state'] = state
+            if state == 'failed':
+                meta['parent_error'] = scrub_text(first_error, max_chars=300)
+            self._write_meta(parent_id, meta)
+        journal_id = int(meta.get('journal_id') or 0)
+        try:
+            if state == 'completed' and journal_id:
+                self._lifecycle.complete(journal_id, verified=all_verified)
+            elif state == 'failed' and journal_id:
+                self._lifecycle.fail(journal_id, 'SubtaskFailed')
+            elif state == 'cancelled' and journal_id:
+                self._lifecycle.cancel_if_active(journal_id)
+        except Exception as exc:
+            # العرض يُعلن من الفرقية مهما كان؛ عطل السجل يُوثق في الmeta ليظهر في parent_status.
+            try:
+                current = self.load_meta(parent_id) or {}
+                current['journal_error'] = scrub_text(repr(exc), max_chars=120)
+                self._write_meta(parent_id, current)
+            except TaskOrchestratorError:
+                pass
+        if state == 'completed':
+            self._publish('task.completed', {
+                'task_id': parent_id, 'verified': all_verified})
+        elif state == 'failed':
+            self._publish('task.failed', {
+                'task_id': parent_id,
+                'error': scrub_text(first_error, max_chars=300)})
+        elif state == 'cancelled':
+            self._publish('task.cancelled', {
+                'task_id': parent_id, 'reason': 'all subtasks cancelled'})
+        return state
+
+    def parent_status(self, parent_id: str) -> dict:
+        """حالة الأب: الفرقية لكل وكيل، وتقدم كل دور ونتائجه وأخطاؤه."""
+        pid = str(parent_id or '').strip()
+        meta = self.load_meta(pid)
+        if meta is None or meta.get('kind') != 'parent':
+            raise TaskOrchestratorError(f'unknown parent task: {pid!r}')
+        rows = self._parent_children(meta)
+        agents: dict[str, dict] = {}
+        for row in rows:
+            role = row['agent_role'] or 'unassigned'
+            bucket = agents.setdefault(
+                role, {'total': 0, 'completed': 0, 'failed': 0, 'active': 0})
+            bucket['total'] += 1
+            if row['state'] == 'completed' and row['verified']:
+                bucket['completed'] += 1
+            elif row['state'] in ('failed', 'verification_failed', 'denied', 'error'):
+                bucket['failed'] += 1
+            else:
+                bucket['active'] += 1
+        state, all_verified, first_error = self._derive_parent_state(rows)
+        return {
+            'parent_id': pid, 'goal': str(meta.get('goal') or ''),
+            'state': state, 'recorded_state': str(meta.get('derived_state') or ''),
+            'verified': all_verified, 'subtasks': rows, 'agents': agents,
+            'journal_id': int(meta.get('journal_id') or 0),
+            'first_error': first_error,
+            'journal_error': str(meta.get('journal_error') or ''),
+        }
+
+    def list_parents(self) -> list[dict]:
+        """كل الأبوات المحفوظة على القرص — تظل ظاهرة بعد إعادة التشغيل."""
+        try:
+            paths = sorted((self._store_dir / 'meta').glob(f'{PARENT_PREFIX}*.json'))
+        except OSError:
+            return []
+        rows: list[dict] = []
+        for path in paths:
+            meta = self.load_meta(path.stem)
+            if meta is not None and meta.get('kind') == 'parent':
+                rows.append({
+                    'parent_id': path.stem,
+                    'goal': str(meta.get('goal') or ''),
+                    'subtask_ids': [str(x) for x in meta.get('subtask_ids') or []],
+                    'derived_state': str(meta.get('derived_state') or ''),
+                })
+        return rows
 
     # --- بوابة الأمان قبل التنفيذ ----------------------------------------------------
     def _step_source(self, task_id: str, step_id: str) -> str:
@@ -383,8 +641,34 @@ class AgentTaskOrchestrator:
                 return False, f"step {step.get('id')} produced an empty result"
         return True, 'all steps completed with verified effects'
 
+    def _record_outcome(self, task_id: str, meta: dict, result: dict) -> None:
+        """يثبت نتيجة الإنهاء في الmeta — الأب واللوحة يقرآن هذا التوثيق."""
+        fresh = self.load_meta(task_id)
+        record = dict(fresh) if fresh is not None else dict(meta)
+        record['last_outcome'] = {
+            'state': str(result.get('state') or ''),
+            'verified': bool(result.get('verified')),
+            'reason': scrub_text(str(result.get('reason') or ''), max_chars=200),
+        }
+        self._write_meta(task_id, record)
+        role = str(record.get('agent_role') or '')
+        if role:
+            payload: dict = {'task_id': task_id, 'agent_role': role,
+                             'state': str(result.get('state') or 'unknown')}
+            if result.get('state') in ('failed', 'verification_failed', 'error') \
+                    and result.get('reason'):
+                payload['error'] = scrub_text(str(result['reason']), max_chars=200)
+            self._publish('subagent.state', payload)
+        if record.get('parent_task_id'):
+            self._refresh_parent(str(record['parent_task_id']))
+
     def _finalize(self, task_id: str, task: dict, meta: dict) -> dict:
         """التحقق من المخرجات قبل إعلان الإكمال — بلا تحقق ناجح لا يُنشر completed."""
+        result = self._finalize_checked(task_id, task, meta)
+        self._record_outcome(task_id, meta, result)
+        return result
+
+    def _finalize_checked(self, task_id: str, task: dict, meta: dict) -> dict:
         journal_id = int(meta.get('journal_id') or 0)
         state = str(task.get('state'))
         if state == ORCH_COMPLETED:
@@ -483,10 +767,16 @@ class AgentTaskOrchestrator:
             journal_id = int(meta.get('journal_id') or 0)
             if journal_id:
                 self._lifecycle.answer_approval(journal_id, True)
-            user_executor = executor if executor is not None else self._default_executor
+            role = str(meta.get('agent_role') or '')
+            role_executor = self._agent_executors.get(role) if role else None
+            user_executor = executor if executor is not None else (
+                role_executor or self._default_executor)
             if user_executor is None:
                 raise TaskOrchestratorError(
                     'no executor is bound — pass an executor or call bind_executor() first')
+            if role:
+                self._publish('subagent.state', {
+                    'task_id': tid, 'state': 'running', 'agent_role': role})
             try:
                 # قرار المصالحة الصريح (resolve_effect) وحده يفوّض إعادة خطوات
                 # كانت running وقت الانهيار — بلا قرار تبقى fail-closed محجوبة.
@@ -520,7 +810,10 @@ class AgentTaskOrchestrator:
                 break
             request_id = str(item[0])
             if request_id in visited:
-                continue  # أُعيد إدراجها موقوفة في نفس الاستدعاء — الدورة التالية تزارها
+                # أُعيد إدراجها موقوفة أثناء نفس الاستدعاء — لا تُسقط من الطابور:
+                # تُعاد الآن لتُزار في دورة لاحقة (سحبها أعلاه أخرجها فعليًا).
+                self._park(request_id, self.load_meta(request_id) or {})
+                continue
             visited.add(request_id)
             try:
                 results.append(self.execute_task(request_id))
@@ -536,9 +829,37 @@ class AgentTaskOrchestrator:
 
     # --- الإلغاء التعاوني -------------------------------------------------------------
     def cancel(self, task_id: str, reason: str = '') -> dict:
-        """إلغاء تعاوني متدرج: الطابور ← المشغّل الدائم ← سجل الحياة."""
+        """إلغاء تعاوني متدرج: الطابور ← المشغّل الدائم ← سجل الحياة.
+
+        لمهمة أب: يُمدد الإلغاء لكل فرعية غير منتهية (كل واحدة عبر نفس
+        المسار المتدرج)، ثم يُحسم سجل الأب — الفرقية المنتهية لا تُمس.
+        """
         tid = str(task_id or '').strip()
         safe_reason = scrub_text(str(reason or ''), max_chars=120)
+        parent_meta = self.load_meta(tid)
+        if parent_meta is not None and parent_meta.get('kind') == 'parent':
+            subtasks = [str(x) for x in parent_meta.get('subtask_ids') or []]
+            subtask_results = []
+            for cid in subtasks:
+                try:
+                    subtask_results.append(self.cancel(cid, reason=safe_reason))
+                except TaskOrchestratorError as exc:
+                    subtask_results.append({'task_id': cid, 'error': scrub_text(
+                        str(exc), max_chars=160)})
+            journal_id = int(parent_meta.get('journal_id') or 0)
+            lifecycle_cancelled = False
+            if journal_id:
+                try:
+                    lifecycle_cancelled = bool(self._lifecycle.cancel_if_active(journal_id))
+                except Exception:
+                    lifecycle_cancelled = False
+            parent_meta['derived_state'] = 'cancelled'
+            self._write_meta(tid, parent_meta)
+            self._publish('task.cancelled', {
+                'task_id': tid, 'reason': safe_reason or 'parent cancelled'})
+            return {'task_id': tid, 'parent_cancelled': True,
+                    'subtasks': subtask_results,
+                    'lifecycle_cancelled': lifecycle_cancelled}
         queued = False
         if self._queue is not None:
             try:
@@ -673,6 +994,22 @@ class AgentTaskOrchestrator:
         summary['unresolved_effects'] = [
             {'key': row.get('key', ''), 'task_id': row.get('task_id', ''),
              'step_id': row.get('step_id', '')} for row in self._ledger.unresolved()]
+        # أبوات المهام الفرعية: حالتها مشتقة من الفرقية (على القرص) — الاستعادة
+        # تعيد الاشتقاق وتحسم أي أب بلغ نهايته أثناء توقف التطبيق، بلا تنفيذ.
+        parents: list[dict] = []
+        try:
+            parent_paths = sorted(
+                (self._store_dir / 'meta').glob(f'{PARENT_PREFIX}*.json'))
+        except OSError:
+            parent_paths = []
+        for path in parent_paths:
+            try:
+                parents.append({'parent_id': path.stem,
+                                'state': self._refresh_parent(path.stem)})
+            except Exception as exc:
+                parents.append({'parent_id': path.stem,
+                                'error': scrub_text(repr(exc), max_chars=120)})
+        summary['parents'] = parents
         return summary
 
     # --- الحالة الموحدة ----------------------------------------------------------------
