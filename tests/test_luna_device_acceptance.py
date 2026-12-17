@@ -245,6 +245,43 @@ def test_render_report_deterministic_arabic():
     assert "#{}/pairing نجح [aaaaaaaaaaaa]".format(4) in once
 
 
+# -- توسعات حدية (دفعة تكميلية) ------------------------------------------------
+
+def test_only_skipped_is_incomplete_not_failed():
+    session, _ = _session()
+    _fill(session, statuses={"live_registry": "skipped", "runtime_rows": "skipped", "pairing": "skipped"})
+    verdict = session.verdict()
+    assert verdict.status == "incomplete"
+    assert verdict.failing == ()
+    assert len(verdict.skipped) == 3
+
+
+def test_bool_system_number_rejected():
+    # bool عدد صحيح في بايثون: يجب رفضه صراحةً.
+    with pytest.raises(SessionError) as bool_system:
+        _check(True, "live_registry")
+    assert bool_system.value.reason == "system_number_invalid"
+
+
+def test_render_unknown_status_and_verdict_passthrough():
+    report = {"machine_tag": "m", "verdict": "future-verdict", "checks": [
+        {"system_number": 60, "check_name": "ok", "status": "odd-status", "output_digest": None},
+    ]}
+    rendered = render_acceptance_report(report)
+    assert "future-verdict" in rendered   # رموز مجهولة تُعرض كما هي
+    assert "odd-status" in rendered
+
+
+def test_merge_then_fill_works_on_merged_session():
+    a, _ = _session()
+    b, _ = _session()
+    a.add_check(_check(60, "live_registry"))
+    b.add_check(_check(4, "pairing"))
+    merged = a.merge(b)
+    merged.add_check(_check(60, "runtime_rows"))
+    assert merged.verdict().status == "passed"  # اكتملت القائمة بعد الدمج
+
+
 def test_render_rejects_malformed_reports():
     with pytest.raises(SessionError) as not_object:
         render_acceptance_report("nope")
