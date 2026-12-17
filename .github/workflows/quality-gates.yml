@@ -1,8 +1,6 @@
-name: VEIO Quality gates (Linux, fast)
+name: VEIO Quality gates (Windows, fast)
 
-# المرحلة الأولى: حواجز سريعة على منصة ثانية — ruff + اختبارات المعمارية
-# والأساسيات. ليست بديلًا عن سلسلة Windows الكاملة (تبقى المصدر المعتمد
-# لتجربة الإصدار) بل إنذار مبكر مستقل عن تخصيص Windows runners.
+# Windows is the sole supported desktop and CI validation platform.
 
 on:
   pull_request:
@@ -21,7 +19,7 @@ permissions:
 jobs:
   quality:
     name: Lint + architecture guards + coverage sample
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 20
     env:
       PYTHONUTF8: "1"
@@ -43,10 +41,6 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "ruff>=0.8" "pytest>=8.0" "pytest-cov>=6.0" "PySide6>=6.6"
 
-      - name: Install Qt offscreen runtime libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y libegl1 libgl1 libxkbcommon-x11-0
       - name: Ruff (error rules)
         run: python -m ruff check .
 
@@ -66,79 +60,9 @@ jobs:
           python scripts/measure_ui_batch.py --base "origin/${{ github.event.pull_request.base.ref }}" --head HEAD --minimum 10000 --output artifacts/ui-batch-measure.json
 
       - name: Architecture, secrets and traceability tests
-        run: |
-          python -m pytest tests/test_architecture_guards.py \
-            tests/test_foundation_secrets.py \
-            tests/test_feature_traceability.py \
-            tests/test_foundation_hardening.py \
-            tests/test_foundation_contracts.py \
-            tests/test_foundation_events_tasks.py \
-            tests/test_foundation_security_infra.py \
-            tests/test_outbound_guard.py \
-            tests/test_mcp_client.py \
-            tests/test_luna_oauth.py \
-            tests/test_app_credentials.py \
-            tests/test_veio_apps_center_contract.py \
-            tests/test_veio_connectors_approval.py \
-            tests/test_extensions_manager.py \
-            tests/test_connection_control_plane.py \
-            tests/test_connection_access.py \
-            tests/test_connection_backup.py \
-            tests/test_connection_activity.py \
-            tests/test_persistent_connection_usage.py \
-            tests/test_provider_lifecycle.py \
-            tests/test_oauth_flow_guard.py \
-            tests/test_connection_diagnostics.py \
-            tests/test_integration_policy_profiles.py \
-            tests/test_integration_policy_profile_store.py \
-            tests/test_connection_health.py \
-            tests/test_connection_reconciler.py \
-            tests/test_connection_scope_policy.py \
-            tests/test_connection_usage.py \
-            tests/test_oauth_diagnostics.py \
-            tests/test_provider_catalog.py \
-            tests/test_provider_registry.py \
-            tests/test_provider_registry_store.py \
-            tests/test_foundation_path_lock.py \
-            tests/test_path_safety.py \
-            tests/test_json_store.py \
-            tests/test_agent_task_lifecycle.py \
-            tests/test_veio_background_jobs.py \
-            tests/test_veio_session_event_store.py \
-            tests/test_session_event_store_journal.py \
-            tests/test_loky_foundation.py \
-            tests/test_veio_project_workspace.py \
-            tests/test_veio_artifact_workspace.py \
-            tests/test_veio_durable_host.py \
-            tests/test_workspace_agent_tools.py \
-            tests/test_loky_archive_index.py \
-            tests/test_group_thirteen.py \
-            tests/test_archive_center.py \
-            tests/test_proactive_wiring.py \
-            tests/test_veio_proactive_core.py \
-            tests/test_veio_poll_sources.py \
-            tests/test_veio_task_board.py \
-            tests/test_proactive_e2e.py \
-            tests/test_builtin_skill_catalog.py \
-            tests/test_smart_archive_page_contract.py \
-            tests/test_document_reader_page_markers.py \
-            tests/test_luna_team_runtime.py \
-            tests/test_luna_agent_teams.py \
-            tests/test_unification_decisions.py \
-            tests/test_life_os.py \
-            tests/test_personal_coach.py \
-            tests/test_decision_simulator.py \
-            tests/test_finance_vault.py \
-            tests/test_creative_intelligence.py \
-            tests/test_time_intelligence.py \
-            tests/test_personal_systems_ui_helpers.py \
-            tests/test_personal_systems_center_contract.py \
-            tests/test_model_router.py \
-            tests/test_model_router_astra.py \
-            tests/test_veio_glass_ui_models.py \
-            --cov=modules --cov-report=term-missing --cov-report=xml \
-            --cov-fail-under=0
-
+        shell: pwsh
+        run: >-
+          python -m pytest tests/test_architecture_guards.py  tests/test_foundation_secrets.py  tests/test_feature_traceability.py  tests/test_foundation_hardening.py  tests/test_foundation_contracts.py  tests/test_foundation_events_tasks.py  tests/test_foundation_security_infra.py  tests/test_outbound_guard.py  tests/test_mcp_client.py  tests/test_luna_oauth.py  tests/test_app_credentials.py  tests/test_veio_apps_center_contract.py  tests/test_veio_connectors_approval.py  tests/test_extensions_manager.py  tests/test_connection_control_plane.py  tests/test_connection_access.py  tests/test_connection_backup.py  tests/test_connection_activity.py  tests/test_persistent_connection_usage.py  tests/test_provider_lifecycle.py  tests/test_oauth_flow_guard.py  tests/test_connection_diagnostics.py  tests/test_integration_policy_profiles.py  tests/test_integration_policy_profile_store.py  tests/test_connection_health.py  tests/test_connection_reconciler.py  tests/test_connection_scope_policy.py  tests/test_connection_usage.py  tests/test_oauth_diagnostics.py  tests/test_provider_catalog.py  tests/test_provider_registry.py  tests/test_provider_registry_store.py  tests/test_foundation_path_lock.py  tests/test_path_safety.py  tests/test_json_store.py  tests/test_agent_task_lifecycle.py  tests/test_veio_background_jobs.py  tests/test_veio_session_event_store.py  tests/test_session_event_store_journal.py  tests/test_loky_foundation.py  tests/test_veio_project_workspace.py  tests/test_veio_artifact_workspace.py  tests/test_veio_durable_host.py  tests/test_workspace_agent_tools.py  tests/test_loky_archive_index.py  tests/test_group_thirteen.py  tests/test_archive_center.py  tests/test_proactive_wiring.py  tests/test_veio_proactive_core.py  tests/test_veio_poll_sources.py  tests/test_veio_task_board.py  tests/test_proactive_e2e.py  tests/test_builtin_skill_catalog.py  tests/test_smart_archive_page_contract.py  tests/test_document_reader_page_markers.py  tests/test_luna_team_runtime.py  tests/test_luna_agent_teams.py  tests/test_unification_decisions.py  tests/test_life_os.py  tests/test_personal_coach.py  tests/test_decision_simulator.py  tests/test_finance_vault.py  tests/test_creative_intelligence.py  tests/test_time_intelligence.py  tests/test_personal_systems_ui_helpers.py  tests/test_personal_systems_center_contract.py  tests/test_model_router.py  tests/test_model_router_astra.py  tests/test_veio_glass_ui_models.py  --cov=modules --cov-report=term-missing --cov-report=xml  --cov-fail-under=0
       - name: Upload coverage sample
         if: always()
         uses: actions/upload-artifact@v4

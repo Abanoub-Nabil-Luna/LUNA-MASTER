@@ -26,7 +26,7 @@ concurrency:
 jobs:
   inspect:
     name: Inspect pinned CC0 Attractor FBX with Blender
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - name: Check out VEIO
@@ -43,13 +43,12 @@ jobs:
           node-version: "22"
 
       - name: Download pinned Attractor source assets
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          mkdir -p build/attractor
-          curl --fail --location --retry 3 "https://raw.githubusercontent.com/s0ck3t/VideoIntoBlenderModel/c1f1fa8f01524d60197c4d65306349e266d339cb/assets/rigs/attractor_mechanic_tpose.fbx" -o build/attractor/attractor_mechanic_tpose.fbx
-          curl --fail --location --retry 3 "https://raw.githubusercontent.com/s0ck3t/VideoIntoBlenderModel/c1f1fa8f01524d60197c4d65306349e266d339cb/assets/rigs/attractor_mechanic_tpose.png" -o build/attractor/attractor_mechanic_tpose.png
-          python3 - <<'PY'
+          New-Item -ItemType Directory -Force -Path "build/attractor" | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/s0ck3t/VideoIntoBlenderModel/c1f1fa8f01524d60197c4d65306349e266d339cb/assets/rigs/attractor_mechanic_tpose.fbx" -OutFile "build/attractor/attractor_mechanic_tpose.fbx"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/s0ck3t/VideoIntoBlenderModel/c1f1fa8f01524d60197c4d65306349e266d339cb/assets/rigs/attractor_mechanic_tpose.png" -OutFile "build/attractor/attractor_mechanic_tpose.png"
+          @'
           import hashlib
           from pathlib import Path
 
@@ -64,59 +63,52 @@ jobs:
               if len(data) != expected_size or git_sha != expected_sha:
                   raise SystemExit(f"Source integrity mismatch for {name}: size={len(data)}, git_sha={git_sha}")
               print(f"Verified {name}: {len(data)} bytes; Git blob {git_sha}")
-          PY
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run read-only Blender FBX preflight
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          blender --background --python modules/avatar3d/tools/blender/inspect-metaperson-fbx.py -- \
-            --input build/attractor/attractor_mechanic_tpose.fbx \
-            --output build/attractor/attractor-preflight.json --skip-animation
+          & blender --background --python modules/avatar3d/tools/blender/inspect-metaperson-fbx.py -- --input build/attractor/attractor_mechanic_tpose.fbx --output build/attractor/attractor-preflight.json --skip-animation
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Render neutral source preview
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          blender --background --python modules/avatar3d/tools/blender/render-fbx-preview.py -- \
-            --input build/attractor/attractor_mechanic_tpose.fbx \
-            --output build/attractor/attractor-preview.png
+          & blender --background --python modules/avatar3d/tools/blender/render-fbx-preview.py -- --input build/attractor/attractor_mechanic_tpose.fbx --output build/attractor/attractor-preview.png
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Convert Attractor FBX into a raw LUNA candidate GLB
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          blender --background --python modules/avatar3d/tools/blender/convert-attractor-to-luna.py -- \
-            --input build/attractor/attractor_mechanic_tpose.fbx \
-            --output build/attractor/LUNA-Attractor-raw.glb \
-            --max-texture-edge 1024 --force
+          & blender --background --python modules/avatar3d/tools/blender/convert-attractor-to-luna.py -- --input build/attractor/attractor_mechanic_tpose.fbx --output build/attractor/LUNA-Attractor-raw.glb --max-texture-edge 1024 --force
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Sparse-optimize morph targets and validate the final GLB
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          node modules/avatar3d/scripts/sparsify-morph-targets.mjs \
-            build/attractor/LUNA-Attractor-raw.glb \
-            build/attractor/LUNA-Attractor.glb
-          node modules/avatar3d/scripts/validate-luna-final-model.mjs \
-            build/attractor/LUNA-Attractor.glb
-          python3 - <<'PY'
+          node modules/avatar3d/scripts/sparsify-morph-targets.mjs build/attractor/LUNA-Attractor-raw.glb build/attractor/LUNA-Attractor.glb
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node modules/avatar3d/scripts/validate-luna-final-model.mjs build/attractor/LUNA-Attractor.glb
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
           from pathlib import Path
           candidate = Path("build/attractor/LUNA-Attractor.glb")
           size = candidate.stat().st_size
           if size > 10 * 1024 * 1024:
               raise SystemExit(f"GLB exceeds VEIO's 10 MiB budget: {size} bytes")
           print(f"Validated candidate size: {size:,} bytes")
-          PY
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Write concise inspection summary
         if: always()
-        shell: bash
+        shell: pwsh
         run: |
-          python3 - <<'PY'
+          @'
           import json
           from pathlib import Path
-
+          
           report_path = Path("build/attractor/attractor-preflight.json")
           summary_path = Path("build/attractor/summary.md")
           if not report_path.exists():
@@ -168,7 +160,9 @@ jobs:
                   "This artifact is a conversion candidate. It is not the default model and still needs visual, Arabic lip-sync, and Windows runtime acceptance.",
               ]
               summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          PY
+          
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload source inspection report and preview
         if: always()

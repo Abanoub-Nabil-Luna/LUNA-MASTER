@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   regen:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - name: Checkout expansion branch
@@ -35,10 +35,18 @@ jobs:
         run: python scripts/generators/regen_all.py
 
       - name: Commit regenerated corpus
+        shell: pwsh
         run: |
           git config user.name "Abanoub-Nabil-Luna"
           git config user.email "abanoubnabil0987@gmail.com"
           git add -A
-          git diff --cached --quiet && echo "NOTHING_TO_COMMIT" && exit 0
-          git commit -m "regen: إعادة توليد مخرجات دفعات التوسيع (skills/docs/prompts/evals/transcripts/ui) — مولدات حتمية"
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "NOTHING_TO_COMMIT"
+            exit 0
+          }
+          if ($LASTEXITCODE -ne 1) { throw "Could not inspect regenerated changes." }
+          git commit -m "regen: regenerate deterministic expansion corpora"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git push origin expansion/3m-lines
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

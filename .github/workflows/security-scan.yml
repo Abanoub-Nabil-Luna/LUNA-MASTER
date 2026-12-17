@@ -20,7 +20,7 @@ permissions:
 jobs:
   gitleaks:
     name: Secret scanning
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 15
     env:
       GITLEAKS_VERSION: "8.28.0"
@@ -30,40 +30,45 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install gitleaks (pinned)
-        shell: bash
+      - name: Install gitleaks (pinned Windows x64)
+        shell: pwsh
         run: |
-          curl -sSfL -o /tmp/gitleaks.tgz \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          sudo tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
-          gitleaks version
+          $archive = Join-Path $env:RUNNER_TEMP "gitleaks.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "gitleaks"
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          $uri = "https://github.com/gitleaks/gitleaks/releases/download/v$env:GITLEAKS_VERSION/gitleaks_$($env:GITLEAKS_VERSION)_windows_x64.zip"
+          Invoke-WebRequest -Uri $uri -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
+          $exe = Join-Path $destination "gitleaks.exe"
+          if (-not (Test-Path $exe -PathType Leaf)) { throw "Pinned Windows gitleaks executable was not found." }
+          & $exe version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $destination | Add-Content -Path $env:GITHUB_PATH
 
       - name: Scan new commits only (blocking — pull_request)
         if: github.event_name == 'pull_request'
-        shell: bash
+        shell: pwsh
         run: |
-          gitleaks detect --source . --redact \
-            --report-path gitleaks-report.json --report-format json \
-            --log-opts "origin/${{ github.base_ref }}..HEAD"
+          gitleaks detect --source . --redact --report-path gitleaks-report.json --report-format json --log-opts "origin/${{ github.base_ref }}..HEAD"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Scan new commits only (blocking — push)
         if: github.event_name == 'push'
-        shell: bash
+        shell: pwsh
         run: |
-          gitleaks detect --source . --redact \
-            --report-path gitleaks-report.json --report-format json \
-            --log-opts "HEAD~1..HEAD" || \
-          gitleaks detect --source . --redact \
-            --report-path gitleaks-report.json --report-format json \
-            --log-opts "HEAD"
+          $range = "HEAD"
+          git rev-parse --verify "HEAD~1" *> $null
+          if ($LASTEXITCODE -eq 0) { $range = "HEAD~1..HEAD" }
+          gitleaks detect --source . --redact --report-path gitleaks-report.json --report-format json --log-opts $range
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Full history scan (non-blocking — schedule/dispatch)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        shell: bash
+        shell: pwsh
         continue-on-error: true
         run: |
-          gitleaks detect --source . --redact \
-            --report-path gitleaks-report.json --report-format json
+          gitleaks detect --source . --redact --report-path gitleaks-report.json --report-format json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload report on findings
         if: always()
