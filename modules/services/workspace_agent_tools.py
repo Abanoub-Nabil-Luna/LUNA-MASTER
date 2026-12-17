@@ -141,7 +141,7 @@ def build_workspace_tools(
             "created": True,
             "project": project,
             "current_chat_linked": linked,
-            "note": "Project instructions are user-level context only and never grant permissions. The memory namespace is reserved metadata; automatic project-only memory retrieval is not enabled yet.",
+            "note": "Project instructions are user-level context only and never grant permissions. The project memory namespace is wired through the unified memory engine (ProjectMemoryBridge): conversations linked to this project remember and recall project-scoped context with provenance, while the user's global memory stays shared.",
         })
 
     def get_project_workspace(args: dict) -> str:
