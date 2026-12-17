@@ -2240,21 +2240,29 @@ def frost_pages_qss(name: str = "dark", accent: str | None = None,
 #decisionSimulatorRun:hover { background-color: {t['accent_strong']}; }
 #decisionSimulatorScore { color: {t['muted']}; background: transparent; }
 #decisionSimulatorRisks { color: {t['muted']}; background: transparent; }
-# قسم تحليل البيانات المحلية (نظام 16) بنمط Frost
+# قسم تحليل البيانات المحلية (نظام 16) بنمط Frost — أسماء الوحدة الفعلية
 #localDataAnalysisSection { background: transparent; border: none; }
-#localDataAnalysisTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#localDataAnalysisIntro { color: {t['text_secondary']}; background: transparent; }
-#localDataAnalysisCard {
-    background-color: {_rgba(t['surface'], 0.5)};
-    border: 1px solid {_rgba(t['border'], 0.52)}; border-radius: {card_r}px;
+#dataAnalysisPathInput {
+    background-color: {_rgba(t['surface'], 0.45)};
+    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
 }
-#localDataAnalysisOutput {
+#dataAnalysisGroupColumn {
+    background-color: {_rgba(t['surface'], 0.45)};
+    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {chip_r}px;
+    color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
+}
+#dataAnalysisBrowseButton {
+    background-color: {_rgba(t['accent_dim'], 0.70)}; color: {t['accent']};
+    border: 1px solid {_rgba(t['accent'], 0.55)}; border-radius: {chip_r}px;
+    padding: 6px {sp['lg']}px; font-size: {fs['body']}px;
+}
+#dataAnalysisBrowseButton:hover { background-color: {_rgba(t['accent'], 0.32)}; }
+#dataAnalysisOutput {
     background-color: {_rgba(t['surface'], 0.42)};
     border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
+    color: {t['text']};
 }
-#localDataAnalysisStatus { color: {t['muted']}; background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .70)}; border-radius: 12px; padding: 4px 10px; }
-#localDataAnalysisImport { background-color: {_rgba(t['accent_dim'], .70)}; color: {t['accent']}; border: 1px solid {_rgba(t['accent'], .55)}; border-radius: {chip_r}px; padding: 6px {sp['lg']}px; }
-#localDataAnalysisImport:hover { background-color: {_rgba(t['accent'], .32)}; }
 """
 
 
