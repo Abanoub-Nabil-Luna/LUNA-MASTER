@@ -303,6 +303,9 @@ class RailController(QObject):
         self._dock_index = -1
         self._backdrop = None
         self.backdrop_style = None
+        # Hiding the rail briefly while capturing its parent must not be
+        # interpreted as a user pointer-leave event that closes hover mode.
+        self._refreshing_backdrop = False
         rail.installEventFilter(self)
         self.apply_style()
         self._apply(self.is_collapsed(), animate=False)
@@ -363,7 +366,12 @@ class RailController(QObject):
             pass
 
     def eventFilter(self, obj, event):
-        if obj is self.rail and self.hover_enabled() and self.is_collapsed():
+        if (
+            obj is self.rail
+            and not self._refreshing_backdrop
+            and self.hover_enabled()
+            and self.is_collapsed()
+        ):
             if event.type() == QEvent.Enter and not self._hover_open:
                 self._hover_open = True
                 if not self._float_open():
@@ -466,6 +474,7 @@ class RailController(QObject):
             self._make_backdrop(parent, self.rail.geometry())
 
     def _make_backdrop(self, parent, geometry) -> None:
+        self._refreshing_backdrop = True
         try:
             if self._backdrop is not None:
                 self._backdrop.hide()
@@ -505,6 +514,8 @@ class RailController(QObject):
                 self.rail.show()
             except Exception:
                 pass
+        finally:
+            self._refreshing_backdrop = False
 
     def _dock(self) -> None:
         if not self._floating:
