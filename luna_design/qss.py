@@ -1943,10 +1943,10 @@ def frost_pages_qss(name: str = "dark", accent: str | None = None,
 
     يغطي كل أسماء العناصر المستخدمة في وحدات modules/ui والتي كانت بلا تغطية
     في الثيم الموحد (controls/forms/overlays/navigation/panels/workspace/
-    settings/notifications، ولوحات الاسترجاع ومحاكي القرار وتحليل البيانات).
-    قواعد بلا نوع في المحدد (‎#name) حتى تنسجم مع أي صنف Qt، وكل لون مشتق من
-    أدوار الثيم، والاتجاه يُحترم عبر side بلا محاذاة ثابتة تكسر العربية.
-    يُلحق بكل الثيمات عبر window_qss، وتُثبَّت الحواف في ثيمات mono.
+    settings/notifications، ولوحات الاسترجاع ومحاكي القرار وتحليل البيانات
+    ومركز التطبيقات). قواعد بلا نوع في المحدد (‎#name) حتى تنسجم مع أي صنف Qt،
+    وكل لون مشتق من أدوار الثيم، والاتجاه يُحترم عبر side بلا محاذاة ثابتة
+    تكسر العربية. يُلحق بكل الثيمات عبر window_qss، وتُثبَّت الحواف في mono.
     """
     t = build_theme(name, accent)
     r = RADIUS
@@ -1957,312 +1957,325 @@ def frost_pages_qss(name: str = "dark", accent: str | None = None,
     card_r = 0 if is_mono else r['lg']
     chip_r = 0 if is_mono else r['md']
     return f"""
-# Frost pages — النظام 29 (ux_intelligence): تغطية موحدة لأسماء صفحات modules/ui
-#veioActionButton {
-    background-color: {_rgba(t['surface'], 0.7)};
-    border: 1px solid {_rgba(t['border'], 0.55)}; border-radius: {card_r}px;
-}
-#veioActionButton { background-color: {_rgba(t['accent_dim'], .70)}; color: {t['accent']}; border: 1px solid {_rgba(t['accent'], .55)}; border-radius: {chip_r}px; padding: 6px {sp['lg']}px; font-size: {fs['body']}px; }
-#veioActionButton:hover { background-color: {_rgba(t['accent'], .32)}; border-color: {t['accent']}; }
-#veioActionButton:disabled { color: {t['muted']}; border-color: {_rgba(t['border'], .5)}; }
-#veioIconAction { background: transparent; border: none; border-radius: {chip_r}px; color: {t['text_secondary']}; padding: 4px; }
-#veioIconAction:hover { background-color: {t['hover']}; color: {t['text']}; }
-#veioToggleChip { background-color: {_rgba(t['surface_alt'], .60)}; color: {t['text_secondary']}; border: 1px solid {_rgba(t['border'], .58)}; border-radius: {chip_r}px; padding: 5px {sp['lg']}px; }
-#veioToggleChip:checked { background-color: {t['accent_dim']}; color: {t['accent']}; border-color: {_rgba(t['accent'], .65)}; }
-#veioSearchField {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioSearchInput { background: transparent; border: none; color: {t['text']}; font-size: {fs['body']}px; }
-#veioFilterBar {
-    background-color: {_rgba(t['surface'], 0.4)};
-    border: 1px solid {_rgba(t['border'], 0.45)}; border-radius: {card_r}px;
-}
-#veioStatusBadge { color: {t['text_secondary']}; background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .58)}; border-radius: {chip_r}px; padding: 2px 9px; font-size: 11px; }
-#veioSectionHeader { background: transparent; border: none; border-bottom: 1px solid {_rgba(t['border'], .45)}; }
-#veioSectionTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioSectionSubtitle { color: {t['text_secondary']}; background: transparent; }
-#veioEmptyState {
-    background-color: {_rgba(t['surface'], 0.35)};
-    border: 1px solid {_rgba(t['border'], 0.45)}; border-radius: {card_r}px;
-}
-#veioEmptyStateIcon { color: {t['muted']}; font-size: {fs['title']}px; background: transparent; }
-#veioEmptyStateTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioEmptyStateMessage { color: {t['text_secondary']}; background: transparent; }
-#veioErrorState { background-color: {_rgba(t['danger'], .14)}; border: 1px solid {_rgba(t['danger'], .5)}; border-radius: {card_r}px; }
-#veioLoadingState {
-    background-color: {_rgba(t['surface'], 0.35)};
-    border: 1px solid {_rgba(t['border'], 0.45)}; border-radius: {card_r}px;
-}
-#veioLoadingMessage { color: {t['text_secondary']}; background: transparent; }
-#veioLoadingProgress { color: {t['muted']}; background: transparent; }
-#veioMetricCard {
-    background-color: {_rgba(t['surface'], 0.58)};
-    border: 1px solid {_rgba(t['border'], 0.55)}; border-radius: {card_r}px;
-}
-#veioMetricCard:hover { background-color: {_rgba(t['surface_alt'], .75)}; border-color: {_rgba(t['accent'], .6)}; }
-#veioMetricTitle { color: {t['muted']}; background: transparent; }
-#veioMetricValue { color: {t['text']}; font-size: {fs['title']}px; font-weight: 700; background: transparent; }
-#veioMetricDetail { color: {t['muted']}; background: transparent; }
-#veioInfoCard {
-    background-color: {_rgba(t['surface'], 0.5)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioInfoCardTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioInfoCardBody { color: {t['text_secondary']}; background: transparent; }
-#veioListRow {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.45)}; border-radius: {card_r}px;
-}
-#veioListRow:hover { background-color: {t['hover']}; border-color: {_rgba(t['accent'], .55)}; }
-#veioListRowTitle { color: {t['text']}; background: transparent; }
-#veioListRowSubtitle { color: {t['text_secondary']}; background: transparent; }
-#veioSegmentedControl {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioSegment { background: transparent; border: none; border-radius: {chip_r}px; color: {t['text_secondary']}; padding: 5px {sp['lg']}px; }
-#veioSegment:checked { background-color: {t['accent_dim']}; color: {t['accent']}; font-weight: 600; }
-#veioProgressMeter {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.45)}; border-radius: {card_r}px;
-}
-#veioProgressTitle { color: {t['text_secondary']}; background: transparent; }
-#veioProgressBar { background-color: {_rgba(t['surface_alt'], .8)}; border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px; }
-#veioProgressDetail { color: {t['muted']}; background: transparent; }
-#veioCopyableValue {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioCopyableText { color: {t['text']}; font-size: {fs['body']}px; background: transparent; }
-#veioDisclosureCard {
-    background-color: {_rgba(t['surface'], 0.48)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioDisclosureHeader { color: {t['text']}; font-weight: 600; background: transparent; border: none; text-align: {side}; }
-#veioDisclosureBody { color: {t['text_secondary']}; background: transparent; }
-#veioFieldRow { background: transparent; border: none; }
-#veioFieldLabel { color: {t['text']}; background: transparent; }
-#veioFieldHint { color: {t['muted']}; background: transparent; }
-#veioFieldError { color: {t['danger']}; background: transparent; }
-#veioScrollableChipGroup { background: transparent; border: none; }
-#veioResponsiveGrid { background: transparent; border: none; }
-#veioDynamicForm {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioFormSectionDescription { color: {t['muted']}; background: transparent; }
-#veioFormDialog {
-    background-color: {_rgba(t['surface'], 0.6)};
-    border: 1px solid {_rgba(t['border'], 0.55)}; border-radius: {card_r}px;
-}
-#veioFormDialogError { color: {t['danger']}; background-color: {_rgba(t['danger'], .12)}; border: 1px solid {_rgba(t['danger'], .5)}; border-radius: {chip_r}px; padding: 6px {sp['lg']}px; }
-#veioFormWizard {
-    background-color: {_rgba(t['surface'], 0.5)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioWizardStepTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioSearchResults {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#controlHud {
-    background-color: {_rgba(t['surface'], 0.55)};
-    border: 1px solid {_rgba(t['border'], 0.55)}; border-radius: {card_r}px;
-}
-#controlHudTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#controlHudLine { color: {t['text_secondary']}; background: transparent; }
-#heroOrb { background: transparent; border: none; }
-#stateBanner { background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .58)}; border-radius: {chip_r}px; }
-#stateBannerIcon { color: {t['muted']}; background: transparent; }
-#stateBannerTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#stateBannerMessage { color: {t['text_secondary']}; background: transparent; }
-#stateBannerClose { background: transparent; border: none; color: {t['muted']}; }
-#stateBannerClose:hover { color: {t['text']}; }
-#veioNavigationRailItem { background: transparent; border: none; border-radius: {chip_r}px; color: {t['text_secondary']}; padding: 7px {sp['lg']}px; text-align: {side}; }
-#veioNavigationRailItem:checked { background-color: {t['accent_dim']}; color: {t['accent']}; font-weight: 600; }
-#veioNavigationRailItem:hover { background-color: {t['hover']}; color: {t['text']}; }
-#veioBreadcrumbBar { background: transparent; border: none; }
-#veioBreadcrumbSeparator { color: {t['muted']}; background: transparent; }
-#veioBreadcrumbItem { color: {t['text_secondary']}; background: transparent; }
-#veioNavigationGroup {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
-}
-#veioNavigationGroupHeader { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioNavigationGroupBody { background: transparent; border: none; }
-#veioPanelHeader {
-    background-color: {_rgba(t['surface'], 0.55)};
-    border: 1px solid {_rgba(t['border'], 0.55)}; border-radius: {card_r}px;
-}
-#veioPanelTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioPanelCollapse, #veioPanelClose { background: transparent; border: none; color: {t['muted']}; padding: 2px 6px; }
-#veioPanelCollapse:hover, #veioPanelClose:hover { color: {t['text']}; background-color: {t['hover']}; border-radius: {chip_r}px; }
-#veioPanelBody { background: transparent; border: none; }
-#veioWorkspaceShell {
-    background-color: {_rgba(t['surface'], 0.4)};
-    border: 1px solid {_rgba(t['border'], 0.45)}; border-radius: {card_r}px;
-}
-#veioWorkspaceSidebar {
-    background-color: {_rgba(t['surface'], 0.48)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioWorkspaceHeader {
-    background-color: {_rgba(t['surface'], 0.5)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioWorkspaceTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioWorkspaceSubtitle { color: {t['text_secondary']}; background: transparent; }
-#veioWorkspaceTabBar { background: transparent; border: none; }
-#veioWorkspaceTabs { background: transparent; border: none; }
-#veioWorkspaceStatusBar {
-    background-color: {_rgba(t['surface'], 0.5)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioWorkspaceStatusMessage { color: {t['text_secondary']}; background: transparent; }
-#veioWorkspaceStatusContext { color: {t['muted']}; background: transparent; }
-#veioSettingsPage {
-    background-color: {_rgba(t['surface'], 0.38)};
-    border: 1px solid {_rgba(t['border'], 0.45)}; border-radius: {card_r}px;
-}
-#veioSettingsCategories { background: transparent; border: none; }
-#veioSettingsCategoryTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioSettingRow {
-    background-color: {_rgba(t['surface'], 0.48)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioSettingRow:hover { background-color: {_rgba(t['surface_alt'], .7)}; }
-#veioSettingTitle { color: {t['text']}; background: transparent; }
-#veioSettingDescription { color: {t['text_secondary']}; background: transparent; }
-#veioSettingsResetSummary { color: {t['muted']}; background: transparent; }
-#veioNotificationCenter {
-    background-color: {_rgba(t['surface'], 0.5)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#veioNotificationBell { background: transparent; border: none; }
-#veioNotificationCount { color: {t['on_accent']}; background-color: {t['accent']}; border-radius: 9px; font-size: 10px; font-weight: 700; }
-#veioNotificationCard {
-    background-color: {_rgba(t['surface'], 0.52)};
-    border: 1px solid {_rgba(t['border'], 0.52)}; border-radius: {card_r}px;
-}
-#veioNotificationCard:hover { border-color: {_rgba(t['accent'], .55)}; }
-#veioNotificationTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioNotificationBody { color: {t['text_secondary']}; background: transparent; }
-#veioNotificationSource { color: {t['muted']}; background: transparent; }
-#veioNotificationRead { color: {t['muted']}; background: transparent; }
-#veioToastCenter { background: transparent; border: none; }
-#veioToastCard { background-color: {_rgba(t['surface_alt'], .92)}; border: 1px solid {_rgba(t['border'], .7)}; border-radius: {card_r}px; }
-#veioToastTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioToastMessage { color: {t['text_secondary']}; background: transparent; }
-#veioToastDismiss { background: transparent; border: none; color: {t['muted']}; }
-#veioToastDismiss:hover { color: {t['text']}; }
-#veioConfirmDialog {
-    background-color: {_rgba(t['surface'], 0.85)};
-    border: 1px solid {_rgba(t['border'], 0.6)}; border-radius: {card_r}px;
-}
-#veioDialogTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#veioDialogMessage { color: {t['text_secondary']}; background: transparent; }
-#veioDialogDetails { color: {t['muted']}; background: transparent; }
-#veioConfirmAction { background-color: {t['accent']}; color: {t['on_accent']}; border: none; border-radius: {chip_r}px; padding: 7px {sp['lg']}px; font-weight: 700; }
-#veioConfirmAction:hover { background-color: {t['accent_strong']}; }
-#veioProgressDialog {
-    background-color: {_rgba(t['surface'], 0.85)};
-    border: 1px solid {_rgba(t['border'], 0.6)}; border-radius: {card_r}px;
-}
-#veioBusyOverlay { background-color: {_rgba(t['bg'], .72)}; border: none; }
-#veioBusyOverlayMessage { color: {t['text_secondary']}; background: transparent; }
-#commandRow { background: transparent; border: none; border-radius: {chip_r}px; color: {t['text']}; padding: 6px {sp['lg']}px; text-align: {side}; }
-#commandRow:selected { background-color: {t['selected']}; }
-#appsCenterTabs { background: transparent; border: none; }
-#archiveIntro { color: {t['muted']}; background: transparent; }
-#archiveIndexContentCheckbox { background: transparent; border: none; }
-#archiveRemoveButton { color: {t['danger']}; background: transparent; border: 1px solid {_rgba(t['danger'], .5)}; border-radius: {chip_r}px; padding: 4px {sp['lg']}px; }
-#archiveRemoveButton:hover { background-color: {_rgba(t['danger'], .16)}; }
-#artifactPreviewDialog {
-    background-color: {_rgba(t['surface'], 0.8)};
-    border: 1px solid {_rgba(t['border'], 0.6)}; border-radius: {card_r}px;
-}
-#artifactPreviewList {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#artifactPreviewStatus { color: {t['muted']}; background: transparent; }
-# لوحة مراجعة الاحتفاظ (نظام 49) بنمط Frost
-#retentionReviewCard {
-    background-color: {_rgba(t['surface'], 0.5)};
-    border: 1px solid {_rgba(t['border'], 0.52)}; border-radius: {card_r}px;
-}
-#retentionReviewPanel { background: transparent; border: none; }
-#retentionReviewTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#retentionReviewIntro { color: {t['text_secondary']}; background: transparent; }
-#retentionReviewSearch {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {card_r}px;
-}
-#retentionReviewResults {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
-}
-#retentionReviewCandidates {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
-}
-#retentionReviewStatus { color: {t['muted']}; background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .70)}; border-radius: 12px; padding: 4px 10px; }
-#retentionReviewHistory {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
-}
-#retentionReviewDecide { background-color: {t['accent']}; color: {t['on_accent']}; border: none; border-radius: {chip_r}px; padding: 7px {sp['lg']}px; font-weight: 700; }
-#retentionReviewDecide:hover { background-color: {t['accent_strong']}; }
-#retentionReviewDecide:disabled { background-color: {t['accent_dim']}; color: {t['muted']}; }
-# لوحة محاكي القرار (نظام 39) بنمط Frost
-#decisionSimulatorPanel { background: transparent; border: none; }
-#decisionSimulatorTitle { color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }
-#decisionSimulatorIntro { color: {t['text_secondary']}; background: transparent; }
-#decisionSimulatorCard {
-    background-color: {_rgba(t['surface'], 0.5)};
-    border: 1px solid {_rgba(t['border'], 0.52)}; border-radius: {card_r}px;
-}
-#decisionSimulatorCriteria {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
-}
-#decisionSimulatorScenarios {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
-}
-#decisionSimulatorDecisions {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
-}
-#decisionSimulatorStatus { color: {t['muted']}; background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .70)}; border-radius: 12px; padding: 4px 10px; }
-#decisionSimulatorRun { background-color: {t['accent']}; color: {t['on_accent']}; border: none; border-radius: {chip_r}px; padding: 7px {sp['lg']}px; font-weight: 700; }
-#decisionSimulatorRun:hover { background-color: {t['accent_strong']}; }
-#decisionSimulatorScore { color: {t['muted']}; background: transparent; }
-#decisionSimulatorRisks { color: {t['muted']}; background: transparent; }
-# قسم تحليل البيانات المحلية (نظام 16) بنمط Frost — أسماء الوحدة الفعلية
-#localDataAnalysisSection { background: transparent; border: none; }
-#dataAnalysisPathInput {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {chip_r}px;
+# Frost pages (system 29) - shared controls ---------------------------------
+#veioActionButton {{ background-color: {_rgba(t['accent_dim'], .70)}; color: {t['accent']}; border: 1px solid {_rgba(t['accent'], .55)}; border-radius: {chip_r}px; padding: 6px {sp['lg']}px; font-size: {fs['body']}px; }}
+#veioActionButton:hover {{ background-color: {_rgba(t['accent'], .32)}; border-color: {t['accent']}; }}
+#veioActionButton:disabled {{ color: {t['muted']}; border-color: {_rgba(t['border'], .5)}; }}
+#veioIconAction {{ background: transparent; border: none; border-radius: {chip_r}px; color: {t['text_secondary']}; padding: 4px; }}
+#veioIconAction:hover {{ background-color: {t['hover']}; color: {t['text']}; }}
+#veioToggleChip {{ background-color: {_rgba(t['surface_alt'], .60)}; color: {t['text_secondary']}; border: 1px solid {_rgba(t['border'], .58)}; border-radius: {chip_r}px; padding: 5px {sp['lg']}px; }}
+#veioToggleChip:checked {{ background-color: {t['accent_dim']}; color: {t['accent']}; border-color: {_rgba(t['accent'], .65)}; }}
+#veioSearchField {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioSearchInput {{ background: transparent; border: none; color: {t['text']}; font-size: {fs['body']}px; }}
+#veioFilterBar {{
+    background-color: {_rgba(t['surface'], .40)};
+    border: 1px solid {_rgba(t['border'], .45)}; border-radius: {card_r}px;
+}}
+#veioStatusBadge {{ color: {t['text_secondary']}; background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .58)}; border-radius: {chip_r}px; padding: 2px 9px; font-size: 11px; }}
+#veioSectionHeader {{ background: transparent; border: none; border-bottom: 1px solid {_rgba(t['border'], .45)}; }}
+#veioSectionTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioSectionSubtitle {{ color: {t['text_secondary']}; background: transparent; }}
+#veioEmptyState {{
+    background-color: {_rgba(t['surface'], .35)};
+    border: 1px solid {_rgba(t['border'], .45)}; border-radius: {card_r}px;
+}}
+#veioEmptyStateIcon {{ color: {t['muted']}; font-size: {fs['title']}px; background: transparent; }}
+#veioEmptyStateTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioEmptyStateMessage {{ color: {t['text_secondary']}; background: transparent; }}
+#veioErrorState {{ background-color: {_rgba(t['danger'], .14)}; border: 1px solid {_rgba(t['danger'], .5)}; border-radius: {card_r}px; }}
+#veioLoadingState {{
+    background-color: {_rgba(t['surface'], .35)};
+    border: 1px solid {_rgba(t['border'], .45)}; border-radius: {card_r}px;
+}}
+#veioLoadingMessage {{ color: {t['text_secondary']}; background: transparent; }}
+#veioLoadingProgress {{ color: {t['muted']}; background: transparent; }}
+#veioMetricCard {{
+    background-color: {_rgba(t['surface'], .58)};
+    border: 1px solid {_rgba(t['border'], .55)}; border-radius: {card_r}px;
+}}
+#veioMetricCard:hover {{ background-color: {_rgba(t['surface_alt'], .75)}; border-color: {_rgba(t['accent'], .6)}; }}
+#veioMetricTitle {{ color: {t['muted']}; background: transparent; }}
+#veioMetricValue {{ color: {t['text']}; font-size: {fs['title']}px; font-weight: 700; background: transparent; }}
+#veioMetricDetail {{ color: {t['muted']}; background: transparent; }}
+#veioInfoCard {{
+    background-color: {_rgba(t['surface'], .50)};
+    border: 1px solid {_rgba(t['border'], .50)}; border-radius: {card_r}px;
+}}
+#veioInfoCardTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioInfoCardBody {{ color: {t['text_secondary']}; background: transparent; }}
+#veioListRow {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .45)}; border-radius: {card_r}px;
+}}
+#veioListRow:hover {{ background-color: {t['hover']}; border-color: {_rgba(t['accent'], .55)}; }}
+#veioListRowTitle {{ color: {t['text']}; background: transparent; }}
+#veioListRowSubtitle {{ color: {t['text_secondary']}; background: transparent; }}
+#veioSegmentedControl {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioSegment {{ background: transparent; border: none; border-radius: {chip_r}px; color: {t['text_secondary']}; padding: 5px {sp['lg']}px; }}
+#veioSegment:checked {{ background-color: {t['accent_dim']}; color: {t['accent']}; font-weight: 600; }}
+#veioProgressMeter {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .45)}; border-radius: {card_r}px;
+}}
+#veioProgressTitle {{ color: {t['text_secondary']}; background: transparent; }}
+#veioProgressBar {{ background-color: {_rgba(t['surface_alt'], .8)}; border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px; }}
+#veioProgressDetail {{ color: {t['muted']}; background: transparent; }}
+#veioCopyableValue {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioCopyableText {{ color: {t['text']}; font-size: {fs['body']}px; background: transparent; }}
+#veioDisclosureCard {{
+    background-color: {_rgba(t['surface'], .48)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioDisclosureHeader {{ color: {t['text']}; font-weight: 600; background: transparent; border: none; text-align: {side}; }}
+#veioDisclosureBody {{ color: {t['text_secondary']}; background: transparent; }}
+#veioFieldRow {{ background: transparent; border: none; }}
+#veioFieldLabel {{ color: {t['text']}; background: transparent; }}
+#veioFieldHint {{ color: {t['muted']}; background: transparent; }}
+#veioFieldError {{ color: {t['danger']}; background: transparent; }}
+#veioScrollableChipGroup {{ background: transparent; border: none; }}
+#veioResponsiveGrid {{ background: transparent; border: none; }}
+# Frost pages (system 29) - forms and search --------------------------------
+#veioDynamicForm {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioFormSectionDescription {{ color: {t['muted']}; background: transparent; }}
+#veioFormDialog {{
+    background-color: {_rgba(t['surface'], .60)};
+    border: 1px solid {_rgba(t['border'], .55)}; border-radius: {card_r}px;
+}}
+#veioFormDialogError {{ color: {t['danger']}; background-color: {_rgba(t['danger'], .12)}; border: 1px solid {_rgba(t['danger'], .5)}; border-radius: {chip_r}px; padding: 6px {sp['lg']}px; }}
+#veioFormWizard {{
+    background-color: {_rgba(t['surface'], .5)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioWizardStepTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioSearchResults {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+# Frost pages (system 29) - shared widgets from main -----------------------
+#controlHud {{
+    background-color: {_rgba(t['surface'], .55)};
+    border: 1px solid {_rgba(t['border'], .55)}; border-radius: {card_r}px;
+}}
+#controlHudTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#controlHudLine {{ color: {t['text_secondary']}; background: transparent; }}
+#heroOrb {{ background: transparent; border: none; }}
+#stateBanner {{ background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .58)}; border-radius: {chip_r}px; }}
+#stateBannerIcon {{ color: {t['muted']}; background: transparent; }}
+#stateBannerTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#stateBannerMessage {{ color: {t['text_secondary']}; background: transparent; }}
+#stateBannerClose {{ background: transparent; border: none; color: {t['muted']}; }}
+#stateBannerClose:hover {{ color: {t['text']}; }}
+# Frost pages (system 29) - navigation -------------------------------------
+#veioNavigationRailItem {{ background: transparent; border: none; border-radius: {chip_r}px; color: {t['text_secondary']}; padding: 7px {sp['lg']}px; text-align: {side}; }}
+#veioNavigationRailItem:checked {{ background-color: {t['accent_dim']}; color: {t['accent']}; font-weight: 600; }}
+#veioNavigationRailItem:hover {{ background-color: {t['hover']}; color: {t['text']}; }}
+#veioBreadcrumbBar {{ background: transparent; border: none; }}
+#veioBreadcrumbSeparator {{ color: {t['muted']}; background: transparent; }}
+#veioBreadcrumbItem {{ color: {t['text_secondary']}; background: transparent; }}
+#veioNavigationGroup {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
+}}
+#veioNavigationGroupHeader {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioNavigationGroupBody {{ background: transparent; border: none; }}
+# Frost pages (system 29) - dock panels ------------------------------------
+#veioPanelHeader {{
+    background-color: {_rgba(t['surface'], .55)};
+    border: 1px solid {_rgba(t['border'], .55)}; border-radius: {card_r}px;
+}}
+#veioPanelTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioPanelCollapse, #veioPanelClose {{ background: transparent; border: none; color: {t['muted']}; padding: 2px 6px; }}
+#veioPanelCollapse:hover, #veioPanelClose:hover {{ color: {t['text']}; background-color: {t['hover']}; border-radius: {chip_r}px; }}
+#veioPanelBody {{ background: transparent; border: none; }}
+# Frost pages (system 29) - workspace shell --------------------------------
+#veioWorkspaceShell {{
+    background-color: {_rgba(t['surface'], .40)};
+    border: 1px solid {_rgba(t['border'], .45)}; border-radius: {card_r}px;
+}}
+#veioWorkspaceSidebar {{
+    background-color: {_rgba(t['surface'], .48)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioWorkspaceHeader {{
+    background-color: {_rgba(t['surface'], .5)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioWorkspaceTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioWorkspaceSubtitle {{ color: {t['text_secondary']}; background: transparent; }}
+#veioWorkspaceTabBar {{ background: transparent; border: none; }}
+#veioWorkspaceTabs {{ background: transparent; border: none; }}
+#veioWorkspaceStatusBar {{
+    background-color: {_rgba(t['surface'], .5)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioWorkspaceStatusMessage {{ color: {t['text_secondary']}; background: transparent; }}
+#veioWorkspaceStatusContext {{ color: {t['muted']}; background: transparent; }}
+# Frost pages (system 29) - settings ---------------------------------------
+#veioSettingsPage {{
+    background-color: {_rgba(t['surface'], .38)};
+    border: 1px solid {_rgba(t['border'], .45)}; border-radius: {card_r}px;
+}}
+#veioSettingsCategories {{ background: transparent; border: none; }}
+#veioSettingsCategoryTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioSettingRow {{
+    background-color: {_rgba(t['surface'], .48)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioSettingRow:hover {{ background-color: {_rgba(t['surface_alt'], .7)}; }}
+#veioSettingTitle {{ color: {t['text']}; background: transparent; }}
+#veioSettingDescription {{ color: {t['text_secondary']}; background: transparent; }}
+#veioSettingsResetSummary {{ color: {t['muted']}; background: transparent; }}
+# Frost pages (system 29) - notifications ----------------------------------
+#veioNotificationCenter {{
+    background-color: {_rgba(t['surface'], .5)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#veioNotificationBell {{ background: transparent; border: none; }}
+#veioNotificationCount {{ color: {t['on_accent']}; background-color: {t['accent']}; border-radius: 9px; font-size: 10px; font-weight: 700; }}
+#veioNotificationCard {{
+    background-color: {_rgba(t['surface'], .52)};
+    border: 1px solid {_rgba(t['border'], .52)}; border-radius: {card_r}px;
+}}
+#veioNotificationCard:hover {{ border-color: {_rgba(t['accent'], .55)}; }}
+#veioNotificationTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioNotificationBody {{ color: {t['text_secondary']}; background: transparent; }}
+#veioNotificationSource {{ color: {t['muted']}; background: transparent; }}
+#veioNotificationRead {{ color: {t['muted']}; background: transparent; }}
+# Frost pages (system 29) - overlays ---------------------------------------
+#veioToastCenter {{ background: transparent; border: none; }}
+#veioToastCard {{ background-color: {_rgba(t['surface_alt'], .92)}; border: 1px solid {_rgba(t['border'], .7)}; border-radius: {card_r}px; }}
+#veioToastTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioToastMessage {{ color: {t['text_secondary']}; background: transparent; }}
+#veioToastDismiss {{ background: transparent; border: none; color: {t['muted']}; }}
+#veioToastDismiss:hover {{ color: {t['text']}; }}
+#veioConfirmDialog {{
+    background-color: {_rgba(t['surface'], .85)};
+    border: 1px solid {_rgba(t['border'], .6)}; border-radius: {card_r}px;
+}}
+#veioDialogTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#veioDialogMessage {{ color: {t['text_secondary']}; background: transparent; }}
+#veioDialogDetails {{ color: {t['muted']}; background: transparent; }}
+#veioConfirmAction {{ background-color: {t['accent']}; color: {t['on_accent']}; border: none; border-radius: {chip_r}px; padding: 7px {sp['lg']}px; font-weight: 700; }}
+#veioConfirmAction:hover {{ background-color: {t['accent_strong']}; }}
+#veioProgressDialog {{
+    background-color: {_rgba(t['surface'], .85)};
+    border: 1px solid {_rgba(t['border'], .6)}; border-radius: {card_r}px;
+}}
+#veioBusyOverlay {{ background-color: {_rgba(t['bg'], .72)}; border: none; }}
+#veioBusyOverlayMessage {{ color: {t['text_secondary']}; background: transparent; }}
+# Frost pages (system 29) - selected pages ---------------------------------
+#commandRow {{ background: transparent; border: none; border-radius: {chip_r}px; color: {t['text']}; padding: 6px {sp['lg']}px; text-align: {side}; }}
+#commandRow:selected {{ background-color: {t['selected']}; }}
+#appsCenterTabs {{ background: transparent; border: none; }}
+#appsCenterTabs QTabBar::tab {{
+    background: transparent; color: {t['text_secondary']};
+    padding: 8px 13px; margin: 3px; border-radius: {chip_r}px;
+}}
+#appsCenterTabs QTabBar::tab:selected {{
+    color: {t['on_accent']}; background-color: {t['accent']};
+}}
+#appsCenterTabs QTabWidget::pane {{ border: none; }}
+#archiveIntro {{ color: {t['muted']}; background: transparent; }}
+#archiveIndexContentCheckbox {{ background: transparent; border: none; }}
+#archiveRemoveButton {{ color: {t['danger']}; background: transparent; border: 1px solid {_rgba(t['danger'], .5)}; border-radius: {chip_r}px; padding: 4px {sp['lg']}px; }}
+#archiveRemoveButton:hover {{ background-color: {_rgba(t['danger'], .16)}; }}
+#artifactPreviewDialog {{
+    background-color: {_rgba(t['surface'], .8)};
+    border: 1px solid {_rgba(t['border'], .6)}; border-radius: {card_r}px;
+}}
+#artifactPreviewList {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#artifactPreviewStatus {{ color: {t['muted']}; background: transparent; }}
+# Frost pages (system 29) - retention review panel (system 49) -------------
+#retentionReviewCard {{
+    background-color: {_rgba(t['surface'], .5)};
+    border: 1px solid {_rgba(t['border'], .52)}; border-radius: {card_r}px;
+}}
+#retentionReviewPanel {{ background: transparent; border: none; }}
+#retentionReviewTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#retentionReviewIntro {{ color: {t['text_secondary']}; background: transparent; }}
+#retentionReviewSearch {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {card_r}px;
+}}
+#retentionReviewResults {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
+}}
+#retentionReviewCandidates {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
+}}
+#retentionReviewStatus {{ color: {t['muted']}; background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .70)}; border-radius: 12px; padding: 4px 10px; }}
+#retentionReviewHistory {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
+}}
+#retentionReviewDecide {{ background-color: {t['accent']}; color: {t['on_accent']}; border: none; border-radius: {chip_r}px; padding: 7px {sp['lg']}px; font-weight: 700; }}
+#retentionReviewDecide:hover {{ background-color: {t['accent_strong']}; }}
+#retentionReviewDecide:disabled {{ background-color: {t['accent_dim']}; color: {t['muted']}; }}
+# Frost pages (system 29) - decision simulator panel (system 39) -----------
+#decisionSimulatorPanel {{ background: transparent; border: none; }}
+#decisionSimulatorTitle {{ color: {t['text']}; font-weight: 600; font-size: {fs['title-sm']}px; background: transparent; }}
+#decisionSimulatorIntro {{ color: {t['text_secondary']}; background: transparent; }}
+#decisionSimulatorCard {{
+    background-color: {_rgba(t['surface'], .5)};
+    border: 1px solid {_rgba(t['border'], .52)}; border-radius: {card_r}px;
+}}
+#decisionSimulatorCriteria {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
+}}
+#decisionSimulatorScenarios {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
+}}
+#decisionSimulatorDecisions {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
+}}
+#decisionSimulatorStatus {{ color: {t['muted']}; background-color: {_rgba(t['surface_alt'], .62)}; border: 1px solid {_rgba(t['border'], .70)}; border-radius: 12px; padding: 4px 10px; }}
+#decisionSimulatorRun {{ background-color: {t['accent']}; color: {t['on_accent']}; border: none; border-radius: {chip_r}px; padding: 7px {sp['lg']}px; font-weight: 700; }}
+#decisionSimulatorRun:hover {{ background-color: {t['accent_strong']}; }}
+#decisionSimulatorScore {{ color: {t['muted']}; background: transparent; }}
+#decisionSimulatorRisks {{ color: {t['muted']}; background: transparent; }}
+# Frost pages (system 29) - local data analysis (system 16) ----------------
+#localDataAnalysisSection {{ background: transparent; border: none; }}
+#dataAnalysisPathInput {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
     color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
-}
-#dataAnalysisGroupColumn {
-    background-color: {_rgba(t['surface'], 0.45)};
-    border: 1px solid {_rgba(t['border'], 0.5)}; border-radius: {chip_r}px;
+}}
+#dataAnalysisGroupColumn {{
+    background-color: {_rgba(t['surface'], .45)};
+    border: 1px solid {_rgba(t['border'], .5)}; border-radius: {chip_r}px;
     color: {t['text']}; font-size: {fs['body']}px; padding: 4px 8px;
-}
-#dataAnalysisBrowseButton {
-    background-color: {_rgba(t['accent_dim'], 0.70)}; color: {t['accent']};
-    border: 1px solid {_rgba(t['accent'], 0.55)}; border-radius: {chip_r}px;
+}}
+#dataAnalysisBrowseButton {{
+    background-color: {_rgba(t['accent_dim'], .70)}; color: {t['accent']};
+    border: 1px solid {_rgba(t['accent'], .55)}; border-radius: {chip_r}px;
     padding: 6px {sp['lg']}px; font-size: {fs['body']}px;
-}
-#dataAnalysisBrowseButton:hover { background-color: {_rgba(t['accent'], 0.32)}; }
-#dataAnalysisOutput {
-    background-color: {_rgba(t['surface'], 0.42)};
-    border: 1px solid {_rgba(t['border'], 0.48)}; border-radius: {card_r}px;
+}}
+#dataAnalysisBrowseButton:hover {{ background-color: {_rgba(t['accent'], .32)}; }}
+#dataAnalysisOutput {{
+    background-color: {_rgba(t['surface'], .42)};
+    border: 1px solid {_rgba(t['border'], .48)}; border-radius: {card_r}px;
     color: {t['text']};
-}
+}}
 """
 
 
