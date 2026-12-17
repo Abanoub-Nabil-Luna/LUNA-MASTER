@@ -5,42 +5,46 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_rolling_hash import (
-    find_pattern_rolling,
-    has_duplicate_substring,
-    longest_repeated_rolling,
-    polynomial_hash,
+    count_pattern,
+    poly_hash,
+    rabin_karp,
     rolling_hashes,
 )
 
 
-def test_hash():
-    assert polynomial_hash("") == 0
-    assert polynomial_hash("a") == ord("a")
-    assert polynomial_hash("ab") == ord("a") * 256 + ord("b")
+def test_poly_hash():
+    assert poly_hash("") == 0
+    assert poly_hash("a") == ord("a")
+    assert poly_hash("ab") == ord("a") * 256 + ord("b")
 
 
-def test_rolling():
-    hashes = rolling_hashes("abcd", 2)
-    assert len(hashes) == 3
-    assert hashes[0] == polynomial_hash("ab")
-    assert hashes[1] == polynomial_hash("bc")
-    assert rolling_hashes("ab", 5) == []
+def test_rolling_hashes():
+    text = "abcdef"
+    hashes = rolling_hashes(text, 3)
+    assert len(hashes) == 4
+    direct = [poly_hash(text[i:i + 3]) for i in range(4)]
+    assert hashes == direct
 
 
-def test_pattern():
-    assert find_pattern_rolling("ababc", "ab") == [0, 2]
-    assert find_pattern_rolling("aaaa", "aa") == [0, 1, 2]
-    assert find_pattern_rolling("abc", "zz") == []
-    assert find_pattern_rolling("abc", "") == [0, 1, 2, 3]
+def test_rolling_errors():
+    assert rolling_hashes("abc", 5) == []
+    try:
+        rolling_hashes("abc", 0)
+        assert False
+    except ValueError:
+        pass
 
 
-def test_duplicate():
-    assert has_duplicate_substring("banana", 3) is True
-    assert has_duplicate_substring("abcd", 2) is False
-    assert has_duplicate_substring("aaaa", 2) is True
-    assert has_duplicate_substring("abc", 0) is False
+def test_rabin_karp():
+    assert rabin_karp("hello world", "world") == 6
+    assert rabin_karp("aaaa", "ab") == -1
+    assert rabin_karp("abc", "") == 0
+    assert rabin_karp("ab", "abc") == -1
+    assert rabin_karp("ababab", "ab") == 0
 
 
-def test_longest_repeated():
-    assert longest_repeated_rolling("banana") == "ana"
-    assert longest_repeated_rolling("abcd") == ""
+def test_count_pattern():
+    assert count_pattern("ababab", "ab") == 3
+    assert count_pattern("mississippi", "iss") == 2
+    assert count_pattern("abc", "xyz") == 0
+    assert count_pattern("abc", "") == 0
