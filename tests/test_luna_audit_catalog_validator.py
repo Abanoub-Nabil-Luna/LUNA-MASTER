@@ -44,8 +44,7 @@ def test_valid_minimal_catalog_passes():
 
 
 def test_top_level_shape_errors():
-    with pytest.raises(Exception):
-        pass  # لا استثناءات: المدقق يعيد تقارير دائمًا
+    # المدقق لا يرمي استثناءات أبدًا: يعيد تقريرًا دائمًا.
     assert validate_catalog("nope").issues[0].code == "catalog_not_object"
     assert validate_catalog({"version": 1}).issues[0].code == "systems_missing"
     report = validate_catalog({"version": True, "systems": [_system()]})

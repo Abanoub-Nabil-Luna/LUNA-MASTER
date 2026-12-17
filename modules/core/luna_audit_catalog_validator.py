@@ -43,18 +43,7 @@ ALLOWED_STATES = frozenset(
     }
 )
 
-# ترتيب النضج لمنع التراجع الصامت: الأدلة لا تتراجع بلا قرار موثق خارج المدقق.
-_STATE_RANK = {
-    "specification_only": 0,
-    "partial": 1,
-    "needs_setup": 1,
-    "blocked": 1,
-    "implemented_needs_device_test": 2,
-    "verified_complete": 3,
-    "deprecated": 1,
-}
-
-# التراجعات المحظورة: من الأعلى إلى الأدنى بدرجة أو أكثر.
+# التراجعات المحظورة تعدّادًا صريحًا — لا ترتيب ضمني يغلط مع حالات متساوية.
 FORBIDDEN_DOWNGRADES = frozenset(
     {
         ("verified_complete", "implemented_needs_device_test"),
