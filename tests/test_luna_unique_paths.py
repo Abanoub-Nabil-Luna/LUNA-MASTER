@@ -45,4 +45,7 @@ def test_min_sum():
 def test_paths_with_moves():
     assert paths_with_moves(2, 2, 1) == 2
     assert paths_with_moves(1, 1, 0) == 1
-    assert paths_with_moves(3, 3, 2) == 6
+    assert paths_with_moves(3, 3, 2) == 4
+    assert paths_with_moves(2, 2, 2) == 2
+    assert paths_with_moves(1, 1, 1) == 0
+    assert paths_with_moves(0, 3, 1) == 0

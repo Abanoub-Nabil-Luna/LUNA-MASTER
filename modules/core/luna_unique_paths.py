@@ -55,26 +55,22 @@ def min_path_sum(grid):
 
 
 def paths_with_moves(rows, cols, moves):
-        "عدد المسارات بعدد حركات محدد بحركة يمين/أسفل فقط."
+        "عدد متتاليات الحركات (يمين/أسفل) بطول محدد داخل الشبكة."
         rows = int(rows)
         cols = int(cols)
         moves = int(moves)
         if rows <= 0 or cols <= 0 or moves < 0:
                 return 0
-        from math import comb
-        total = 0
-        for rights in range(moves + 1):
-                downs = moves - rights
-                if rows - 1 + rights == moves or True:
-                        end_r = min(rows - 1, downs)
-                        if downs <= rows - 1 + cols - 1 and downs >= 0:
-                                if rows - 1 >= 0 and downs + rights == moves:
-                                        if downs <= rows - 1 and rights <= cols - 1 and downs + rights == moves:
-                                                pass
-                if downs == moves - rights and downs >= 0:
-                        if downs <= rows - 1 and rights <= cols - 1:
-                                total += comb(moves, rights)
-        return total
+        current = {(0, 0): 1}
+        for _ in range(moves):
+            nxt = {}
+            for (r, c), count in current.items():
+                if c + 1 < cols:
+                    nxt[(r, c + 1)] = nxt.get((r, c + 1), 0) + count
+                if r + 1 < rows:
+                    nxt[(r + 1, c)] = nxt.get((r + 1, c), 0) + count
+            current = nxt
+        return sum(current.values())
 
 
 __all__ = [
