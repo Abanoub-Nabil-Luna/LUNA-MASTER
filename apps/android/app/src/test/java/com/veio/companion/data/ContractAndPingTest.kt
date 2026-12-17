@@ -78,6 +78,7 @@ class CompanionPingModelTest {
         assertEquals(0, p.avgRttMs())
         repeat(12) { i -> p.recordSuccess(i * 1000L, (i + 1).toLong()) }
         assertEquals(10, p.samples.size) // نافذة 10
-        assertEquals(65, p.avgRttMs()) // آخر عشر: 3..12 → متوسط 7.5؟ لا: 3+..+12=75/10=7.5→7
+        // آخر عشر عينات: 3..12 → المجموع 75 → المتوسط 75/10 = 7
+        assertEquals(7, p.avgRttMs())
     }
 }
