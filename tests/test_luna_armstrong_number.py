@@ -43,9 +43,10 @@ def test_disarium():
 
 
 def test_base():
-    assert is_narcissistic_base(8, 2) is True
-    assert is_narcissistic_base(10, 10) is False
+    assert is_narcissistic_base(1, 2) is True
     assert is_narcissistic_base(0, 2) is True
+    assert is_narcissistic_base(8, 2) is False
+    assert is_narcissistic_base(10, 10) is False
 
 
 def test_bad():
