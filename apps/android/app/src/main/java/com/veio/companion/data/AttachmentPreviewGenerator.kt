@@ -54,8 +54,8 @@ class AttachmentPreviewGenerator {
     }
 
     fun formatSize(bytes: Long): String = when {
-        bytes < 1024 -> bytes + " B"
-        bytes < 1024 * 1024 -> (bytes / 1024) + " KB"
+        bytes < 1024L -> bytes.toString() + " B"
+        bytes < 1024L * 1024L -> (bytes / 1024L).toString() + " KB"
         else -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
     }
 }

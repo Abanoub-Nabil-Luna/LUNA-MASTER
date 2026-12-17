@@ -13,6 +13,8 @@
 
 __all__ = ["VolumeWarningError", "VOLUME_WARNING_LEVELS", "volume_warning_level"]
 
+VOLUME_WARNING_LEVELS = ("طبيعي", "مرتفع", "خطر على السمع")
+
 
 class VolumeWarningError(ValueError):
     """خطأ مستوى التحذير — الرسائل عربية للمستخدم."""
@@ -32,7 +34,7 @@ def volume_warning_level(percent):
     if percent < 0 or percent > 100:
         raise VolumeWarningError("النسبة خارج المدى من 0 إلى 100")
     if percent < 50:
-        return "طبيعي"
+        return VOLUME_WARNING_LEVELS[0]
     if percent < 80:
-        return "مرتفع"
-    return "خطر على السمع"
+        return VOLUME_WARNING_LEVELS[1]
+    return VOLUME_WARNING_LEVELS[2]

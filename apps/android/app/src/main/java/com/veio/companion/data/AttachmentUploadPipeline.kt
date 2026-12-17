@@ -35,6 +35,10 @@ class AttachmentUploadPipeline(
 
     enum class Action { SEND_AS_IS, RECOMPRESS, REJECT }
 
+    companion object {
+        const val MAX_BATCH_BODY_BYTES: Long = 20L * 1024L * 1024L
+    }
+
     /** نتيجة تخطيط الدفعة كاملة. */
     data class BatchPlan(
         val stages: List<StagePlan>,

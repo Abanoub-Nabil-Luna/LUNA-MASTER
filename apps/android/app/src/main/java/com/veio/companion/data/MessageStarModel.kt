@@ -7,7 +7,7 @@ package com.veio.companion.data
 class MessageStarModel(private val capacity: Int = 500) {
     init { require(capacity in 10..5000) { "السعة 10..5000" } }
 
-    data class Starred(val id: String, convId: String, val text: String, val ts: Long)
+    data class Starred(val id: String, val convId: String, val text: String, val ts: Long)
 
     private val starred = LinkedHashMap<String, Starred>()
 

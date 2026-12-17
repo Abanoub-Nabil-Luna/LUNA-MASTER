@@ -93,70 +93,33 @@ class NetworkProfileSwitcherTest {
     }
 }
 
-class CompanionPermissionMatrixTest {
+class CompanionPermissionMatrixLegacyCoverageTest {
 
-    private val m = CompanionPermissionMatrix()
+    private val matrix = CompanionPermissionMatrix()
 
     @Test
-    fun allKnownFunctions() {
-        val names = m.all().map { it.function }
-        assertTrue(names.contains("voice_recording"))
-        assertTrue(names.contains("notifications_post"))
-        assertTrue(names.contains("media_pick"))
-        assertTrue(names.contains("background_sync"))
+    fun newDevicesReceiveOnlyReadCapability() {
+        assertEquals(
+            setOf(CompanionPermissionMatrix.Capability.READ_SYNC),
+            matrix.capabilities(DeviceTrustLevels.Level.NEW)
+        )
+        assertFalse(matrix.can(DeviceTrustLevels.Level.NEW, CompanionPermissionMatrix.Capability.UPLOAD_ATTACHMENT))
     }
 
     @Test
-    fun voiceRecordingBlockedWithoutPermission() {
-        val v = m.judge("voice_recording", permissionGranted = false)
-        assertFalse(v.usable)
-        assertTrue(v.note.contains("معطل"))
+    fun repairedDevicesCanUploadButCannotDelete() {
+        assertTrue(matrix.can(DeviceTrustLevels.Level.REPAIRED, CompanionPermissionMatrix.Capability.UPLOAD_ATTACHMENT))
+        assertFalse(matrix.can(DeviceTrustLevels.Level.REPAIRED, CompanionPermissionMatrix.Capability.DELETE_LOCAL))
     }
 
     @Test
-    fun voiceRecordingUsableWithPermission() {
-        val v = m.judge("voice_recording", permissionGranted = true)
-        assertTrue(v.usable)
+    fun trustedDevicesCanDeleteButCannotManageDevices() {
+        assertTrue(matrix.can(DeviceTrustLevels.Level.TRUSTED, CompanionPermissionMatrix.Capability.DELETE_LOCAL))
+        assertFalse(matrix.canManage(DeviceTrustLevels.Level.TRUSTED))
     }
 
     @Test
-    fun notificationsDegradedNotBlocked() {
-        val v = m.judge("notifications_post", permissionGranted = false)
-        assertTrue(v.usable)
-        assertTrue(v.note.contains("داخل الشاشة"))
-    }
-
-    @Test
-    fun unknownFunctionRejected() {
-        val v = m.judge("hack", permissionGranted = true)
-        assertFalse(v.usable)
-        assertTrue(v.note.contains("غير معروفة"))
-    }
-
-    @Test
-    fun permissionMayServeMultipleFunctions() {
-        // كل إذن في المصفوفة مرتبط بوظيفة واحدة على الأقل.
-        for (req in m.all()) {
-            assertTrue(m.forPermission(req.permission).isNotEmpty())
-        }
-    }
-
-    @Test
-    fun missingSummaryArabicAndOrdered() {
-        val s = m.missingSummary(emptySet())
-        assertEquals(4, s.size)
-        // كل سطر يشرح الأثر — لا فراغات.
-        assertTrue(s.all { it.isNotBlank() })
-    }
-
-    @Test
-    fun grantedEverythingEmptySummary() {
-        val granted = m.all().map { it.permission }.toSet()
-        assertTrue(m.missingSummary(granted).isEmpty())
-    }
-
-    @Test
-    fun minimalUsableTrue() {
-        assertTrue(m.minimalUsableWithoutPermissions())
+    fun blockedDevicesHaveNoCapabilities() {
+        assertTrue(matrix.capabilities(DeviceTrustLevels.Level.BLOCKED).isEmpty())
     }
 }

@@ -21,6 +21,9 @@ _GROUPS = {
 }
 
 
+EXT_GROUPS = dict(_GROUPS)
+
+
 class FileExtGroupError(ValueError):
     """خطأ مجموعة الامتداد — الرسائل عربية للمستخدم."""
 
@@ -41,4 +44,4 @@ def extension_group(name):
         trimmed = trimmed[1:]
     if "." in trimmed:
         trimmed = trimmed.rsplit(".", 1)[1]
-    return _GROUPS.get(trimmed, "أخرى")
+    return EXT_GROUPS.get(trimmed, "أخرى")

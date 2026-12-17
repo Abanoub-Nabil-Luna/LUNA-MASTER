@@ -13,6 +13,8 @@
 
 __all__ = ["DayPeriodError", "DAY_PERIODS", "day_period_label"]
 
+DAY_PERIODS = ("صباحًا", "ظهرًا", "عصرًا", "مساءً", "ليلًا")
+
 
 class DayPeriodError(ValueError):
     """خطأ وسم الفترة اليومية — الرسائل عربية للمستخدم."""
@@ -32,11 +34,11 @@ def day_period_label(hour):
     if hour < 0 or hour > 23:
         raise DayPeriodError("الساعة خارج المدى من 0 إلى 23")
     if hour <= 11:
-        return "صباحًا"
+        return DAY_PERIODS[0]
     if hour <= 15:
-        return "ظهرًا"
+        return DAY_PERIODS[1]
     if hour <= 18:
-        return "عصرًا"
+        return DAY_PERIODS[2]
     if hour <= 22:
-        return "مساءً"
-    return "ليلًا"
+        return DAY_PERIODS[3]
+    return DAY_PERIODS[4]

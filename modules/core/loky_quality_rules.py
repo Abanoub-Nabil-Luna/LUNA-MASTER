@@ -176,6 +176,26 @@ def evaluate_rule(rule: Mapping[str, Any], text: str) -> dict | None:
             "severity": rule["severity"], "detail": detail}
 
 
+def validate_ruleset(rules: Iterable[Mapping[str, Any]]) -> list[str]:
+    """يتحقق من طقم القواعد ويعيد جميع المشكلات دون إسقاط القواعد الصالحة."""
+    if isinstance(rules, (str, bytes, Mapping)) or not isinstance(rules, Iterable):
+        raise RuleError("طقم القواعد يجب أن يكون تسلسلاً من القواعد")
+    problems: list[str] = []
+    seen: set[str] = set()
+    for raw in rules:
+        try:
+            normalized = normalize_rule(raw)
+        except RuleError as exc:
+            problems.append(str(exc))
+            continue
+        rule_id = normalized["rule_id"]
+        if rule_id in seen:
+            problems.append(f"معرّف قاعدة مكرر: {rule_id}")
+        else:
+            seen.add(rule_id)
+    return problems
+
+
 def evaluate_ruleset(
     rules: Iterable[Mapping[str, Any]],
     answers: Iterable[Mapping[str, Any]],

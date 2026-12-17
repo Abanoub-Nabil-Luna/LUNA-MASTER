@@ -20,9 +20,9 @@ class AttachmentDisplayFormatter {
 
     fun humanSize(bytes: Long): String = when {
         bytes < 0 -> "—"
-        bytes < 1024 -> bytes + " بايت"
-        bytes < 1024 * 1024 -> (bytes / 1024) + " ك.ب"
-        else -> (bytes / (1024 * 1024)) + " م.ب"
+        bytes < 1024L -> bytes.toString() + " بايت"
+        bytes < 1024L * 1024L -> (bytes / 1024L).toString() + " ك.ب"
+        else -> (bytes / (1024L * 1024L)).toString() + " م.ب"
     }
 
     /** قرار الأزرار: المعاينة تتطلب شبكة؛ التنزيل متاح دائمًا إلا أوفلاين. */

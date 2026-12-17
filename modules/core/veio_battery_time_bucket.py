@@ -14,6 +14,8 @@
 
 __all__ = ["BatteryTimeError", "BATTERY_TIME_LABELS", "battery_time_bucket"]
 
+BATTERY_TIME_LABELS = ("قريب من النفاد", "أقل من ساعة", "ساعة أو أكثر")
+
 
 class BatteryTimeError(ValueError):
     """خطأ دلو البطارية — الرسائل عربية للمستخدم."""
@@ -33,7 +35,7 @@ def battery_time_bucket(minutes_left):
     if minutes_left < 0:
         raise BatteryTimeError("المدة يجب أن تكون غير سالبة")
     if minutes_left < 10:
-        return "قريب من النفاد"
+        return BATTERY_TIME_LABELS[0]
     if minutes_left < 60:
-        return "أقل من ساعة"
-    return "ساعة أو أكثر"
+        return BATTERY_TIME_LABELS[1]
+    return BATTERY_TIME_LABELS[2]

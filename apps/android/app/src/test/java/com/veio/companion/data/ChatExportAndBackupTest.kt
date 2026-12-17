@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ChatExportModelTest {
+class ChatExportModelExportApiTest {
 
     @Test
     fun exportOrdersByTime() {
@@ -29,7 +29,7 @@ class ChatExportModelTest {
     @Test
     fun fileNameSanitized() {
         val m = ChatExportModel()
-        val name = m.suggestedFileName("محادثة: مع/سطر\خاص", 123L)
+        val name = m.suggestedFileName("محادثة: مع/سطر\\خاص", 123L)
         assertFalse(name.contains(':'))
         assertFalse(name.contains('/'))
         assertTrue(name.endsWith("_123.txt"))

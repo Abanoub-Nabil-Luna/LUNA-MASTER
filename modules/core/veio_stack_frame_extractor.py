@@ -19,6 +19,8 @@ from typing import Iterable
 
 __all__ = ["TraceError", "StackFrame", "parse_traceback", "MAX_FRAMES"]
 
+MAX_FRAMES = 200
+
 _FRAME_RE = re.compile(r'\s+File "([^"]+)", line (\d+), in (.+)$')
 _EXC_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Warning|Interrupt))(?::\s*(.*))?$")
 _CODE_RE = re.compile(r"^\s{8,}(\S.*)$")

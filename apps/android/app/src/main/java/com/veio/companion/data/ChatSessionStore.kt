@@ -14,6 +14,10 @@ package com.veio.companion.data
 class ChatSessionStore(
     private val capacity: Int = 500
 ) {
+    companion object {
+        const val MAX_TEXT_CHARS = 4000
+    }
+
     init {
         require(capacity in 50..5000) { "سعة الجلسة بين 50 و 5000" }
     }
@@ -39,7 +43,7 @@ class ChatSessionStore(
     fun addOutgoing(text: String, atMs: Long, attachmentCount: Int = 0): Message {
         val clean = text.trim()
         require(clean.isNotEmpty()) { "نص الرسالة غير فارغ" }
-        require(clean.length <= 4000) { "نص الرسالة ≤ 4000 حرفًا (مطابق MAX_TEXT)" }
+        require(clean.length <= MAX_TEXT_CHARS) { "نص الرسالة ≤ 4000 حرفًا (مطابق MAX_TEXT)" }
         require(attachmentCount >= 0 && attachmentCount <= 4) { "عدد المرفقات بين 0 و 4" }
         return add(Message(nextId(), Direction.OUTGOING, clean, atMs, MessageState.SENDING, attachmentCount))
     }
@@ -49,7 +53,7 @@ class ChatSessionStore(
     fun addIncoming(text: String, atMs: Long): Message {
         val clean = text.trim()
         require(clean.isNotEmpty()) { "نص الرسالة غير فارغ" }
-        require(clean.length <= 4000) { "نص الرسالة ≤ 4000 حرفًا" }
+        require(clean.length <= MAX_TEXT_CHARS) { "نص الرسالة ≤ 4000 حرفًا" }
         return add(Message(nextId(), Direction.INCOMING, clean, atMs, MessageState.SENT))
     }
 

@@ -4,7 +4,11 @@ plugins {
 }
 android {
     namespace = "com.veio.companion"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     defaultConfig {
         applicationId = "com.veio.companion"
         minSdk = 26

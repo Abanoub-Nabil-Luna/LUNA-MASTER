@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping
 from uuid import uuid4
 
-from PySide6.QtCore import QObject, QEvent, QRect, Qt
+from PySide6.QtCore import QObject, QEvent, QRect, Qt, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialog, QWidget
 
@@ -253,7 +253,7 @@ class WindowManager(QObject):
             widget.activateWindow()
             return widget
         except Exception as error:
-            if widget is not None:
+            if isinstance(widget, QWidget):
                 record = next(
                     (item for item in self._records.values() if item.widget is widget),
                     None,

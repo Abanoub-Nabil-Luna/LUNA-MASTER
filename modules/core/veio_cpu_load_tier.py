@@ -13,6 +13,8 @@
 
 __all__ = ["CpuLoadError", "CPU_LOAD_TIERS", "cpu_load_tier"]
 
+CPU_LOAD_TIERS = ("هادئ", "معتدل", "مرتفع", "مشبع")
+
 
 class CpuLoadError(ValueError):
     """خطأ فئة الحمل — الرسائل عربية للمستخدم."""
@@ -32,9 +34,9 @@ def cpu_load_tier(percent):
     if percent < 0 or percent > 100:
         raise CpuLoadError("النسبة خارج المدى من 0 إلى 100")
     if percent < 30:
-        return "هادئ"
+        return CPU_LOAD_TIERS[0]
     if percent < 60:
-        return "معتدل"
+        return CPU_LOAD_TIERS[1]
     if percent < 85:
-        return "مرتفع"
-    return "مشبع"
+        return CPU_LOAD_TIERS[2]
+    return CPU_LOAD_TIERS[3]

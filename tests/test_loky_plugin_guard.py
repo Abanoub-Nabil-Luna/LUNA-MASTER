@@ -42,6 +42,10 @@ def _config(**overrides):
     return GuardConfig(**defaults)
 
 
+def _files():
+    return {"main.py": _BLOB}
+
+
 def test_valid_manifest_passes_all_stages():
     result = admit_plugin(json.dumps(_manifest()), _files(), _config())
     assert result.allowed is True

@@ -108,7 +108,7 @@ class VeioApiClient(
         text: String,
         attachments: List<ChatAttachment>
     ): String {
-        val prepared = AttachmentUploadPolicy.prepareAll(attachments)
+        val prepared = AttachmentUploadChecks.prepareAll(attachments)
         val images = JSONArray()
         for (item in prepared) {
             images.put(JSONObject().put("mime", item.mime).put("data", item.base64Data))

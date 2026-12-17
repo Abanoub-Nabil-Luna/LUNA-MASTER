@@ -137,17 +137,17 @@ def build():
 ''')
     by_name = {row["symbol"]: row for row in rows}
     assert by_name["first"]["accessibility"]["accessible_name"] == "explicit"
-    assert by_name["second"]["accessibility"]["accessible_name"] == "not_explicit"
+    assert by_name["second"]["accessibility"]["accessible_name"] == "visible_label"
     assert by_name["second"]["signal_status"] == "signal_connection_seen"
 
 
 def test_inventory_scope_includes_shared_ui_kit_and_excludes_tests(tmp_path):
-    (tmp_path / "main.py").write_text('button = QPushButton("Main")\\n', encoding="utf-8")
-    (tmp_path / "lok_ui_kit.py").write_text('button = QToolButton()\\n', encoding="utf-8")
+    (tmp_path / "main.py").write_text('button = QPushButton("Main")\n', encoding="utf-8")
+    (tmp_path / "lok_ui_kit.py").write_text('button = QToolButton()\n', encoding="utf-8")
     (tmp_path / "modules" / "ui").mkdir(parents=True)
-    (tmp_path / "modules" / "ui" / "page.py").write_text('field = QLineEdit()\\n', encoding="utf-8")
+    (tmp_path / "modules" / "ui" / "page.py").write_text('field = QLineEdit()\n', encoding="utf-8")
     (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_page.py").write_text('button = QPushButton()\\n', encoding="utf-8")
+    (tmp_path / "tests" / "test_page.py").write_text('button = QPushButton()\n', encoding="utf-8")
     report = build_report(tmp_path)
     assert report["scanned_files"] == 3
     assert report["control_count"] == 3

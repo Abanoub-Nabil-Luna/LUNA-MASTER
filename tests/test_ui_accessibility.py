@@ -346,7 +346,8 @@ def test_fallback_accessibility_never_overwrites_explicit_names():
 
 def test_main_installs_dynamic_accessibility_labeler_before_showing_window():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert "install_accessibility_autolabeler, register_shortcut" in source
+    assert "from modules.ui.accessibility import install_accessibility_autolabeler" in source
+    assert "from modules.ui.accessibility import register_shortcut" in source
     assert "_accessibility_labeler = install_accessibility_autolabeler(window)" in source
 
 

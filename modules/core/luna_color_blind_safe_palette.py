@@ -16,7 +16,7 @@ from __future__ import annotations
 __all__ = ["ColorBlindSafePalette", "PaletteAssignError", "OKABE_ITO", "MAX_COLORS"]
 
 
-MAX_COLORS = len(OKABE_ITO) if False else 8
+MAX_COLORS = 8
 
 OKABE_ITO = {
     "black": "#000000",

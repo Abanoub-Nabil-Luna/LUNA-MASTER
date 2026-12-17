@@ -6,61 +6,70 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ChatExportModelTest {
+class ChatExportModelContractTest {
 
-    private val e = ChatExportModel()
+    private val exporter = ChatExportModel()
 
     @Test
     fun buildsHeaderAndLines() {
-        val x = e.build("محادثة الاختبار", listOf(
-            ChatExportModel.Message("مرحبا", 1000, fromMe = true),
-            ChatExportModel.Message("أهلا", 2000, fromMe = false)
-        ))
-        assertTrue(x.header.contains("محادثة الاختبار"))
-        assertTrue(x.header.contains("2 رسالة"))
-        assertEquals(2, x.lines.size)
-        assertTrue(x.lines[0].startsWith("أنا"))
-        assertTrue(x.lines[1].startsWith("الطرف الآخر"))
+        val messages = listOf(
+            ChatExportModel.Msg("2", "الطرف الآخر", "ثانيًا", 2000),
+            ChatExportModel.Msg("1", "أنا", "أولًا", 1000)
+        )
+        val output = exporter.export(messages, "محادثة الاختبار")!!
+        assertTrue(output.startsWith(exporter.header("محادثة الاختبار", 2)))
+        assertTrue(output.contains("[أنا] أولًا"))
+        assertTrue(output.contains("[الطرف الآخر] ثانيًا"))
     }
 
     @Test
     fun chronologicalOrder() {
-        val x = e.build("م", listOf(
-            ChatExportModel.Message("ثاني", 2000, true),
-            ChatExportModel.Message("أول", 1000, false)
-        ))
-        assertTrue(x.lines[0].contains("أول"))
+        val output = exporter.export(
+            listOf(
+                ChatExportModel.Msg("2", "أنا", "ثاني", 2000),
+                ChatExportModel.Msg("1", "الطرف الآخر", "أول", 1000)
+            ),
+            "م"
+        )!!
+        assertTrue(output.indexOf("أول") < output.indexOf("ثاني"))
     }
 
     @Test
     fun privacyRedactionApplied() {
-        val x = e.build("م", listOf(
-            ChatExportModel.Message("اتصل على 0551234567", 1000, true)
-        ))
-        assertTrue(x.redactionsApplied >= 1)
-        assertTrue(!x.asText(x).contains("0551234567"))
+        val output = exporter.export(
+            listOf(ChatExportModel.Msg("1", "أنا", "اتصل على 0551234567", 1000)),
+            "م"
+        )!!
+        assertTrue(output.contains("[بيانات محجوبة]"))
+        assertFalse(output.contains("0551234567"))
     }
 
     @Test
-    fun maxMessagesCap() {
-        val many = (1..600).map { ChatExportModel.Message("م$it", it.toLong(), true) }
-        val x = e.build("م", many)
-        assertEquals(500, x.lines.size)
-        assertTrue(x.asText(x).contains("م501")) // الأحدث محفوظة
-        assertTrue(!x.asText(x).contains("م1:"))
+    fun maxMessagesCapKeepsTheNewestMessages() {
+        val many = (1..600).map {
+            ChatExportModel.Msg("m$it", "أنا", "م$it", it.toLong())
+        }
+        val output = exporter.export(many, "م")!!
+        assertEquals(500, output.lineSequence().count { it.startsWith("[أنا]") })
+        assertTrue(output.contains("[أنا] م501"))
+        assertFalse(output.contains("[أنا] م1\n"))
     }
 
     @Test
-    fun newlinesFlattened() {
-        val x = e.build("م", listOf(ChatExportModel.Message("س1\nس2", 1, true)))
-        assertTrue(!x.asText(x).contains("س1\n"))
+    fun newlinesAreFlattened() {
+        val output = exporter.export(
+            listOf(ChatExportModel.Msg("1", "أنا", "س1\nس2", 1)),
+            "م"
+        )!!
+        assertTrue(output.contains("[أنا] س1 س2"))
+        assertFalse(output.contains("س1\n"))
     }
 
     @Test
     fun stampFormat() {
-        val s = e.stamp(86400_000L + 5 * 3600_000 + 30 * 60_000)
-        assertTrue(s.startsWith("ي1"))
-        assertTrue(s.contains("05:30"))
+        val stamp = exporter.stamp(86_400_000L + 5 * 3_600_000L + 30 * 60_000L)
+        assertTrue(stamp.startsWith("ي1"))
+        assertTrue(stamp.contains("05:30"))
     }
 }
 

@@ -13,6 +13,8 @@
 
 __all__ = ["QueueWaitError", "QUEUE_WAIT_LABELS", "queue_wait_label"]
 
+QUEUE_WAIT_LABELS = ("فوري", "قصير", "متوسط", "طويل")
+
 
 class QueueWaitError(ValueError):
     """خطأ وسم الانتظار — الرسائل عربية للمستخدم."""
@@ -32,9 +34,9 @@ def queue_wait_label(seconds):
     if seconds < 0:
         raise QueueWaitError("الزمن يجب أن يكون غير سالب")
     if seconds < 5:
-        return "فوري"
+        return QUEUE_WAIT_LABELS[0]
     if seconds < 30:
-        return "قصير"
+        return QUEUE_WAIT_LABELS[1]
     if seconds < 120:
-        return "متوسط"
-    return "طويل"
+        return QUEUE_WAIT_LABELS[2]
+    return QUEUE_WAIT_LABELS[3]

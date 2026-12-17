@@ -13,6 +13,8 @@
 
 __all__ = ["SurnameParticleError", "PARTICLES", "family_core"]
 
+PARTICLES = ("بن ", "ابن ", "ال")
+
 
 class SurnameParticleError(ValueError):
     """خطأ جذر اللقب — الرسائل عربية للمستخدم."""
@@ -32,11 +34,11 @@ def family_core(name):
     trimmed = name.strip()
     if trimmed == "":
         raise SurnameParticleError("الاسم يجب أن يكون غير فارغ")
-    for prefix in ("بن ", "ابن "):
+    for prefix in PARTICLES[:2]:
         if trimmed.startswith(prefix):
             rest = trimmed[len(prefix):].strip()
             if rest:
                 return rest
-    if trimmed.startswith("ال") and len(trimmed) > 2:
+    if trimmed.startswith(PARTICLES[2]) and len(trimmed) > 2:
         return trimmed[2:].strip()
     return trimmed

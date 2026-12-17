@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (
 
 from . import line_icons
 from .accessibility import AccessibilityContract, apply_accessibility_contract
-from .form_validation import FieldRule, FormSchema, FormState, bind_combo_field, bind_text_field, validate_http_url
+from .form_validation import FieldRule, FormSchema, FormState, bind_text_field
+from .form_validation import bind_combo_field, validate_http_url
 from .controls import ActionButton, SearchField
 from .interaction_core import ActionPhase
 from .projects_model import (

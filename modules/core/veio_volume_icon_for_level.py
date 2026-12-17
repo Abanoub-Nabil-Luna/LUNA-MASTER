@@ -13,6 +13,8 @@
 
 __all__ = ["VolumeIconError", "VOLUME_ICONS", "volume_icon_for_level"]
 
+VOLUME_ICONS = ("صامت", "منخفض", "متوسط", "عالٍ")
+
 
 class VolumeIconError(ValueError):
     """خطأ وسم الصوت — الرسائل عربية للمستخدم."""
@@ -32,9 +34,9 @@ def volume_icon_for_level(level):
     if level < 0 or level > 100:
         raise VolumeIconError("المستوى خارج المدى من 0 إلى 100")
     if level == 0:
-        return "صامت"
+        return VOLUME_ICONS[0]
     if level <= 33:
-        return "منخفض"
+        return VOLUME_ICONS[1]
     if level <= 66:
-        return "متوسط"
-    return "عالٍ"
+        return VOLUME_ICONS[2]
+    return VOLUME_ICONS[3]

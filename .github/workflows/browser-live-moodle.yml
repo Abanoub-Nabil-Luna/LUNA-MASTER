@@ -23,7 +23,7 @@ concurrency:
 jobs:
   live-moodle:
     name: Real Moodle course browser smoke
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 15
     env:
       LUNA_BROWSER_LIVE_E2E: "1"
@@ -46,7 +46,7 @@ jobs:
           python -m pip install pytest "playwright>=1.48,<2"
 
       - name: Install Chromium
-        run: python -m playwright install --with-deps chromium
+        run: python -m playwright install chromium
 
       - name: Run live Moodle browser test
         run: python -m pytest -q -s tests/test_browser_live_moodle.py

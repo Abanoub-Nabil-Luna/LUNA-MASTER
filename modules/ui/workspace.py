@@ -384,7 +384,7 @@ class WorkspaceSidebar(QFrame):
             )
             item.setToolTip(str(item.property("workspaceFullText")) if value else "")
             item.setToolButtonStyle(
-                Qt.ToolButtonStyle.ToolButtonIconOnly if value
+                Qt.ToolButtonStyle.ToolButtonTextOnly if value
                 else Qt.ToolButtonStyle.ToolButtonTextBesideIcon
             )
         self.toggle_button.setText("›" if value else "‹")

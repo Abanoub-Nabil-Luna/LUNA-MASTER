@@ -24,14 +24,15 @@ class ArabicNumberFormatter(private val useArabicDigits: Boolean = true) {
     /** نسبة مئوية منسقة. */
     fun percent(p: Int): String {
         require(p in 0..100) { "نسبة خارج النطاق" }
-        return digits(p) + "٪"
+        return digits(p.toLong()) + "٪"
     }
 
     /** تاريخ بصيغة ثابتة YYYY/MM/DD بأرقام منسقة. */
     fun date(y: Int, m: Int, d: Int): String {
         require(m in 1..12 && d in 1..31) { "تاريخ غير صالح" }
-        val mm = m.toString().padStart(2, '0')
-        val dd = d.toString().padStart(2, '0')
-        return digits(y.toLong()) + "/" + digits(mm.toLong().toString().toLong()) + "/" + digits(dd.toLong())
+        val zero = if (useArabicDigits) '٠' else '0'
+        return digits(y.toLong()) + "/" +
+            digits(m.toLong()).padStart(2, zero) + "/" +
+            digits(d.toLong()).padStart(2, zero)
     }
 }

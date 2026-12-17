@@ -74,7 +74,7 @@ def test_main_switches_to_glass_without_replacing_the_current_chat_or_projects_r
     assert "header_extensions.clicked.connect" in main and "header_settings.clicked.connect" in main
     assert "_rail_controller = RailController(" in main
     assert "settings_rail_opacity.valueChanged.connect" in main
-    assert "QShortcut(QKeySequence('Ctrl+B'), window)" in main
+    assert "register_shortcut(\n    window, 'Ctrl+B', _rail_controller.toggle, context=Qt.WindowShortcut" in main
     # Keep the better current implementations instead of downgrading to the ZIP's older pages.
     assert "chat = ChatTranscript()" in main
     assert "ProjectsWorkspacePage(" in main
@@ -223,7 +223,7 @@ def test_topbar_model_picker_includes_registered_models_without_saving_secrets()
     assert "select_chat_provider(p, m, e, k, r or None)" in main
     assert "endpoint=endpoint or None" in main
     assert "api_key_env=api_key_env or None" in main
-    assert "'registered_model_id': _registered_model_id" in main
+    assert "_selection['registered_model_id'] = _registered_model_id" in main
     assert "clear_active_model()" in main
     assert "if not isinstance(saved_selection, dict):" in main
     assert "_matches_current_router = bool(" in main
@@ -237,8 +237,8 @@ def test_topbar_model_picker_includes_registered_models_without_saving_secrets()
     restore_end = main.index("MODEL = MODEL_ROUTER.model", restore_start)
     restore = main[restore_start:restore_end]
     assert "registered_model_id" in restore
-    assert "_saved_registered_model.get('endpoint')" in restore
-    assert "_saved_registered_model.get('api_key_env')" in restore
+    assert "(_saved_registered_model or {}).get('endpoint')" in restore
+    assert "(_saved_registered_model or {}).get('api_key_env')" in restore
 
 
 

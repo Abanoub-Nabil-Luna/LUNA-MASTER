@@ -12,7 +12,7 @@ package com.veio.companion.data
  * في مخزن التفضيلات المحلي للتطبيق فقط، والقراءة المتسامحة (fromMap)
  * تعالج أي قيمة فاسدة بأمانة: تعود للافتراضي ولا تُسقط العملية.
  */
-class CompanionSettingsModel private constructor(
+data class CompanionSettingsModel private constructor(
     val notificationsEnabled: Boolean,
     val quietHoursEnabled: Boolean,
     val quietStartHour: Int,

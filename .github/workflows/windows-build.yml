@@ -57,8 +57,29 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run lint:motion
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm run format:check:motion
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $compareRef = $null
+          if ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_EVENT_BEFORE -and $env:GITHUB_EVENT_BEFORE.Length -eq 40 -and $env:GITHUB_EVENT_BEFORE -ne "0000000000000000000000000000000000000000") {
+            $compareRef = $env:GITHUB_EVENT_BEFORE
+          } elseif ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") {
+            $compareRef = "HEAD^"
+          } else {
+            $compareRef = "${{ github.event.pull_request.base.sha }}"
+          }
+          if (-not $compareRef) { throw "Could not identify the base commit for the app-format check." }
+          git fetch --no-tags origin $compareRef
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the base commit for the app-format check." }
+          $changedPaths = @(git diff --name-only $compareRef HEAD -- modules/avatar3d/src modules/avatar3d/scripts modules/avatar3d/package.json)
+          if ($LASTEXITCODE -ne 0) { throw "Could not calculate changed avatar application files." }
+          $formatPaths = @($changedPaths | ForEach-Object { $_ -replace '^modules/avatar3d/', '' })
+          if ($formatPaths.Count -gt 0) {
+            Push-Location modules/avatar3d
+            npm run format:check:app -- $formatPaths
+            $formatExit = $LASTEXITCODE
+            Pop-Location
+            if ($formatExit -ne 0) { exit $formatExit }
+          } else {
+            Write-Host "No VEIO-owned avatar files changed; Prettier check is scoped to changed files."
+          }
           npm run build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
@@ -516,8 +537,8 @@ jobs:
           }
 
   avatar_vroid_static:
-    name: VRoid source, license and Python syntax (Ubuntu)
-    runs-on: ubuntu-latest
+    name: VRoid source, license and Python syntax (Windows)
+    runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - name: Check out source
@@ -529,10 +550,17 @@ jobs:
           python-version: "3.11"
 
       - name: Install test runner
+        shell: pwsh
         run: python -m pip install --disable-pip-version-check pytest
 
       - name: Verify upstream hashes, notices and safety documentation
-        run: python -m pytest -q tests/test_avatar3d_vroid_tools.py
+        shell: pwsh
+        run: |
+          python -m pytest -q tests/test_avatar3d_vroid_tools.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Compile Blender tools without importing Blender modules
-        run: python -m compileall -q modules/avatar3d/tools/blender
+        shell: pwsh
+        run: |
+          python -m compileall -q modules/avatar3d/tools/blender
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -28,9 +28,13 @@ data class VoiceRecorderOutcome(
 )
 
 class VoiceRecorderStateMachine(
-    private val maxDurationMs: Long = 10L * 60 * 1000,
+    private val maxDurationMs: Long = MAX_DURATION_MS,
     private val nowMs: () -> Long = { System.currentTimeMillis() }
 ) {
+    companion object {
+        const val MAX_DURATION_MS = 10L * 60 * 1000
+    }
+
     init {
         require(maxDurationMs > 0L) { "المدة القصوى يجب أن تكون موجبة." }
     }

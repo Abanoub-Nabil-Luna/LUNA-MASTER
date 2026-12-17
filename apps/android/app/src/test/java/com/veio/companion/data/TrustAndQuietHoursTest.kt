@@ -5,69 +5,68 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class DeviceTrustModelTest {
+class DeviceTrustEvaluationTest {
 
-    private val t = DeviceTrustModel()
+    private val trust = DeviceTrustModel()
 
     private fun clean() = DeviceTrustModel.Inputs(
         pairedAtMs = 0L,
         consecutiveSignatureFailures = 0,
         serverAddressChanged = false,
-        nowMs = 10L * 24 * 60 * 60 * 1000 // 10 أيام
+        nowMs = 10L * 24 * 60 * 60 * 1000
     )
 
     @Test
     fun freshPairingTrusted() {
-        val v = t.evaluate(clean())
-        assertEquals(DeviceTrustModel.Level.TRUSTED, v.level)
-        assertTrue(v.reasons.isEmpty())
-        assertEquals("الثقة سليمة", t.line(v))
+        val result = trust.evaluate(clean())
+        assertEquals(DeviceTrustModel.Level.TRUSTED, result.level)
+        assertTrue(result.reasons.isEmpty())
+        assertEquals("الثقة سليمة", trust.line(result))
     }
 
     @Test
     fun stalePairingNotices() {
-        val old = clean().copy(nowMs = 100L * 24 * 60 * 60 * 1000)
-        val v = t.evaluate(old)
-        assertEquals(DeviceTrustModel.Level.NOTICE, v.level)
-        assertTrue(v.reasons[0].contains("90 يومًا"))
-        assertFalse(t.needsDialog(v))
+        val result = trust.evaluate(clean().copy(nowMs = 100L * 24 * 60 * 60 * 1000))
+        assertEquals(DeviceTrustModel.Level.NOTICE, result.level)
+        assertTrue(result.reasons[0].contains("90 يومًا"))
+        assertFalse(trust.needsDialog(result))
     }
 
     @Test
     fun signatureFailuresWarn() {
-        val v = t.evaluate(clean().copy(consecutiveSignatureFailures = 3))
-        assertEquals(DeviceTrustModel.Level.WARN, v.level)
-        assertTrue(t.needsDialog(v))
-        assertTrue(v.reasons[0].contains("3 مرات"))
+        val result = trust.evaluate(clean().copy(consecutiveSignatureFailures = 3))
+        assertEquals(DeviceTrustModel.Level.WARN, result.level)
+        assertTrue(trust.needsDialog(result))
+        assertTrue(result.reasons[0].contains("3 مرات"))
     }
 
     @Test
     fun belowFailureThresholdNoticeFree() {
-        val v = t.evaluate(clean().copy(consecutiveSignatureFailures = 2))
-        assertEquals(DeviceTrustModel.Level.TRUSTED, v.level)
+        val result = trust.evaluate(clean().copy(consecutiveSignatureFailures = 2))
+        assertEquals(DeviceTrustModel.Level.TRUSTED, result.level)
     }
 
     @Test
     fun addressChangeNotices() {
-        val v = t.evaluate(clean().copy(serverAddressChanged = true))
-        assertEquals(DeviceTrustModel.Level.NOTICE, v.level)
-        assertTrue(v.reasons[0].contains("عنوان الخادم"))
+        val result = trust.evaluate(clean().copy(serverAddressChanged = true))
+        assertEquals(DeviceTrustModel.Level.NOTICE, result.level)
+        assertTrue(result.reasons[0].contains("عنوان الخادم"))
     }
 
     @Test
     fun warnWinsOverNotice() {
-        val v = t.evaluate(clean().copy(
+        val result = trust.evaluate(clean().copy(
             nowMs = 200L * 24 * 60 * 60 * 1000,
             consecutiveSignatureFailures = 5
         ))
-        assertEquals(DeviceTrustModel.Level.WARN, v.level)
-        assertEquals(2, v.reasons.size)
+        assertEquals(DeviceTrustModel.Level.WARN, result.level)
+        assertEquals(2, result.reasons.size)
     }
 
     @Test
     fun lineFormatsNotice() {
-        val v = t.evaluate(clean().copy(serverAddressChanged = true))
-        assertTrue(t.line(v).startsWith("ملاحظات"))
+        val result = trust.evaluate(clean().copy(serverAddressChanged = true))
+        assertTrue(trust.line(result).startsWith("ملاحظات"))
     }
 }
 

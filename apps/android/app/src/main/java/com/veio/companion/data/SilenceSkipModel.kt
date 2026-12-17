@@ -30,7 +30,7 @@ class SilenceSkipModel(
         val threshold = peak * noiseFloorRatio
 
         val out = ArrayList<Segment>()
-        var runStart = -1
+        var runStart = -1L
         for (i in energy.indices) {
             val quiet = energy[i] < threshold
             val t = i.toLong() * sampleIntervalMillis

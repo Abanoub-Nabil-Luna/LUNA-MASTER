@@ -132,14 +132,19 @@ except ImportError:  # direct-module import used by the application bootstrap
     from veio_link_transport import build_server_tls_context, client_allowed_for_transport, resolve_link_transport
 
 try:
-    from .loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
-from loky_link_storage import LinkAttachmentStore
-from loky_link_uploads import LinkUploadStore
-from loky_companion_notifications import CompanionNotificationStore
-                                     required_pc_scope, scope_categories)
+    from .loky_link_security import (
+        LinkSecurity, ARABIC_SCOPE_NAMES, required_pc_scope, scope_categories,
+    )
+    from .loky_link_storage import LinkAttachmentStore
+    from .loky_link_uploads import LinkUploadStore
+    from .loky_companion_notifications import CompanionNotificationStore
 except ImportError:  # direct-module import used by the application bootstrap
-    from loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
-                                    required_pc_scope, scope_categories)
+    from loky_link_security import (
+        LinkSecurity, ARABIC_SCOPE_NAMES, required_pc_scope, scope_categories,
+    )
+    from loky_link_storage import LinkAttachmentStore
+    from loky_link_uploads import LinkUploadStore
+    from loky_companion_notifications import CompanionNotificationStore
 
 
 class RequestSignatureError(Exception):
@@ -899,7 +904,7 @@ class _Handler(BaseHTTPRequestHandler):
                     limit = 50
                 items = handler(limit)
                 return self._send(200, {"items": list(items or [])[:limit]})
-                        if method == "POST" and route == "/v1/voice":
+            if method == "POST" and route == "/v1/voice":
                 self.mgr._require_device_scope(device, "voice:send")
                 handler = self.mgr.h.get("voice_note")
                 if not callable(handler):

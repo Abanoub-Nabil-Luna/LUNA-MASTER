@@ -182,7 +182,7 @@ class TestBuildDefaultCounters(unittest.TestCase):
             link = os.path.join(root, "data", "link")
             os.makedirs(link)
             with open(os.path.join(link, "devices.json"), "w", encoding="utf-8") as fh:
-                fh.write("{{{{بافل"))
+                fh.write("{{{{بافل")
             c = build_default_counters(root)
             self.assertEqual(c["devices_paired"], 0)
 

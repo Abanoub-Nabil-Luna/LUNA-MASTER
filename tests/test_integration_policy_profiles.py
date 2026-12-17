@@ -2,6 +2,7 @@
 """Contract tests for named least-privilege connector policy profiles."""
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 

@@ -14,6 +14,8 @@
 
 __all__ = ["StorageHintError", "STORAGE_HINTS", "storage_free_hint"]
 
+STORAGE_HINTS = ("حرج", "منخفض", "مقبول", "جيد")
+
 _GIB = 1073741824
 
 
@@ -35,9 +37,9 @@ def storage_free_hint(free_bytes):
     if free_bytes < 0:
         raise StorageHintError("الحجم يجب أن يكون غير سالب")
     if free_bytes < _GIB:
-        return "حرج"
+        return STORAGE_HINTS[0]
     if free_bytes < 5 * _GIB:
-        return "منخفض"
+        return STORAGE_HINTS[1]
     if free_bytes < 20 * _GIB:
-        return "مقبول"
-    return "جيد"
+        return STORAGE_HINTS[2]
+    return STORAGE_HINTS[3]

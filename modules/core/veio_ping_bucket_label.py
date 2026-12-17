@@ -13,6 +13,8 @@
 
 __all__ = ["PingBucketError", "PING_LABELS", "ping_bucket_label"]
 
+PING_LABELS = ("ممتاز", "جيد", "مقبول", "مرتفع")
+
 
 class PingBucketError(ValueError):
     """خطأ وسم الاستجابة — الرسائل عربية للمستخدم."""
@@ -32,9 +34,9 @@ def ping_bucket_label(ms):
     if ms < 0:
         raise PingBucketError("الزمن يجب أن يكون غير سالب")
     if ms < 30:
-        return "ممتاز"
+        return PING_LABELS[0]
     if ms < 80:
-        return "جيد"
+        return PING_LABELS[1]
     if ms < 150:
-        return "مقبول"
-    return "مرتفع"
+        return PING_LABELS[2]
+    return PING_LABELS[3]

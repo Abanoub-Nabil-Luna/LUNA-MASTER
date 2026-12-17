@@ -95,8 +95,8 @@ class ChatSessionStoreTest {
     fun failedListOnlyFails() {
         val a = store.addOutgoing("أ", 0)
         val b = store.addOutgoing("ب", 0)
-        store.markSent(a)
-        store.markFailed(b)
+        store.markSent(a.id)
+        store.markFailed(b.id)
         assertEquals(listOf("ب"), store.failed().map { it.text })
     }
 

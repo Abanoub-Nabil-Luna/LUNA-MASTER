@@ -23,7 +23,8 @@ def app():
 
 
 def tab(key, **kwargs):
-    return WorkspaceTab(key, key.title(), **kwargs)
+    title = kwargs.pop("title", key.title())
+    return WorkspaceTab(key, title, **kwargs)
 
 
 def make_registry():
@@ -41,7 +42,8 @@ def test_workspace_tab_model_opens_selects_and_deduplicates_tabs(app):
     model.open(tab("home"))
     model.open(tab("projects"))
     model.open(tab("home", title="الرئيسية"))
-    assert [item.tab_id for item in model.tabs()] == ["home", "projects"]
+    # Reopening an existing tab moves it to the most-recently-opened position.
+    assert [item.tab_id for item in model.tabs()] == ["projects", "home"]
     assert model.selected_id == "home"
     assert model.get("home").title == "الرئيسية"
 

@@ -90,7 +90,7 @@ class DecisionSimulatorPanel(QWidget):
         self.criteria_box.setPlaceholderText('مثال: التكلفة:0.4, الوقت:0.3, الجودة:0.3')
         root.addWidget(self.criteria_box)
         create_button = QPushButton('أنشئ قرارًا')
-        button.setObjectName('decisionSimulatorRun')
+        create_button.setObjectName('decisionSimulatorRun')
         root.addWidget(create_button)
 
         root.addWidget(QLabel('سيناريو جديد للقرار المحدد — الدرجات 0-10 لكل معيار:'))

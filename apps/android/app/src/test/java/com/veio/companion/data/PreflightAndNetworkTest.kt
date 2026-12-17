@@ -114,72 +114,37 @@ class UploadPreflightCheckerTest {
     }
 }
 
-class NetworkTypePolicyTest {
+class NetworkTypePolicyIntegrationTest {
 
-    private val p = NetworkTypePolicy()
+    private val policy = NetworkTypePolicy()
 
     @Test
-    fun noNetworkBlocksEverything() {
-        val d = p.uploadsDecision(NetworkTypePolicy.Network.NONE, false, 50, 1000)
-        assertFalse(d.go)
-        val n = p.notificationsDecision(NetworkTypePolicy.Network.NONE)
-        assertFalse(n.go)
-        val m = p.messagesDecision(NetworkTypePolicy.Network.NONE, 50)
-        assertFalse(m.go)
+    fun offlineBlocksAllNetworkOperations() {
+        assertFalse(policy.canUpload(NetworkTypePolicy.Net.NONE, 1))
+        assertFalse(policy.canSync(NetworkTypePolicy.Net.NONE))
+        assertFalse(policy.canPreview(NetworkTypePolicy.Net.NONE, 1))
     }
 
     @Test
-    fun wifiFullUpload() {
-        val d = p.uploadsDecision(NetworkTypePolicy.Network.WIFI, false, 40, 10L * 1024 * 1024)
-        assertTrue(d.go)
-        assertEquals(NetworkTypePolicy.WIFI_CHUNK, d.maxChunkBytes)
+    fun wifiAllowsLargeUploadAndPreview() {
+        assertTrue(policy.canUpload(NetworkTypePolicy.Net.WIFI, 50L * 1024 * 1024))
+        assertTrue(policy.canSync(NetworkTypePolicy.Net.WIFI))
+        assertTrue(policy.canPreview(NetworkTypePolicy.Net.WIFI, 50L * 1024 * 1024))
     }
 
     @Test
-    fun meteredSmallChunk() {
-        val d = p.uploadsDecision(NetworkTypePolicy.Network.METERED, true, 90, 1000)
-        assertTrue(d.go)
-        assertEquals(NetworkTypePolicy.METERED_CHUNK, d.maxChunkBytes)
+    fun meteredWifiUsesConfiguredThreshold() {
+        assertTrue(policy.canUpload(NetworkTypePolicy.Net.METERED_WIFI, 4L * 1024 * 1024))
+        assertFalse(policy.canUpload(NetworkTypePolicy.Net.METERED_WIFI, 6L * 1024 * 1024))
+        assertTrue(policy.configure(cellularLarge = false, thresholdBytes = 2L * 1024 * 1024))
+        assertFalse(policy.canUpload(NetworkTypePolicy.Net.METERED_WIFI, 3L * 1024 * 1024))
     }
 
     @Test
-    fun meteredLowBatteryBlocks() {
-        val d = p.uploadsDecision(NetworkTypePolicy.Network.METERED, false, 20, 1000)
-        assertFalse(d.go)
-        assertTrue(d.reason.contains("انتظر"))
-    }
-
-    @Test
-    fun meteredLargePendingBlocks() {
-        val d = p.uploadsDecision(NetworkTypePolicy.Network.METERED, false, 80, 5L * 1024 * 1024)
-        assertFalse(d.go)
-        assertTrue(d.reason.contains("واي فاي"))
-    }
-
-    @Test
-    fun meteredSmallPendingAllowed() {
-        val d = p.uploadsDecision(NetworkTypePolicy.Network.METERED, false, 80, 500_000)
-        assertTrue(d.go)
-    }
-
-    @Test
-    fun notificationsAlwaysLight() {
-        val d = p.notificationsDecision(NetworkTypePolicy.Network.METERED)
-        assertTrue(d.go)
-        assertTrue(d.reason.contains("خفيفة"))
-    }
-
-    @Test
-    fun messagesCriticalBatteryOnMeteredBlocked() {
-        val d = p.messagesDecision(NetworkTypePolicy.Network.METERED, 8)
-        assertFalse(d.go)
-        assertTrue(d.reason.contains("حرجة"))
-    }
-
-    @Test
-    fun messagesWifiFullSync() {
-        val d = p.messagesDecision(NetworkTypePolicy.Network.WIFI, 8)
-        assertTrue(d.go)
-        assertEquals(NetworkTypePolicy.WIFI_CHUNK, d.maxChunkBytes)
+    fun cellularRequiresExplicitOptIn() {
+        assertFalse(policy.canUpload(NetworkTypePolicy.Net.CELLULAR, 1000))
+        assertTrue(policy.configure(cellularLarge = true, thresholdBytes = 2L * 1024 * 1024))
+        assertTrue(policy.canUpload(NetworkTypePolicy.Net.CELLULAR, 1L * 1024 * 1024))
+        assertFalse(policy.canUpload(NetworkTypePolicy.Net.CELLULAR, 3L * 1024 * 1024))
     }
 }

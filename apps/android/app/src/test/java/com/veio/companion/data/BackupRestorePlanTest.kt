@@ -54,7 +54,7 @@ class RestorePlanValidatorTest {
         assertEquals("حجم غير صالح",
             v.validate(meta().copy(bytes = 0), "a".repeat(64)))
         assertEquals("بصمة النسخة غير صالحة",
-            v.validate(meta(fingerprint = "قصيرة"), "قصيرة"))
+            v.validate(meta(fp = "قصيرة"), "قصيرة"))
         assertEquals("معرّف نسخة فارغ",
             v.validate(meta().copy(id = ""), "a".repeat(64)))
     }

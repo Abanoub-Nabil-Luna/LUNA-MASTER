@@ -77,6 +77,7 @@ def test_sub_matrix():
 
 
 def test_sub_matrix_bad():
+    grid = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
     try:
         sub_matrix(grid, 0, 9, 0, 1)
         assert False, "expected ValueError"

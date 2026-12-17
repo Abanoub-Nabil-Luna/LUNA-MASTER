@@ -33,7 +33,7 @@ class CompanionStatsDashboard {
     fun day(date: String): Day? = days[date]
 
     /** سلسلة آخر N أيام بترتيب الإدراج. */
-    fun lastDays(n: Int): List<Day> = days.values.takeLast(n.coerceAtLeast(0))
+    fun lastDays(n: Int): List<Day> = days.values.toList().takeLast(n.coerceAtLeast(0))
 
     fun totals(): Triple<Int, Int, Int> {
         var m = 0; var a = 0; var e = 0

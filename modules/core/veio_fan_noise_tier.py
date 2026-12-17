@@ -13,6 +13,8 @@
 
 __all__ = ["FanNoiseError", "FAN_NOISE_TIERS", "fan_noise_tier"]
 
+FAN_NOISE_TIERS = ("صامت", "هادئ", "ملحوظ", "مرتفع")
+
 
 class FanNoiseError(ValueError):
     """خطأ فئة الضجيج — الرسائل عربية للمستخدم."""
@@ -32,9 +34,9 @@ def fan_noise_tier(percent):
     if percent < 0 or percent > 100:
         raise FanNoiseError("النسبة خارج المدى من 0 إلى 100")
     if percent < 25:
-        return "صامت"
+        return FAN_NOISE_TIERS[0]
     if percent < 50:
-        return "هادئ"
+        return FAN_NOISE_TIERS[1]
     if percent < 75:
-        return "ملحوظ"
-    return "مرتفع"
+        return FAN_NOISE_TIERS[2]
+    return FAN_NOISE_TIERS[3]

@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_bfs_shortest_path import (
+    all_pairs_reachable,
     bfs_distances,
     connected_components,
     degree_centrality,

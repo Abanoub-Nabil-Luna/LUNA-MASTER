@@ -1,3 +1,8 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
+
+# Preserve byte-identical audited upstream Python and license files on Windows checkouts.
+modules/avatar3d/tools/blender/vroid/*.py text eol=lf
+modules/avatar3d/tools/blender/talkinghead-addon.py text eol=lf
+THIRD_PARTY_LICENSES/ApplyModifierForObjectWithShapeKeys-MIT.txt text eol=lf

@@ -12,6 +12,8 @@
 
 __all__ = ["RefreshRateError", "refresh_rate_label", "KNOWN_REFRESH_LABELS"]
 
+KNOWN_REFRESH_LABELS = {60: "قياسي", 75: "سلس", 90: "سلس", 120: "فائق", 144: "فائق"}
+
 
 class RefreshRateError(ValueError):
     """خطأ وسم معدل التحديث — الرسائل عربية للمستخدم."""
@@ -28,10 +30,4 @@ def refresh_rate_label(hz):
     """
     if isinstance(hz, bool) or not isinstance(hz, int) or hz <= 0:
         raise RefreshRateError("المعدل يجب أن يكون عددًا صحيحًا موجبًا")
-    if hz == 60:
-        return "قياسي"
-    if hz in (75, 90):
-        return "سلس"
-    if hz in (120, 144):
-        return "فائق"
-    return "غير شائع"
+    return KNOWN_REFRESH_LABELS.get(hz, "غير شائع")

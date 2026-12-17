@@ -117,7 +117,10 @@ def validate_contract(data: Mapping[str, Any]) -> AccessibilityContract:
     unknown = set(data) - allowed
     if unknown:
         raise AccessibilityError("unknown accessibility fields: " + ", ".join(sorted(unknown)))
-    return AccessibilityContract(**dict(data))
+    name = str(data.get("name") or "").strip()
+    if not name:
+        raise AccessibilityError("accessible name is required")
+    return AccessibilityContract(**{**dict(data), "name": name})
 
 
 def apply_accessibility_contract(widget: Any, contract: AccessibilityContract) -> Any:
