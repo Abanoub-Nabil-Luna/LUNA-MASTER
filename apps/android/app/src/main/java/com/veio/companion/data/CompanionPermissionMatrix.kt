@@ -1,53 +1,31 @@
 package com.veio.companion.data
 
 /**
- * مصفوفة أذونات الرفيق: أي وظيفة تحتاج أي إذن Android، وماذا يحدث
- * عند غيابه (تدهور وظيفي موثق أم تعطل كامل). القرار مغلق — يستخدمه
- * الإعداد الأول وشاشة التشخيص.
+ * مصفوفة أذونات الرفيق: لكل مستوى ثقة، مجموعة قدرات مسموحة
+ * (قراءة، رفع مرفقات، حذف محلي). الافتراضي: أقل صلاحية.
  */
 class CompanionPermissionMatrix {
+    enum class Capability { READ_SYNC, UPLOAD_ATTACHMENT, DELETE_LOCAL, MANAGE_DEVICES }
 
-    enum class Impact { DEGRADED, BLOCKED }
-
-    data class Requirement(
-        val function: String,      // اسم وظيفي ثابت (تقني)
-        val permission: String,    // إذن Android المعروف
-        val impact: Impact,
-        val degradeNote: String
+    private val matrix: Map<DeviceTrustLevels.Level, Set<Capability>> = mapOf(
+        DeviceTrustLevels.Level.NEW to setOf(Capability.READ_SYNC),
+        DeviceTrustLevels.Level.REPAIRED to setOf(Capability.READ_SYNC, Capability.UPLOAD_ATTACHMENT),
+        DeviceTrustLevels.Level.TRUSTED to setOf(
+            Capability.READ_SYNC, Capability.UPLOAD_ATTACHMENT, Capability.DELETE_LOCAL
+        ),
+        DeviceTrustLevels.Level.BLOCKED to emptySet()
     )
 
-    private val matrix = listOf(
-        Requirement("voice_recording", "RECORD_AUDIO", Impact.BLOCKED,
-            "بدون إذن الميكروفون لا يمكن التسجيل — زر الصوت معطل"),
-        Requirement("notifications_post", "POST_NOTIFICATIONS", Impact.DEGRADED,
-            "بدون إذن الإشعارات يعرض التطبيق الإشعارات داخل الشاشة فقط"),
-        Requirement("media_pick", "READ_MEDIA_IMAGES", Impact.DEGRADED,
-            "بدون إذن الوسائط يعمل النص والصوت فقط — بلا مرفقات صور"),
-        Requirement("background_sync", "SCHEDULE_EXACT_ALARM", Impact.DEGRADED,
-            "بدون منبّه دقيق تكون المزامنة عند فتح التطبيق فقط")
-    )
+    fun can(level: DeviceTrustLevels.Level, cap: Capability): Boolean =
+        cap in (matrix[level] ?: emptySet())
 
-    /** كل المتطلبات. */
-    fun all(): List<Requirement> = matrix
+    fun capabilities(level: DeviceTrustLevels.Level): Set<Capability> =
+        matrix[level]?.toSet() ?: emptySet()
 
-    /** متطلبات إذن معين (قد تحتاجه وظائف متعددة). */
-    fun forPermission(permission: String): List<Requirement> =
-        matrix.filter { it.permission == permission }
+    /** إدارة الأجهزة مستوى موثوق فقط. */
+    fun canManage(level: DeviceTrustLevels.Level): Boolean =
+        can(level, Capability.MANAGE_DEVICES)
 
-    /** حكم على وظيفة بحسب حالة الإذن. */
-    data class Verdict(val usable: Boolean, val note: String)
-
-    fun judge(function: String, permissionGranted: Boolean): Verdict {
-        val req = matrix.firstOrNull { it.function == function }
-            ?: return Verdict(false, "وظيفة غير معروفة في المصفوفة")
-        return if (permissionGranted) Verdict(true, "الإذن ممنوح — الوظيفة كاملة")
-        else Verdict(req.impact == Impact.DEGRADED, req.degradeNote)
-    }
-
-    /** ملخص عربي لشاشة الإعداد: ما المفقود وما أثره. */
-    fun missingSummary(granted: Set<String>): List<String> =
-        matrix.filter { it.permission !in granted }.map { it.degradeNote }
-
-    /** هل يمكن بدء استخدام أساسي (نص فقط) بلا أي إذن؟ */
-    fun minimalUsableWithoutPermissions(): Boolean = true
+    fun matrixSummary(): Map<String, Int> =
+        matrix.entries.associate { it.key.name to it.value.size }
 }

@@ -1,55 +1,52 @@
 package com.veio.companion.data
 
 /**
- * نموذج ثقة الجهاز: يقيّم مستوى ثقة العميل في الخادم المقترن بحسب
- * عوامل مغلقة (عمر الاقتران، نجاح التوقيعات المتتالية، تغيّر عنوان).
- * القرار يعرض للمستخدم ولا يمنع الاتصال وحده — ينبه فقط.
+ * ثقة الأجهزة (نموذج): جهاز موثوق بعد إقران، بصمة مفتاح،
+ * تقييد جهاز واحد نشط، وسجل إبطال.
  */
-class DeviceTrustModel(
-    private val stalePairDays: Int = 90,
-    private val maxConsecutiveFailures: Int = 3
-) {
-    enum class Level { TRUSTED, NOTICE, WARN }
-
-    data class Inputs(
-        val pairedAtMs: Long,
-        val consecutiveSignatureFailures: Int,
-        val serverAddressChanged: Boolean,
-        val nowMs: Long
-    )
-
-    data class Verdict(val level: Level, val reasons: List<String>)
-
-    fun evaluate(i: Inputs): Verdict {
-        val reasons = mutableListOf<String>()
-        var level = Level.TRUSTED
-
-        val staleMs = stalePairDays * 24L * 60 * 60 * 1000
-        if (i.nowMs - i.pairedAtMs > staleMs) {
-            reasons.add("الاقتران قديم (أكثر من " + stalePairDays + " يومًا) — أعد الإقران لتجديد الثقة")
-            if (level == Level.TRUSTED) level = Level.NOTICE
-        }
-
-        if (i.consecutiveSignatureFailures >= maxConsecutiveFailures) {
-            reasons.add("فشل التوقيع " + i.consecutiveSignatureFailures + " مرات متتالية — تحقق من هوية الخادم")
-            level = Level.WARN
-        }
-
-        if (i.serverAddressChanged) {
-            reasons.add("تغير عنوان الخادم عن آخر اتصال — أكّد أن هذا هو خادمك")
-            if (level == Level.TRUSTED) level = Level.NOTICE
-        }
-
-        return Verdict(level, reasons)
+class DeviceTrustModel {
+    data class Device(val id: String, val fingerprint: String, val pairedTs: Long) {
+        var trusted: Boolean = true
     }
 
-    /** هل يعرض التحذير كمربع حوار (وليس سطرًا خفيفًا)؟ */
-    fun needsDialog(v: Verdict): Boolean = v.level == Level.WARN
+    private val devices = linkedMapOf<String, Device>()
+    var activeDeviceId: String? = null
+        private set
 
-    /** سطر حالة للعرض. */
-    fun line(v: Verdict): String = when (v.level) {
-        Level.TRUSTED -> "الثقة سليمة"
-        Level.NOTICE -> "ملاحظات: " + v.reasons.joinToString(" | ")
-        Level.WARN -> "تحذير: " + v.reasons.joinToString(" | ")
+    /** تسجيل جهاز موثوق جديد — بصمة 64 خانة سداسية فقط. */
+    fun register(id: String, fingerprint: String, ts: Long): Boolean {
+        if (id.isBlank() || fingerprint.length != 64) return false
+        val fp = fingerprint.lowercase()
+        if (fp.any { !(it in '0'..'9' || it in 'a'..'f') }) return false
+        if (devices.containsKey(id)) return false
+        if (devices.values.any { it.fingerprint == fp }) return false
+        devices[id] = Device(id, fp, ts)
+        if (activeDeviceId == null) activeDeviceId = id
+        return true
     }
+
+    fun find(id: String): Device? = devices[id]
+
+    fun isTrusted(id: String): Boolean = devices[id]?.trusted == true
+
+    fun isActive(id: String): Boolean = activeDeviceId == id && isTrusted(id)
+
+    /** تبديل الجهاز النشط لجهاز موثوق آخر. */
+    fun switchActive(id: String): Boolean {
+        if (!isTrusted(id)) return false
+        activeDeviceId = id
+        return true
+    }
+
+    /** إبطال جهاز؛ إن كان نشطًا ينتقل النشط لأول موثوق. */
+    fun revoke(id: String): Boolean {
+        val d = devices[id] ?: return false
+        d.trusted = false
+        if (activeDeviceId == id) {
+            activeDeviceId = devices.values.firstOrNull { it.trusted }?.id
+        }
+        return true
+    }
+
+    fun trustedCount(): Int = devices.values.count { it.trusted }
 }

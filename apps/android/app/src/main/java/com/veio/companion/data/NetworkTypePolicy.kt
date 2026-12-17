@@ -1,53 +1,44 @@
 package com.veio.companion.data
 
 /**
- * سياسة نوع الشبكة: تقرر ماذا يُرسل الآن بحسب الشبكة (واي فاي/بيانات/
- * مفقودة) والشاحن. القرارات مغلقة بالأسباب العربية.
+ * سياسة نوع الشبكة: واي فاي/خلوي/مقنّن/بلا شبكة، وما يُسمح
+ * لكل نوع (رفع كبير، معاينة، مزامنة) — قرار محلي صرف.
  */
 class NetworkTypePolicy {
+    enum class Net { WIFI, CELLULAR, METERED_WIFI, NONE }
 
-    enum class Network { WIFI, METERED, NONE }
+    var allowLargeUploadOnCellular: Boolean = false
+        private set
+    var largeUploadThresholdBytes: Long = 5L * 1024 * 1024
+        private set
 
-    data class Decision(val go: Boolean, val reason: String, val maxChunkBytes: Long)
-
-    companion object {
-        const val WIFI_CHUNK = 4L * 1024 * 1024      // 4MB لكل طلب
-        const val METERED_CHUNK = 512L * 1024        // 512KB فقط
+    fun configure(cellularLarge: Boolean, thresholdBytes: Long): Boolean {
+        if (thresholdBytes <= 0) return false
+        allowLargeUploadOnCellular = cellularLarge
+        largeUploadThresholdBytes = thresholdBytes
+        return true
     }
 
-    /** قرار رفع دفعة مرفقات. */
-    fun uploadsDecision(
-        network: Network,
-        chargerPlugged: Boolean,
-        batteryPercent: Int,
-        pendingBytes: Long
-    ): Decision = when (network) {
-        Network.NONE -> Decision(false, "لا اتصال شبكة", 0)
-        Network.WIFI -> Decision(true, "واي فاي — رفع كامل", WIFI_CHUNK)
-        Network.METERED -> when {
-            chargerPlugged -> Decision(true, "بيانات الجوال مع الشاحن — رفع مصغر", METERED_CHUNK)
-            batteryPercent <= 25 -> Decision(false, "بيانات الجوال وبطارية منخفضة — انتظر", 0)
-            pendingBytes > 2L * 1024 * 1024 -> Decision(
-                false,
-                "الدفعة كبيرة (" + (pendingBytes / (1024L * 1024)) + " ميجابايت) — انتظر واي فاي",
-                0
-            )
-            else -> Decision(true, "بيانات الجوال — رفع مصغر", METERED_CHUNK)
-        }
+    fun canUpload(net: Net, bytes: Long): Boolean = when (net) {
+        Net.NONE -> false
+        Net.WIFI -> true
+        Net.METERED_WIFI -> bytes <= largeUploadThresholdBytes
+        Net.CELLULAR -> allowLargeUploadOnCellular && bytes <= largeUploadThresholdBytes
     }
 
-    /** قرار سحب إشعارات: خفيف — يسمح على أي شبكة موجودة. */
-    fun notificationsDecision(network: Network): Decision = when (network) {
-        Network.NONE -> Decision(false, "لا اتصال شبكة", 0)
-        else -> Decision(true, "الإشعارات خفيفة على أي شبكة", 64L * 1024)
+    fun canSync(net: Net): Boolean = net != Net.NONE
+
+    fun canPreview(net: Net, bytes: Long): Boolean = when (net) {
+        Net.NONE -> false
+        Net.WIFI -> true
+        else -> bytes <= 2L * 1024 * 1024
     }
 
-    /** قرار مزامنة رسائل الشات: متوسط. */
-    fun messagesDecision(network: Network, batteryPercent: Int): Decision = when {
-        network == Network.NONE -> Decision(false, "لا اتصال شبكة", 0)
-        network == Network.METERED && batteryPercent <= 10 ->
-            Decision(false, "بطارية حرجة على بيانات الجوال — انتظر", 0)
-        network == Network.METERED -> Decision(true, "بيانات الجوال — مزامنة مصغرة", METERED_CHUNK)
-        else -> Decision(true, "واي فاي — مزامنة كاملة", WIFI_CHUNK)
+    /** وصف عربي للشبكة للعرض. */
+    fun describe(net: Net): String = when (net) {
+        Net.WIFI -> "واي فاي"
+        Net.CELLULAR -> "بيانات خلوية"
+        Net.METERED_WIFI -> "واي فاي مقنّن"
+        Net.NONE -> "بلا اتصال"
     }
 }

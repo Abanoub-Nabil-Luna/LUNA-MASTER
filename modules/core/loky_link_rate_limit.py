@@ -1,114 +1,63 @@
 # -*- coding: utf-8 -*-
-"""محدد معدل الطلبات للرفيق (companion rate limit).
+"""حد معدل الطلبات للخادم المحلي (نافذة منزلقة).
 
-نافذة منزلقة لكل (جهاز، مسار): حد طلبات بالدقيقة. الرفض مغلق مع
-"عدد الثواني حتى السماح" ليستخدمه العميل في RetryBudget بحكمة.
-الذاكرة داخلية (dict) بحد أجهزة مغلق — تنظيف دوري مدمج.
-
-ملاحظة حدودية: هذا محدد داخل العملية الواحدة؛ لا تخزين خارجي —
-كافٍ لخادم محلي بعملية واحدة.
+حماية الخادم المحلي من طوفان طلبات الرفيق: نافذة منزلقة
+بثوانٍ، سقف طلبات لكل مفتاح (جهاز/نقطة نهاية)، ورفض صريح
+مع زمن إعادة المحاولة. لا شبكة — منطق محلي صرف.
 """
 
 from __future__ import annotations
 
 import time
-from collections import deque
-from typing import Any, Dict, Optional, Tuple
-
-DEFAULT_PER_MINUTE = 60
-MAX_TRACKED_KEYS = 500  # (جهاز، مسار) كحد أقصى بالذاكرة
+from dataclasses import dataclass, field
 
 
-class CompanionRateLimiter:
-    """محدد معدل بنافذة منزلقة دقيقة واحدة."""
+@dataclass
+class RateLimitState:
+    """حالة نافذة لكل مفتاح."""
 
-    def __init__(self, per_minute: int = DEFAULT_PER_MINUTE, now=time.time):
-        if not isinstance(per_minute, int) or isinstance(per_minute, bool) or per_minute <= 0:
-            raise ValueError("per_minute عدد موجب")
-        self.per_minute = per_minute
-        self._now = now
-        self._hits: Dict[Tuple[str, str], deque] = {}
+    hits: list[float] = field(default_factory=list)
+    blocked_until: float = 0.0
 
-    def allow(self, device_id: str, route: str) -> Dict[str, Any]:
-        """قرار: مسموح الآن؟ يعيد allowed + retry_after_seconds عند الرفض."""
-        if not isinstance(device_id, str) or not device_id.strip():
-            return {"allowed": False, "reason": "معرف جهاز غير صالح", "retry_after_seconds": 60}
-        if not isinstance(route, str) or not route.startswith("/"):
-            return {"allowed": False, "reason": "مسار غير صالح", "retry_after_seconds": 60}
-        if len(device_id) > 64:
-            return {"allowed": False, "reason": "معرف جهاز أطول من الحد", "retry_after_seconds": 60}
 
-        key = (device_id, route)
-        now = self._now()
-        q = self._hits.get(key)
-        if q is None:
-            self._evict_if_needed()
-            q = deque()
-            self._hits[key] = q
+class SlidingRateLimiter:
+    """محدد معدل بنافذة منزلقة وحظر مؤقت عند التجاوز."""
 
-        # أطلق ما خرج من النافذة (60 ثانية).
-        window_start = now - 60.0
-        while q and q[0] <= window_start:
-            q.popleft()
+    def __init__(self, max_hits: int = 60, window_seconds: float = 60.0, block_seconds: float = 30.0) -> None:
+        if max_hits <= 0 or window_seconds <= 0 or block_seconds < 0:
+            raise ValueError("قيم حد معدل غير صالحة")
+        self._max = max_hits
+        self._window = window_seconds
+        self._block = block_seconds
+        self._states: dict[str, RateLimitState] = {}
 
-        if len(q) >= self.per_minute:
-            # أول طلب مسموح تالٍ بعد خروج أقدم ضربة.
-            retry_after = max(1, int(q[0] + 60.0 - now) + 1)
-            return {
-                "allowed": False,
-                "reason": "تجاوزت حد المعدل (" + str(self.per_minute) + "/دقيقة) لمسار " + route,
-                "retry_after_seconds": retry_after,
-            }
+    def allow(self, key: str, now: float | None = None) -> tuple[bool, float]:
+        """قرار طلب: (مسموح، ثوانٍ حتى إعادة المحاولة إن رُفض)."""
+        now_v = time.time() if now is None else now
+        if not key:
+            raise ValueError("مفتاح فارغ")
+        st = self._states.setdefault(key, RateLimitState())
+        if now_v < st.blocked_until:
+            return False, round(st.blocked_until - now_v, 2)
+        # إسقاط ما خارج النافذة
+        cutoff = now_v - self._window
+        st.hits = [h for h in st.hits if h > cutoff]
+        if len(st.hits) >= self._max:
+            st.blocked_until = now_v + self._block
+            return False, round(self._block, 2)
+        st.hits.append(now_v)
+        return True, 0.0
 
-        q.append(now)
-        return {"allowed": True, "remaining": self.per_minute - len(q)}
-
-    def used(self, device_id: str, route: str) -> int:
-        """كم طلبًا في النافذة الحالية (للتشخيص)."""
-        q = self._hits.get((device_id, route))
-        if not q:
+    def hits_in_window(self, key: str, now: float | None = None) -> int:
+        now_v = time.time() if now is None else now
+        st = self._states.get(key)
+        if st is None:
             return 0
-        window_start = self._now() - 60.0
-        while q and q[0] <= window_start:
-            q.popleft()
-        return len(q)
+        cutoff = now_v - self._window
+        return sum(1 for h in st.hits if h > cutoff)
 
-    def reset_device(self, device_id: str) -> int:
-        """يصفر مسارات جهاز (أداة مالك). يعيد عدد المسارات المصفرة."""
-        removed = 0
-        for key in [k for k in self._hits if k[0] == device_id]:
-            del self._hits[key]
-            removed += 1
-        return removed
+    def reset(self, key: str) -> bool:
+        return self._states.pop(key, None) is not None
 
-    def tracked(self) -> int:
-        self._cleanup_stale()
-        return len(self._hits)
-
-    # ---------- الداخلية ----------
-
-    def _evict_if_needed(self) -> None:
-        """يمنع نمو الذاكرة: عند الحد، أهجر أقدم نشاط."""
-        if len(self._hits) < MAX_TRACKED_KEYS:
-            return
-        self._cleanup_stale()
-        if len(self._hits) >= MAX_TRACKED_KEYS:
-            # أهجر المفاتيح الأقدم ضربة (بساطة: أول 10% بترتيب الإدراج).
-            victims = list(self._hits.keys())[: MAX_TRACKED_KEYS // 10]
-            for v in victims:
-                self._hits.pop(v, None)
-
-    def _cleanup_stale(self) -> None:
-        cutoff = self._now() - 60.0
-        stale = [k for k, q in self._hits.items() if not q or q[-1] <= cutoff]
-        for k in stale:
-            self._hits.pop(k, None)
-
-
-def default_rate_limits() -> Dict[str, int]:
-    """حدود خاصة بمسار (تُطبق فوق الافتراضي عند الدمج)."""
-    return {
-        "/v1/attachments": 20,       # الرفع ثقيل
-        "/v1/notifications": 120,    # السحب خفيف
-        "/v1/companion/pulse": 240,  # النبضة أرخص
-    }
+    def active_keys(self) -> int:
+        return len(self._states)

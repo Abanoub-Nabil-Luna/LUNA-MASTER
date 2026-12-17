@@ -1,46 +1,44 @@
 package com.veio.companion.data
 
 /**
- * تصدير محادثة من الجهاز: يبني نصًا قابلًا للمشاركة (بإذن المالك فقط)
- * بصيغة موحدة، مع تنقية الخصوصية قبل التجميع، وحدود مغلقة.
- * التنفيذ الفعلي للمشاركة في طبقة Android — هنا البناء والتنقية.
+ * تصدير محادثة إلى نص منسق: رأس بيانات وصفية، رسائل بترتيب
+ * زمني، وفواصل. حد أقصى للرسائل وحجم، كل شيء محلي.
  */
-class ChatExportModel(
-    private val redactor: CompanionPrivacyRedactor = CompanionPrivacyRedactor(),
-    private val maxMessages: Int = 500
-) {
-    data class Message(val text: String, val atMs: Long, val fromMe: Boolean)
+class ChatExportModel {
+    data class Msg(val id: String, val sender: String, val text: String, val ts: Long)
 
-    data class Export(val header: String, val lines: List<String>, val redactionsApplied: Int)
+    private val exportLimit = 1000
+    private val maxChars = 200_000
 
-    fun build(title: String, messages: List<Message>): Export {
-        val sorted = messages.sortedBy { it.atMs }.takeLast(maxMessages)
-        var redactions = 0
-        val lines = mutableListOf<String>()
-        for (m in sorted) {
-            val r = redactor.redact(m.text)
-            redactions += r.hits
-            val who = if (m.fromMe) "أنا" else "الطرف الآخر"
-            val t = r.redacted.replace('\n', ' ').trim()
-            lines.add(who + " (" + stamp(m.atMs) + "): " + t)
-        }
-        return Export(
-            header = "تصدير محادثة: " + title.take(40) + " — " + sorted.size + " رسالة",
-            lines = lines,
-            redactionsApplied = redactions
-        )
+    fun header(title: String, count: Int): String {
+        val safeTitle = if (title.isBlank()) "محادثة" else title.trim()
+        return "تصدير: " + safeTitle + " | عدد الرسائل: " + count
     }
 
-    /** نص كامل جاهز للحفظ. */
-    fun asText(e: Export): String = e.header + "\n" + e.lines.joinToString("\n")
+    fun export(messages: List<Msg>, title: String): String? {
+        if (messages.isEmpty()) return null
+        val taken = messages.sortedBy { it.ts }.take(exportLimit)
+        val sb = StringBuilder()
+        sb.append(header(title, taken.size)).append('\n')
+        var prevDay = -1L
+        for (m in taken) {
+            val day = m.ts / 86_400_000L
+            if (day != prevDay) {
+                sb.append("--- يوم ").append(day).append(" ---\n")
+                prevDay = day
+            }
+            sb.append('[').append(m.sender).append("] ").append(m.text).append('\n')
+            if (sb.length > maxChars) return null // تجاوز الحد
+        }
+        return sb.toString()
+    }
 
-    /** طابع زمني بصيغة موحدة (وقت محلي تقريبي بالمللي منذ الإيقاع). */
-    fun stamp(atMs: Long): String {
-        val sec = atMs / 1000
-        val days = sec / 86400
-        val rem = sec % 86400
-        val h = rem / 3600
-        val m = (rem % 3600) / 60
-        return "ي" + days + " " + String.format("%02d:%02d", h, m)
+    fun charCount(text: String): Int = text.length
+
+    /** أسماء الملفات المقترحة للتصدير، بأمان لأسماء الملفات. */
+    fun suggestedFileName(title: String, ts: Long): String {
+        val safe = title.trim().replace(Regex("[^\\p{L}\\p{N}_-]"), "_").take(40)
+        val base = if (safe.isBlank()) "chat" else safe
+        return base + "_" + ts + ".txt"
     }
 }
