@@ -135,6 +135,7 @@ try:
     from .loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
 from loky_link_storage import LinkAttachmentStore
 from loky_link_uploads import LinkUploadStore
+from loky_companion_notifications import CompanionNotificationStore
                                      required_pc_scope, scope_categories)
 except ImportError:  # direct-module import used by the application bootstrap
     from loky_link_security import (LinkSecurity, ARABIC_SCOPE_NAMES,
@@ -208,6 +209,12 @@ class LinkManager:
         if "attachments_save" not in self.h:
             self.h = dict(self.h)
             self.h["attachments_save"] = self._default_attachments_save
+        # نظام #21: سجل إشعارات الرفيق الافتراضي لمسار /v1/notifications —
+        # يُسجَّل فقط إن لم يمرر التطبيق معالجه الخاص (الاشتراك يبقى للمالك).
+        self.notifications_store = CompanionNotificationStore(Path(str(getattr(self, "dir", ""))) / "notifications")
+        if "notifications_recent" not in self.h:
+            self.h = dict(self.h)
+            self.h["notifications_recent"] = self._default_notifications_recent
         self.settings = {"enabled": False, "pc_control": False}
         self._pc = None
         self._control_lock = control_lock
@@ -570,6 +577,11 @@ class LinkManager:
         if not data or len(data) > MAX_VOICE_B64 or not _B64_RE.match(data):
             raise ValueError("الرسالة الصوتية مش صالحة أو كبيرة قوي.")
         return {"mime": mime, "data": "".join(data.split()), "duration_ms": duration}
+
+    def _default_notifications_recent(self, limit=50):
+        """نظام #21: المصدر الافتراضي لإشعارات الرفيق عند غياب معالج التطبيق —
+        يقرأ من السجل المحلي فقط (بلا شبكة) ويعيد الأحدث أولًا."""
+        return self.notifications_store.recent(limit)
 
     def attachments_upload(self, body: dict, device: dict) -> dict:
         """نظام #21: استقبال دفعة مرفقات (صور/ملفات) عبر المعالج المسجل —
