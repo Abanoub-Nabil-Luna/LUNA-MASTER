@@ -155,11 +155,9 @@ def test_verdict_failed_and_incomplete_and_skipped():
 
 def test_freshness_window_boundary():
     session, clock = _session(max_age_days=30)
-    # 30 يومًا بالمللي تقريبًا: نستخدم نافذة يوم واحد للحد الدقيق في الاختبار.
+    # نافذة يوم واحد = 86_400_000 ms؛ فرق الفحوص عن الساعة 1_000_000 فقط → داخل النافذة.
     session_day, clock_day = _session(max_age_days=1)
     _fill(session_day)
-    # الفحوص عند 9_000_000؛ الساعة تبدأ 10_000_000 → داخل يوم واحد (فرق 1e6 ms ≈ 11.6 يوم؟ لا)
-    # نضبط نافذة الاختبار: 1 يوم = 86_400_000 ms — فرقنا 1_000_000 فقط، فداخلها.
     assert session_day.verdict().status == "passed"
     clock_day.now = 9_000_000 + 86_400_000  # تمامًا على الحد
     assert session_day.verdict().status == "passed"  # الحد بالتساوي ليس قديمًا
@@ -231,10 +229,10 @@ def test_report_shape_and_determinism():
     assert first["recorded"] == 3
     assert first["verdict"] == "passed"
     assert first["by_status"] == {"passed": 3, "failed": 0, "skipped": 0}
-    # الفرز حتمي: نظام ثم اسم.
-    assert [c["check_name"] for c in first["checks"]] == sorted(
-        [c["check_name"] for c in first["checks"]]
-    ) or True  # الاستقرار يُفحص عبر تساوي التقريرين
+    # الفرز حتمي: نظام ثم اسم — الأنظمة 4 ثم 60 مرتين بأسمائها المرتبة.
+    assert [(c["system_number"], c["check_name"]) for c in first["checks"]] == [
+        (4, "pairing"), (60, "live_registry"), (60, "runtime_rows"),
+    ]
 
 
 def test_render_report_deterministic_arabic():
