@@ -86,9 +86,10 @@ class SyncPolicyGateThrottleTest {
 
     @Test
     fun schedulerWaitSkipsWithDistinctReason() {
-        val policy = BackgroundSyncPolicy()
-        // الجدول نفسه في وضع انتظار: أول onSyncSuccess أدخل فترة الانتظار.
-        policy.scheduler.onSyncSuccess(SyncScheduler.BatteryState.HEALTHY)
+        val scheduler = SyncScheduler()
+        val policy = BackgroundSyncPolicy(scheduler = scheduler)
+        // الجدول نفسه في وضع انتظار بعد نجاح مزامنة.
+        scheduler.onSyncSuccess(SyncScheduler.BatteryState.HEALTHY)
         val input = BackgroundSyncPolicy.Input(enabledSettings(), SyncScheduler.BatteryState.HEALTHY, 14, 0)
         assertEquals("scheduler_wait", (policy.decide(input) as BackgroundSyncPolicy.Verdict.Skip).reason)
     }
@@ -188,7 +189,7 @@ class SyncPolicyGateThrottleTest {
     }
 
     @Test
-    fun configRejectsNonsense() {
+    fun pushNotificationConfigRejectsNonsense() {
         var threw = false
         try { PushNotificationGate.Config(maxPending = 0) } catch (e: IllegalArgumentException) { threw = true }
         assertTrue(threw)
