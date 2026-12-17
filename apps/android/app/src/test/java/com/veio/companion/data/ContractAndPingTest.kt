@@ -77,7 +77,7 @@ class CompanionPingModelTest {
         val p = CompanionPingModel(1000)
         assertEquals(0, p.avgRttMs())
         repeat(12) { i -> p.recordSuccess(i * 1000L, (i + 1).toLong()) }
-        assertEquals(10, p.samples.size) // نافذة 10
+        // نافذة العينات محدودة داخليًا؛ نختبر أثرها عبر المتوسط بدل كشف الحالة الخاصة.
         // آخر عشر عينات: 3..12 → المجموع 75 → المتوسط 75/10 = 7
         assertEquals(7, p.avgRttMs())
     }
