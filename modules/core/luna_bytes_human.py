@@ -9,84 +9,65 @@ DECIMAL_UNITS = ("B", "KB", "MB", "GB", "TB", "PB")
 BINARY_UNITS = ("B", "KiB", "MiB", "GiB", "TiB", "PiB")
 
 
-def humanize(size, decimal=True, precision=2):
-    "يحوّل عدد بايتات إلى نص مقروء."
+def _scaled(size, base, units):
+    "يقسم الحجم على الأساس حتى يقل عنه ويرجع (قيمة، فهرس وحدة)."
     size = float(size)
-    if size < 0:
-        raise ValueError("negative size")
-    units = DECIMAL_UNITS if decimal else BINARY_UNITS
-    base = 1000 if decimal else 1024
-    if size < base:
-        return _format(size, 0, precision)
-    for unit in units[1:]:
-        if size < base or unit == units[-1]:
-            return _format(size, 0, precision) + " " + units[0] if False else None
-        size = size
-    return size
+    unit_index = 0
+    while size >= base and unit_index < len(units) - 1:
+        size /= base
+        unit_index += 1
+    return size, unit_index
 
 
-def _format(value, unit_index, precision):
-    "تنسيق داخلي."
+def _render(value, unit_index, precision, units):
+    "ينسق قيمة مع وحدتها."
     if unit_index == 0:
-        return str(int(value)) + " B"
-    return ("{:." + str(precision) + "f}").format(value)
+        return str(int(value)) + " " + units[0]
+    return ("{:." + str(precision) + "f}").format(value) + " " + units[unit_index]
 
 
 def humanize_dec(size, precision=2):
     "أحجام عشرية (KB=1000)."
-    size = float(size)
-    if size < 0:
+    if float(size) < 0:
         raise ValueError("negative size")
-    unit_index = 0
-    while size >= 1000 and unit_index < len(DECIMAL_UNITS) - 1:
-        size /= 1000
-        unit_index += 1
-    return _format(size, unit_index, precision) if unit_index == 0 else (
-        ("{:." + str(precision) + "f}").format(size) + " " + DECIMAL_UNITS[unit_index]
-    )
+    value, index = _scaled(size, 1000, DECIMAL_UNITS)
+    return _render(value, index, precision, DECIMAL_UNITS)
 
 
 def humanize_bin(size, precision=2):
     "أحجام ثنائية (KiB=1024)."
-    size = float(size)
-    if size < 0:
+    if float(size) < 0:
         raise ValueError("negative size")
-    unit_index = 0
-    while size >= 1024 and unit_index < len(BINARY_UNITS) - 1:
-        size /= 1024
-        unit_index += 1
-    if unit_index == 0:
-        return str(int(size)) + " B"
-    return ("{:." + str(precision) + "f}").format(size) + " " + BINARY_UNITS[unit_index]
+    value, index = _scaled(size, 1024, BINARY_UNITS)
+    return _render(value, index, precision, BINARY_UNITS)
 
 
 def parse_human(text):
     "يقرأ نصًا مثل 1.5 MB ويرجع بايتات (عشري افتراضيًا)."
     text = str(text or "").strip()
-    units = {}
-    for index, name in enumerate(DECIMAL_UNITS):
-        units[name.upper()] = (1000 ** index, False)
-    for index, name in enumerate(BINARY_UNITS):
-        units[name.upper()] = (1024 ** index, True)
     upper = text.upper()
-    matched_unit = None
-    matched_base = 1
-    for name, (base, _binary) in units.items():
-        if upper.endswith(name):
-            if name == "B" and upper.endswith("KB"):
-                continue
-            if len(name) >= len(matched_unit or ""):
-                matched_unit = name
-                matched_base = base
-    if matched_unit is None:
-        number_only = upper
-        if not number_only.replace(".", "", 1).isdigit():
+    best_unit = None
+    best_base = 1
+    for index, name in enumerate(DECIMAL_UNITS):
+        if upper.endswith(name) and (best_unit is None or len(name) >= len(best_unit)):
+            if index > 0:
+                best_unit, best_base = name, 1000 ** index
+            elif not upper.endswith(("KB", "MB", "GB", "TB", "PB")):
+                best_unit, best_base = name, 1
+    for index, name in enumerate(BINARY_UNITS):
+        if upper.endswith(name) and len(name) > len(best_unit or ""):
+            if index > 0:
+                best_unit, best_base = name, 1024 ** index
+            elif not upper.endswith(("KIB", "MIB", "GIB", "TIB", "PIB")):
+                best_unit, best_base = name, 1
+    if best_unit is None:
+        if not upper.replace(".", "", 1).isdigit():
             raise ValueError("bad size: " + text)
-        return int(float(number_only))
-    number_part = upper[: -len(matched_unit)].strip()
+        return int(float(upper))
+    number_part = upper[: -len(best_unit)].strip()
     if not number_part.replace(".", "", 1).replace("-", "", 1).isdigit():
         raise ValueError("bad size: " + text)
-    return int(float(number_part) * matched_base)
+    return int(float(number_part) * best_base)
 
 
 def rate_per_second(size, seconds):
@@ -94,7 +75,7 @@ def rate_per_second(size, seconds):
     seconds = float(seconds)
     if seconds <= 0:
         raise ValueError("seconds must be positive")
-    return humanize_dec(size / seconds) + "/s"
+    return humanize_dec(float(size) / seconds) + "/s"
 
 
 def pct(used, total):
