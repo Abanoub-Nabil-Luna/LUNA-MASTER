@@ -1,139 +1,136 @@
-"""Stable priority queue with exact tie-breaking and metrics (pure, bounded).
+"""luna_priority_queue — طابور أولوية بكومة ثنائية يدوية.
 
-A priority queue where equal priorities come out in exact insertion order —
-لا عشوائية خفية في التعادل — مع سقف سعة، مستويات أولوية ضمن معجم، وعدادات
-صادقة (إدخال، خروج، رفض امتلاء). كل شيء حتمي وقابل لإعادة الإنتاج.
-
-Design:
-- الأولويات: high/normal/low فقط (معجم مغلق يمنع الزحام الرقمي)؛
-- push: (أولوية، حمولة نصية) برقم تسلسل داخلي مضمون التفرد؛
-- pop: الأعلى أولوية أولًا، ثم الأقدم إدخالًا — تعادل صارم؛
-- peek/pending حتميان؛ السعة الكاملة ترفض push برمز capacity_full؛
-- metrics: عدادات دقيقة + snapshot حتمي؛
-- render_queue: عرض عربي حتمي.
+أصغر أولوية أولًا (min-heap). مكتبة قياسية فقط.
+جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 
-# حدود ومعجم صريح.
-_MAX_CAPACITY = 10_000
-_MAX_PRIORITY_LABEL = 20
-_MAX_PAYLOAD = 2_000
-_PRIORITIES = {"high": 0, "normal": 1, "low": 2}
+class PriorityQueue:
+    "كومة صغرى: أولوية أصغر = أسبق."
 
+    def __init__(self):
+        self._heap = []
 
-class PriorityQueueError(ValueError):
-    """خطأ استخدام طابور الأولوية: برمز واضح."""
+    def _sift_up(self, index):
+        "يرفع العنصر لمكانه."
+        while index > 0:
+            parent = (index - 1) // 2
+            if self._heap[index][0] < self._heap[parent][0]:
+                self._heap[index], self._heap[parent] = self._heap[parent], self._heap[index]
+                index = parent
+            else:
+                break
 
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+    def _sift_down(self, index):
+        "ينزل العنصر لمكانه."
+        size = len(self._heap)
+        while True:
+            smallest = index
+            left = 2 * index + 1
+            right = 2 * index + 2
+            if left < size and self._heap[left][0] < self._heap[smallest][0]:
+                smallest = left
+            if right < size and self._heap[right][0] < self._heap[smallest][0]:
+                smallest = right
+            if smallest == index:
+                break
+            self._heap[index], self._heap[smallest] = self._heap[smallest], self._heap[index]
+            index = smallest
 
+    def push(self, priority, item):
+        "يضيف عنصرًا بأولوية."
+        entry = (priority, item)
+        self._heap.append(entry)
+        self._sift_up(len(self._heap) - 1)
+        return entry
 
-@dataclass(frozen=True)
-class QueueItem:
-    """عنصر في الطابور: أولوية، حمولة، ورقم وصول داخلي للتعادل."""
+    def pop(self):
+        "يسحب الأعلى أولوية."
+        if not self._heap:
+            raise ValueError("queue empty")
+        root = self._heap[0]
+        last = self._heap.pop()
+        if self._heap:
+            self._heap[0] = last
+            self._sift_down(0)
+        return root
 
-    priority: str
-    payload: str
-    arrival: int
-
-    @property
-    def sort_key(self) -> tuple[int, int]:
-        return (_PRIORITIES[self.priority], self.arrival)
-
-
-class StablePriorityQueue:
-    """طابور أولوية مستقر: التعادل بترتيب الإدخال تمامًا."""
-
-    def __init__(self, capacity: int = 1000) -> None:
-        if not isinstance(capacity, int) or isinstance(capacity, bool) or capacity < 1 or capacity > _MAX_CAPACITY:
-            raise PriorityQueueError("capacity_invalid", "السعة عدد صحيح بين 1 و " + str(_MAX_CAPACITY))
-        self._capacity = capacity
-        self._items: list[QueueItem] = []
-        self._arrival = 0
-        self.pushed = 0
-        self.popped = 0
-        self.rejected = 0
-
-    # -- داخلية ------------------------------------------------------------------
-
-    def _index_of_best(self) -> int:
-        best = 0
-        for index in range(1, len(self._items)):
-            if self._items[index].sort_key < self._items[best].sort_key:
-                best = index
-        return best
-
-    # -- العمليات -----------------------------------------------------------------
-
-    def push(self, priority: str, payload: str) -> bool:
-        """يدخل عنصرًا؛ يعيد True أو يرفض عند الامتلاء (بعدّاد صادق)."""
-        if priority not in _PRIORITIES:
-            raise PriorityQueueError("priority_invalid", "الأولوية خارج المعجم: " + str(priority))
-        if not isinstance(payload, str) or not payload.strip() or len(payload) > _MAX_PAYLOAD:
-            raise PriorityQueueError("payload_invalid", "الحمولة نص غير فارغ ضمن السقف")
-        if len(self._items) >= self._capacity:
-            self.rejected += 1
-            return False
-        item = QueueItem(priority=priority, payload=payload.strip(), arrival=self._arrival)
-        self._arrival += 1
-        self._items.append(item)
-        self.pushed += 1
-        return True
-
-    def pop(self) -> QueueItem | None:
-        """يخرج الأعلى أولوية ثم الأقدم إدخالًا؛ فارغ يعيد None."""
-        if not self._items:
+    def peek(self):
+        "ينظر دون سحب."
+        if not self._heap:
             return None
-        best = self._index_of_best()
-        item = self._items.pop(best)
-        self.popped += 1
-        return item
+        return self._heap[0]
 
-    def peek(self) -> QueueItem | None:
-        """يلوح بأعلى عنصر بلا إخراج."""
-        if not self._items:
-            return None
-        return self._items[self._index_of_best()]
+    def size(self):
+        "الحجم."
+        return len(self._heap)
 
-    def pending(self) -> tuple[QueueItem, ...]:
-        """العناصر المعلقة بترتيب الخروج المتوقع حتميًا."""
-        return tuple(sorted(self._items, key=lambda item: item.sort_key))
+    def is_empty(self):
+        "هل فارغ؟"
+        return not self._heap
 
-    def __len__(self) -> int:
-        return len(self._items)
-
-    def metrics_snapshot(self) -> dict[str, int]:
-        """لقطة عدادات حتمية."""
-        return {
-            "pushed": self.pushed,
-            "popped": self.popped,
-            "rejected": self.rejected,
-            "pending": len(self._items),
-        }
+    def to_sorted_list(self):
+        "يفرغه مرتبًا (يدمّر الكومة)."
+        out = []
+        while not self.is_empty():
+            out.append(self.pop())
+        return out
 
 
-def render_queue(queue: StablePriorityQueue) -> str:
-    """يرندر الطابور عربيًا بشكل حتمي بترتيب الخروج المتوقع."""
-    if not isinstance(queue, StablePriorityQueue):
-        raise PriorityQueueError("queue_invalid", "المُرندَر يتطلب StablePriorityQueue")
-    pending = queue.pending()
-    lines = [
-        "طابور الأولوية — معلق: " + str(len(pending))
-        + " | دخول: " + str(queue.pushed)
-        + " | خروج: " + str(queue.popped)
-        + " | رفض: " + str(queue.rejected)
-    ]
-    for item in pending:
-        lines.append("- [" + item.priority + "] " + item.payload)
-    return "\n".join(lines)
+def heapsort(values):
+    "ترتيب بكومة يدوية."
+    pq = PriorityQueue()
+    for value in values:
+        pq.push(value, value)
+    return [item for _, item in pq.to_sorted_list()]
+
+
+def k_smallest(values, k):
+    "أصغر k قيمة."
+    k = int(k)
+    if k < 0:
+        raise ValueError("bad k")
+    pq = PriorityQueue()
+    for value in values:
+        pq.push(value, value)
+    out = []
+    while not pq.is_empty() and len(out) < k:
+        out.append(pq.pop()[1])
+    return out
+
+
+def merge_sorted_lists(lists):
+    "يدمج قوائم مرتبة بطابور أولوية."
+    pq = PriorityQueue()
+    for list_index, values in enumerate(lists):
+        iterator = iter(values)
+        first = next(iterator, None)
+        if first is not None:
+            pq.push(first, (list_index, iterator, first))
+    out = []
+    while not pq.is_empty():
+        priority, (list_index, iterator, _) = pq.pop()
+        out.append(priority)
+        nxt = next(iterator, None)
+        if nxt is not None:
+            pq.push(nxt, (list_index, iterator, nxt))
+    return out
+
+
+def task_scheduler(tasks, slots):
+    "يرتب مهامًا بأولويات ويرجع ترتيب تنفيذ حتى عدد فتحات."
+    tasks = list(tasks)
+    pq = PriorityQueue()
+    for index, (priority, name) in enumerate(tasks):
+        pq.push((priority, index), name)
+    out = []
+    while not pq.is_empty() and len(out) < int(slots):
+        out.append(pq.pop()[1])
+    return out
 
 
 __all__ = [
-    "PriorityQueueError",
-    "QueueItem",
-    "StablePriorityQueue",
-    "render_queue",
+    "PriorityQueue", "heapsort", "k_smallest", "merge_sorted_lists",
+    "task_scheduler",
 ]
