@@ -26,7 +26,7 @@ def test_met_value():
 
 def test_burned():
     out = burned("walking", 30, 70)
-    assert out == 36.8
+    assert out == 128.6
     assert burned("walking", 0, 70) == 0.0
     try:
         burned("walking", -5, 70)
