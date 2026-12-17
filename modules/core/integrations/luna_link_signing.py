@@ -181,7 +181,7 @@ def sign_request(
     timestamp_ms الافتراضي من ساعة الحائط الحالية؛ nonce يولَّد تلقائيًا إن غاب.
     """
     _validate_session_key(session_key)
-    if isinstance(body, str):
+    if not isinstance(body, (bytes, bytearray)):
         raise SigningError("body_not_bytes")
     if timestamp_ms is None:
         timestamp_ms = int(time.time() * 1000)
@@ -220,6 +220,19 @@ def _coerce_envelope(envelope: Mapping[str, Any]) -> tuple[tuple[str, ...], dict
     version = envelope["version"]
     if version != CANONICAL_VERSION:
         return ("version_unsupported",), {}
+    # فحص الصيغة هنا (لا في المتصلين) يغلق ثغرة انقلاب النوع: قيم مثل
+    # sequence="5" تُنتج قانونًا متطابقًا فتخطّى التوقيع ثم تكسر المقارنات
+    # الرقمية في الحارس — تُرفض الآن صراحةً قبل أي استخدام.
+    field_reasons = validate_envelope_fields(
+        envelope["method"],
+        envelope["path"],
+        envelope["body_sha256"],
+        envelope["timestamp_ms"],
+        envelope["sequence"],
+        envelope["nonce"],
+    )
+    if field_reasons:
+        return (field_reasons[0],), {}
     return (), dict(envelope)
 
 

@@ -192,10 +192,10 @@ def test_nonce_cache_evicts_oldest_lru():
         envelope, _ = _signed(sequence=index, nonce=nonce, timestamp_ms=1_000_000 + index)
         assert verify_request(_KEY, envelope, guard, now_ms=1_000_000 + index).allowed is True
     assert guard.nonce_count == 2
-    # n1 طُرد فصار إعادة USE مقبولة شكلًا (الذاكرة محدودة عمدًا)، لكن
-    # أرضية التتابع تمنعه عمليًا — نتحقق من ذلك بدل افتراض قبوله.
-    replay, _ = _signed(sequence=99, nonce="n1", timestamp_ms=1_000_010)
-    assert verify_request(_KEY, replay, guard, now_ms=1_000_010).reasons == ("sequence_replayed",)
+    # n1 طُرد من الذاكرة (المحدودة عمدًا)، لكن إعادة مغلفه الأصلي بتسلسله
+    # القديم تصطدم بأرضية التتابع الصارمة — دفاع متعمق حقيقي.
+    original_n1, _ = _signed(sequence=1, nonce="n1", timestamp_ms=1_000_001)
+    assert verify_request(_KEY, original_n1, guard, now_ms=1_000_010).reasons == ("sequence_replayed",)
 
 
 def test_envelope_shape_failures():
@@ -206,7 +206,10 @@ def test_envelope_shape_failures():
         (dict(base, extra=1), "envelope_extra_keys"),
         ("not-a-dict", "envelope_not_object"),
         (dict(base, version="LNS0"), "version_unsupported"),
-        (dict(base, method="post"), "signature_invalid"),  # حالة صغيرة = قانون مختلف
+        (dict(base, method="post"), "method_invalid"),
+        # انقلاب النوع: نص "5" يطابق قانون الرقم 5 فيمرّ التوقيع — يُرفض صراحةً.
+        (dict(base, sequence="5"), "sequence_invalid"),
+        (dict(base, timestamp_ms="1000000"), "timestamp_invalid"),
         (dict(base, path="no-slash"), "path_invalid"),
         (dict(base, body_sha256="XYZ"), "body_sha_invalid"),
         (dict(base, timestamp_ms=True), "timestamp_invalid"),
