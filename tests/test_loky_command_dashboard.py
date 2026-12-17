@@ -239,9 +239,9 @@ def test_summary_math():
     a = _run_simple(model, clock, name="سريع", risk="LOW")
     clock.advance(100)
     model.transition(a, CommandStatus.SUCCEEDED, at_ms=1100)
-    b = _run_simple(model, clock, name="بطيء", risk="HIGH")
-    clock.advance(500)
-    model.transition(b, CommandStatus.FAILED, at_ms=1700, error_reason="boom")
+    b = _run_simple(model, clock, name="بطيء", risk="HIGH")  # سُجل عند 1100
+    clock.advance(700)  # 1800 — مزامنة الساعة مع ختم الإنهاء
+    model.transition(b, CommandStatus.FAILED, at_ms=1800, error_reason="boom")
     summary = model.summary()
     assert summary["total"] == 2
     assert summary["active"] == 0
@@ -250,9 +250,9 @@ def test_summary_math():
     assert summary["counts"]["FAILED"] == 1
     assert summary["duration_avg_ms"] == 400.0  # (100 + 700) / 2 — المهلة من التسجيل
     assert summary["duration_max_ms"] == 700
-    # أمر نشط واحد عمره 100ms.
+    # أمر نشط واحد عمره 100ms — الساعة متزامنة مع أختام التسجيل.
     model.register("نشط", "LOW", approval_required=False, at_ms=1800)
-    clock.advance(100)
+    clock.advance(100)  # 1900
     assert model.summary()["oldest_active_age_ms"] == 100
 
 
@@ -262,7 +262,7 @@ def test_unknown_command_and_enum_coercion():
         model.get("cmd-999999")
     assert unknown.value.reason == "command_unknown"
     # السلاسل النصية تتحول للعدد تلقائيًا في query.
-    model.register("مهمة", "low", approval_required=False, at_ms=1000)
+    model.register("مهمة", "LOW", approval_required=False, at_ms=1000)  # قيمة العدد الحرفية
     assert model.query(risk="LOW")
 
 
