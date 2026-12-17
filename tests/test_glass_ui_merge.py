@@ -237,8 +237,8 @@ def test_topbar_model_picker_includes_registered_models_without_saving_secrets()
     restore_end = main.index("MODEL = MODEL_ROUTER.model", restore_start)
     restore = main[restore_start:restore_end]
     assert "registered_model_id" in restore
-    assert "_saved_registered_model.get('endpoint')" in restore
-    assert "_saved_registered_model.get('api_key_env')" in restore
+    assert "(_saved_registered_model or {}).get('endpoint')" in restore
+    assert "(_saved_registered_model or {}).get('api_key_env')" in restore
 
 
 

@@ -50,7 +50,7 @@ jobs:
         run: |
           $sdkManager = Get-ChildItem -Path (Join-Path $env:ANDROID_HOME "cmdline-tools") -Filter "sdkmanager.bat" -Recurse -File | Select-Object -First 1
           if (-not $sdkManager) { throw "sdkmanager.bat was not found." }
-          & $sdkManager.FullName "--sdk_root=$env:ANDROID_HOME" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          & $sdkManager.FullName "--sdk_root=$env:ANDROID_HOME" "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Set up Gradle 9.6.0
