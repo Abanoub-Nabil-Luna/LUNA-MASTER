@@ -8,8 +8,7 @@ from __future__ import annotations
 
 def numeric_column(values):
         "يستخرج القيم الرقمية فقط."
-    return [float(v) for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
-
+        return [float(v) for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
 
 
 def column_summary(values):
