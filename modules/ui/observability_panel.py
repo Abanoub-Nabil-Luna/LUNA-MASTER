@@ -98,6 +98,10 @@ class ObservabilityCard(QFrame):
         self.note_label.setVisible(False)
         lay.addWidget(self.note_label)
 
+        self.collection_label = QLabel(''); self.collection_label.setObjectName('obsCollection'); self.collection_label.setWordWrap(True)
+        self.collection_label.setVisible(False)
+        lay.addWidget(self.collection_label)
+
         self.anomalies_title = QLabel(_tr('شواذ إرشادية')); self.anomalies_title.setObjectName('obsAnomaliesTitle')
         self.anomalies_title.setVisible(False)
         lay.addWidget(self.anomalies_title)
@@ -142,12 +146,14 @@ class ObservabilityCard(QFrame):
             self.note_label.setText(_tr('لا بيانات رصد بعد — تُملأ مع استعمال التطبيق.'))
         self.note_label.setVisible(not has_data)
 
+        self._render_collection(snapshot.get('collection'))
         self._render_anomalies(anomalies)
 
     def set_unavailable(self, reason: str = "") -> None:
         self._set_state('OFF')
         self.note_label.setText(_tr('الرصد غير متاح الآن') + (f' ({reason})' if reason else '') + '.')
         self.note_label.setVisible(True)
+        self.collection_label.setVisible(False)
         self.boot_label.setText(_tr("الإقلاع: —")); self.cpu_label.setText(_tr("المعالج: —"))
         self.ram_label.setText(_tr("الذاكرة: —")); self.pages_label.setText(_tr("الصفحات: —"))
         self._render_anomalies([])
@@ -164,6 +170,25 @@ class ObservabilityCard(QFrame):
     def _set_state(self, text: str) -> None:
         self.state_badge.setText(text)
         self.state_badge.setProperty('active', text not in ('OFF', ''))
+
+    def _render_collection(self, collection: Any) -> None:
+        """يعرض حالة سجل الجمع الموحد (أحداث، قراءات موارد، حالة الحفظ) إن توفر."""
+        if not isinstance(collection, dict) or not collection.get('available'):
+            self.collection_label.setVisible(False)
+            return
+        try:
+            events = int((collection.get('stats') or {}).get('events') or 0)
+            samples = int(collection.get('resource_samples') or 0)
+        except (TypeError, ValueError):
+            self.collection_label.setVisible(False)
+            return
+        persist = collection.get('persist') or {}
+        ok = bool(persist.get('ok')) if isinstance(persist, dict) else False
+        state = _tr('يعمل') if ok else _tr('معطل')
+        self.collection_label.setText(
+            _tr('السجل الموحد: ') + str(events) + _tr(' حدثًا • ')
+            + str(samples) + _tr(' قراءة موارد • الحفظ ') + state)
+        self.collection_label.setVisible(True)
 
     def _render_anomalies(self, anomalies: Any) -> None:
         while self.anomalies_box.count():

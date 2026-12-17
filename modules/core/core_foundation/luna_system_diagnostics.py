@@ -8,6 +8,7 @@ fixed public endpoint and must be exposed behind the central network gate.
 """
 from __future__ import annotations
 
+import os
 import platform
 import socket
 import time
@@ -24,10 +25,36 @@ class LunaSystemDiagnostics:
         project_root: str | Path,
         psutil_module: Any = None,
         socket_module: Any = None,
+        metrics_store: Any = None,
     ):
         self.project_root = Path(project_root).expanduser().resolve()
         self._psutil = psutil_module
         self._socket = socket_module or socket
+        # تقدير الإقلاع يبدأ من لحظة البناء — لكن «بدء القياس الصريح» يظل بيد
+        # التطبيق (record_boot_started) حتى لا يتغير السلوك القائم إطلاقًا.
+        self._auto_boot_started = time.monotonic()
+        self.metrics_store = metrics_store
+        if metrics_store is None and not os.getenv("LOKY_METRICS_DISABLED", "").strip():
+            # سجل المقاييس الموحد (النظام 24): إنشاء خامل بلا أي استثناءات —
+            # وإن فشل يبقى None وتظل كل الوظائف القديمة كما هي تمامًا.
+            store_cls: Any = None
+            try:
+                from core_foundation.loky_observability_metrics import ObservabilityMetricsStore as store_cls  # type: ignore[no-redef]
+            except Exception:
+                try:
+                    from modules.core.core_foundation.loky_observability_metrics import ObservabilityMetricsStore as store_cls  # type: ignore[no-redef]
+                except Exception:
+                    store_cls = None
+            if store_cls is not None:
+                try:
+                    self.metrics_store = store_cls(self.project_root)
+                except Exception:
+                    self.metrics_store = None
+        if self.metrics_store is not None:
+            try:
+                self.metrics_store.record_boot_started()
+            except Exception:
+                pass
 
     # ------------------------------------------------------- سجل المراقبة الموحد
     # (المرحلة 24): زمن الإقلاع + أزمنة الصفحات + قراءة موارد واحدة، بلا بيانات
@@ -36,12 +63,24 @@ class LunaSystemDiagnostics:
 
     def record_boot_started(self) -> None:
         self._boot_started = time.monotonic()
+        store = getattr(self, "metrics_store", None)
+        if store is not None:
+            try:
+                store.record_boot_started()
+            except Exception:
+                pass
 
     def record_boot_completed(self) -> float:
         started = getattr(self, "_boot_started", None)
         if started is None:
             return -1.0
         self.boot_seconds = round(time.monotonic() - started, 2)
+        store = getattr(self, "metrics_store", None)
+        if store is not None:
+            try:
+                store.record_boot_completed(self.boot_seconds)
+            except Exception:
+                pass
         return self.boot_seconds
 
     def record_page_loaded(self, page_name: str, seconds: float) -> None:
@@ -58,6 +97,12 @@ class LunaSystemDiagnostics:
         events.append({"page": name, "seconds": round(elapsed, 3),
                        "at": time.strftime("%H:%M:%S")})
         del events[:-self._MAX_PAGE_EVENTS]
+        store = getattr(self, "metrics_store", None)
+        if store is not None:
+            try:
+                store.record_page_loaded(name, round(elapsed, 3))
+            except Exception:
+                pass
 
     def resource_snapshot(self) -> dict[str, Any]:
         """قراءة موارد واحدة من نفس قارئ الصحة الموجود — بلا مسح ولا جمع عمليات."""
@@ -71,6 +116,32 @@ class LunaSystemDiagnostics:
         """سجل موحد واحد: إقلاع + صفحات + موارد — هذا ما تعرضه لوحة حالة VEIO."""
         pages = list(getattr(self, "page_events", []) or [])
         slowest = max(pages, key=lambda e: e["seconds"]) if pages else None
+        store = getattr(self, "metrics_store", None)
+        if (getattr(self, "boot_seconds", None) is None
+                and getattr(self, "_boot_started", None) is None
+                and getattr(self, "_auto_boot_started", None) is not None):
+            # تقدير إقلاع في السجل فقط (estimated=True، مرة واحدة) — بلا تعديل
+            # boot_seconds حتى لا يظهر إقلاع «مكتمل» زائف في العرض الموجود.
+            if store is not None:
+                try:
+                    store.record_boot_completed(
+                        round(time.monotonic() - self._auto_boot_started, 2),
+                        estimated=True)
+                except Exception:
+                    pass
+        if store is not None:
+            try:
+                store.record_resource_sample(self.resource_snapshot())
+            except Exception:
+                pass
+        collection: dict[str, Any] = {"available": False, "reason": "metrics_store_unavailable"}
+        if store is not None:
+            try:
+                store_collection = store.collection_summary()
+                if isinstance(store_collection, dict):
+                    collection = store_collection
+            except Exception:
+                pass
         return {
             "boot_seconds": getattr(self, "boot_seconds", None),
             "page_events": pages[-10:],
@@ -78,6 +149,7 @@ class LunaSystemDiagnostics:
             "slowest_page": slowest,
             "resources": self.resource_snapshot(),
             "anomalies": self.detect_anomalies(),
+            "collection": collection,
         }
 
     def detect_anomalies(self) -> list[dict[str, Any]]:
