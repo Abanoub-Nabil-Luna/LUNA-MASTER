@@ -48,6 +48,7 @@ from modules.integration.provider_lifecycle import (
     ProviderMutationResult,
 )
 from modules.integration.provider_registry_store import ProviderRegistryStore
+from modules.integration.integration_policy_profile_store import ConnectionPolicyProfileStore
 from modules.integration.connection_diagnostics import (
     ConnectionDiagnostics,
     DiagnosticDelta,
@@ -133,6 +134,8 @@ class ConnectionControlPlane:
         provider_registry: ProviderRegistry | None = None,
         provider_registry_store: ProviderRegistryStore | None = None,
         require_provider_persistence: bool = False,
+        policy_profile_store: ConnectionPolicyProfileStore | None = None,
+        require_policy_profile_persistence: bool = False,
         scope_policy: ConnectionScopePolicy | None = None,
         usage_policy: UsagePolicy | None = None,
         usage_store_path: str | None = None,
@@ -162,8 +165,17 @@ class ConnectionControlPlane:
             raise ControlPlaneError("provider_registry_store must be a ProviderRegistryStore")
         if type(require_provider_persistence) is not bool:
             raise ControlPlaneError("require_provider_persistence must be boolean")
+        if policy_profile_store is not None and not isinstance(policy_profile_store, ConnectionPolicyProfileStore):
+            raise ControlPlaneError("policy_profile_store must be a ConnectionPolicyProfileStore")
+        if type(require_policy_profile_persistence) is not bool:
+            raise ControlPlaneError("require_policy_profile_persistence must be boolean")
+        if require_policy_profile_persistence and policy_profile_store is None:
+            raise ControlPlaneError("policy_profile_store is required when persistence is mandatory")
         self.provider_registry_store = provider_registry_store
         self.require_provider_persistence = require_provider_persistence
+        self.policy_profile_store = policy_profile_store
+        self.require_policy_profile_persistence = require_policy_profile_persistence
+        self._policy_profile_store_digest: str | None = None
         self.connection_manager = connection_manager
         self.provider_registry = (
             provider_registry if provider_registry is not None
@@ -175,6 +187,15 @@ class ConnectionControlPlane:
             clock=wall_clock,
             audit=audit,
         )
+        if self.policy_profile_store is not None:
+            try:
+                self._policy_profile_store_digest = self.policy_profile_store.load_or_create(
+                    self.policy_profiles
+                )
+            except Exception as exc:
+                raise ControlPlaneError(
+                    f"Policy profile persistence could not be initialized ({type(exc).__name__})."
+                ) from None
         self.provider_lifecycle = ProviderLifecycleManager(
             self.provider_registry,
             connection_manager=connection_manager,
@@ -271,6 +292,22 @@ class ConnectionControlPlane:
             self._audit(action, payload)
         except Exception:
             pass
+
+    def _persist_policy_profiles(self) -> None:
+        if self.policy_profile_store is None:
+            if self.require_policy_profile_persistence:
+                raise ControlPlaneError("Policy profile persistence is required but unavailable.")
+            return
+        try:
+            self._policy_profile_store_digest = self.policy_profile_store.save(
+                self.policy_profiles,
+                expected_digest=self._policy_profile_store_digest,
+            )
+        except Exception as exc:
+            raise ControlPlaneError(
+                f"Policy profile persistence failed ({type(exc).__name__})."
+            ) from None
+
 
     def assess_oauth_scopes(
         self,
@@ -942,12 +979,21 @@ class ConnectionControlPlane:
         *,
         confirm_digest: str,
     ) -> ProfileMutationResult:
-        try:
-            return self.policy_profiles.apply(plan, confirm_digest=confirm_digest)
-        except Exception as exc:
-            raise ControlPlaneError(
-                f"Policy profile mutation failed ({type(exc).__name__})."
-            ) from None
+        with self._lock:
+            previous = self.policy_profiles.export_document()
+            try:
+                result = self.policy_profiles.apply(plan, confirm_digest=confirm_digest)
+                self._persist_policy_profiles()
+                return result
+            except Exception as exc:
+                if self.policy_profile_store is not None:
+                    try:
+                        self.policy_profiles.import_document(previous)
+                    except Exception:
+                        pass
+                raise ControlPlaneError(
+                    f"Policy profile mutation failed ({type(exc).__name__})."
+                ) from None
 
     def cancel_policy_profile_change(self, plan_id: str) -> bool:
         return self.policy_profiles.cancel(plan_id)
@@ -956,12 +1002,20 @@ class ConnectionControlPlane:
         return self.policy_profiles.export_document()
 
     def import_policy_profiles(self, document: object) -> None:
-        try:
-            self.policy_profiles.import_document(document)
-        except Exception as exc:
-            raise ControlPlaneError(
-                f"Policy profile import failed ({type(exc).__name__})."
-            ) from None
+        with self._lock:
+            previous = self.policy_profiles.export_document()
+            try:
+                self.policy_profiles.import_document(document)
+                self._persist_policy_profiles()
+            except Exception as exc:
+                if self.policy_profile_store is not None:
+                    try:
+                        self.policy_profiles.import_document(previous)
+                    except Exception:
+                        pass
+                raise ControlPlaneError(
+                    f"Policy profile import failed ({type(exc).__name__})."
+                ) from None
 
     def run_diagnostics(
         self,
