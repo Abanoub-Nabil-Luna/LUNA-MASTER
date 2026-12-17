@@ -31,7 +31,7 @@ def test_spaces_only_zero(mod):
 
 
 def test_two_of_seven_is_28(mod):
-    assert mod.punctuation_density_percent("أ، ب.") == 28
+    assert mod.punctuation_density_percent("أ، ب. جده") == 28
 
 
 def test_all_marks_hundred(mod):
@@ -43,7 +43,7 @@ def test_arabic_comma_counted(mod):
 
 
 def test_question_mark_counted(mod):
-    assert mod.punctuation_density_percent("كيف؟") == 20
+    assert mod.punctuation_density_percent("كيف؟") == 25
 
 
 def test_spaces_excluded_from_denominator(mod):

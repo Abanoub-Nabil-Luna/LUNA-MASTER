@@ -27,7 +27,7 @@ def test_first_occurrence_order(mod):
 
 
 def test_empty_lines_kept(mod):
-    assert mod.dedup_lines("أ\n\nأ") == "أ\n\n"
+    assert mod.dedup_lines("أ\n\nأ") == "أ\n"
 
 
 def test_all_unique_unchanged(mod):
@@ -58,7 +58,7 @@ def test_line_count_never_grows(mod):
 
 def test_mixed_empty_and_duplicates(mod):
     out = mod.dedup_lines("أ\n\nب\n\nأ")
-    assert out == "أ\n\nب\n\n"
+    assert out == "أ\n\nب\n"
 
 
 def test_reject_non_str(mod):
