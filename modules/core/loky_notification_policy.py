@@ -6,17 +6,18 @@
 خالصة والزمن يمرر معلمة، بلا ساعة ولا I/O.
 
 العقد:
-- إشعار حدث: {event_id, kind, title, urgency, ts, dedupe_key?}.
+- إشعار حدث: {event_id, kind, urgency, title, ts, dedupe_key?}.
 - urgency: low | normal | high | critical — العالي يخترق الهدوء.
 - ساعات الهدوء بالدقائق من منتصف الليل [from, until) مع لفّ منتصف الليل.
 - التكرار: نفس dedupe_key داخل النافذة الزمنية يُكتم (suppressed).
+- recent_keys تتحدث عند show فقط — الكتم والانتظار لا يزهران.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Iterable, Mapping
 
-__all__ = ["URGENCIES", "NotificationPolicy", "policy_decide"]
+__all__ = ["URGENCIES", "NotificationPolicy", "policy_decide", "_in_quiet"]
 
 URGENCIES = ("low", "normal", "high", "critical")
 MINUTES_PER_DAY = 1440
@@ -69,21 +70,16 @@ def _in_quiet(minutes: int, policy: NotificationPolicy) -> bool:
     return moment >= start or moment < end
 
 
-@dataclass
-class NotificationPolicy:
-    pass
-
-
 def policy_decide(
-    notifications: Iterable[Mapping],
+    notifications: Iterable,
     policy: NotificationPolicy,
     now_minutes: int,
-    recent_keys: Mapping[str, float] | None = None,
+    recent_keys: Mapping | None = None,
 ) -> dict:
     """يقرر لكل إشعار: show / quiet_hold / suppressed / below_floor / bad.
 
-    recent_keys: آخر ظهور لكل dedupe_key (بالدقائق)؛ يحدّث المُخرج
-    بظهر الجديد فقط — القرار صافٍ والعرض لاحق.
+    recent_keys: آخر ظهور لكل dedupe_key (بالدقائق)؛ يعيد نسخة محدثة
+    بظهور الجديد فقط — القرار صافٍ والعرض الفعلي لاحق.
     """
     seen = dict(recent_keys or {})
     rows: list = []
