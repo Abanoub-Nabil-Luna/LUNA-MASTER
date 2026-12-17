@@ -42,4 +42,37 @@ def left_sum_right_sum(values, index):
         return left, right
 
 
-def pivot_index products = None
+def equilibrium_count(values):
+        "عدد فهارس التوازن الكلية."
+        return len(all_pivot_indices(values))
+
+
+def split_balanced(values):
+        "أقرب فهرس يوازن القائمة أو None."
+        index = pivot_index(values)
+        return None if index == -1 else index
+
+
+def middle_sum_split(values):
+        "يقسم القائمة إلى جزأين بأقل فرق مجموع (موضع قطع)."
+        values = list(values)
+        if not values:
+                return None
+        total = sum(values)
+        left = 0
+        best_index = 0
+        best_diff = None
+        for index in range(len(values) - 1):
+                left += values[index]
+                right = total - left
+                diff = abs(left - right)
+                if best_diff is None or diff < best_diff:
+                        best_diff = diff
+                        best_index = index + 1
+        return best_index
+
+
+__all__ = [
+        "pivot_index", "all_pivot_indices", "left_sum_right_sum",
+        "equilibrium_count", "split_balanced", "middle_sum_split",
+]
