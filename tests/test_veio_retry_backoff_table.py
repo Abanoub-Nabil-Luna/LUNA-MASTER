@@ -46,6 +46,14 @@ def test_base_50(mod):
     assert mod.delay_for(2, 50, 10_000) == 200
 
 
+def test_base_one_ms(mod):
+    assert mod.delay_for(0, 1, 1000) == 1
+
+
+def test_table_single_entry(mod):
+    assert mod.delay_table(1, 100, 1000) == [100]
+
+
 def test_table_basic(mod):
     assert mod.delay_table(4, 100, 1000) == [100, 200, 400, 800]
 
