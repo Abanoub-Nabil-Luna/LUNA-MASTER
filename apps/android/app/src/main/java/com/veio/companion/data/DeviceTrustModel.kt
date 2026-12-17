@@ -49,4 +49,65 @@ class DeviceTrustModel {
     }
 
     fun trustedCount(): Int = devices.values.count { it.trusted }
+
+    enum class Level { TRUSTED, NOTICE, WARN }
+
+    data class Inputs(
+        val pairedAtMs: Long,
+        val consecutiveSignatureFailures: Int,
+        val serverAddressChanged: Boolean,
+        val nowMs: Long
+    ) {
+        init {
+            require(pairedAtMs >= 0L) { "وقت الإقران لا يكون سالبًا" }
+            require(consecutiveSignatureFailures >= 0) { "عدد إخفاقات التوقيع لا يكون سالبًا" }
+            require(nowMs >= 0L) { "وقت التقييم لا يكون سالبًا" }
+        }
+    }
+
+    data class Evaluation(
+        val level: Level,
+        val reasons: List<String>
+    )
+
+    /** Evaluate trust age, signature failures, and server identity changes. */
+    fun evaluate(input: Inputs): Evaluation {
+        val reasons = mutableListOf<String>()
+        if (input.pairedAtMs > input.nowMs) {
+            reasons += "تاريخ إقران الجهاز غير صالح؛ أعد التحقق من هوية الجهاز."
+        } else if (input.nowMs - input.pairedAtMs >= STALE_PAIRING_AFTER_MS) {
+            reasons += "مرّ على إقران الجهاز 90 يومًا أو أكثر؛ يُنصح بإعادة التحقق."
+        }
+
+        if (input.serverAddressChanged) {
+            reasons += "تغيّر عنوان الخادم منذ آخر إقران؛ راجع هوية الخادم قبل المتابعة."
+        }
+
+        if (input.consecutiveSignatureFailures >= SIGNATURE_FAILURE_WARN_THRESHOLD) {
+            reasons += "فشل التحقق من التوقيع ${input.consecutiveSignatureFailures} مرات متتالية؛ أوقف المزامنة وراجع الجهاز."
+        }
+
+        val level = when {
+            input.consecutiveSignatureFailures >= SIGNATURE_FAILURE_WARN_THRESHOLD -> Level.WARN
+            reasons.isNotEmpty() -> Level.NOTICE
+            else -> Level.TRUSTED
+        }
+        return Evaluation(level, reasons.toList())
+    }
+
+    /** High-risk signature failures require an explicit decision. */
+    fun needsDialog(evaluation: Evaluation): Boolean =
+        evaluation.level == Level.WARN
+
+    /** Concise Arabic status text for the trusted-device interface. */
+    fun line(evaluation: Evaluation): String = when (evaluation.level) {
+        Level.TRUSTED -> "الثقة سليمة"
+        Level.NOTICE -> "ملاحظات: " + evaluation.reasons.joinToString("؛ ")
+        Level.WARN -> "تحذير: " + evaluation.reasons.joinToString("؛ ")
+    }
+
+    companion object {
+        const val STALE_PAIRING_AFTER_MS = 90L * 24 * 60 * 60 * 1000
+        const val SIGNATURE_FAILURE_WARN_THRESHOLD = 3
+    }
 }
