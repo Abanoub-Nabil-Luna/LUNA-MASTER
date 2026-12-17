@@ -31,6 +31,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+from modules.core.providers.veio_cert_pinning import (  # نظام #6: تثبيت الشهادات
+    CertificatePinError,
+    build_pinned_opener,
+)
 import webbrowser
 import xml.etree.ElementTree as ET
 import zlib
@@ -134,7 +139,9 @@ def _central_web_gate(permission: str, description: str) -> str | None:
 
 def http_get(url: str, *, timeout: float = 15, max_bytes: int = MAX_PAGE_BYTES,
              headers: dict | None = None, data: bytes | None = None,
-             allow_host: str | None = None) -> tuple[int, dict, bytes, str]:
+             allow_host: str | None = None,
+             ssl_pins: dict | None = None,
+             ca_file: str | None = None) -> tuple[int, dict, bytes, str]:
     """Return (status, headers, body, final_url). Raises WebError on failure."""
     validate_public_http_url(url, allow_host)
     denied = _central_web_gate('browser', f'web request: {url}')
@@ -144,7 +151,14 @@ def http_get(url: str, *, timeout: float = 15, max_bytes: int = MAX_PAGE_BYTES,
             "Accept-Language": "ar,en;q=0.8", "Accept-Encoding": "gzip, deflate"}
     hdrs.update(headers or {})
     req = urllib.request.Request(url, data=data, headers=hdrs)
-    opener = urllib.request.build_opener(_SafeRedirect(allow_host))
+    if ssl_pins:
+        # نظام #6: تثبيت الشهادات — يتطلب https ويقطع أي إعادة توجيه لمضيف
+        # بلا تثبيت مسجل (fail-closed). بلا خيار تجاوز للتحقق إطلاقًا.
+        if urllib.parse.urlsplit(url).scheme != "https":
+            raise WebError("التثبيت يتطلب https؛ طلب http غير مسموح مع تثبيت الشهادات.")
+        opener = build_pinned_opener(ssl_pins, ca_file=ca_file)
+    else:
+        opener = urllib.request.build_opener(_SafeRedirect(allow_host))
     try:
         with opener.open(req, timeout=timeout) as resp:
             raw = resp.read(max_bytes + 1)
@@ -154,6 +168,8 @@ def http_get(url: str, *, timeout: float = 15, max_bytes: int = MAX_PAGE_BYTES,
             return resp.status, dict(resp.headers), body, final
     except urllib.error.HTTPError as exc:
         raise WebError(f"الموقع رد بخطأ HTTP {exc.code}.") from exc
+    except CertificatePinError as exc:
+        raise WebError(f"فشل تثبيت الشهادة: {exc}") from exc
     except urllib.error.URLError as exc:
         raise WebError(f"تعذر الاتصال: {exc.reason}") from exc
     except (TimeoutError, socket.timeout) as exc:

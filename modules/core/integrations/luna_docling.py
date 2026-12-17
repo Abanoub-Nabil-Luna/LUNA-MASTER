@@ -99,7 +99,18 @@ class DoclingPDFReader:
             content = export()
             if not isinstance(content, str):
                 raise RuntimeError("Docling returned an unsupported document representation.")
-            return content.strip()[:max(1, min(int(max_chars), 120_000))]
+            text = content.strip()
+            # توحيد المرجع مع قارئ pypdf: تصدير Markdown في docling لا يحفظ
+            # حدود الصفحات، فنضيف ترويسة إثبات بعدد الصفحات الفعلي إن وُجد
+            # في كائن المستند (getattr آمن؛ بلا ترويسة إن غاب العدد).
+            pages = getattr(document, "pages", None)
+            try:
+                page_count = len(pages) if pages is not None else None
+            except TypeError:
+                page_count = None
+            if isinstance(page_count, int) and page_count > 0:
+                text = "[قراءة PDF عبر Docling | صفحات: " + str(page_count) + "]\n" + text
+            return text[:max(1, min(int(max_chars), 120_000))]
         except DoclingConfigurationError:
             raise
         except Exception as exc:

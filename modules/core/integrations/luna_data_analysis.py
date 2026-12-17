@@ -531,3 +531,44 @@ class LunaDataAnalyzer:
                 "value_column": value_column, "rows_analyzed": row_count,
                 "groups": rows, "truncated": truncated,
                 "privacy": "إحصاءات المجموعات فقط؛ لا قيم صفوف فردية تُرجَع."}
+
+    # ---------------- نظام #16: طبقة الرسوم النصية فوق التحليل الموجود ----------------
+    @staticmethod
+    def render_bars(items: list[tuple[str, float]], width: int = 40) -> str:
+        """أعمدة ASCII نصية من أزواج (تسمية، قيمة) — عرض فقط بلا مكتبات خارجية."""
+        clean = [(str(label).strip()[:40], float(value)) for label, value in items
+                 if isinstance(value, (int, float)) and math.isfinite(float(value))]
+        if not clean:
+            raise DataAnalysisError("لا توجد قيم رقمية لرسم الأعمدة.")
+        width = max(10, min(80, int(width)))
+        peak = max(abs(value) for _, value in clean) or 1.0
+        lines = []
+        for label, value in clean:
+            length = int(round(width * abs(value) / peak))
+            bar = '#' * length if value > 0 else ('-' * length if value < 0 else '')
+            suffix = ' ' + bar if bar else ' (صفر)'
+            lines.append(f"{label:40}{suffix}")
+        return "\n".join(lines)
+
+    def distribution_chart(self, file_path: str | Path, column: str,
+                           max_rows: int = 5_000, bins: int = 10,
+                           width: int = 40) -> dict[str, Any]:
+        """مخطط توزيع نصي فوق distribution الحالي — نفس الحدود والخصوصية."""
+        report = self.distribution(file_path, column, max_rows=max_rows, bins=bins)
+        items = [(entry["bin"], entry["count"]) for entry in report["histogram"]]
+        return {"file": report["file"], "column": report["column"],
+                "chart": self.render_bars(items, width=width),
+                "source": "distribution", "privacy": report["privacy"]}
+
+    def group_compare_chart(self, file_path: str | Path, group_column: str,
+                            value_column: str, max_rows: int = 5_000,
+                            max_groups: int = 20, width: int = 40) -> dict[str, Any]:
+        """مخطط أعمدة لمتوسطات المجموعات فوق group_compare الحالي."""
+        report = self.group_compare(file_path, group_column, value_column,
+                                    max_rows=max_rows, max_groups=max_groups)
+        items = [(row["group"], row["mean"]) for row in report["groups"]]
+        return {"file": report["file"], "group_column": report["group_column"],
+                "value_column": report["value_column"],
+                "chart": self.render_bars(items, width=width),
+                "note": "طول العمود يتناسب مع القيمة المطلقة؛ السالب يُرسم بشرطات.",
+                "source": "group_compare", "privacy": report["privacy"]}
