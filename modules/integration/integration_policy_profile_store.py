@@ -11,6 +11,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from modules.foundation.path_safety import has_reparse_component, path_lock
+
 from modules.integration.integration_policy_profiles import (
     ConnectionPolicyProfileManager,
     PolicyProfileError,
@@ -33,8 +35,6 @@ class ConnectionPolicyProfileStore:
     The catalogue's own digest is checked by ConnectionPolicyProfileManager.
     """
 
-    _lock = threading.RLock()
-
     def __init__(self, path: str | os.PathLike[str]) -> None:
         try:
             self.path = Path(path)
@@ -42,18 +42,14 @@ class ConnectionPolicyProfileStore:
             raise PolicyProfileStoreError("profile store path is invalid") from exc
         if not str(self.path).strip():
             raise PolicyProfileStoreError("profile store path is empty")
+        self._lock = threading.RLock()
+        self._file_lock = path_lock(self.path)
 
     def _reject_reparse_point(self) -> None:
-        try:
-            info = self.path.lstat()
-        except FileNotFoundError:
-            return
-        except OSError as exc:
-            raise PolicyProfileStoreError("profile store path cannot be inspected") from exc
-        reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
-        attributes = getattr(info, "st_file_attributes", 0)
-        if stat.S_ISLNK(info.st_mode) or (attributes & reparse_flag):
-            raise PolicyProfileStoreError("profile store path cannot be a symlink or reparse point")
+        if has_reparse_component(self.path):
+            raise PolicyProfileStoreError(
+                "profile store path contains a symbolic link or reparse point"
+            )
 
     @staticmethod
     def _check_manager(manager: object) -> None:
@@ -113,6 +109,7 @@ class ConnectionPolicyProfileStore:
             raise PolicyProfileStoreError("profile catalogue cannot be serialized") from exc
         if len(raw) > MAX_STORE_BYTES:
             raise PolicyProfileStoreError("profile store size exceeds the supported limit")
+        self._reject_reparse_point()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._reject_reparse_point()
         fd = -1
@@ -128,6 +125,7 @@ class ConnectionPolicyProfileStore:
                 handle.write(raw)
                 handle.flush()
                 os.fsync(handle.fileno())
+            self._reject_reparse_point()
             os.replace(temp_name, self.path)
             temp_name = None
         except OSError as exc:
@@ -144,7 +142,7 @@ class ConnectionPolicyProfileStore:
 
     def digest(self) -> str | None:
         """Return the SHA-256 of the exact stored bytes, or None when absent."""
-        with self._lock:
+        with self._lock, self._file_lock:
             self._reject_reparse_point()
             try:
                 raw = self.path.read_bytes()
@@ -197,19 +195,19 @@ class ConnectionPolicyProfileStore:
 
     def verify(self) -> dict[str, Any]:
         """Return integrity diagnostics without overwriting invalid or missing data."""
-        exists = self.path.exists() or self.path.is_symlink()
-        try:
-            catalog, raw = self._read_catalog()
-        except PolicyProfileStoreError as exc:
-            return {"valid": False, "exists": exists, "reason": str(exc)}
-        return {
-            "valid": True,
-            "exists": True,
-            "digest": self._file_digest(raw),
-            "profile_count": len(catalog["profiles"]),
-            "active_profile_id": catalog["active_profile_id"],
-        }
-
+        with self._lock, self._file_lock:
+            exists = self.path.exists() or self.path.is_symlink()
+            try:
+                catalog, raw = self._read_catalog()
+            except PolicyProfileStoreError as exc:
+                return {"valid": False, "exists": exists, "reason": str(exc)}
+            return {
+                "valid": True,
+                "exists": True,
+                "digest": self._file_digest(raw),
+                "profile_count": len(catalog["profiles"]),
+                "active_profile_id": catalog["active_profile_id"],
+            }
 
 __all__ = [
     "ConnectionPolicyProfileStore",
