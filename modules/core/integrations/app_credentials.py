@@ -26,9 +26,14 @@ class AppCredentialError(RuntimeError):
     """A credential could not be safely stored or retrieved."""
 
 
+def _platform_name() -> str:
+    """Return the platform marker without requiring tests to mutate os.name."""
+    return os.name
+
+
 def default_credential_root(env=None) -> Path:
     values = os.environ if env is None else env
-    if os.name == "nt":
+    if _platform_name() == "nt":
         base = str(values.get("LOCALAPPDATA", "") or "").strip()
         if not base:
             raise AppCredentialError("تعذر تحديد مجلد LOCALAPPDATA لتخزين بيانات الاتصال.")
@@ -66,7 +71,7 @@ class AppCredentialStore:
     def _protect(self, payload: bytes) -> bytes:
         if self._protector is not None:
             return self._protector(payload)
-        if os.name != "nt":
+        if _platform_name() != "nt":
             raise AppCredentialError("تخزين مفاتيح التطبيقات يتطلب Windows DPAPI؛ لم يتم حفظ أي سر كنص صريح.")
         try:
             try:
@@ -81,7 +86,7 @@ class AppCredentialStore:
     def _unprotect(self, payload: bytes) -> bytes:
         if self._unprotector is not None:
             return self._unprotector(payload)
-        if os.name != "nt":
+        if _platform_name() != "nt":
             raise AppCredentialError("هذا المخزن مشفر بـWindows DPAPI ولا يمكن فتحه على هذا النظام.")
         try:
             try:

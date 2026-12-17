@@ -23,6 +23,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+# Match the module search paths used by main.py and pytest.ini. This script
+# runs as a standalone Windows process (not under pytest), so pytest.ini's
+# pythonpath setting is not applied automatically.
+_MODULES_ROOT = REPO_ROOT / "modules"
+for _module_group in ("company", "ui", "learning", "study", "core"):
+    _module_path = _MODULES_ROOT / _module_group
+    if _module_path.is_dir() and str(_module_path) not in sys.path:
+        sys.path.insert(0, str(_module_path))
+
 from PySide6.QtCore import QPoint, Qt, qVersion
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
