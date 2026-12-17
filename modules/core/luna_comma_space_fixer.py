@@ -41,8 +41,12 @@ def fix_comma_spaces(text):
                 out.append("\u060c")
                 in_run = True
             continue
-        if in_run and ch != " " and out:
+        if in_run:
+            if ch == " ":
+                continue
             out.append(" ")
+            out.append(ch)
+            in_run = False
+            continue
         out.append(ch)
-        in_run = False
     return "".join(out)
