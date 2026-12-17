@@ -181,7 +181,9 @@ datas = [
 
 a = Analysis(
     [str(PROJECT_ROOT / "main.py")],
-    pathex=[str(path) for path in MODULE_PATHS],
+    # Preserve the repository root so PEP 420 namespace imports such as
+    # modules.core.core_foundation.* resolve in the frozen application.
+    pathex=[str(PROJECT_ROOT), *[str(path) for path in MODULE_PATHS]],
     binaries=[*forecast_binaries, *google_binaries, *markitdown_binaries, *optional_runtime_binaries],
     datas=datas,
     hiddenimports=[
@@ -191,6 +193,9 @@ a = Analysis(
         "integrations.app_credentials",
         "integrations.luna_oauth",
         "modules.foundation.startup_diagnostics",
+        # main.py imports a flat compatibility shim which resolves this canonical
+        # implementation with importlib at runtime; PyInstaller cannot infer it.
+        "modules.core.core_foundation.veio_session_event_store",
         *local_adapter_hiddenimports,
         *forecast_hiddenimports,
         *google_hiddenimports,
