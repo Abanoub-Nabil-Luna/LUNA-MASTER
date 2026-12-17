@@ -103,7 +103,7 @@ class RetentionReviewPanel(QWidget):
         decision_row = QHBoxLayout()
         for key, label in DECISIONS:
             button = QPushButton(label)
-        button.setObjectName('retentionReviewDecide')
+            button.setObjectName('retentionReviewDecide')
             button.clicked.connect(lambda checked=False, k=key: self.record_decision(k))
             decision_row.addWidget(button)
         root.addLayout(decision_row)
