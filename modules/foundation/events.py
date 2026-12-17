@@ -41,6 +41,14 @@ EVENT_SCHEMAS: dict = {
     'task.completed': {'task_id'},
     'task.failed': {'task_id', 'error'},
     'task.cancelled': {'task_id'},
+    # دورة حياة مهام الوكلاء (منسق المهام — بنود 52–65): أذونات لكل مهمة،
+    # تحقق المخرجات قبل الإعلان، الاستعادة بعد الانهيار، ومصالحة الأثر غير المحسوم.
+    'task.permission': {'task_id', 'request_id', 'step_id', 'decision'},
+    'task.verification': {'task_id', 'passed', 'reason'},
+    'task.recovered': {'task_id', 'state', 'dead_letter'},
+    'task.needs_reconciliation': {'task_id', 'step_id', 'key'},
+    'task.effect_resolved': {'key', 'decision'},
+    'subagent.state': {'task_id', 'state'},
     # ذاكرة
     'memory.created': {'memory_id'},
     'memory.updated': {'memory_id'},
@@ -67,6 +75,14 @@ _FIELD_TYPE_RULES: dict = {
 # EVENT_SCHEMAS) يظل مرفوضًا في الوضع الصارم.
 _EVENT_OPTIONAL_FIELDS: dict = {
     'task.failed': {'details'},
+    # حقول إثرائية لحدث إنشاء المهمة (منسق المهام): الهدف والأولوية وربط
+    # سجل الحياة وعدد الخطوات وعلامة الاستعادة بعد الانهيار.
+    'task.created': {'goal', 'priority', 'journal_id', 'steps', 'recovered'},
+    # حالة الوكيل الفرعي: الخطأ اختياري (يُذكر عند الفشل فقط).
+    'subagent.state': {'error'},
+    # حقول إثرائية لنتيجة الإنهاء والإلغاء من منسق المهام.
+    'task.completed': {'verified'},
+    'task.cancelled': {'reason'},
 }
 
 # سياسة صارمة: أي حقل غير معروف في الحمولة يُرفض — الأحداث وثائق لا حقيبة قمامة.

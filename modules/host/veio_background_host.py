@@ -18,7 +18,7 @@ import json
 import threading
 import time
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 from modules.foundation.events import EventBus
 from modules.foundation.permissions import PermissionManager
@@ -78,6 +78,9 @@ class BackgroundHost:
         self.decisions_log: list[dict] = []
         self.last_poll_stats: dict = {}
         self._recovery_done = False
+        # منسّق مهام الوكلاء اختياري — يُعلّق عبر attach_orchestrator() ليُدفع
+        # طابوره في كل دورة (بلا تنفيذ عندما لا يوجد).
+        self._orchestrator: Any = None
         self._unsubscribe = self._bus.subscribe('proactive.decision', self._record_decision)
 
     # --- الناقل والصلاحيات المشتركة ------------------------------------------------
@@ -115,6 +118,22 @@ class BackgroundHost:
     def poll_sources(self) -> int:
         with self._lock:
             return len(self._poll_callbacks)
+
+    # --- منسّق مهام الوكلاء (اختياري) ------------------------------------------------
+    def attach_orchestrator(self, orchestrator) -> None:
+        """يعلّق منسّق مهام الوكلاء: يُدفع طابوره في كل دورة ويُستعاد مع الاسترداد.
+
+        المنسّق يبني فوق المكونات المشتركة نفسها (ناقل/صلاحيات/مخزن دائم) —
+        الإلغاء بتمرير None يوقف الدفع فقط ولا يفقد أي حالة على القرص.
+        """
+        if orchestrator is not None and not hasattr(orchestrator, 'run_pending'):
+            raise BackgroundHostError('orchestrator must expose run_pending()')
+        with self._lock:
+            self._orchestrator = orchestrator
+
+    def orchestrator_attached(self) -> bool:
+        with self._lock:
+            return self._orchestrator is not None
 
     # --- دورة الحياة ---------------------------------------------------------------
     def recover_interrupted_tasks(self) -> dict:
@@ -172,6 +191,14 @@ class BackgroundHost:
             }, source='background_host')
         except Exception:
             pass
+        # استرداد المنسّق المعلّق: إعادة ربط الطابور + إبلاغ الأثر غير المحسوم.
+        with self._lock:
+            orchestrator = self._orchestrator
+        if orchestrator is not None:
+            try:
+                summary['orchestrator'] = orchestrator.recover()
+            except Exception as exc:
+                summary['orchestrator'] = {'error': scrub_text(repr(exc), max_chars=200)}
         self._log('durable_recovery', {
             'resumed': len(summary['resumed']),
             'skipped': summary['skipped'],
@@ -283,6 +310,15 @@ class BackgroundHost:
                 self.poll_once()
             except Exception as exc:
                 self._log('poll_cycle_error', {'error': repr(exc)[:200]})
+            if self._stop.is_set():
+                break
+            with self._lock:
+                orchestrator = self._orchestrator
+            if orchestrator is not None:
+                try:
+                    orchestrator.run_pending(limit=1)
+                except Exception as exc:
+                    self._log('orchestrator_cycle_error', {'error': repr(exc)[:200]})
             elapsed = time.monotonic() - started
             wait = max(0.5, self.poll_seconds - elapsed)
             if self._stop.wait(wait):

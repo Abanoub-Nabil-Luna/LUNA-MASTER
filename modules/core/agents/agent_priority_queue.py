@@ -98,6 +98,17 @@ class AgentPriorityQueue:
         with self._lock:
             return str(request_id).strip() in self._cancelled
 
+    def contains(self, request_id: str) -> bool:
+        """هل الطلب منتظر في الطابور الآن؟ (يمنع الإدخال المزدوج من مستهلكين متعددين)"""
+        rid = str(request_id).strip()
+        with self._lock:
+            return any(existing == rid for _, _, existing, _payload in self._heap)
+
+    def pending_ids(self) -> list[str]:
+        """معرفات الطلبات المنتظرة بترتيب السحب (الأعلى أولوية أولًا) — للعرض والحالة."""
+        with self._lock:
+            return [rid for _level, _order, rid, _payload in sorted(self._heap)]
+
     def depth(self) -> int:
         with self._lock:
             return len(self._heap)
