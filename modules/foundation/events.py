@@ -48,6 +48,7 @@ EVENT_SCHEMAS: dict = {
     'task.recovered': {'task_id', 'state', 'dead_letter'},
     'task.needs_reconciliation': {'task_id', 'step_id', 'key'},
     'task.effect_resolved': {'key', 'decision'},
+    'task.subtask': {'task_id', 'parent_id', 'agent_role'},
     'subagent.state': {'task_id', 'state'},
     # ذاكرة
     'memory.created': {'memory_id'},
@@ -78,8 +79,9 @@ _EVENT_OPTIONAL_FIELDS: dict = {
     # حقول إثرائية لحدث إنشاء المهمة (منسق المهام): الهدف والأولوية وربط
     # سجل الحياة وعدد الخطوات وعلامة الاستعادة بعد الانهيار.
     'task.created': {'goal', 'priority', 'journal_id', 'steps', 'recovered'},
-    # حالة الوكيل الفرعي: الخطأ اختياري (يُذكر عند الفشل فقط).
-    'subagent.state': {'error'},
+    # حالة الوكيل الفرعي: الخطأ اختياري (يُذكر عند الفشل فقط) ودور الوكيل
+    # اختياري (يُذكر في مهام موزعة على أدوار وكلاء).
+    'subagent.state': {'error', 'agent_role'},
     # حقول إثرائية لنتيجة الإنهاء والإلغاء من منسق المهام.
     'task.completed': {'verified'},
     'task.cancelled': {'reason'},
