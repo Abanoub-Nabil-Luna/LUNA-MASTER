@@ -72,7 +72,7 @@ def test_add():
 
 def test_subtract():
     assert subtract("X", "V") == "V"
-    assert subtract("X", "XI") is None or True
+    assert subtract("XX", "IV") == "XVI"
 
 
 def test_subtract_below_one():
