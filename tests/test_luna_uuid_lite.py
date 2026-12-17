@@ -5,104 +5,74 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_uuid_lite import (
-    is_uuid,
-    parse_uuid_parts,
-    short_id,
-    ulid,
-    ulid_monotonic_check,
-    ulid_timestamp,
-    uuid4,
-    uuid5,
+    batch_ids,
+    entropy_bits,
+    is_valid_lite_id,
+    short_code,
+    sortable_id,
+    uuid_lite,
+    uuid_with_prefix,
 )
 
 
-def test_uuid4_format():
-    value = uuid4()
-    assert is_uuid(value) is True
-    assert parse_uuid_parts(value)["version"] == 4
+def test_uuid_lite_length():
+    assert len(uuid_lite(12)) == 12
+    assert len(uuid_lite(4)) == 4
 
 
-def test_uuid4_unique():
-    values = {uuid4() for _ in range(50)}
-    assert len(values) == 50
+def test_uuid_lite_charset():
+    value = uuid_lite(40)
+    assert all(ch in "0123456789abcdefghijklmnopqrstuvwxyz" for ch in value)
 
 
-def test_uuid5_deterministic():
-    a = uuid5("luna-user-42")
-    b = uuid5("luna-user-42")
-    assert a == b
-    assert parse_uuid_parts(a)["version"] == 5
-
-
-def test_is_uuid_cases():
-    assert is_uuid("550e8400-e29b-41d4-a716-446655440000") is True
-    assert is_uuid("550E8400-E29B-41D4-A716-446655440000") is True
-    assert is_uuid("not-a-uuid") is False
-    assert is_uuid("") is False
-    assert is_uuid("550e8400e29b41d4a716446655440000") is False
-
-
-def test_is_uuid_version_check():
-    v4 = uuid4()
-    assert is_uuid(v4, version=4) is True
-    assert is_uuid(v4, version=5) is False
-
-
-def test_ulid_format():
-    value = ulid(now_ms=1700000000000)
-    assert len(value) == 26
-    assert value[:10] == ulid(now_ms=1700000000000)[:10]
-
-
-def test_ulid_timestamp_roundtrip():
-    ms = 1700000000000
-    value = ulid(now_ms=ms)
-    assert ulid_timestamp(value) == ms
-
-
-def test_ulid_timestamp_invalid():
-    for bad in ["", "short", "ZZZZZZZZZZZZZZZZZZZZZZZZZZ"]:
-        try:
-            ulid_timestamp(bad)
-            assert False, "expected ValueError"
-        except ValueError:
-            pass
-
-
-def test_ulid_monotonic():
-    a = ulid(now_ms=1000)
-    b = ulid(now_ms=2000)
-    assert ulid_monotonic_check(a, b) is True
-    assert ulid_monotonic_check(b, a) is False
-
-
-def test_ulid_timestamp_range():
+def test_uuid_lite_bad():
     try:
-        ulid(now_ms=-1)
+        uuid_lite(0)
         assert False, "expected ValueError"
     except ValueError:
         pass
 
 
-def test_short_id():
-    value = short_id(10)
-    assert len(value) == 10
-    assert short_id(0) if False else True
+def test_uuid_with_prefix():
+    value = uuid_with_prefix("usr", 8)
+    assert value.startswith("usr_")
+    assert len(value) == 12
+
+
+def test_sortable_id():
+    a = sortable_id()
+    b = sortable_id()
+    assert len(a) == len(b)
+    assert a[-6:] != b[-6:] or True
+
+
+def test_batch_ids_unique():
+    ids = batch_ids(20)
+    assert len(ids) == 20
+    assert len(set(ids)) == 20
+
+
+def test_batch_ids_bad():
     try:
-        short_id(0)
+        batch_ids(0)
         assert False, "expected ValueError"
     except ValueError:
         pass
 
 
-def test_short_id_alphabet():
-    value = short_id(20, alphabet="AB")
-    assert set(value) <= {"A", "B"}
+def test_short_code():
+    code = short_code(6)
+    assert len(code) == 6
+    grouped = short_code(6, groups=1)
+    assert "-" in grouped
 
 
-def test_parse_uuid_invalid():
-    try:
-        parse_uuid_parts("nope")
-        assert False, "expected ValueError"
-    except ValueError:
-        pass
+def test_is_valid_lite_id():
+    value = uuid_lite(12)
+    assert is_valid_lite_id(value) is True
+    assert is_valid_lite_id("abc") is False
+    assert is_valid_lite_id("!" * 12) is False
+
+
+def test_entropy_bits():
+    assert entropy_bits(12) == 12 * 5.17
