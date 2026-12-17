@@ -22,12 +22,6 @@ def test_exists():
 
 def test_pairs():
     pairs = subset_sum_pairs([1, 2, 3, 4], 5)
-    sets = {tuple(sorted(p)) for p in pairs}
-    assert sets == {(1, 4), (2, 3), (1, 2, 2) if False else (5,) if False else (1, 4)}
-
-
-def test_pairs_simple():
-    pairs = subset_sum_pairs([1, 2, 3, 4], 5)
     assert sorted(sorted(p) for p in pairs) == [[1, 4], [2, 3]]
 
 
