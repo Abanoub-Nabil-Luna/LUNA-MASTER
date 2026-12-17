@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class DeviceTrustModelTest {
+class DeviceTrustEvaluationTest {
 
     private val t = DeviceTrustModel()
 
