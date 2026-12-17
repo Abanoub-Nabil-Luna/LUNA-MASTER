@@ -7,7 +7,7 @@ package com.veio.companion.data
 class ChatExportModel {
     data class Msg(val id: String, val sender: String, val text: String, val ts: Long)
 
-    private val exportLimit = 1000
+    private val exportLimit = 500
     private val maxChars = 200_000
 
     fun header(title: String, count: Int): String {
@@ -27,13 +27,28 @@ class ChatExportModel {
                 sb.append("--- يوم ").append(day).append(" ---\n")
                 prevDay = day
             }
-            sb.append('[').append(m.sender).append("] ").append(m.text).append('\n')
+            val flattened = m.text.replace(Regex("[\\r\\n]+"), " ").replace(Regex("\\s{2,}"), " ").trim()
+            val sanitized = flattened.replace(
+                Regex("(?<!\\d)\\+?\\d[\\d\\s-]{6,}\\d(?!\\d)"),
+                "[بيانات محجوبة]"
+            )
+            sb.append('[').append(m.sender).append("] ").append(sanitized).append('\n')
             if (sb.length > maxChars) return null // تجاوز الحد
         }
         return sb.toString()
     }
 
     fun charCount(text: String): Int = text.length
+
+    /** Timestamp label used by local export previews (UTC-relative day counter). */
+    fun stamp(timestampMs: Long): String {
+        val safe = timestampMs.coerceAtLeast(0L)
+        val day = safe / 86_400_000L
+        val minutes = (safe % 86_400_000L) / 60_000L
+        val hourText = (minutes / 60).toString().padStart(2, '0')
+        val minuteText = (minutes % 60).toString().padStart(2, '0')
+        return "ي" + day + " " + hourText + ":" + minuteText
+    }
 
     /** أسماء الملفات المقترحة للتصدير، بأمان لأسماء الملفات. */
     fun suggestedFileName(title: String, ts: Long): String {
