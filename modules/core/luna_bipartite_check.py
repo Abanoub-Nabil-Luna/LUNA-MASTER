@@ -1,101 +1,70 @@
 """luna_bipartite_check — فحص الثنائية.
 
-تلوين برسمين وفصل الفريقين. مكتبة قياسية فقط.
+هل الرسم قابل للتلويح بلونين؟ مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 from collections import deque
 
 
-def is_bipartite(graph):
-        "هل الرسم قابل للتلوين بلونين؟"
-        if not isinstance(graph, dict):
-                raise ValueError("graph must be a dict")
+def build_undirected(nodes, edges):
+        "يبني قاموس جوار غير موجه."
+        adjacency = {node: set() for node in nodes}
+        for a, b in edges:
+                if a == b:
+                        raise ValueError("self loop")
+                adjacency[a].add(b)
+                adjacency[b].add(a)
+        return adjacency
+
+
+def is_bipartite(nodes, edges):
+        "هل الرسم ثنائي التجزئة؟ يعيد (نعم, التقسيم)."
+        adjacency = build_undirected(nodes, edges)
         color = {}
-        for start in graph:
+        for start in nodes:
                 if start in color:
                         continue
                 color[start] = 0
                 queue = deque([start])
                 while queue:
                         node = queue.popleft()
-                        for other in graph[node]:
-                                if other not in color:
-                                        color[other] = 1 - color[node]
-                                        queue.append(other)
-                                elif color[other] == color[node]:
-                                        return False
-        return True
+                        for neighbor in adjacency[node]:
+                                if neighbor not in color:
+                                        color[neighbor] = 1 - color[node]
+                                        queue.append(neighbor)
+                                elif color[neighbor] == color[node]:
+                                        return False, None
+        groups = {0: [], 1: []}
+        for node in sorted(nodes):
+                groups[color[node]].append(node)
+        return True, groups
 
 
-def two_coloring(graph):
-        "تلوين فعلي قاموس عقدة→لون، أو None."
-        if not isinstance(graph, dict):
-                raise ValueError("graph must be a dict")
-        color = {}
-        for start in graph:
-                if start in color:
-                        continue
-                color[start] = 0
-                queue = deque([start])
-                while queue:
-                        node = queue.popleft()
-                        for other in graph[node]:
-                                if other not in color:
-                                        color[other] = 1 - color[node]
-                                        queue.append(other)
-        for node in graph:
-                for other in graph[node]:
-                        if color[node] == color.get(other, color[node]):
-                                return None
-        return color
+def max_bipartite_matching(nodes, edges):
+        "أكبر تطابق ثنائي بالجشع المتكرر (تقريبي بسيط)."
+        adjacency = build_undirected(nodes, edges)
+        groups_ok, groups = is_bipartite(nodes, edges)
+        if not groups_ok:
+                return 0
+        used = set()
+        count = 0
+        for left in groups.get(0, []):
+                for neighbor in sorted(adjacency[left]):
+                        if neighbor not in used:
+                                used.add(neighbor)
+                                count += 1
+                                break
+        return count
 
 
-def connected_components(graph):
-        "عدد المكونات المترابطة."
-        if not isinstance(graph, dict):
-                raise ValueError("graph must be a dict")
-        seen = set()
-        components = 0
-        for start in graph:
-                if start in seen:
-                        continue
-                components += 1
-                queue = deque([start])
-                seen.add(start)
-                while queue:
-                        node = queue.popleft()
-                        for other in graph[node]:
-                                if other not in seen:
-                                        seen.add(other)
-                                        queue.append(other)
-        return components
-
-
-def component_sizes(graph):
-        "أحجام المكونات مرتبة تنازليًا."
-        if not isinstance(graph, dict):
-                raise ValueError("graph must be a dict")
-        seen = set()
-        sizes = []
-        for start in graph:
-                if start in seen:
-                        continue
-                size = 0
-                queue = deque([start])
-                seen.add(start)
-                while queue:
-                        node = queue.popleft()
-                        size += 1
-                        for other in graph[node]:
-                                if other not in seen:
-                                        seen.add(other)
-                                        queue.append(other)
-                sizes.append(size)
-        return sorted(sizes, reverse=True)
+def odd_cycle_exists(nodes, edges):
+        "هل توجد دورة فردية؟"
+        ok, _ = is_bipartite(nodes, edges)
+        return not ok
 
 
 __all__ = [
-        "is_bipartite", "two_coloring",
-        "connected_components", "component_sizes",
+        "build_undirected", "is_bipartite", "max_bipartite_matching",
+        "odd_cycle_exists",
 ]

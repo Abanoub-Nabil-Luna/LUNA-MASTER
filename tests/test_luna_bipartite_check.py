@@ -5,45 +5,42 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_bipartite_check import (
-    component_sizes,
-    connected_components,
+    build_undirected,
     is_bipartite,
-    two_coloring,
+    max_bipartite_matching,
+    odd_cycle_exists,
 )
 
 
-def test_bipartite():
-    assert is_bipartite({"A": ["B"], "B": ["A", "C"], "C": ["B"]}) is True
-    assert is_bipartite({"A": ["B"], "B": ["A", "C"], "C": ["B", "A"]}) is False
-    assert is_bipartite({}) is True
-    assert is_bipartite({"A": []}) is True
+def test_bipartite_yes():
+    ok, groups = is_bipartite(["1", "2", "3", "4"], [("1", "2"), ("2", "3"), ("3", "4")])
+    assert ok is True
+    assert groups[0] == ["1", "3"]
+    assert groups[1] == ["2", "4"]
 
 
-def test_coloring():
-    coloring = two_coloring({"A": ["B"], "B": ["A", "C"], "C": ["B"]})
-    assert coloring == {"A": 0, "B": 1, "C": 0}
-    assert two_coloring({"A": ["B"], "B": ["A", "C"], "C": ["B", "A"]}) is None
+def test_bipartite_no():
+    ok, groups = is_bipartite(["a", "b", "c"], [("a", "b"), ("b", "c"), ("a", "c")])
+    assert ok is False
+    assert groups is None
+    assert odd_cycle_exists(["a", "b", "c"], [("a", "b"), ("b", "c"), ("a", "c")]) is True
 
 
-def test_components():
-    graph = {
-        "A": ["B"], "B": ["A"],
-        "C": ["D"], "D": ["C"],
-        "E": [],
-    }
-    assert connected_components(graph) == 3
-    assert component_sizes(graph) == [2, 2, 1]
-    assert connected_components({}) == 0
+def test_disjoint_and_empty():
+    ok, _ = is_bipartite(["x", "y"], [])
+    assert ok is True
+    ok, _ = is_bipartite([], [])
+    assert ok is True
 
 
-def test_disconnected_bipartite():
-    graph = {"A": [], "B": []}
-    assert is_bipartite(graph) is True
-
-
-def test_bad():
+def test_self_loop():
     try:
-        is_bipartite([1])
-        assert False, "expected ValueError"
+        build_undirected(["a"], [("a", "a")])
+        assert False
     except ValueError:
         pass
+
+
+def test_matching():
+    count = max_bipartite_matching(["l1", "l2", "r1", "r2"], [("l1", "r1"), ("l2", "r2")])
+    assert count == 2
