@@ -63,7 +63,8 @@ def test_restore_roundtrip(world):
     world["notif_index"].write_text("corrupted", encoding="utf-8")
     row = list_backups(world["base"])[0]
     restored = restore_backup(world["base"], row["file"])
-    assert restored["restored"] == ["notifications/notifications.jsonl", "uploads/uploads.jsonl"]
+    # الترتيب = ترتيب الإدراج في sources (uploads ثم notifications).
+    assert restored["restored"] == ["uploads/uploads.jsonl", "notifications/notifications.jsonl"]
     assert '"mime": "image/jpeg"' in world["uploads_index"].read_text(encoding="utf-8")
     assert "تذكير" in world["notif_index"].read_text(encoding="utf-8")
 
@@ -152,4 +153,5 @@ def test_list_tolerates_corrupt_files(world):
 
 def test_label_is_sanitized_and_capped(world):
     result = create_backup(world["base"], world["sources"], label="  وسم   طويل  " + "ن" * 100)
-    assert result["label"] == "وسم طويل " + "ن" * 28  # 40 حرفًا كحد أقصى
+    # "وسم طويل " = 9 محارف، ثم 31 نونًا حتى حد 40.
+    assert result["label"] == "وسم طويل " + "ن" * 31
