@@ -613,6 +613,14 @@ def refresh_extensions_center_theme(root) -> None:
 
 def open_extensions_dialog(parent, manager, plugin_runtime=None, authorize_plugin_execution=None, embedded=False):
     """Open or embed the manager; opening it never executes a skill or plugin."""
+    # ربط حارس الإضافات (نظام #25): تفعيل الحارس الافتراضي صراحةً عند تهيئة
+    # مركز الإضافات قبل أي تسجيل/تثبيت. التعطيل آمن عند تعذر تحميل الحارس
+    # ولا يغيّر أي سلوك قائم للمقبولة سابقًا.
+    if manager is not None:
+        try:
+            manager.enable_default_extension_guard()
+        except Exception:
+            pass
     if manager is None:
         if embedded:
             unavailable = QWidget(parent)

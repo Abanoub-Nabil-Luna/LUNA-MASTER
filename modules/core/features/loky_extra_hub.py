@@ -112,6 +112,22 @@ class ExtraHubServices:
         بلا ذاكرة تصحيحات ثانية وبلا نسخة موازية.
         """
         self._semantic_memory = memory
+        # النظام 10: نفس لحظة الربط الحي تشمل الملف الشخصي — بلا نقطة ربط
+        # جديدة وبلا أي أثر على مسار التصحيحات: أي فشل هنا يُترك بلا مفعول.
+        try:
+            from modules.core.ui_support.loky_persona import memory_link
+            memory_link().bind(memory)
+        except Exception:
+            pass
+
+    def persona_profile_stats(self) -> dict[str, Any]:
+        """حالة ربط الملف الشخصي بالذاكرة المشروعة — للعرض في الإعدادات."""
+        try:
+            from modules.core.ui_support.loky_persona import memory_link
+            link = memory_link()
+            return {'memory_bound': link.memory_bound, 'last_sync': link.last_sync}
+        except Exception:
+            return {'memory_bound': False, 'last_sync': ''}
 
     # ---------------------------------------------------------------- gates
     def _load_defaults(self) -> None:

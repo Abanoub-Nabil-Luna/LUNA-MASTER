@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """واجهة تحليل البيانات المحلية — نظام #16 (data_science).
 
-قسم داخل صفحة الملفات: المستخدم يستورد CSV من جهازه، والتحليل يتم عبر
+قسم داخل صفحة الملفات: المستخدم يستورد CSV أو JSON أو Excel من جهازه، والتحليل يتم عبر
 LunaDataAnalyzer الحالي (إحصاء صافٍ بلا numpy وبلا شبكة وبلا رفع صفوف)،
 ويُعرض كنص عربي مع مدرج تكراري بمحارف █. بلا matplotlib ولا تبعيات جديدة.
 بوابة authorize اختيارية تمرر من main لتعطيل التحليل في وضع الخصوصية الخاص.
@@ -133,7 +133,7 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
     layout.setContentsMargins(8, 8, 8, 8)
 
     hint = QLabel(_tr(
-        "تحليل CSV محلي فقط: بلا شبكة ولا رفع بيانات؛ تُعرض إحصاءات مجمعة والارتباط لا يعني السببية. القراءة مقيدة بمجلد المشروع ومجلدات بيانات المستخدم المألوفة."
+        "تحليل بيانات محلي فقط (CSV أو JSON أو Excel): بلا شبكة ولا رفع بيانات؛ تُعرض إحصاءات مجمعة والارتباط لا يعني السببية. القراءة مقيدة بمجلد المشروع ومجلدات بيانات المستخدم المألوفة."
     ))
     hint.setObjectName("workspaceCardHint")
     hint.setWordWrap(True)
@@ -142,12 +142,12 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
     path_row = QHBoxLayout()
     path_input = QLineEdit(section)
     path_input.setObjectName("dataAnalysisPathInput")
-    path_input.setPlaceholderText(_tr("مسار ملف CSV..."))
+    path_input.setPlaceholderText(_tr("مسار ملف CSV أو JSON أو Excel..."))
     browse = QPushButton(_tr("استعراض…"), section)
     browse.setObjectName("dataAnalysisBrowseButton")
 
     def _browse() -> None:
-        chosen, _filter = QFileDialog.getOpenFileName(section, _tr("اختر ملف CSV"), "", _tr("CSV (*.csv);;كل الملفات (*)"))
+        chosen, _filter = QFileDialog.getOpenFileName(section, _tr("اختر ملف بيانات"), "", _tr("ملفات البيانات (*.csv *.json *.xlsx *.xlsm);;كل الملفات (*)"))
         if chosen:
             path_input.setText(chosen)
 
@@ -175,7 +175,7 @@ def build_local_data_analysis_section(parent: QWidget | None = None,
                 authorize()
             file_path = path_input.text().strip()
             if not file_path:
-                output.setPlainText(_tr("اختر ملف CSV أولًا."))
+                output.setPlainText(_tr("اختر ملف بيانات أولًا."))
                 return
             engine = analyzer if analyzer is not None else _default_analyzer()
             if kind == "correlations":
