@@ -190,7 +190,7 @@ class ConnectionPolicyProfileStore:
         with self._lock, self._file_lock:
             self._reject_reparse_point()
             if expected_digest is not None and self.digest() != expected_digest:
-                raise PolicyProfileStoreError("profile store changed since it was loaded")
+                raise PolicyProfileStoreError("profile store changed since it was read")
             return self._atomic_write(manager)
 
     def verify(self) -> dict[str, Any]:
