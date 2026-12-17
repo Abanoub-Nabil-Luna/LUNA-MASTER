@@ -1,1 +1,61 @@
-# -*- coding: utf-8 -*-\n"""اختبارات pytest النقية للوحة تثبيت المحادثات."""\nimport pytest\nfrom datetime import datetime, timezone\n\nfrom modules.core.loky_link_conversation_pins import ConversationPinBoard\n\nT1 = datetime(2025, 1, 1, 10, 0, tzinfo=timezone.utc)\nT2 = datetime(2025, 1, 2, 10, 0, tzinfo=timezone.utc)\nT3 = datetime(2025, 1, 3, 10, 0, tzinfo=timezone.utc)\nT4 = datetime(2025, 1, 4, 10, 0, tzinfo=timezone.utc)\n\n\ndef test_pin_and_order_newest_first():\n    b = ConversationPinBoard()\n    b.pin("a", T1)\n    b.pin("b", T2)\n    b.pin("c", T3)\n    assert b.ids_ordered() == ["c", "b", "a"]\n\n\ndef test_max_pins_evicts_oldest():\n    b = ConversationPinBoard(max_pins=2)\n    b.pin("a", T1)\n    b.pin("b", T2)\n    evicted = b.pin("c", T3)\n    assert evicted == "a"\n    assert b.ids_ordered() == ["c", "b"]\n\n\ndef test_repin_moves_to_front():\n    b = ConversationPinBoard()\n    b.pin("a", T1)\n    b.pin("b", T2)\n    b.pin("a", T3)\n    assert b.ids_ordered() == ["a", "b"]\n\n\ndef test_unpin_returns_bool():\n    b = ConversationPinBoard()\n    b.pin("x", T1)\n    assert b.unpin("x") is True\n    assert b.unpin("x") is False\n    assert not b.is_pinned("x")\n\n\ndef test_sort_key_pinned_first():\n    b = ConversationPinBoard()\n    b.pin("m", T2)\n    assert b.sort_key("m", 99) == (0, 0)\n    assert b.sort_key("z", 99) == (1, 99)\n\n\ndef test_blank_id_rejected():\n    b = ConversationPinBoard()\n    with pytest.raises(ValueError):\n        b.pin("  ", T1)\n\n\ndef test_max_pins_validation():\n    with pytest.raises(ValueError):\n        ConversationPinBoard(max_pins=0)
+# -*- coding: utf-8 -*-
+"""اختبارات pytest النقية للوحة تثبيت المحادثات."""
+import pytest
+from datetime import datetime, timezone
+
+from modules.core.loky_link_conversation_pins import ConversationPinBoard
+
+T1 = datetime(2025, 1, 1, 10, 0, tzinfo=timezone.utc)
+T2 = datetime(2025, 1, 2, 10, 0, tzinfo=timezone.utc)
+T3 = datetime(2025, 1, 3, 10, 0, tzinfo=timezone.utc)
+
+
+def test_pin_and_order_newest_first():
+    b = ConversationPinBoard()
+    b.pin("a", T1)
+    b.pin("b", T2)
+    b.pin("c", T3)
+    assert b.ids_ordered() == ["c", "b", "a"]
+
+
+def test_max_pins_evicts_oldest():
+    b = ConversationPinBoard(max_pins=2)
+    b.pin("a", T1)
+    b.pin("b", T2)
+    evicted = b.pin("c", T3)
+    assert evicted == "a"
+    assert b.ids_ordered() == ["c", "b"]
+
+
+def test_repin_moves_to_front():
+    b = ConversationPinBoard()
+    b.pin("a", T1)
+    b.pin("b", T2)
+    b.pin("a", T3)
+    assert b.ids_ordered() == ["a", "b"]
+
+
+def test_unpin_returns_bool():
+    b = ConversationPinBoard()
+    b.pin("x", T1)
+    assert b.unpin("x") is True
+    assert b.unpin("x") is False
+    assert not b.is_pinned("x")
+
+
+def test_sort_key_pinned_first():
+    b = ConversationPinBoard()
+    b.pin("m", T2)
+    assert b.sort_key("m", 99) == (0, 0)
+    assert b.sort_key("z", 99) == (1, 99)
+
+
+def test_blank_id_rejected():
+    b = ConversationPinBoard()
+    with pytest.raises(ValueError):
+        b.pin("  ", T1)
+
+
+def test_max_pins_validation():
+    with pytest.raises(ValueError):
+        ConversationPinBoard(max_pins=0)
