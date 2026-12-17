@@ -30,13 +30,26 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Locate and prepare the preinstalled Windows Android SDK
+        shell: pwsh
+        run: |
+          $candidates = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, "$env:LOCALAPPDATA\Android\Sdk", "C:\Android\android-sdk")
+          $sdkRoot = $candidates | Where-Object { $_ -and (Test-Path (Join-Path $_ "cmdline-tools")) } | Select-Object -First 1
+          if (-not $sdkRoot) { throw "Android SDK command-line tools were not found on this Windows runner." }
+          $sdkManager = Get-ChildItem -Path (Join-Path $sdkRoot "cmdline-tools") -Filter "sdkmanager.bat" -Recurse -File | Select-Object -First 1
+          if (-not $sdkManager) { throw "sdkmanager.bat was not found below $sdkRoot." }
+          "ANDROID_HOME=$sdkRoot" | Add-Content -Path $env:GITHUB_ENV
+          "ANDROID_SDK_ROOT=$sdkRoot" | Add-Content -Path $env:GITHUB_ENV
+          $sdkManager.DirectoryName | Add-Content -Path $env:GITHUB_PATH
+          & $sdkManager.FullName "--sdk_root=$sdkRoot" --licenses
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install Android platform and build tools
         shell: pwsh
         run: |
-          sdkmanager "platforms;android-37" "build-tools;36.0.0"
+          $sdkManager = Get-ChildItem -Path (Join-Path $env:ANDROID_HOME "cmdline-tools") -Filter "sdkmanager.bat" -Recurse -File | Select-Object -First 1
+          if (-not $sdkManager) { throw "sdkmanager.bat was not found." }
+          & $sdkManager.FullName "--sdk_root=$env:ANDROID_HOME" "platform-tools" "platforms;android-37" "build-tools;36.0.0"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Set up Gradle 9.6.0
