@@ -10,28 +10,19 @@ package com.veio.companion.data
  * - HALF_OPEN: بعد التبريد؛ يمر طلب واحد اختباري (probe)، ونجاحه يعيد CLOSED
  *   وفشله يعيد OPEN بفترة تبريد مضاعفة حتى سقف.
  *
- * النافذة المنزلقة عددية (آخر windowSize نتيجة). القرارات كلها دالة نقية في
- * الحالة، والزمن يُحقن كاملًا لجعل الاختبار حتميًا.
- *
- * أمان: لا شبكة هنا إطلاقًا — هذا نموذج قرار نقّي تستدعيه طبقة الشبكة قبل
- * كل طلب، وتعطيه النتيجة بعده. لا يقرأ ملفات ولا أذونات ولا معرفات أجهزة.
+ * أمان: لا شبكة هنا إطلاقًا — نموذج قرار نقّي تستدعيه طبقة الشبكة قبل كل طلب.
+ * الزمن يُحقن كاملًا لجعل القرارات حتمية وقابلة للاختبار بلا جدران حائط.
  */
 class ConnectionHealthMonitor(
     private val config: Config = Config(),
     private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
     data class Config(
-        /** حجم النافذة المنزلقة (عدد النتائج الأخيرة المؤثرة). */
         val windowSize: Int = 20,
-        /** عدد الفشل داخل النافذة الذي يفتح الدارة. */
         val failureThreshold: Int = 5,
-        /** نسبة الفشل البديلة (إن تجاوزها داخل النافذة الكاملة تُفتح الدارة). */
         val failureRatio: Double = 0.5,
-        /** مدة التبريد الأولى بعد الفتح (ملي ثانية). */
         val cooldownMs: Long = 30_000L,
-        /** سقف التبريد بعد فشل البروب المتكرر (تراجع أُسّي). */
         val maxCooldownMs: Long = 5 * 60_000L,
-        /** صلاحية النتائج داخل النافذة: النتائج الأقدم من عشرة أضعافها تُطوى. */
         val successTtlMs: Long = 60_000L
     ) {
         init {
@@ -46,9 +37,7 @@ class ConnectionHealthMonitor(
     enum class State { CLOSED, OPEN, HALF_OPEN }
 
     sealed class Verdict {
-        /** اسمح بالطلب (في CLOSED أو بروب HALF_OPEN). */
         object Allow : Verdict()
-        /** ارفض محليًا قبل أي I/O — مع مدة الانتظار المقترحة. */
         data class Reject(val retryAfterMs: Long, val state: State) : Verdict()
     }
 
@@ -67,7 +56,6 @@ class ConnectionHealthMonitor(
     @Synchronized
     fun current(): State = effectiveState(clock())
 
-    /** قرار ما قبل الطلب: هل يجوز إرسال طلب جديد الآن؟ */
     @Synchronized
     fun permit(): Verdict {
         val now = clock()
@@ -83,13 +71,11 @@ class ConnectionHealthMonitor(
         }
     }
 
-    /** تسجيل نجاح الطلب. */
     @Synchronized
     fun recordSuccess() {
         val now = clock()
         when (effectiveState(now)) {
             State.HALF_OPEN -> {
-                // البروب الناجح يغلق الدارة ويصفّر كل شيء.
                 state = State.CLOSED
                 probeInFlight = false
                 currentCooldownMs = config.cooldownMs
@@ -103,7 +89,6 @@ class ConnectionHealthMonitor(
         }
     }
 
-    /** تسجيل فشل الطلب (خطأ شبكة/توقيت/خادم 5xx). */
     @Synchronized
     fun recordFailure() {
         val now = clock()
@@ -118,7 +103,6 @@ class ConnectionHealthMonitor(
         }
     }
 
-    /** لقطة تشخيصية بلا سلوك. */
     @Synchronized
     fun snapshot(): Snapshot {
         val now = clock()
@@ -142,8 +126,6 @@ class ConnectionHealthMonitor(
         val cooldownRemainingMs: Long,
         val currentCooldownMs: Long
     )
-
-    // ---------- الداخلية ----------
 
     private fun effectiveState(now: Long): State {
         if (state == State.OPEN && cooldownRemainingMs(now) <= 0L) {
@@ -175,7 +157,6 @@ class ConnectionHealthMonitor(
     private fun shouldOpen(): Boolean {
         val failures = window.count { it is Cell.Failure }
         if (failures >= config.failureThreshold) return true
-        // النسبة تُحتسب فقط عندما تمتلئ النافذة كاملة (تجنب فتح مبكر على عينات قليلة).
         if (window.size >= config.windowSize) {
             val ratio = failures.toDouble() / window.size
             if (ratio >= config.failureRatio) return true
