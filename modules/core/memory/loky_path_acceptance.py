@@ -6,16 +6,18 @@
 ومطابقة جذر مسموح اختياري. لا قرص ولا I/O: سياسة نصوص فقط.
 
 العقد:
-- المسار المحلي المقبول: محرك مفرد X:\... أو مسار نسبي مؤهل دون قفز.
-- UNC المقبول: \\\\server\\share\\... بمشاركة صريحة — لا جذر عمياء.
-- ممنوع حتمًا: قفزات '..' تخرج عن الجذر، بدائل بيئة %VAR%، محارف
-  توجيه، أحرف محجوزة ويندوز في الأسماء، وأسماء أجهزة DOS القديمة.
+- المسار المحلي المقبول: محرك مفرد X:\\... أو مسار نسبي مؤهل دون قفز.
+- UNC المقبول: \\\\\\\\server\\share\\... بمشاركة صريحة — لا جذر عمياء.
+- ممنوع حتمًا: قفزات '..'، بدائل بيئة %VAR%، محارف توجيه، أحرف محجوزة
+  ويندوز في الأسماء، وأسماء أجهزة DOS القديمة.
+- النقطتان ':' مسموحتان فقط كفاصل محرك (الموضع الثاني في X:) —
+  أي نقطتين أخريين مرفوضتان.
 - allow_root يقيّد كل شيء تحت جذر واحد إن مرر — أمان نطاق المهمة.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Sequence
+from typing import Iterable
 
 __all__ = ["PathVerdict", "accept_path", "accept_many", "is_unc", "UNC_PREFIX"]
 
@@ -48,6 +50,13 @@ def _segments(path: str) -> list:
     return [seg for seg in cleaned.split("\\") if seg not in ("", ".")]
 
 
+def _strip_drive(path: str) -> str:
+    """يُسقط بادئة المحرك X: قبل فحص المحارف الممنوعة — مسموح موضعها فقط."""
+    if len(path) >= 2 and path[1] == ":" and path[0].isalpha():
+        return path[0] + path[2:]
+    return path
+
+
 def accept_path(
     path: str,
     allow_root: str | None = None,
@@ -63,7 +72,8 @@ def accept_path(
     if unc and not allow_unc:
         reasons.append("UNC ممنوع في هذه المهمة")
 
-    if any(ch in text for ch in _FORBIDDEN_CHARS):
+    probe = _strip_drive(text)
+    if any(ch in probe for ch in _FORBIDDEN_CHARS):
         reasons.append("محارف محجوزة ويندوز في المسار")
     if any(ch in text for ch in "%$"):
         reasons.append("بدائل بيئة/متغيرات ممنوعة هنا")
