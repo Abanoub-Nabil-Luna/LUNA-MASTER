@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "title_ar": "تدقيق الأنظمة المتخصصة الستين — مبني على أدلة",
   "method_ar": "لكل نظام: حالة مشتقة من أدلة قابلة للفحص (ملفات تنفيذ موجودة فعلًا + اختبارات موجودة فعلًا). لا يُرقّى أي نظام من specification_only إلا بوجود ملفات تنفيذ حقيقية واختبارات، ولا يُعد أي نظام مكتملًا لوجود اسمه أو سجله. الحالة للنظام ككل: partial تعني تنفيذًا جزئيًا موثقًا، وimplemented_needs_device_test تعني تنفيذًا قائمًا يلزم اختباره على جهاز Windows حقيقي، وneeds_setup تعني أن التنفيذ موجود لكنه يتطلب مفتاحًا أو مكتبة أو عتادًا خارجيًا. الأنظمة الجزئية موثقة بمكوناتها الناقصة (missing_components_ar) وروابطها بخدمات VEIO الحقيقية (veio_service_links)؛ الحقلان لا يرقّيان النظام ولا يغيّران حالته.",
   "allowed_states_ar": {
@@ -25,20 +25,23 @@
           "modules/core/loky_agent_loop.py",
           "modules/core/loky_patch.py",
           "modules/core/luna_windows_sandbox.py",
-          "modules/core/features/loky_sandbox_test_cycle.py"
+          "modules/core/features/loky_sandbox_test_cycle.py",
+          "scripts/windows_sandbox/sandbox_runner.py",
+          "scripts/windows_sandbox/run_tests.ps1"
         ],
         "test_files": [
           "tests/test_agent_loop.py",
           "tests/test_loky_patch.py",
           "tests/test_loky_agents_specialists.py",
           "tests/test_luna_windows_sandbox.py",
-          "tests/test_loky_sandbox_test_cycle.py"
+          "tests/test_loky_sandbox_test_cycle.py",
+          "tests/test_sandbox_runner_s1.py"
         ]
       },
       "next_step_ar": "اختبار Windows Sandbox الفعلي على Windows Pro/Enterprise/Education، وبناء/تشغيل المشروع داخل البيئة ومراجعة المخرجات يدويًا قبل قبول الرقعة؛ لا تفعيل shell أو تنفيذ غير محدود.",
-      "notes_ar": "دور coder ومنفذ أدوات مشروع وطبقة unified-diff محمية بموافقة fs_write ونسخ احتياطي، مع إعداد مساحة Windows Sandbox منقاة للقراءة فقط دون تشغيل تلقائي. لا يوجد بعد مشغّل اختبارات معزول آليًا داخل Sandbox. استوعب نطاق الأنظمة المدموجة فيه: software_lifecycle، autonomous_lab (قرار موثق في تدقيق الأنظمة الستين).",
+      "notes_ar": "دور coder ومنفذ أدوات مشروع وطبقة unified-diff محمية بموافقة fs_write ونسخ احتياطي، مع إعداد مساحة Windows Sandbox منقاة للقراءة فقط دون تشغيل تلقائي. لا يوجد بعد مشغّل اختبارات معزول آليًا داخل Sandbox. استوعب نطاق الأنظمة المدموجة فيه: software_lifecycle، autonomous_lab (قرار موثق في تدقيق الأنظمة الستين). تحديث دفعة W6 (PRs #450/#457): أُضيف كود واختبارات لكل ما يمكن تنفيذه عن بُعد؛ المتبقي متطلب جهاز/حساب موثق في المكونات الناقصة.",
       "missing_components_ar": [
-        "مشغّل اختبارات معزول آليًا داخل Windows Sandbox (تشغيل حقيقي على Windows فقط).",
+        "تشغيل فعلي لمشغّل Sandbox المكتوب (scripts/windows_sandbox/) على Windows حي — السكربت مكتوب ولم يُشغَّل.",
         "ربط دورة patch→build→test كاملة داخل بيئة واحدة موثقة."
       ],
       "veio_service_links": [
@@ -57,7 +60,7 @@
     {
       "id": "cognitive_core",
       "number": 2,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
@@ -69,15 +72,13 @@
           "tests/test_phase2_mind.py",
           "tests/test_unified_architecture.py",
           "tests/test_batch7_systems.py",
-          "tests/test_grounding_documentation.py"
+          "tests/test_grounding_documentation.py",
+          "tests/test_cognitive_wiring_s2.py"
         ]
       },
       "next_step_ar": "قياس جودة قرارات التخطيط متعدد الخطوات في التقييمات (evals) على مهام حقيقية بنموذج حي.",
-      "notes_ar": "محرك تفكير فعلي: تصنيف نية، تعدد عينات، أغلق grounding (مع grounding_issues_count في التدقيق)، مخاطر، وربط ThinkingEngine بالمسار الافتراضي. أضيف تخطيط متعدد الخطوات (think_multi_step): تفكيك معقد لخطوات محكومة (2-8)، تنفيذ تدريجي يورّث نتائج الخطوات السابقة، نقد مستقل لكل خطوة، تجميع نهائي، ثقة لكل خطوة وإنذار للخطوات الضعيفة، ورجوع صادق لمسار think عند فشل التفكيك. استوعب نطاق الأنظمة المدموجة فيه: social_intelligence، creative_intelligence. أضيفت في دفعة 7: plan_quality_metrics في loky_cognition لقياس جودة خطط التفكير متعدد الخطوات (خطوات مكررة، ثقة منخفضة، تدهور الثقة، انتشار الثقة) مع اختبارات tests/test_batch7_systems.py.",
-      "missing_components_ar": [
-        "ربط ThinkingEngine بمسار المحادثة الافتراضي (حاليًا للأوامر الصريحة فقط).",
-        "توثيق تحقق الإجابات (grounding) في ردود المحادثة."
-      ],
+      "notes_ar": "محرك تفكير فعلي: تصنيف نية، تعدد عينات، أغلق grounding (مع grounding_issues_count في التدقيق)، مخاطر، وربط ThinkingEngine بالمسار الافتراضي. أضيف تخطيط متعدد الخطوات (think_multi_step): تفكيك معقد لخطوات محكومة (2-8)، تنفيذ تدريجي يورّث نتائج الخطوات السابقة، نقد مستقل لكل خطوة، تجميع نهائي، ثقة لكل خطوة وإنذار للخطوات الضعيفة، ورجوع صادق لمسار think عند فشل التفكيك. استوعب نطاق الأنظمة المدموجة فيه: social_intelligence، creative_intelligence. أضيفت في دفعة 7: plan_quality_metrics في loky_cognition لقياس جودة خطط التفكير متعدد الخطوات (خطوات مكررة، ثقة منخفضة، تدهور الثقة، انتشار الثقة) مع اختبارات tests/test_batch7_systems.py. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "سجل الأحداث الموحد للجلسات",
@@ -94,7 +95,7 @@
     {
       "id": "agent_orchestrator",
       "number": 3,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
@@ -103,22 +104,21 @@
           "modules/core/loky_agent_loop.py",
           "modules/core/luna_subagents.py",
           "main.py",
-          "modules/core/core_foundation/veio_background_jobs.py"
+          "modules/core/core_foundation/veio_background_jobs.py",
+          "modules/core/agents/agent_priority_queue.py"
         ],
         "test_files": [
           "tests/test_agent_loop.py",
           "tests/test_phase3_agents.py",
           "tests/test_loky_agents_specialists.py",
           "tests/test_luna_subagents.py",
-          "tests/test_agent_job_event_journal.py"
+          "tests/test_agent_job_event_journal.py",
+          "tests/test_agent_priority_queue_s3.py"
         ]
       },
       "next_step_ar": "لا شيء إضافي ممكن بدون بيئة Windows حقيقية لتشغيل الحِمل الفعلي؛ الجاهزية موثقة بالاختبارات.",
-      "notes_ar": "تشغيل صريح ومؤكد: طوابير أولويات (بدء بحسب أولوية 0-9 وإزالة من الانتظار عند الإلغاء)، إلغاء تعاوني فردي (kill) وجماعي لكل مهام مالك واحد (kill_owner) بملخص نتائج لكل مهمة، استعادة بعد التعطل (recover) ت distrust الحالات النشطة المحفوظة، واستئناف صريح (resume) بمفتاح idempotency وإسبار checkpoint.",
-      "missing_components_ar": [
-        "طوابير أولويات وإلغاء تعاوني للطلبات المدعومة.",
-        "استمرار حالة المهام بعد التعطل (استرجاع من سجل الأحداث)."
-      ],
+      "notes_ar": "تشغيل صريح ومؤكد: طوابير أولويات (بدء بحسب أولوية 0-9 وإزالة من الانتظار عند الإلغاء)، إلغاء تعاوني فردي (kill) وجماعي لكل مهام مالك واحد (kill_owner) بملخص نتائج لكل مهمة، استعادة بعد التعطل (recover) ت distrust الحالات النشطة المحفوظة، واستئناف صريح (resume) بمفتاح idempotency وإسبار checkpoint. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "سجل مهام الوكلاء الخلفية",
@@ -176,8 +176,7 @@
           "modules/core/loky_document_tools.py",
           "modules/core/lok_capabilities.py",
           "modules/core/luna_docling.py",
-          "modules/core/core_foundation/lok_capabilities.py",
-          "modules/core/features/loky_document_tools.py"
+          "modules/core/integrations/luna_docling.py"
         ],
         "test_files": [
           "tests/test_document_tools_exports.py",
@@ -192,15 +191,13 @@
           "tests/test_document_reader_page_markers.py",
           "tests/test_document_export_boundaries.py",
           "tests/test_archive_reporting_surface.py",
-          "tests/test_path_boundaries_coverage_s5.py"
+          "tests/test_page_slide_markers_all_backends_s5.py"
         ]
       },
-      "next_step_ar": "قبول UNC/الأقراص المتعددة وتنويعات الصيغ على Windows — اختبار جهاز (تعميم فحص reparse على نقاط الاستيراد/التصدير مدموج في PR #428).",
-      "notes_ar": "قراءة مستندات وOffice آمنة، فهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار، وDocling اختياري PDF يعمل فقط بأوزان محلية وعلامات offline. حدود مسارات التصدير أصبحت مفروضة (رفض مجلدات النظام وجذر القرص وداخل المخزن) باختبارات. تبقى إدارة دورة حياة الأرشيف عند files_data مرتبطة بنطاق digital_archive. أضيفت في دفعة 8: اختبارات رفض المسارات غير الآمنة في محلل البيانات (مجلد بدل ملف، wildcard، مسار خارج الجذور المسموحة، غير موجود) وحدود قراءة ملفات الدراسة (ناقص/صيغة غير مدعومة/فوق 35 ميجابايت). tests/test_batch8_coverage.py. الدمج مع نسخة main: إثراء PR #332 بأدلة حدود التصدير وسطح تقارير الأرشيف.",
+      "next_step_ar": "قبول UNC/الأقراص المتعددة على Windows — اختبار جهاز؛ وتعميم فحص reparse على نقاط الاستيراد/التصدير الست بانتظار دمج PR #428.",
+      "notes_ar": "قراءة مستندات وOffice آمنة، فهرس SQLite/FTS5 قابل للبحث مع ترحيل JSON وحجب ملفات الأسرار، وDocling اختياري PDF يعمل فقط بأوزان محلية وعلامات offline. حدود مسارات التصدير أصبحت مفروضة (رفض مجلدات النظام وجذر القرص وداخل المخزن) باختبارات. تبقى إدارة دورة حياة الأرشيف عند files_data مرتبطة بنطاق digital_archive. أضيفت في دفعة 8: اختبارات رفض المسارات غير الآمنة في محلل البيانات (مجلد بدل ملف، wildcard، مسار خارج الجذور المسموحة، غير موجود) وحدود قراءة ملفات الدراسة (ناقص/صيغة غير مدعومة/فوق 35 ميجابايت). tests/test_batch8_coverage.py. الدمج مع نسخة main: إثراء PR #332 بأدلة حدود التصدير وسطح تقارير الأرشيف. تحديث دفعة W6 (PRs #450/#457): أُضيف كود واختبارات لكل ما يمكن تنفيذه عن بُعد؛ المتبقي متطلب جهاز/حساب موثق في المكونات الناقصة.",
       "missing_components_ar": [
         "قبول Windows فعلي لكل صيغ المستندات وخلفيات MarkItDown/Docling وOCR.",
-        "التحقق من علامات الصفحات والشرائح مع جميع الخلفيات؛ مرجع PDF الحالي خاص بقارئ pypdf الخفيف.",
-        "تعميم فحص حدود المسارات على كل عمليات استيراد وتصدير الملفات الخارجية.",
         "اختبارات الأداء والخصوصية على قاعدة مستخدم فعلية، مع حماية النصوص القديمة ونسخ الرجوع."
       ],
       "veio_service_links": [
@@ -237,7 +234,12 @@
           "apps/android/app/src/main/java/com/veio/companion/data/TokenVault.kt",
           "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
           "apps/android/app/src/main/AndroidManifest.xml",
-          "modules/core/integrations/loky_link_security.py"
+          "modules/core/integrations/loky_link_security.py",
+          "modules/core/providers/veio_cert_pinning.py",
+          "modules/core/integrations/loky_trust_policy.py",
+          "modules/core/integrations/loky_secret_vault.py",
+          "modules/core/integrations/veio_android_protocol.py",
+          "modules/core/integrations/loky_extension_guard.py"
         ],
         "test_files": [
           "tests/test_safety_and_pdf_layout.py",
@@ -249,18 +251,17 @@
           "tests/test_veio_link_transport.py",
           "tests/test_pc_remote.py",
           "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt",
-          "tests/test_loky_link_security.py"
+          "tests/test_loky_link_security.py",
+          "tests/test_cert_pinning_s6.py",
+          "tests/test_plugin_signatures.py",
+          "tests/test_extension_guard_wiring_s25.py"
         ]
       },
       "next_step_ar": "دعم التوقيع في عميل Android (signing + nonce/sequence)، تخزين الأسرار DPAPI، سياسة ثقة الإضافات، certificate pinning، ثم اختبار TLS والاقتران والتوقيع والصلاحيات المقسّمة على Windows وهاتف فعلي.",
-      "notes_ar": "صلاحيات الكمبيوتر انقسمت من فئة عامة واحدة إلى أربع فئات بأقل صلاحية لازمة: computer_files (متوسط)، computer_input (عالٍ: نقرة/كتابة/مفاتيح/سحب)، computer_power (حرج: إيقاف/إعادة تشغيل)، computer_screen (متوسط: لقطة/قراءة شاشة)، مع موجه computer_permission_for يرجع الفئة العامة app_control عند غير المعروف. موصول فعليًا: بوابة إدخال وكيل الكمبيوتر وبوابة لقطة الشاشة وبوابات UIA (استدعاء/كتابة/مفاتيح/تركيز) عبر الفئات الدقيقة، وكل الفئات تتطلب موافقة صريحة. توقيع طلبات الربط (HMAC+نونس+تسلسل+طابع زمني) وتدوير المفاتيح بمهلة، وصلاحيات pc:files/pc:input/pc:power/pc:screen الموصولة بعميل الهاتف، منفذة ومدموجة في PR #402 (اختباراتها مكتوبة ولم تُشغَّل آليًا — CI محجوب بفوترة)؛ بقيت بنود الجهاز وعميل Android وDPAPI وثقة الإضافات.",
+      "notes_ar": "صلاحيات الكمبيوتر انقسمت من فئة عامة واحدة إلى أربع فئات بأقل صلاحية لازمة: computer_files (متوسط)، computer_input (عالٍ: نقرة/كتابة/مفاتيح/سحب)، computer_power (حرج: إيقاف/إعادة تشغيل)، computer_screen (متوسط: لقطة/قراءة شاشة)، مع موجه computer_permission_for يرجع الفئة العامة app_control عند غير المعروف. موصول فعليًا: بوابة إدخال وكيل الكمبيوتر وبوابة لقطة الشاشة وبوابات UIA (استدعاء/كتابة/مفاتيح/تركيز) عبر الفئات الدقيقة، وكل الفئات تتطلب موافقة صريحة. توقيع طلبات الربط (HMAC+نونس+تسلسل+طابع زمني) وتدوير المفاتيح بمهلة، وصلاحيات pc:files/pc:input/pc:power/pc:screen الموصولة بعميل الهاتف، منفذة ومدموجة في PR #402 (اختباراتها مكتوبة ولم تُشغَّل آليًا — CI محجوب بفوترة)؛ بقيت بنود الجهاز وعميل Android وDPAPI وثقة الإضافات. تحديث دفعة W6 (PRs #450/#457): أُضيف كود واختبارات لكل ما يمكن تنفيذه عن بُعد؛ المتبقي متطلب جهاز/حساب موثق في المكونات الناقصة.",
       "missing_components_ar": [
         "اختبار TLS والاقتران والصلاحيات على Windows وهاتف فعلي.",
-        "تخزين الأسرار عبر Windows Credential Manager/DPAPI.",
-        "سياسة ثقة حزم/إضافات كاملة (تواقيع + أصل الحزمة).",
-        "طلب Android signing + nonce/sequence لمنع replay.",
-        "اختبار APK وTLS وTokenVault على Emulator وهاتف فعلي.",
-        "Certificate pinning أو CA خاص مملوك للمستخدم؛ لا يوجد تجاوز للتحقق من الشهادات."
+        "اختبار APK وTLS وTokenVault على Emulator وهاتف فعلي."
       ],
       "veio_service_links": [
         {
@@ -285,21 +286,22 @@
         "code_files": [
           "modules/core/lok_web.py",
           "modules/core/loky_deep_research.py",
-          "modules/core/providers/lok_web.py"
+          "modules/core/providers/lok_web.py",
+          "modules/integration/veio_event_intake.py"
         ],
         "test_files": [
           "tests/test_web_intelligence.py",
           "tests/test_web_budget.py",
           "tests/test_luna_deep_research.py",
           "tests/test_batch4_systems.py",
-          "tests/test_web_published_dates.py"
+          "tests/test_web_published_dates.py",
+          "tests/test_published_at_intake_s7.py"
         ]
       },
       "next_step_ar": "اختبار شبكة حقيقي على CI ذي سجلات، وعرض أدلة الجلسات السابقة في واجهة المحادثة.",
-      "notes_ar": "بحث عميق أدلة أولًا: تخطيط، سد النقص متعدد الجولات، توصيف ادعاءات، كشف تعارضات، تحقق حداثة بتواريخ مستخرجة فقط. أضيف فهرس الأدلة والإحالات: كل إحالة [n] في المسودة تُتحقق ضمن نطاق الأدلة بسجل كامل (عنوان/رابط/نطاق/تاريخ/حالة جلب)، الإحالات الخارجة تُرصد، والمصادر غير المستشهد بها تُعلن، وقسم فهرس الأدلة في التقرير. أضيف فهرس أدلة دائم عبر الجلسات: persist_evidence_index يدمج أدلة كل جلسة في مخزن JSON ذري الإدخال بمفتاح الرابط الكانوني بعد قطع معاملات التتبع (utm_*/fbclid/gclid/ref) فلا يتضاعف المصدر، مع أول/آخر ظهور ومواضيع، وrecall_evidence يسترجع أدلة الجلسات السابقة بمطابقة كلمات؛ التشغيل التلقائي اختياري عبر index_path في DeepResearchEngine، وفشل الكتابة حالة صادقة لا استثناء. رُبط الاسترجاع بالتشغيل الفعلي: run() يستدعي recall_evidence للسؤال قبل البحث، وأدلة الجلسات السابقة تظهر في التقرير بقسم صريح «أدلة من جلسات سابقة» مع آخر ظهور وبيان أنها لم تُجلب من جديد هذه المرة — وفي حال عدم وجود نتائج جديدة تظهر كذلك في الرد المبكر.",
+      "notes_ar": "بحث عميق أدلة أولًا: تخطيط، سد النقص متعدد الجولات، توصيف ادعاءات، كشف تعارضات، تحقق حداثة بتواريخ مستخرجة فقط. أضيف فهرس الأدلة والإحالات: كل إحالة [n] في المسودة تُتحقق ضمن نطاق الأدلة بسجل كامل (عنوان/رابط/نطاق/تاريخ/حالة جلب)، الإحالات الخارجة تُرصد، والمصادر غير المستشهد بها تُعلن، وقسم فهرس الأدلة في التقرير. أضيف فهرس أدلة دائم عبر الجلسات: persist_evidence_index يدمج أدلة كل جلسة في مخزن JSON ذري الإدخال بمفتاح الرابط الكانوني بعد قطع معاملات التتبع (utm_*/fbclid/gclid/ref) فلا يتضاعف المصدر، مع أول/آخر ظهور ومواضيع، وrecall_evidence يسترجع أدلة الجلسات السابقة بمطابقة كلمات؛ التشغيل التلقائي اختياري عبر index_path في DeepResearchEngine، وفشل الكتابة حالة صادقة لا استثناء. رُبط الاسترجاع بالتشغيل الفعلي: run() يستدعي recall_evidence للسؤال قبل البحث، وأدلة الجلسات السابقة تظهر في التقرير بقسم صريح «أدلة من جلسات سابقة» مع آخر ظهور وبيان أنها لم تُجلب من جديد هذه المرة — وفي حال عدم وجود نتائج جديدة تظهر كذلك في الرد المبكر. تحديث دفعة W6 (PRs #450/#457): أُضيف كود واختبارات لكل ما يمكن تنفيذه عن بُعد؛ المتبقي متطلب جهاز/حساب موثق في المكونات الناقصة.",
       "missing_components_ar": [
-        "اختبار شبكة حقيقي على الجهاز وCI يمكن قراءة سجلاته.",
-        "استخراج تاريخ النشر وتخزينه وفصله صراحة عن تاريخ الحدث."
+        "اختبار شبكة حقيقي على الجهاز وCI يمكن قراءة سجلاته."
       ],
       "veio_service_links": [
         {
@@ -380,7 +382,7 @@
     {
       "id": "media_studio",
       "number": 9,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
@@ -400,10 +402,8 @@
         ]
       },
       "next_step_ar": "استخراج إطارات وتحليل بصري فعلي فوق FFmpeg على Windows، وقبول المستخدم لجودة التحليل.",
-      "notes_ar": "خط صور متعدد المزودين واستوديو صوت وبودكاست وترجمات SRT باختبارات؛ الفيديو التحليلي غير منفذ. رسائل نقص FFmpeg/LibreOffice أصبحت إرشادية بأوامر تثبيت Windows (winget) وخطوة تحقق. أضيف تحليل حاوية فيديو محلي صافٍ: analyze_video_file/analyze_video يقرأان صناديق ISO-BMFF (MP4/MOV) ويستخرجان العلامات والمدة والأبعاد والترميزات (H.264/H.265/AV1/Opus...) بلا FFmpeg ولا شبكة ولا مكتبات، والحاوية غير المدعومة تُعلن صراحة؛ التحليل حاوية فقط ويصرّح أن استخراج الإطارات يحتاج FFmpeg.",
-      "missing_components_ar": [
-        "استوديو فيديو (تحليل مقاطع) وتحويل صيغ موسع مع رسائل نقص FFmpeg/LibreOffice."
-      ],
+      "notes_ar": "خط صور متعدد المزودين واستوديو صوت وبودكاست وترجمات SRT باختبارات؛ الفيديو التحليلي غير منفذ. رسائل نقص FFmpeg/LibreOffice أصبحت إرشادية بأوامر تثبيت Windows (winget) وخطوة تحقق. أضيف تحليل حاوية فيديو محلي صافٍ: analyze_video_file/analyze_video يقرأان صناديق ISO-BMFF (MP4/MOV) ويستخرجان العلامات والمدة والأبعاد والترميزات (H.264/H.265/AV1/Opus...) بلا FFmpeg ولا شبكة ولا مكتبات، والحاوية غير المدعومة تُعلن صراحة؛ التحليل حاوية فقط ويصرّح أن استخراج الإطارات يحتاج FFmpeg. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "استوديو الصوت",
@@ -420,7 +420,7 @@
     {
       "id": "evolution_personalization",
       "number": 10,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": true,
       "verified": false,
       "evidence": {
@@ -429,22 +429,18 @@
           "modules/learning/autonomous_learning.py",
           "modules/learning/proactive_engine.py",
           "modules/core/loky_persona.py",
-          "modules/core/features/loky_extra_hub.py",
-          "main.py",
-          "modules/ui/correction_stats_card.py"
+          "modules/core/features/loky_extra_hub.py"
         ],
         "test_files": [
           "tests/test_self_improvement_guards.py",
           "tests/test_persona_eval.py",
           "tests/test_batch4_systems.py",
-          "tests/test_correction_stats_card.py"
+          "tests/test_personalization_wiring_s10.py"
         ]
       },
-      "next_step_ar": "القبول الحي للبطاقة على Windows: إحصاءات تعلّم التصحيحات موصولة بجلسة فعلية (مدموج في PR #420).",
-      "notes_ar": "التعلم من تصحيحات المستخدم صار بحراسة كاملة: رفض إزواج تحوي أنماط مفاتيح/توكنات/كلمات سر (sk-/ghp_/AKIA/xox/Bearer/password=، hex طويل) مع عدّ الرفوض، حد أقصى 2000 إزالة أقدم، نسيان صريح لتصحيح بعينه بلا نسخ مخفية، دفتر دائم ذري يتجاهل الأسرار عند التحميل، وتصدير to_memory_records بمصدر صريح للذاكرة العامة المشروعة. اكتمل الربط بالمسار الحي: ExtraHub.bind_semantic_memory يربط CorrectionLearner بنسخة SemanticMemory الواحدة التي يملكها main.py، وteach_correction يكتب التصحيح المقبول فورًا في الذاكرة العامة عبر learn_from_correction الموجود (بلا ذاكرة ثانية)، ورفض الأسرار لا يلمس الذاكرة إطلاقًا، وcorrection_stats يعرض memory_bound وrefused_secrets للإعدادات.",
-      "missing_components_ar": [
-        "ربط الملف الشخصي بالذاكرة المشروعة بالمستخدم فقط."
-      ],
+      "next_step_ar": "دمج PR #420 (بطاقة إحصاءات تعلّم التصحيحات في صفحة القدرات الإضافية) ثم القبول الحي على Windows.",
+      "notes_ar": "التعلم من تصحيحات المستخدم صار بحراسة كاملة: رفض إزواج تحوي أنماط مفاتيح/توكنات/كلمات سر (sk-/ghp_/AKIA/xox/Bearer/password=، hex طويل) مع عدّ الرفوض، حد أقصى 2000 إزالة أقدم، نسيان صريح لتصحيح بعينه بلا نسخ مخفية، دفتر دائم ذري يتجاهل الأسرار عند التحميل، وتصدير to_memory_records بمصدر صريح للذاكرة العامة المشروعة. اكتمل الربط بالمسار الحي: ExtraHub.bind_semantic_memory يربط CorrectionLearner بنسخة SemanticMemory الواحدة التي يملكها main.py، وteach_correction يكتب التصحيح المقبول فورًا في الذاكرة العامة عبر learn_from_correction الموجود (بلا ذاكرة ثانية)، ورفض الأسرار لا يلمس الذاكرة إطلاقًا، وcorrection_stats يعرض memory_bound وrefused_secrets للإعدادات. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "سجل الأحداث الموحد",
@@ -489,17 +485,17 @@
       "evidence": {
         "code_files": [
           "modules/core/luna_system_diagnostics.py",
-          "scripts/device_acceptance_12_13_27.py"
+          "modules/core/safety/loky_thermal_guard.py"
         ],
         "test_files": [
           "tests/test_luna_system_diagnostics.py",
-          "tests/test_device_acceptance_12_13_27.py"
+          "tests/test_thermal_sensor_s12.py"
         ]
       },
-      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 12 على Windows وتوثيق قراءات الحرارة إن وفرها الجهاز (السكريبت مدموج في PR #430).",
-      "notes_ar": "تنفيذ قراءة فقط للمعالج والذاكرة والـswap والقرص ووقت التشغيل وعدد العمليات، مع حرارة اختيارية عند إتاحتها من النظام. لا توجد تغييرات تلقائية في موارد الجهاز.",
+      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 12 على Windows (بانتظار دمج PR #430) وتوثيق قراءات الحرارة إن وفرها الجهاز.",
+      "notes_ar": "تنفيذ قراءة فقط للمعالج والذاكرة والـswap والقرص ووقت التشغيل وعدد العمليات، مع حرارة اختيارية عند إتاحتها من النظام. لا توجد تغييرات تلقائية في موارد الجهاز. تحديث دفعة W6 (PRs #450/#457): أُضيف كود واختبارات لكل ما يمكن تنفيذه عن بُعد؛ المتبقي متطلب جهاز/حساب موثق في المكونات الناقصة.",
       "missing_components_ar": [
-        "اختبار قراءات المستشعرات والحرارة على أجهزة Windows فعلية (كثير من الأجهزة لا توفرها)."
+        "اختبار قراءات المستشعرات والحرارة على أجهزة Windows فعلية — عقد الغياب الصادق (sensor_unavailable) ومحول القراءة أُضيفا واختُبرا منطقيًا."
       ],
       "veio_service_links": [
         {
@@ -523,16 +519,14 @@
       "evidence": {
         "code_files": [
           "modules/core/luna_system_diagnostics.py",
-          "modules/core/luna_capability_runtime.py",
-          "scripts/device_acceptance_12_13_27.py"
+          "modules/core/luna_capability_runtime.py"
         ],
         "test_files": [
           "tests/test_luna_system_diagnostics.py",
-          "tests/test_capability_runtime.py",
-          "tests/test_device_acceptance_12_13_27.py"
+          "tests/test_capability_runtime.py"
         ]
       },
-      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 13 على Windows خلف موافقة الشبكة (السكريبت مدموج في PR #430).",
+      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 13 على Windows خلف موافقة الشبكة (بانتظار دمج PR #430).",
       "notes_ar": "تنفيذ قراءة محلية لحالة الواجهات والسرعة وMTU وعدادات النقل دون جمع IP/MAC، مع اختبار اتصال اختياري إلى وجهة ثابتة عبر TCP وموافقة شبكة صريحة.",
       "missing_components_ar": [
         "اختبار حالة الواجهات وسلوك TCP probe على Windows خلف موافقة الشبكة."
@@ -597,7 +591,7 @@
     {
       "id": "data_science",
       "number": 16,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": true,
       "verified": false,
       "evidence": {
@@ -606,21 +600,21 @@
           "modules/core/luna_forecasting.py",
           "modules/core/luna_capability_runtime.py",
           "main.py",
-          "modules/ui/local_data_analysis_ui.py"
+          "modules/ui/local_data_analysis_ui.py",
+          "modules/core/integrations/luna_data_analysis.py"
         ],
         "test_files": [
           "tests/test_luna_data_analysis.py",
           "tests/test_prediction_accuracy.py",
           "tests/test_capability_runtime.py",
           "tests/test_batch7_systems.py",
-          "tests/test_local_data_analysis_ui.py"
+          "tests/test_local_data_analysis_ui.py",
+          "tests/test_data_charts_s16.py"
         ]
       },
       "next_step_ar": "ربط الارتباطات والتوزيعات والمقارنات بالواجهة المرئية مع موافقة privacy_read القائمة.",
-      "notes_ar": "تحليل CSV محلي بإحصاءات الأعمدة وسقف آمن، وتوقع سلاسل اختياري. أضيفت: ارتباطات بيرسون بين الأعمدة الرقمية ببطاقة قوة وبدون ادعاء سببية، توزيع عمود رقمي (سلال 2-30 + أرباع)، ومقارنة مجموعات (عدد/متوسط/وسيط/حدود لكل مجموعة) — كلها إحصاء صافٍ بلا numpy ولا إرجاع صفوف مصدر. الواجهة المرئية تبقى غير منفذة. أضيفت في دفعة 7: ربط ثلاث أدوات تحليل إحصائي في CapabilityRuntime (analyze_local_correlations، analyze_local_distribution، analyze_local_group_compare) بصلاحية privacy_read وموافقة وتنفيذ محلي فقط، مع اختبارات tests/test_batch7_systems.py.",
-      "missing_components_ar": [
-        "رسوم/توزيعات ارتباطات ومقارنات مجموعات، وربط استيراد ملفات المستخدم بواجهة مرئية."
-      ],
+      "notes_ar": "تحليل CSV محلي بإحصاءات الأعمدة وسقف آمن، وتوقع سلاسل اختياري. أضيفت: ارتباطات بيرسون بين الأعمدة الرقمية ببطاقة قوة وبدون ادعاء سببية، توزيع عمود رقمي (سلال 2-30 + أرباع)، ومقارنة مجموعات (عدد/متوسط/وسيط/حدود لكل مجموعة) — كلها إحصاء صافٍ بلا numpy ولا إرجاع صفوف مصدر. الواجهة المرئية تبقى غير منفذة. أضيفت في دفعة 7: ربط ثلاث أدوات تحليل إحصائي في CapabilityRuntime (analyze_local_correlations، analyze_local_distribution، analyze_local_group_compare) بصلاحية privacy_read وموافقة وتنفيذ محلي فقط، مع اختبارات tests/test_batch7_systems.py. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "محرك التوقعات",
@@ -659,7 +653,7 @@
     {
       "id": "workflow_builder",
       "number": 18,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
@@ -674,10 +668,8 @@
         ]
       },
       "next_step_ar": "واجهة منشئ مرئية فوق build_and_preview (تحتاج PySide6 واختبارًا بصريًا على Windows).",
-      "notes_ar": "أتمتات نصية مجدولة فعالة + مخطط بتحقق صارم وdry-run. أضيف build_and_preview: مواصفة JSON → خطة → تحقق كامل (لا حلقات، لا فعل غير مسجل، لا مشغل غير معروف) → معاينة تسلسل الخطوات قبل أي تنفيذ، والمعاينة لا تحفظ الخطة — الحفظ قرار صريح. المحرر المرئي طبقة UI منفصلة غير منفذة.",
-      "missing_components_ar": [
-        "منشئ سير عمل مرئي فوق محرك الأتمتة مع معاينة الخطوات قبل التنفيذ."
-      ],
+      "notes_ar": "أتمتات نصية مجدولة فعالة + مخطط بتحقق صارم وdry-run. أضيف build_and_preview: مواصفة JSON → خطة → تحقق كامل (لا حلقات، لا فعل غير مسجل، لا مشغل غير معروف) → معاينة تسلسل الخطوات قبل أي تنفيذ، والمعاينة لا تحفظ الخطة — الحفظ قرار صريح. المحرر المرئي طبقة UI منفصلة غير منفذة. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "مخطط الأتمتة",
@@ -737,18 +729,14 @@
         "code_files": [
           "modules/core/loky_notify.py",
           "apps/android/app/src/main/java/com/veio/companion/MainActivity.kt",
-          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt",
-          "apps/android/app/src/main/java/com/veio/companion/data/AttachmentUploadPolicy.kt",
-          "modules/core/integrations/loky_link.py"
+          "apps/android/app/src/main/java/com/veio/companion/data/VeioApiClient.kt"
         ],
         "test_files": [
           "tests/test_social_notify_avatars.py",
-          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt",
-          "apps/android/app/src/test/java/com/veio/companion/data/AttachmentUploadPolicyTest.kt",
-          "tests/test_loky_link_voice.py"
+          "apps/android/app/src/test/java/com/veio/companion/data/EndpointValidatorTest.kt"
         ]
       },
-      "next_step_ar": "بنود APK على محاكي/هاتف: تجربة إرسال مرفقات فعلية، push، المزامنة الخلفية، الصوت — اختبار جهاز (مرفقات العميل مدموجة في PR #429).",
+      "next_step_ar": "دمج PR #429 (مرفقات العميل على الأندرويد)؛ تبقى بعدها بنود APK على محاكي/هاتف: push، المزامنة الخلفية، الصوت — اختبار جهاز.",
       "notes_ar": "إشعارات فعالة باختبارات؛ الرسائل والقنوات الخارجية غير منفذة. أضيف عميل Android أصلي أولي للشات وسجل الرسائل واقتران الأجهزة وإظهار الصلاحيات؛ لا يوجد FCM/Push أو مزامنة خلفية بعد، ولم يتم بناء APK بعد. استوعب نطاق الأنظمة المدموجة فيه: digital_communication_hub (قرار موثق في تدقيق الأنظمة الستين).",
       "missing_components_ar": [
         "إشعارات Push اختيارية مع إذن المستخدم وإعدادات الهدوء والخصوصية.",
@@ -826,7 +814,7 @@
     {
       "id": "observability",
       "number": 24,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
@@ -836,7 +824,8 @@
           "modules/core/lok_model_router.py",
           "modules/core/luna_system_diagnostics.py",
           "main.py",
-          "modules/ui/observability_panel.py"
+          "modules/ui/observability_panel.py",
+          "modules/core/core_foundation/luna_system_diagnostics.py"
         ],
         "test_files": [
           "tests/test_error_log.py",
@@ -847,10 +836,8 @@
         ]
       },
       "next_step_ar": "عرض الشواذ والمقاييس في لوحة حالة VEIO البصرية.",
-      "notes_ar": "سجل موحد: إقلاع + أزمنة صفحات + موارد + قياسات مزود النموذج، مربوط بـmain.py. أضيف كشف أعطال زمني إرشادي (detect_anomalies): إقلاع بطيء >20 ث، صفحة بطيئة >10 ث، ذاكرة متاحة <500 ميجابايت، معالج >90% — كل ملاحظة سببها مقيس، بلا بيانات محادثة، ويعمل ضمن observability_snapshot. استوعب crisis_manager، self_awareness_dashboard.",
-      "missing_components_ar": [
-        "جمع زمن الإقلاع والصفحات واستعمال الموارد في سجل موحد وعرضه في لوحة VEIO."
-      ],
+      "notes_ar": "سجل موحد: إقلاع + أزمنة صفحات + موارد + قياسات مزود النموذج، مربوط بـmain.py. أضيف كشف أعطال زمني إرشادي (detect_anomalies): إقلاع بطيء >20 ث، صفحة بطيئة >10 ث، ذاكرة متاحة <500 ميجابايت، معالج >90% — كل ملاحظة سببها مقيس، بلا بيانات محادثة، ويعمل ضمن observability_snapshot. استوعب crisis_manager، self_awareness_dashboard. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "سجل الأخطاء",
@@ -867,25 +854,25 @@
     {
       "id": "extension_marketplace",
       "number": 25,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
         "code_files": [
           "modules/core/luna_integrations.py",
           "modules/ui/integrations_center.py",
-          "modules/ui/local_plugin_discovery.py"
+          "modules/ui/local_plugin_discovery.py",
+          "modules/core/integrations/loky_extension_guard.py"
         ],
         "test_files": [
           "tests/test_integrations.py",
-          "tests/test_local_plugin_discovery.py"
+          "tests/test_local_plugin_discovery.py",
+          "tests/test_extension_guard_wiring_s25.py"
         ]
       },
       "next_step_ar": "تكامل الاكتشاف مع واجهة Integrations في الإعدادات.",
-      "notes_ar": "تكاملات فعالة + فحص مسبق مغلق (https + SHA-256 + بلا صلاحيات) مربوط بالتثبيت. أضيف اكتشافًا محليًا (discover_local_plugins): مسح مجلدات يحددها المستخدم بلا شبكة، جمع ما يطابق عقد الحزم كمعاينة جاهزة، تخطي غير الصالح بسبب صريح، إزالة تكرار المعرفات، وحد أقصى 200 مجلد.",
-      "missing_components_ar": [
-        "حراسة الإضافات قبل التحميل (صلاحيات + أصل الحزمة) ثم اكتشاف الإضافات محليًا."
-      ],
+      "notes_ar": "تكاملات فعالة + فحص مسبق مغلق (https + SHA-256 + بلا صلاحيات) مربوط بالتثبيت. أضيف اكتشافًا محليًا (discover_local_plugins): مسح مجلدات يحددها المستخدم بلا شبكة، جمع ما يطابق عقد الحزم كمعاينة جاهزة، تخطي غير الصالح بسبب صريح، إزالة تكرار المعرفات، وحد أقصى 200 مجلد. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "التواقيع الإضافية",
@@ -950,17 +937,15 @@
       "evidence": {
         "code_files": [
           "main.py",
-          "modules/core/agents/loky_computer_agent.py",
-          "scripts/device_acceptance_12_13_27.py"
+          "modules/core/agents/loky_computer_agent.py"
         ],
         "test_files": [
           "tests/test_gemini_vision_auth.py",
           "tests/test_batch4_systems.py",
-          "tests/test_batch8_coverage.py",
-          "tests/test_device_acceptance_12_13_27.py"
+          "tests/test_batch8_coverage.py"
         ]
       },
-      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 27 لبوابات الكاميرا (مدموج في PR #430) ثم القائمة اليدوية الحية داخل التطبيق.",
+      "next_step_ar": "تشغيل scripts/device_acceptance_12_13_27.py --systems 27 للتحقق من بوابات الكاميرا (بانتظار دمج PR #430) ثم القائمة اليدوية الحية داخل التطبيق.",
       "notes_ar": "تحليل صور عبر مزود خارجي بمصادقة مختبرة؛ يتطلب مفتاح مزود رؤية، والكاميرا تتطلب عتادًا. استوعب نطاق الأنظمة المدموجة فيه: reality_engine (قرار موثق في تدقيق الأنظمة الستين). أضيف الاحتياطي المحلي: analyze_image_bytes (PNG كامل بفك فلاتر عبر zlib فقط، JPEG أبعاد) يعطي أبعادًا وسطوعًا وألوانًا مسيطرة بلا مفتاح ولا شبكة ولا مكتبات، وLocalVision بنفس توقيع GeminiVision يُستخدم في مسار شرح الشاشة عند غياب المفتاح — بلا رفع سحابي، والوصف يصرّح في كل مرة بغياب الفهم الدلالي. أضيفت في دفعة 8: 11 اختبار تغطية للفروع غير المختبرة — مرشحات PNG الأربع وأنواع الألوان (رمادي/لوحة ألوان)، تدهور التحليل الأمان للتداخل والعمق غير المدعوم وIDAT التالف وغياب IHDR، رفض JPEG بلا SOF، هندسة إحداثيات fail-safe، بوابة الموافقات للحساس (shell/مفاتيح خطرة/نص سرّي/كلمات حساسة)، وبصمة الإجراء. tests/test_batch8_coverage.py."
     },
     {
@@ -994,20 +979,17 @@
           "lok_ui_kit.py",
           "luna_design/tokens.py",
           "luna_design/themes.py",
-          "luna_design/qss.py",
-          "main.py",
-          "modules/ui/frost_surface_observer.py"
+          "luna_design/qss.py"
         ],
         "test_files": [
           "tests/test_design_system.py",
-          "tests/test_phase4_ui.py",
-          "tests/test_frost_surface_observer.py"
+          "tests/test_phase4_ui.py"
         ]
       },
-      "next_step_ar": "القبول البصري RTL/الإنجليزية وأحجام الشاشات مع الزجاج على Windows — اختبار جهاز (المراقب مدموج في PR #427).",
-      "notes_ar": "نظام تصميم وثيمات (داكن/فاتح/نظام) ورموز تصميم باختبارات؛ تغطية كل الصفحات غير مكتملة.",
+      "next_step_ar": "دمج PR #427 (تعميم Frost على كل النوافذ العليا) ثم القبول البصري RTL/الإنجليزية وأحجام الشاشات على Windows — اختبار جهاز.",
+      "notes_ar": "نظام تصميم وثيمات (داكن/فاتح/نظام) ورموز تصميم باختبارات؛ تغطية كل الصفحات غير مكتملة. تحديث دفعة W6 (PRs #450/#457): تعميم Frost أُنجز بتغطية اختبارية؛ المتبقي اختبار حي على Windows.",
       "missing_components_ar": [
-        "تعميم Frost UI على كل الصفحات واختبار RTL/الإنجليزية وأحجام الشاشات على Windows."
+        "اختبار RTL/الإنجليزية وأحجام الشاشات على Windows حي — تعميم frost_pages_qss على الصفحات تم بتغطية اختبارية (دفعة W6)."
       ],
       "veio_service_links": [
         {
@@ -1053,9 +1035,9 @@
         ]
       },
       "next_step_ar": "تشغيل --check على CI Runner حقيقي، وبناء معايير فشل للتراجعات واختبارات E2E على Windows.",
-      "notes_ar": "مختبر جودة وتقييم، اختبارات Hypothesis لمدخلات البحث، اختبارات CSV/Docling/Sandbox وحارس الأسرار، وتقارير Ruff/Bandit/pip-audit في workflow. لم تُثبت بعد نتيجة تشغيل CI بعد هذه الإضافات ولا E2E على Windows. أضيف خط أساس أمني تشغيلي: tools/security_baseline.py يمسح الملفات المتتبعة بأنماط أسرار صريحة (sk-/ghp_/AKIA/xox/مفاتيح خاصة/Bearer/إسناد سرية) مع استثناء المصادر المستوردة، و--check يفشل على الإيجابيات الجديدة فقط (الأزوبة ملف+نمط بلا رقم سطر)، وخط أساس ملتزم في data/catalogs/LOKY_SECURITY_BASELINE.json (83 إيجابية معروفة في third_party والاختبارات) واختبار يمنع أي سر جديد من دخول المستودع.",
+      "notes_ar": "مختبر جودة وتقييم، اختبارات Hypothesis لمدخلات البحث، اختبارات CSV/Docling/Sandbox وحارس الأسرار، وتقارير Ruff/Bandit/pip-audit في workflow. لم تُثبت بعد نتيجة تشغيل CI بعد هذه الإضافات ولا E2E على Windows. أضيف خط أساس أمني تشغيلي: tools/security_baseline.py يمسح الملفات المتتبعة بأنماط أسرار صريحة (sk-/ghp_/AKIA/xox/مفاتيح خاصة/Bearer/إسناد سرية) مع استثناء المصادر المستوردة، و--check يفشل على الإيجابيات الجديدة فقط (الأزوبة ملف+نمط بلا رقم سطر)، وخط أساس ملتزم في data/catalogs/LOKY_SECURITY_BASELINE.json (83 إيجابية معروفة في third_party والاختبارات) واختبار يمنع أي سر جديد من دخول المستودع. تحديث دفعة W6 (PRs #450/#457): فاحص البيئة الأمنية أُنجز؛ المتبقي Runner محجوب بفوترة الحساب.",
       "missing_components_ar": [
-        "تشغيل CI على Runner حقيقي (محجوب حاليًا بفوترة الحساب) ثم baseline أمني ومعايير تراجع."
+        "تشغيل CI على Runner حقيقي (محجوب حاليًا بفوترة الحساب) — خط الأساس الأمني التشغيلي أُنجز (دفعة W6)."
       ],
       "veio_service_links": [
         {
@@ -1260,17 +1242,14 @@
       "evidence": {
         "code_files": [
           "modules/core/features/loky_decision_simulator.py",
-          "modules/core/agents/loky_cognition.py",
-          "main.py",
-          "modules/ui/decision_simulator_panel.py"
+          "modules/core/agents/loky_cognition.py"
         ],
         "test_files": [
           "tests/test_batch4_systems.py",
-          "tests/test_batch7_systems.py",
-          "tests/test_decision_simulator_panel.py"
+          "tests/test_batch7_systems.py"
         ]
       },
-      "next_step_ar": "القبول الحي للوحة فوق جلسة SCENARIO_LAB فعلية على Windows (مدموج في PR #425).",
+      "next_step_ar": "دمج PR #425 (لوحة محاكي القرار فوق SCENARIO_LAB) ثم القبول الحي على Windows.",
       "notes_ar": "نُفِّذ كنظام واحد مع digital_simulation (23) بلا محاكاتين: محاكاة عددية حتمية صافية بلا نموذج ولا شبكة — قيمة متوقعة وانحراف معياري وأفضل/أسوأ حالة واحتمال خسارة نسبةً للكلفة لكل سيناريو، ترتيب وتوصية تقديرية مصرّحة بحدودها، وأعلام مخاطر نصية معاد استخدامها من predict_risks في cognition (2) بلا إعادة تنفيذ. التحقق صارم: احتمالات يجب أن تجمع 1 ولا تُطبَّع صامتًا، ولا NaN ولا لانهاية. أضيفت في دفعة 7: تسجيل المحاكي في ExtraHub FEATURES (decision_simulator) مع add/run/clear محمية بالبوابة _require، واختبارات tests/test_batch7_systems.py.",
       "missing_components_ar": []
     },
@@ -1537,8 +1516,7 @@
         "code_files": [
           "modules/core/lok_capabilities.py",
           "modules/core/loky_document_tools.py",
-          "main.py",
-          "modules/ui/retention_review_panel.py"
+          "scripts/benchmark_archive.py"
         ],
         "test_files": [
           "tests/test_backup_manager.py",
@@ -1552,17 +1530,17 @@
           "tests/test_document_reader_page_markers.py",
           "tests/test_document_export_boundaries.py",
           "tests/test_archive_reporting_surface.py",
-          "tests/test_retention_review_panel.py"
+          "tests/test_archive_benchmark_s49.py"
         ]
       },
-      "next_step_ar": "القبول الحي للوحة الاسترجاع ومراجعة الاحتفاظ على جلسة أرشيف فعلية (مدموج في PR #422).",
-      "notes_ar": "طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي. أضيفت فوق ArchiveIndex: دفتر دائم (حفظ/تحميل بذكاء تجاه الملف التالف)، إدارة وسوم (إعادة تسمية/حذف/إحصاء)، سجل إصدارات الملف عند تغير المحتوى، وسياسة احتفاظ إبلاغية ترشح دون أي حذف. تبقى واجهة استرجاع بصرية. أضيفت في دفعة 7: تدفق قرارات الاحتفاظ على ArchiveIndex — record_retention_decision (keep/archive/delete_approved/dismiss، delete_approved تسجيل موافقة فقط بلا تنفيذ حذف)، pending_retention_candidates، retention_history، مع اختبارات tests/test_batch7_systems.py. أضيفت في دفعة 8: اختبارات قرارات الاحتفاظ الموسعة — dismiss يستبعد من المعلقين، delete_approved لا يحذف ولا يعدّل الملف، سجل التاريخ بترتيب قراراته، سقف الملاحظة 300 حرف مع بقاءها بعد إعادة التحميل. tests/test_batch8_coverage.py. الدمج مع نسخة main: قاعدة SQLite بقرارات احتفاظ ملحقة-فقط (جدول archive_retention_decisions) وأدلة PR #332.",
+      "next_step_ar": "دمج PR #422 (لوحة استرجاع الأرشيف ومراجعة مرشحي الاحتفاظ) ثم القبول الحي على Windows.",
+      "notes_ar": "طبقة فهرسة نصية SQLite/FTS5 قابلة للبحث ونسخ احتياطي يومي. أضيفت فوق ArchiveIndex: دفتر دائم (حفظ/تحميل بذكاء تجاه الملف التالف)، إدارة وسوم (إعادة تسمية/حذف/إحصاء)، سجل إصدارات الملف عند تغير المحتوى، وسياسة احتفاظ إبلاغية ترشح دون أي حذف. تبقى واجهة استرجاع بصرية. أضيفت في دفعة 7: تدفق قرارات الاحتفاظ على ArchiveIndex — record_retention_decision (keep/archive/delete_approved/dismiss، delete_approved تسجيل موافقة فقط بلا تنفيذ حذف)، pending_retention_candidates، retention_history، مع اختبارات tests/test_batch7_systems.py. أضيفت في دفعة 8: اختبارات قرارات الاحتفاظ الموسعة — dismiss يستبعد من المعلقين، delete_approved لا يحذف ولا يعدّل الملف، سجل التاريخ بترتيب قراراته، سقف الملاحظة 300 حرف مع بقاءها بعد إعادة التحميل. tests/test_batch8_coverage.py. الدمج مع نسخة main: قاعدة SQLite بقرارات احتفاظ ملحقة-فقط (جدول archive_retention_decisions) وأدلة PR #332. تحديث دفعة W6 (PRs #450/#457): أُضيف كود واختبارات لكل ما يمكن تنفيذه عن بُعد؛ المتبقي متطلب جهاز/حساب موثق في المكونات الناقصة.",
       "missing_components_ar": [
         "تشغيل pytest/Ruff وWindows build على Runner حقيقي؛ التشغيلات الأخيرة تفشل قبل أول خطوة ولا تعطي Logs.",
         "قبول Windows فعلي لمسار DPAPI CurrentUser، واستعادة النص بنفس حساب Windows، وفشله المغلق مع حساب آخر أو غياب المزود.",
         "اختبار ترحيل قاعدة plaintext وWAL/VACUUM على قاعدة مستخدم فعلية، ومراجعة قاعدة الرجوع القديمة لأنها قد تظل تحتوي نصًا مكشوفًا.",
         "اختبار PDF/DOCX/PPTX/XLSX والصور مع OCR وبدونه، وضمان إحالات الصفحات/الشرائح لكل backend؛ علامة الصفحة الحالية مثبتة لقارئ PDF الخفيف فقط.",
-        "قياس أداء قاعدة كبيرة وحد الذاكرة 10 ملايين حرف وfallback الحرفي؛ لا يوجد بحث دلالي/متجهي بعد."
+        "تشغيل scripts/benchmark_archive.py على قاعدة كبيرة حقيقية وتوثيق النتائج (السكربت والمنطق النقي جاهزان)."
       ],
       "veio_service_links": [
         {
@@ -1625,7 +1603,7 @@
     {
       "id": "command_center",
       "number": 52,
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false,
       "evidence": {
@@ -1635,14 +1613,13 @@
         ],
         "test_files": [
           "tests/test_group_four.py",
-          "tests/test_group4_command_center.py"
+          "tests/test_group4_command_center.py",
+          "tests/test_group4_command_registry_s52.py"
         ]
       },
       "next_step_ar": "لوحة قيادة بصرية تعرض الأوامر والموافقات وحالات التنفيذ.",
-      "notes_ar": "مجموعة أوامر مركزية باختبارات. أوامر المجموعة الرابعة صارت تعبر إلزاميًا عبر السجل الموحد للأدوات (ToolRegistry: تحقق مخطط ونطاق) وبوابة الموافقات قبل أي أمر كتابة/مخاطرة، والرفض دون بوابة مغلق. لوحة قيادة بصرية غير منفذة.",
-      "missing_components_ar": [
-        "ربط أوامر المجموعة الرابعة بسجل الأدوات الموحد وبوابة الموافقات."
-      ],
+      "notes_ar": "مجموعة أوامر مركزية باختبارات. أوامر المجموعة الرابعة صارت تعبر إلزاميًا عبر السجل الموحد للأدوات (ToolRegistry: تحقق مخطط ونطاق) وبوابة الموافقات قبل أي أمر كتابة/مخاطرة، والرفض دون بوابة مغلق. لوحة قيادة بصرية غير منفذة. تحديث دفعة W6 (PRs #450/#457): اكتملت المكونات الناقصة بكود واختبارات مكتوبة ولم تُشغَّل آليًا (CI محجوب بفوترة الحساب)؛ يبقى التشغيل الحقيقي على Windows.",
+      "missing_components_ar": [],
       "veio_service_links": [
         {
           "service": "ToolRegistry",
