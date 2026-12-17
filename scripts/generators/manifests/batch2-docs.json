@@ -1,0 +1,1383 @@
+{
+ "summary": {
+  "batch": "batch2",
+  "files": 228,
+  "lines": 7859,
+  "by_category": {
+   "docs": 7859
+  },
+  "by_kind": {
+   "content": 7859
+  }
+ },
+ "files": [
+  {
+   "path": "docs/encyclopedia/generated/productivity/overview.md",
+   "category": "docs",
+   "lines": 32,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/task_capture.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/priority_triage.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/weekly_review.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/meeting_notes.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/focus_session.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/delegation.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/productivity/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/smart_scheduling.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/reminder_cascade.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/habit_stacking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/time_audit.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/buffer_planning.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/deadline_negotiation.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/time/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/overview.md",
+   "category": "docs",
+   "lines": 32,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scene_control.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/energy_schedule.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/arrival_departure.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/safety_checks.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/guest_mode.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/maintenance_reminders.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/smart_home/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/expense_logging.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/budget_review.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/subscription_audit.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/savings_goal.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/bill_reminders.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/debt_payoff.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/finance/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/sleep_hygiene.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/medication_reminders.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/hydration_tracking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/symptom_journal.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/appointment_prep.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/screen_time_wellness.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/health/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/workout_plan.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/progress_tracking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/recovery_guidance.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/step_goals.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/form_checklist.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/race_prep.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/fitness/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/overview.md",
+   "category": "docs",
+   "lines": 30,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/meal_planning.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/grocery_list.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/recipe_scaling.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/leftover_management.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/kitchen_inventory.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/cooking_schedule.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/food/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/study_plan.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/active_recall.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/language_practice.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/note_summarization.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/exam_countdown.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/skill_project.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/learning/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/packing_list.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/itinerary_build.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/booking_checklist.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/travel_day_plan.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/expenses_split.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/home_away_setup.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/travel/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/overview.md",
+   "category": "docs",
+   "lines": 30,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/message_drafting.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/inbox_triage.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/followup_tracking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/meeting_requests.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/difficult_conversations.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/thanks_recognition.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/communication/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/overview.md",
+   "category": "docs",
+   "lines": 30,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/watchlist.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/playlist_building.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/reading_queue.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/podcast_digest.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/gaming_sessions.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/shared_favorites.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/media/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/overview.md",
+   "category": "docs",
+   "lines": 31,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/price_watch.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/comparison_matrix.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/warranty_tracking.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/return_window.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/needs_vs_wants.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/gift_planning.md",
+   "category": "docs",
+   "lines": 36,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_daily.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_weekly.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_urgent.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_shared.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_travel.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_low_power.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_accessibility.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_family.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_budget.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_first_time.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_work_mode.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  },
+  {
+   "path": "docs/encyclopedia/generated/shopping/scenario_night.md",
+   "category": "docs",
+   "lines": 34,
+   "kind": "content"
+  }
+ ]
+}

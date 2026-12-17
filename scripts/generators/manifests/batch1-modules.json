@@ -1,0 +1,952 @@
+{
+ "summary": {
+  "batch": "batch1",
+  "files": 156,
+  "lines": 6948,
+  "by_category": {
+   "modules": 4092,
+   "tests": 2856
+  },
+  "by_kind": {
+   "code": 6948
+  }
+ },
+ "files": [
+  {
+   "path": "modules/generated/productivity/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/productivity/tracker_productivity.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_productivity.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/productivity/validator_productivity.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_productivity.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/productivity/planner_productivity.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_productivity.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/productivity/calculator_productivity.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_productivity.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/productivity/formatter_productivity.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_productivity.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/productivity/monitor_productivity.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_productivity.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/time/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/time/tracker_time.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_time.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/time/validator_time.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_time.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/time/planner_time.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_time.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/time/calculator_time.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_time.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/time/formatter_time.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_time.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/time/monitor_time.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_time.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/smart_home/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/smart_home/tracker_smart_home.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_smart_home.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/smart_home/validator_smart_home.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_smart_home.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/smart_home/planner_smart_home.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_smart_home.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/smart_home/calculator_smart_home.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_smart_home.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/smart_home/formatter_smart_home.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_smart_home.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/smart_home/monitor_smart_home.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_smart_home.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/finance/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/finance/tracker_finance.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_finance.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/finance/validator_finance.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_finance.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/finance/planner_finance.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_finance.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/finance/calculator_finance.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_finance.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/finance/formatter_finance.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_finance.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/finance/monitor_finance.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_finance.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/health/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/health/tracker_health.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_health.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/health/validator_health.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_health.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/health/planner_health.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_health.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/health/calculator_health.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_health.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/health/formatter_health.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_health.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/health/monitor_health.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_health.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/fitness/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/fitness/tracker_fitness.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_fitness.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/fitness/validator_fitness.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_fitness.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/fitness/planner_fitness.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_fitness.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/fitness/calculator_fitness.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_fitness.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/fitness/formatter_fitness.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_fitness.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/fitness/monitor_fitness.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_fitness.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/food/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/food/tracker_food.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_food.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/food/validator_food.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_food.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/food/planner_food.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_food.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/food/calculator_food.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_food.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/food/formatter_food.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_food.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/food/monitor_food.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_food.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/learning/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/learning/tracker_learning.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_learning.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/learning/validator_learning.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_learning.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/learning/planner_learning.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_learning.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/learning/calculator_learning.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_learning.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/learning/formatter_learning.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_learning.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/learning/monitor_learning.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_learning.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/travel/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/travel/tracker_travel.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_travel.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/travel/validator_travel.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_travel.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/travel/planner_travel.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_travel.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/travel/calculator_travel.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_travel.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/travel/formatter_travel.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_travel.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/travel/monitor_travel.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_travel.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/communication/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/communication/tracker_communication.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_communication.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/communication/validator_communication.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_communication.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/communication/planner_communication.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_communication.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/communication/calculator_communication.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_communication.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/communication/formatter_communication.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_communication.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/communication/monitor_communication.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_communication.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/media/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/media/tracker_media.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_media.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/media/validator_media.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_media.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/media/planner_media.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_media.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/media/calculator_media.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_media.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/media/formatter_media.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_media.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/media/monitor_media.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_media.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/shopping/__init__.py",
+   "category": "modules",
+   "lines": 5,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/shopping/tracker_shopping.py",
+   "category": "modules",
+   "lines": 66,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_tracker_shopping.py",
+   "category": "tests",
+   "lines": 68,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/shopping/validator_shopping.py",
+   "category": "modules",
+   "lines": 73,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_validator_shopping.py",
+   "category": "tests",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/shopping/planner_shopping.py",
+   "category": "modules",
+   "lines": 78,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_planner_shopping.py",
+   "category": "tests",
+   "lines": 34,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/shopping/calculator_shopping.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_calculator_shopping.py",
+   "category": "tests",
+   "lines": 36,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/shopping/formatter_shopping.py",
+   "category": "modules",
+   "lines": 43,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_formatter_shopping.py",
+   "category": "tests",
+   "lines": 26,
+   "kind": "code"
+  },
+  {
+   "path": "modules/generated/shopping/monitor_shopping.py",
+   "category": "modules",
+   "lines": 38,
+   "kind": "code"
+  },
+  {
+   "path": "tests/generated/test_monitor_shopping.py",
+   "category": "tests",
+   "lines": 31,
+   "kind": "code"
+  }
+ ]
+}
