@@ -62,7 +62,7 @@ class UploadQueuePersistence(
         if (text.length > config.maxTextBytes) return emptyList()
         val itemsJson = extractArray(text, "items") ?: return emptyList()
         val version = extractNumber(text, "schemaVersion") ?: return emptyList()
-        if (version != config.schemaVersion) return emptyList()
+        if (version != config.schemaVersion.toLong()) return emptyList()
         val result = ArrayList<QueuedItem>()
         var index = 0
         while (index < itemsJson.length && result.size < config.maxItems) {
@@ -83,8 +83,8 @@ class UploadQueuePersistence(
         val attempt = extractNumber(obj, "attempt") ?: return null
         val sizeBytes = extractNumber(obj, "sizeBytes") ?: return null
         val logicalName = extractString(obj, "logicalName") ?: return null
-        if (attempt < 0 || sizeBytes < 0) return null
-        return QueuedItem(kind, status, attempt, sizeBytes, logicalName)
+        if (attempt < 0 || attempt > Int.MAX_VALUE.toLong() || sizeBytes < 0) return null
+        return QueuedItem(kind, status, attempt.toInt(), sizeBytes, logicalName)
     }
 
     private fun extractArray(text: String, key: String): String? {
