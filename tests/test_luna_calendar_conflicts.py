@@ -39,7 +39,8 @@ def test_free_slots():
 
 
 def test_total_busy():
-    assert total_busy([(1, 3), (2, 5), (7, 8)]) == 6
+    assert total_busy([(1, 3), (2, 5), (7, 8)]) == 5
+    assert total_busy([(1, 3), (3, 5)]) == 4
     assert total_busy([]) == 0
 
 
