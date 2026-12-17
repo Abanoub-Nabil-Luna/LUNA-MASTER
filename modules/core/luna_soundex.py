@@ -1,103 +1,63 @@
-"""luna_soundex — خوارزمية Soundex اللاتينية مع نسخة عربية مبسطة.
+"""luna_soundex — خوارزمية سونيكس الصوتية.
 
-ترميز صوتي للمقارنة بين الأسماء. مكتبة قياسية فقط، بلا اعتماديات.
+تجميع أسماء بحسب النطق الإنجليزي. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-_CODES = {
-    "B": "1", "F": "1", "P": "1", "V": "1",
-    "C": "2", "G": "2", "J": "2", "K": "2", "Q": "2", "S": "2", "X": "2", "Z": "2",
-    "D": "3", "T": "3",
-    "L": "4",
-    "M": "5", "N": "5",
-    "R": "6",
-}
-_VOWELS = set("AEIOUYHW")
-_AR_CODES = {
-    "\u0628": "1", "\u0641": "1",
-    "\u062c": "2", "\u0632": "2", "\u0633": "2", "\u0634": "2", "\u0635": "2", "\u0636": "2", "\u062b": "2", "\u0630": "2",
-    "\u062f": "3", "\u062a": "3", "\u0637": "3", "\u0638": "3",
-    "\u0644": "4",
-    "\u0645": "5", "\u0646": "5",
-    "\u0631": "6",
+CODES = {
+    "b": "1", "f": "1", "p": "1", "v": "1",
+    "c": "2", "g": "2", "j": "2", "k": "2", "q": "2",
+    "s": "2", "x": "2", "z": "2",
+    "d": "3", "t": "3",
+    "l": "4",
+    "m": "5", "n": "5",
+    "r": "6",
 }
 
 
-def soundex(text, length=4):
-    "ترميز Soundex قياسي (حرف + 3 أرقام افتراضيًا)."
-    data = str(text or "").strip().upper()
-    if not data:
-        return ""
-    first = data[0]
-    if not first.isalpha():
-        return ""
-    codes = []
-    prev_code = _CODES.get(first, "")
-    for ch in data[1:]:
-        if not ch.isalpha():
-            continue
-        code = _CODES.get(ch, "")
-        if ch in _VOWELS:
-            prev_code = ""
-            continue
-        if code and code != prev_code:
-            codes.append(code)
-        prev_code = code
-    result = first + "".join(codes)
-    result = (result + "000")[:max(1, int(length))]
-    return result
+def soundex(name):
+    "كود سونيكس لاسم إنجليزي."
+    text = "".join(ch for ch in str(name).lower() if ch.isalpha())
+    if not text:
+        return "0000"
+    first = text[0].upper()
+    digits = []
+    previous_code = CODES.get(text[0], "")
+    for char in text[1:]:
+        code = CODES.get(char, "")
+        if code and code != previous_code:
+            digits.append(code)
+        if char not in "hw":
+            previous_code = code
+    digits = "".join(digits)[:3]
+    return (first + digits + "000")[:4]
 
 
-def sounds_like(a, b, length=4):
-    "هل ترميزان متساويان؟"
-    return soundex(a, length) == soundex(b, length) != ""
+def soundex_equal(a, b):
+    "هل الكودان متطابقان؟"
+    return soundex(a) == soundex(b)
 
 
-def arabic_soundex(text, length=5):
-    "نسخة عربية مبسطة: أول حرف + رموز متمايزة."
-    data = str(text or "").strip()
-    if not data:
-        return ""
-    first = data[0]
-    codes = []
-    prev = _AR_CODES.get(first, "")
-    for ch in data[1:]:
-        code = _AR_CODES.get(ch, "")
-        if code and code != prev:
-            codes.append(code)
-        if ch not in _AR_CODES:
-            prev = ""
-            continue
-        prev = code
-    result = first + "".join(codes)
-    return result[:max(1, int(length))]
+def soundex_distance(a, b):
+    "عدد خانات سونيكس المختلفة."
+    code_a = soundex(a)
+    code_b = soundex(b)
+    return sum(1 for x, y in zip(code_a, code_b) if x != y)
 
 
-def arabic_sounds_like(a, b, length=5):
-    "مقارنة ترميزين عربيين."
-    return arabic_soundex(a, length) == arabic_soundex(b, length) != ""
-
-
-def group_by_soundex(names, length=4):
-    "يجمع أسماء حسب الترميز الصوتي."
+def group_by_soundex(names):
+    "يجمع الأسماء حسب الكود."
     groups = {}
     for name in names:
-        key = soundex(name, length)
-        if key:
-            groups.setdefault(key, []).append(name)
+        code = soundex(name)
+        groups.setdefault(code, []).append(name)
     return groups
 
 
-def phonetic_candidates(query, names, length=4):
-    "كل الأسماء ذات الترميز نفسه."
-    key = soundex(query, length)
-    if not key:
-        return []
-    return [n for n in names if soundex(n, length) == key]
+def soundex_map(names):
+    "خريطة اسم إلى كود."
+    return {name: soundex(name) for name in names}
 
 
-__all__ = [
-    "soundex", "sounds_like", "arabic_soundex", "arabic_sounds_like",
-    "group_by_soundex", "phonetic_candidates",
-]
+__all__ = ["soundex", "soundex_equal", "soundex_distance", "group_by_soundex", "soundex_map"]
