@@ -18,8 +18,8 @@ class EmojiReactionModel(private val allowed: List<String> = listOf("👍", "❤
 
     fun counts(msgId: String): List<Pair<String, Int>> =
         (byMessage[msgId] ?: emptyMap()).values.groupingBy { it }.eachCount()
-            .entries.sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.key })
-            .map { Pair(it.key, it.second) }
+            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .map { Pair(it.key, it.value) }
 
     fun userReaction(msgId: String, user: String): String? = byMessage[msgId]?.get(user)
 
