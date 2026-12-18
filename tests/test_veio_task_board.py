@@ -12,6 +12,7 @@ from modules.foundation.events import EventBus, EventError
 from modules.core.veio_task_board import (MAX_DECISIONS, MAX_TASKS,
                                           TaskBoard, TaskBoardError, bucket_of)
 from modules.ui.taskboard_bridge import format_snapshot
+from modules.ui.i18n import translate_text
 
 
 def _board(store=None):
@@ -416,3 +417,11 @@ def test_taskboard_sidebar_lists_reconciliation_tasks_safely():
     assert 'مهام تحتاج مصالحة' in rendered
     assert '&lt;مهمة&gt; تحتاج مصالحة' in rendered
     assert '<مهمة>' not in rendered
+
+
+def test_taskboard_reconciliation_labels_have_english_translations():
+    assert translate_text("مهام تحتاج مصالحة", "en") == "Tasks requiring reconciliation"
+    assert translate_text("ملغاة — أثر خارجي غير محسوم", "en") == (
+        "Cancelled — external effect unresolved"
+    )
+    assert translate_text("بانتظار المصالحة", "en") == "Awaiting reconciliation"
