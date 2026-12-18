@@ -1040,7 +1040,7 @@ except Exception as _agent_bind_error:
 # فوق المنسق والموجّه الموجودين — لا منسق ثانٍ ولا موجّه ثانٍ.
 TEAM_RUNTIME = None
 try:
-    from agents.luna_team_runtime import configure as _configure_team_runtime
+    from modules.core.agents.luna_team_runtime import configure as _configure_team_runtime
     TEAM_RUNTIME = _configure_team_runtime(
         orchestrator=AGENT_ORCHESTRATOR, router=MODEL_ROUTER,
         allow_cloud_fn=_luna_allow_cloud, memory=MEMORY_PLUS,
@@ -1052,7 +1052,7 @@ except Exception as _team_runtime_error:
 # تُقرأ داخل كل طلب (per-request routing)، بلا أي configure عالمي.
 MULTI_PROVIDER_TEAM = None
 try:
-    from agents.luna_multi_provider_team import MultiProviderTeam
+    from modules.core.agents.luna_multi_provider_team import MultiProviderTeam
     MULTI_PROVIDER_TEAM = MultiProviderTeam(MODEL_ROUTER, allow_cloud_fn=_luna_allow_cloud)
 except Exception as _multi_provider_error:
     LOK.audit('multi_provider_team_init_failed', {'error': str(_multi_provider_error)[:250]})
@@ -1062,7 +1062,7 @@ except Exception as _multi_provider_error:
 _CONTROL_LOCK = None
 COMPUTER_CONTROL = None
 try:
-    from agents.computer_control_facade import ComputerControlFacade
+    from modules.core.agents.computer_control_facade import ComputerControlFacade
     from modules.core.features.veio_control_lock import CONTROL_LOCK
     # One process-wide input lock for UI workers, agent tools, and native drivers.
     _CONTROL_LOCK = CONTROL_LOCK
