@@ -79,3 +79,24 @@ def test_agent_page_adds_user_request_before_durable_dispatch():
     assert match
     block = match.group(0)
     assert block.index("add_chat_message('أنت', task)") < block.index("_launch_tool_agent(task)")
+
+
+def test_task_approval_and_terminal_events_are_scoped_to_durable_tool_tasks():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "if len(source_parts) < 3 or source_parts[0] != 'task':" in source
+    assert "if str(meta.get('mode') or '') != 'tools':" in source
+    assert source.count("if not details.get('managed'):") >= 4
+
+
+def test_busy_state_tracks_all_active_durable_tool_tasks():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    match = re.search(
+        r"def _sync_durable_agent_busy\(\):.*?(?=\n\s*def _durable_agent_progress)",
+        source,
+        re.DOTALL,
+    )
+    assert match
+    block = match.group(0)
+    assert "_DURABLE_AGENT_RUNTIME.overview().get('tasks', [])" in block
+    assert "durable.get('reconciliation_required')" in block
+    assert "outcome_state" in block
