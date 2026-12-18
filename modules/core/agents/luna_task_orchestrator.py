@@ -813,12 +813,18 @@ class AgentTaskOrchestrator:
                             'key': str(spec.get('key') or ''),
                         })
                 if user_cancelled:
-                    return {
+                    outcome = {
                         'task_id': tid, 'ran': False,
                         'state': 'cancelled_needs_reconciliation',
                         'verified': False,
                         'reason': 'task was cancelled; uncertain external effect requires reconciliation',
                     }
+                    self._record_outcome(tid, meta, outcome)
+                    self._publish('task.cancelled', {
+                        'task_id': tid,
+                        'reason': str(meta.get('cancel_reason') or 'cancelled by user')[:120],
+                    })
+                    return outcome
                 self._park(tid, meta)
                 return {
                     'task_id': tid, 'ran': False,
@@ -905,6 +911,11 @@ class AgentTaskOrchestrator:
             runner_cancelled = bool(self._runner.cancel(tid, reason=safe_reason))
         except Exception:
             runner_cancelled = False
+        runner_snapshot = self._runner.get(tid) or {}
+        running_in_flight = (
+            str(runner_snapshot.get('state') or '') == ORCH_RUNNING
+            and bool(runner_snapshot.get('cancel_requested'))
+        )
         meta = self.load_meta(tid)
         journal_id = int(meta.get('journal_id') or 0) if meta else 0
         lifecycle_cancelled = False
@@ -920,8 +931,9 @@ class AgentTaskOrchestrator:
                 fresh_meta['cancel_reason'] = safe_reason or 'cancelled by user'
                 self._write_meta(tid, fresh_meta)
                 meta = fresh_meta
-            self._publish('task.cancelled', {
-                'task_id': tid, 'reason': safe_reason or 'cancelled by user'})
+            if not running_in_flight:
+                self._publish('task.cancelled', {
+                    'task_id': tid, 'reason': safe_reason or 'cancelled by user'})
         return {'task_id': tid, 'queue_cancelled': queued,
                 'runner_cancelled': runner_cancelled,
                 'lifecycle_cancelled': lifecycle_cancelled}
