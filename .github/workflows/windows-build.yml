@@ -145,6 +145,9 @@ jobs:
       - name: Test Qt fallback avatar numeric bounds
         run: python -m pytest tests/test_luna_avatar_clamp.py -q
 
+      - name: Test Windows startup initialization order
+        run: python -m pytest tests/test_windows_startup_marker_order.py -q
+
       - name: Ruff checks for newly added code and tests
         run: >-
           python -m ruff check
@@ -300,6 +303,7 @@ jobs:
           tests/test_avatar_windows_calibration.py
           tests/test_persona_eval.py
           tests/test_luna_avatar_clamp.py
+          tests/test_windows_startup_marker_order.py
           modules/core/core_vision/lok_visual_avatar.py
           modules/avatar3d/tools/blender/inspect-metaperson-fbx.py
           tests/test_metaperson_fbx_intake.py
