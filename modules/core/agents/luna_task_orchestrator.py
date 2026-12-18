@@ -1010,6 +1010,17 @@ class AgentTaskOrchestrator:
                 meta.get('cancel_requested') or durable_snapshot.get('cancel_requested')
             )
             if user_cancelled:
+                loaded = self._runner.get(task_id)
+                if loaded is None:
+                    try:
+                        loaded_task = self._runner.resume_task(task_id)
+                        durable_snapshot = loaded_task.to_dict()
+                    except DurableRunnerError:
+                        summary['unreadable'] += 1
+                        continue
+                else:
+                    durable_snapshot = loaded
+
                 previous_journal = int(meta.get('journal_id') or 0)
                 if not meta.get('cancel_requested'):
                     meta['cancel_requested'] = True
