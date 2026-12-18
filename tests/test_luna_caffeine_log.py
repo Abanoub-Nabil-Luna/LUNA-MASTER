@@ -5,49 +5,61 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_caffeine_log import (
-    day_total,
-    drink_mg,
-    remaining_allowance,
-    safe_check,
-    strongest,
+    caffeine_mg,
+    daily_limit_ok,
+    daily_total,
+    remaining_after,
+    safe_cutoff,
 )
 
 
-def test_drink_mg():
-    assert drink_mg("coffee") == 95
-    assert drink_mg("tea", 2) == 94
-    assert drink_mg("coffee", 0) == 0
+def test_caffeine_mg():
+    assert caffeine_mg("coffee") == 95
+    assert caffeine_mg("tea") == 45
     try:
-        drink_mg("lemonade")
+        caffeine_mg("juice")
         assert False
     except KeyError:
         pass
 
 
-def test_day_total():
-    assert day_total([("coffee", 2), ("tea", 1)]) == 237
-    assert day_total([]) == 0
-    assert day_total([("cola", 1)]) == 34
-
-
-def test_safe_check():
-    assert safe_check(400) is True
-    assert safe_check(401) is False
-    assert safe_check(0) is True
+def test_daily_total():
+    assert daily_total(["coffee", "tea"]) == 140
+    assert daily_total([]) == 0
     try:
-        safe_check(-1)
+        daily_total(["juice"])
+        assert False
+    except KeyError:
+        pass
+
+
+def test_daily_limit_ok():
+    assert daily_limit_ok(400) is True
+    assert daily_limit_ok(401) is False
+    assert daily_limit_ok(300, 250) is False
+    try:
+        daily_limit_ok(-1)
         assert False
     except ValueError:
         pass
 
 
-def test_remaining_allowance():
-    assert remaining_allowance(300) == 100.0
-    assert remaining_allowance(450) == 0.0
-    assert remaining_allowance(0) == 400.0
+def test_remaining_after():
+    assert remaining_after("coffee", 0) == 95.0
+    assert remaining_after("coffee", 5) == 47.5
+    assert remaining_after("coffee", 10) == 23.8
+    try:
+        remaining_after("coffee", -1)
+        assert False
+    except ValueError:
+        pass
 
 
-def test_strongest():
-    assert strongest([("tea", 1), ("coffee", 1)]) == "coffee"
-    assert strongest([("cola", 2), ("tea", 1)]) == "tea"
-    assert strongest([]) is None
+def test_safe_cutoff():
+    assert safe_cutoff(23) == 17
+    assert safe_cutoff(23, 8) == 15
+    try:
+        safe_cutoff(24)
+        assert False
+    except ValueError:
+        pass
