@@ -166,6 +166,7 @@ def test_read_page_allows_user_url_and_search_result_urls():
 def test_cancellation_after_permission_grant_blocks_tool_dispatch():
     calls = []
     stopped = {"value": False}
+    revoked = []
 
     def grant_permission(permission, description):
         assert permission == "network"
@@ -187,6 +188,7 @@ def test_cancellation_after_permission_grant_blocks_tool_dispatch():
         confirm=lambda _question: True,
         should_stop=lambda: stopped["value"],
         grant_permission=grant_permission,
+        revoke_pending_permissions=lambda: revoked.append("revoked"),
     )
 
     observation, ok = agent._call_tool("mcp_list_tools", {"server": "demo"})
@@ -194,6 +196,7 @@ def test_cancellation_after_permission_grant_blocks_tool_dispatch():
     assert not ok
     assert observation == "DENIED: task was cancelled before tool dispatch"
     assert calls == []
+    assert revoked == ["revoked"]
 
 
 def test_tool_dispatch_fails_closed_when_cancellation_state_cannot_be_read():
@@ -218,3 +221,31 @@ def test_tool_dispatch_fails_closed_when_cancellation_state_cannot_be_read():
     assert not ok
     assert observation == "DENIED: cancellation state could not be verified"
     assert calls == []
+
+
+def test_unused_one_shot_tool_grant_is_revoked_after_dispatch():
+    calls = []
+    revoked = []
+    tool = Tool(
+        "mcp_list_tools",
+        "list the tools on one MCP server",
+        {"server": "server name"},
+        lambda args: calls.append(args) or "listed",
+        risk="write",
+        permission="network",
+    )
+    agent = ToolAgent(
+        Script(),
+        [tool],
+        confirm=lambda _question: True,
+        should_stop=lambda: False,
+        grant_permission=lambda _permission, _description: True,
+        revoke_pending_permissions=lambda: revoked.append("revoked"),
+    )
+
+    observation, ok = agent._call_tool("mcp_list_tools", {"server": "demo"})
+
+    assert ok is True
+    assert observation == "listed"
+    assert calls == [{"server": "demo"}]
+    assert revoked == ["revoked"]
