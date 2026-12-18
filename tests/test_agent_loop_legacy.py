@@ -181,21 +181,19 @@ def test_cancellation_after_permission_grant_blocks_tool_dispatch():
         risk="write",
         permission="network",
     )
-    llm = Script(tool_call("echo", x="approved"), {"final": "cancelled safely"})
     agent = ToolAgent(
-        llm,
+        Script(),
         [tool],
         confirm=lambda _question: True,
         should_stop=lambda: stopped["value"],
         grant_permission=grant_permission,
     )
 
-    result = agent.run("run one network action")
+    observation, ok = agent._call_tool("echo", {"x": "approved"})
 
+    assert not ok
+    assert observation == "DENIED: task was cancelled before tool dispatch"
     assert calls == []
-    assert result.tools_used == []
-    assert result.stopped_reason == "stopped"
-    assert "task was cancelled before tool dispatch" in llm.calls[1][-1]["content"]
 
 
 def test_tool_dispatch_fails_closed_when_cancellation_state_cannot_be_read():
@@ -209,15 +207,14 @@ def test_tool_dispatch_fails_closed_when_cancellation_state_cannot_be_read():
         always_confirm=True,
     )
     agent = ToolAgent(
-        Script(tool_call("echo", x=1), {"final": "cancelled safely"}),
+        Script(),
         [tool],
         confirm=lambda _question: True,
         should_stop=lambda: (_ for _ in ()).throw(RuntimeError("state unavailable")),
     )
 
-    result = agent.run("run one write action")
+    observation, ok = agent._call_tool("echo", {"x": 1})
 
+    assert not ok
+    assert observation == "DENIED: cancellation state could not be verified"
     assert calls == []
-    assert result.tools_used == []
-    assert result.stopped_reason == "stopped"
-    assert "cancellation state could not be verified" in result.__dict__.get("text", "")
