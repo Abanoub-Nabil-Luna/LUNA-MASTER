@@ -122,6 +122,9 @@ def test_durable_agent_reaps_unused_central_permission_grants():
     executor_block = source[executor_start:executor_end]
     assert "pending_permission_grant_ids = []" in executor_block
     assert "approvals.revoke(" in executor_block
+    assert "pending_permission_grant_ids[:] = still_pending" in executor_block
+    assert "still_pending.append(approval_id)" in executor_block
+    assert "pending_permission_grant_ids.clear()" not in executor_block
     assert "grant_permission=_grant_durable_tool_permission" in executor_block
     assert "revoke_pending_permissions=_revoke_durable_tool_permissions" in executor_block
     assert "finally:\n                _revoke_durable_tool_permissions()" in executor_block
