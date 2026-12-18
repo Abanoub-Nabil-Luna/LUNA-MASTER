@@ -9661,6 +9661,49 @@ if _background_host_enabled:
         _taskboard_panel = build_taskboard_panel()
         chat_layout.addWidget(_taskboard_panel)
 
+        def _sync_durable_agent_busy():
+            active = False
+            try:
+                if _DURABLE_AGENT_RUNTIME is not None:
+                    for row in _DURABLE_AGENT_RUNTIME.overview().get('tasks', []):
+                        task_id = str(row.get('id') or '')
+                        if not task_id:
+                            continue
+                        status = _DURABLE_AGENT_RUNTIME.status(task_id)
+                        meta = status.get('meta') or {}
+                        if str(meta.get('mode') or '') != 'tools':
+                            continue
+                        durable = status.get('durable') or {}
+                        state = str(durable.get('state') or '').casefold()
+                        outcome = meta.get('last_outcome')
+                        outcome_state = (
+                            str(outcome.get('state') or '').casefold()
+                            if isinstance(outcome, dict) else ''
+                        )
+                        if state in {'completed', 'failed', 'cancelled'}:
+                            continue
+                        if outcome_state in {
+                            'completed', 'failed', 'cancelled',
+                            'verification_failed', 'error',
+                        }:
+                            continue
+                        if durable.get('reconciliation_required'):
+                            continue
+                        active = True
+                        break
+            except Exception as exc:
+                LOK.audit('durable_agent_busy_sync_failed', {
+                    'error': type(exc).__name__,
+                })
+            for legacy_worker in (computer_agent_worker, council_worker, worker):
+                try:
+                    if legacy_worker is not None and not legacy_worker.isFinished():
+                        active = True
+                        break
+                except Exception:
+                    continue
+            set_busy(active)
+
         def _durable_agent_progress(task_id, session_id, message):
             if str(active_session().get('id', '') or '') == str(session_id or ''):
                 add_chat_message('LOKY', '⚙️ ' + str(message), '#8fd3ff', save=False)
@@ -9689,7 +9732,7 @@ if _background_host_enabled:
                 notify_if_background(
                     'VEIO — اكتملت مهمة مستقلة',
                     'المهمة ' + str(task_id) + ' اكتملت، لكن المحادثة الأصلية لم تعد متاحة.')
-            set_busy(False)
+            _sync_durable_agent_busy()
 
         def _durable_agent_failure(task_id, session_id, reason):
             message = 'توقفت المهمة ' + str(task_id) + ': ' + str(reason)
@@ -9697,7 +9740,7 @@ if _background_host_enabled:
                 add_chat_message('LOKY', '⚠️ ' + message, '#ffcc66')
             else:
                 notify_if_background('VEIO — مهمة تحتاج مراجعة', message[:240])
-            set_busy(False)
+            _sync_durable_agent_busy()
 
         def _resolve_durable_approval(request_id, approved):
             try:
