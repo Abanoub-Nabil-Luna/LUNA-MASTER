@@ -49,3 +49,31 @@ def test_agent_execution_bridge_uses_queued_qt_safe_signals():
     assert "progressRequested = Signal(str, str, str)" in source
     assert "self.confirmationRequested.connect(self._handle_confirmation)" in source
     assert "self.approvalRequested.connect(self._handle_approval)" in source
+
+
+
+def test_legacy_tool_agent_entry_point_is_a_durable_compatibility_wrapper():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    match = re.search(
+        r"def _launch_tool_agent\(task, mode_decision=None\):"
+        r".*?(?=\ndef _launch_eval\(\):)",
+        source,
+        re.DOTALL,
+    )
+    assert match, "all legacy ToolAgent callers must retain a compatibility entry point"
+    wrapper = match.group(0)
+    assert "_submit_durable_agent_task(task, mode_decision=mode_decision)" in wrapper
+    assert "ToolAgentWorker(" not in wrapper
+
+
+def test_agent_page_adds_user_request_before_durable_dispatch():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    match = re.search(
+        r"def launch_agent_from_page\(visual=False\):"
+        r".*?(?=\npages\.currentChanged\.connect\(sync_agent_state_badge\))",
+        source,
+        re.DOTALL,
+    )
+    assert match
+    block = match.group(0)
+    assert block.index("add_chat_message('أنت', task)") < block.index("_launch_tool_agent(task)")
