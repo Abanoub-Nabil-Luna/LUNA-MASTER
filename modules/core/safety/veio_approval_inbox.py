@@ -237,7 +237,13 @@ class ApprovalInbox:
             req.status = 'cancelled'
             req.resolved_at = _now_utc().isoformat()
             req.decision_reason = safe_reason
-            return req.to_dict()
+            result = req.to_dict()
+        self._bus.publish(
+            'approval.resolved',
+            {'request_id': req.id, 'decision': 'cancelled'},
+            source='approval_inbox',
+        )
+        return result
 
     def authorize(self, request_id: str, *, action: str | None = None) -> ApprovalRequest:
         """البوابة الوحيدة قبل تنفيذ الفعل: تتحقق من الطلب ثم تستهلك الموافقة المركزية.
