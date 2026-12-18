@@ -1,0 +1,51 @@
+# -*- coding: utf-8 -*-
+"""Static contract checks for the desktop application's durable agent dispatch."""
+from pathlib import Path
+import re
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_natural_agent_requests_are_sent_to_durable_runtime_not_legacy_worker():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    match = re.search(
+        r"# Automatic capability orchestration: all agent-routed natural requests now"
+        r".*?(?=\n\s*# رقاقة Team)",
+        source,
+        re.DOTALL,
+    )
+    assert match, "the automatic agent route must remain explicit in send_message()"
+    route = match.group(0)
+    assert "_submit_durable_agent_task(full_message" in route
+    assert "_launch_tool_agent(" not in route
+
+
+def test_background_execution_is_default_on_and_can_be_explicitly_disabled():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "os.environ.get('VEIO_BACKGROUND_HOST', '1')" in source
+    assert "'0', 'false', 'off', 'no'" in source
+    assert "AgentExecutionRuntime(" in source
+    assert "_background_host.start()" in source
+
+
+def test_durable_agent_requires_final_verification_and_keeps_approval_gates():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    runtime = (ROOT / "modules/core/agents/veio_agent_execution_runtime.py").read_text(
+        encoding="utf-8"
+    )
+    assert "verify='always'" in source
+    assert "result.verified is not True" in source
+    assert "TaskExecutionInterrupted" in source
+    assert '"external": True' in runtime
+    assert '"permission": "plugin_execute"' in runtime
+    assert "_background_host.approvals.resolve(" in source
+
+
+def test_agent_execution_bridge_uses_queued_qt_safe_signals():
+    source = (ROOT / "modules/ui/agent_execution_bridge.py").read_text(encoding="utf-8")
+    assert "class AgentExecutionBridge(QObject)" in source
+    assert "confirmationRequested = Signal(object, str)" in source
+    assert "progressRequested = Signal(str, str, str)" in source
+    assert "self.confirmationRequested.connect(self._handle_confirmation)" in source
+    assert "self.approvalRequested.connect(self._handle_approval)" in source
