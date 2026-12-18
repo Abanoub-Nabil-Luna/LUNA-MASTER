@@ -46,6 +46,23 @@ def test_feature_center_services_are_bound_before_page_construction_and_rebound(
     )
 
 
+def test_integrations_center_services_are_bound_before_page_construction_and_rebound():
+    tree = _main_tree()
+    bind_lines = [call.lineno for call in _top_level_calls(
+        tree, "_bind_integrations_center_page_services"
+    )]
+    page_lines = [call.lineno for call in _top_level_calls(
+        tree, "open_integrations_center"
+    )]
+
+    assert len(bind_lines) == 2, "integrations center must be pre-bound and rebound"
+    assert len(page_lines) == 1, "expected one integrations-center page construction"
+    assert bind_lines[0] < page_lines[0] < bind_lines[1], (
+        "integrations helpers must be available before open_integrations_center(), "
+        "then rebound to the created page"
+    )
+
+
 def test_semantic_memory_refresh_occurs_only_after_service_binding():
     tree = _main_tree()
     bind_lines = [call.lineno for call in _top_level_calls(
