@@ -9346,14 +9346,6 @@ window.showMaximized()
 if PARTIAL_FEATURES.state.get('wake_word_enabled', False):
     QTimer.singleShot(1200, start_wake_word_listener)
 LOK.audit('application_start', {'version': 'integrated-foundation-2026.11'})
-# Genuine startup-health marker for the Windows smoke test: written only after
-# the window is shown, the system prompt is built and the event loop is about
-# to run - not merely "the process is alive".
-LOK.audit('application_startup_complete', {
-    'status': 'ready',
-    'app_foundation': APP_FOUNDATION is not None,
-    'execution_gate': _EXECUTION_GATE is not None,
-})
 # التعلم المستقل يبدأ عند ضغط المستخدم على زر التشغيل فقط.
 # ربط عمال الخلفية المستخرجة (المرحلة الثالثة): بعد اكتمال كل تهيئة الإقلاع.
 _bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
@@ -9715,4 +9707,12 @@ pages.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 settings_tabs.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 settings_manage_tabs.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 
+# Final startup-health marker for the packaged Windows smoke test.
+# Keep this immediately before app.exec(): all window, page, service, worker,
+# optional-host and runtime-observer initialization must have completed first.
+LOK.audit('application_startup_complete', {
+    'status': 'ready',
+    'app_foundation': APP_FOUNDATION is not None,
+    'execution_gate': _EXECUTION_GATE is not None,
+})
 sys.exit(app.exec())
