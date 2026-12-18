@@ -5,50 +5,51 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_rest_timer import (
-    interval_breakdown,
-    next_rest_suggestion,
+    rest_progress,
     rest_seconds,
-    total_session_time,
+    session_time,
+    timer_display,
+    total_rest,
 )
 
 
-def test_presets():
-    assert rest_seconds("light") == 45
-    assert rest_seconds("heavy") == 180
+def test_rest_seconds():
+    assert rest_seconds("strength") == 180
+    assert rest_seconds("endurance") == 45
     try:
-        rest_seconds("x")
+        rest_seconds("cardio")
+        assert False
+    except KeyError:
+        pass
+
+
+def test_total_rest():
+    assert total_rest(4, "hypertrophy") == 270
+    assert total_rest(1, "hypertrophy") == 0
+    assert total_rest(0, "strength") == 0
+
+
+def test_session_time():
+    assert session_time(3, 60, "endurance") == 255
+    try:
+        session_time(0, 60, "strength")
         assert False
     except ValueError:
         pass
 
 
-def test_breakdown():
-    result = interval_breakdown(300, 40, 20)
-    assert result == {"cycles": 5, "leftover_work": 0, "leftover_rest": 0}
-    result = interval_breakdown(310, 40, 20)
-    assert result == {"cycles": 5, "leftover_work": 10, "leftover_rest": 0}
+def test_timer_display():
+    assert timer_display(90) == "1:30"
+    assert timer_display(45) == "0:45"
+    assert timer_display(3600) == "60:00"
     try:
-        interval_breakdown(0, 40, 20)
+        timer_display(-1)
         assert False
     except ValueError:
         pass
 
 
-def test_suggestion():
-    assert next_rest_suggestion(100, True) == 125
-    assert next_rest_suggestion(100, False) == 100
-    try:
-        next_rest_suggestion(0, False)
-        assert False
-    except ValueError:
-        pass
-
-
-def test_session():
-    assert total_session_time(3, 60, 30) == 240
-    assert total_session_time(1, 60, 30) == 60
-    try:
-        total_session_time(0, 60, 30)
-        assert False
-    except ValueError:
-        pass
+def test_rest_progress():
+    assert rest_progress(45, "endurance") == 100.0
+    assert rest_progress(22, "endurance") == 48.9
+    assert rest_progress(0, "strength") == 0.0

@@ -1,57 +1,61 @@
 """luna_rest_timer — مؤقت الراحة.
 
-فترات راحة بين التمارين. مكتبة قياسية فقط.
+إدارة فترات الراحة بين المجموعات. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-
-def rest_seconds(intensity):
-        "زمن الراحة المقترح حسب الشدة."
-        intensity = str(intensity).lower()
-        presets = {"light": 45, "moderate": 90, "heavy": 180}
-        if intensity not in presets:
-                raise ValueError("unknown intensity")
-        return presets[intensity]
+REST_BY_GOAL = {
+    "strength": 180,
+    "hypertrophy": 90,
+    "endurance": 45,
+}
 
 
-def interval_breakdown(total_seconds, work, rest):
-        "يفكك مدة لدورات عمل/راحة."
-        total_seconds = int(total_seconds)
-        work = int(work)
-        rest = int(rest)
-        if total_seconds <= 0 or work <= 0 or rest < 0:
-                raise ValueError("bad inputs")
-        cycle = work + rest
-        full_cycles = total_seconds // cycle
-        remainder = total_seconds - full_cycles * cycle
-        return {
-                "cycles": full_cycles,
-                "leftover_work": min(remainder, work),
-                "leftover_rest": max(remainder - work, 0),
-        }
+def rest_seconds(goal):
+        "ثواني الراحة."
+        if goal not in REST_BY_GOAL:
+                raise KeyError("unknown goal")
+        return REST_BY_GOAL[goal]
 
 
-def next_rest_suggestion(last_rest, felt_tired):
-        "يقترح زمن راحة تالٍ."
-        last_rest = int(last_rest)
-        if last_rest <= 0:
-                raise ValueError("bad rest")
-        if felt_tired:
-                return round(last_rest * 1.25)
-        return last_rest
-
-
-def total_session_time(sets, work, rest):
-        "زمن الجلسة الكلي."
+def total_rest(sets, goal):
+        "إجمالي الراحة."
         sets = int(sets)
-        work = int(work)
-        rest = int(rest)
-        if sets <= 0 or work <= 0 or rest < 0:
-                raise ValueError("bad inputs")
-        return sets * work + (sets - 1) * rest
+        if sets < 0:
+                raise ValueError("negative sets")
+        return max(sets - 1, 0) * rest_seconds(goal)
+
+
+def session_time(sets, work_sec, goal):
+        "زمن الجلسة كاملًا."
+        sets = int(sets)
+        work_sec = int(work_sec)
+        if sets <= 0 or work_sec < 0:
+                raise ValueError("bad input")
+        return sets * work_sec + total_rest(sets, goal)
+
+
+def timer_display(seconds):
+        "عرض المؤقت."
+        seconds = int(seconds)
+        if seconds < 0:
+                raise ValueError("negative seconds")
+        minutes = seconds // 60
+        rest = seconds % 60
+        return str(minutes) + ":" + str(rest).zfill(2)
+
+
+def rest_progress(elapsed, goal):
+        "تقدم الراحة."
+        elapsed = int(elapsed)
+        total = rest_seconds(goal)
+        if elapsed < 0:
+                raise ValueError("negative elapsed")
+        return round(min(elapsed / total * 100.0, 100.0), 1)
 
 
 __all__ = [
-    "rest_seconds", "interval_breakdown", "next_rest_suggestion", "total_session_time",
+    "REST_BY_GOAL", "rest_seconds", "total_rest",
+    "session_time", "timer_display", "rest_progress",
 ]
