@@ -5092,7 +5092,7 @@ _ACTIVE_AGENT_TASK_IDS = {}
 
 
 def cancel_active_agent_tasks():
-    """Stop active tool/computer workers and release any pending confirmation wait."""
+    """Cancel legacy workers and every queued/running durable agent task."""
     workers = (
         ('tools', tool_agent_worker),
         ('computer', computer_agent_worker),
@@ -5112,8 +5112,22 @@ def cancel_active_agent_tasks():
                 requested += 1
         except Exception:
             continue
+
+    runtime = globals().get('_DURABLE_AGENT_RUNTIME')
+    if runtime is not None:
+        try:
+            for durable_task in runtime.overview().get('tasks', []):
+                task_id = str(durable_task.get('id', '') or '')
+                state = str(durable_task.get('state', '') or '').casefold()
+                if task_id and state not in {'completed', 'cancelled', 'failed'}:
+                    outcome = runtime.cancel(task_id, 'user requested cancellation')
+                    if outcome.get('runner_cancelled') or outcome.get('queue_cancelled'):
+                        requested += 1
+            runtime.host.wake()
+        except Exception as exc:
+            LOK.audit('durable_agent_cancel_failed', {'error': type(exc).__name__})
     if requested:
-        return f'تم إرسال طلب إلغاء إلى {requested} عامل نشط.'
+        return f'تم إرسال طلب إلغاء إلى {requested} مهمة أو عامل نشط.'
     return 'لا توجد مهمة وكيل نشطة لإلغائها.'
 
 
@@ -5365,6 +5379,95 @@ def _launch_council(task):
         luna_status.hint('planning')
     set_busy(True)
     worker.start()
+    return True
+
+
+# Durable autonomous agent dispatch — ordinary task requests enter the shared host pipeline.
+_DURABLE_AGENT_RUNTIME = None
+_DURABLE_AGENT_UI_BRIDGE = None
+
+
+def _submit_durable_agent_task(task, mode_decision=None):
+    """Persist an ordinary task request before the independent host executes it."""
+    runtime = _DURABLE_AGENT_RUNTIME
+    if runtime is None or _DURABLE_AGENT_UI_BRIDGE is None:
+        add_chat_message(
+            'خطأ', 'محرك التنفيذ المستقل غير جاهز؛ لم يتم تشغيل وكيل غير دائم كبديل.',
+            '#ff7777')
+        return False
+    if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
+        add_chat_message(
+            'LOKY', 'وضع الخصوصية الخاص يمنع إرسال المهمة إلى الوكيل السحابي.',
+            '#ffcc66')
+        return False
+    if not _luna_model_is_ready():
+        add_chat_message(
+            'LOKY', 'مزود النموذج مش جاهز. راجع إعدادات مزودي الذكاء قبل بدء المهمة.',
+            '#ff7777')
+        return False
+
+    task_text = str(task or '').strip()
+    if not task_text:
+        add_chat_message('LOKY', 'اكتب المهمة المطلوبة أولًا.', '#ffcc66')
+        return False
+    if len(task_text.encode('utf-8')) > 38 * 1024:
+        add_chat_message(
+            'LOKY', 'حجم الطلب المرفق أكبر من حد المهمة الدائمة الحالي؛ قسّم الملفات أو أرسلها على أجزاء.',
+            '#ffcc66')
+        return False
+
+    context = '\n'.join(
+        f"{m.get('role')}: {str(m.get('content', ''))[:400]}"
+        for m in conversation_ref()[-6:]
+        if m.get('role') in ('user', 'assistant')
+    )[:1200]
+    mode_name = str(getattr(mode_decision, 'mode', '') or '')
+    mode_guidance = str(getattr(mode_decision, 'guidance', '') or '')[:800]
+    mode_label = str(getattr(mode_decision, 'label_ar', '') or '')[:80]
+    max_steps = 30 if mode_name == 'study' else (24 if mode_name == 'browser' else 16)
+    max_seconds = 360 if mode_name == 'study' else (300 if mode_name == 'browser' else 210)
+    payload = {
+        'task': task_text,
+        'context': context,
+        'session_id': str(active_session().get('id', '') or '')[:120],
+        'agent_level': str(PARTIAL_FEATURES.state.get('agent_level', 'ask') or 'ask'),
+        'mode': mode_name[:24],
+        'mode_label': mode_label,
+        'mode_guidance': mode_guidance,
+        'max_steps': max_steps,
+        'max_seconds': max_seconds,
+    }
+
+    # Keep the composer busy before waking the host so a very fast approval/result
+    # signal cannot race with the initial UI state.
+    set_busy(True)
+    try:
+        handle = runtime.submit_request(
+            goal=task_text[:500],
+            payload=payload,
+            priority=4,
+            mode='tools',
+        )
+    except Exception as exc:
+        set_busy(False)
+        LOK.audit('durable_agent_submit_failed', {'error': type(exc).__name__})
+        add_chat_message(
+            'خطأ', 'لم أقدر أسجل المهمة في المحرك الدائم: ' + type(exc).__name__,
+            '#ff7777')
+        return False
+
+    add_chat_message(
+        'LOKY',
+        '🧭 سجلت طلبك كمهمة مستقلة دائمة رقم '
+        + str(handle.get('task_id', ''))
+        + '. هتظهر في لوحة المهام، وهطلب موافقة لهذه المهمة قبل تشغيل الوكيل.',
+        '#8fd3ff',
+        save=False,
+    )
+    if _taskboard_panel is not None:
+        _taskboard_panel.show()
+    if 'luna_status' in globals():
+        luna_status.hint('planning')
     return True
 
 
@@ -7426,22 +7529,10 @@ def send_message():
             if result is not None:
                 LOK.audit('computer_command', {'command': message[:300], 'result': str(result)[:500]})
                 add_chat_message('LOKY', str(result), '#00d9ff'); speak_text(str(result)); return
-    # Automatic capability orchestration: explicit task requests are delegated to ToolAgent.
-    # Ordinary chat remains on the normal conversation path.
+    # Automatic capability orchestration: all agent-routed natural requests now
+    # become durable tasks. Ordinary chat remains on the normal conversation path.
     if not _team_requested and (should_route_to_agent(message, has_attachments=bool(attachments_ref())) or mode_decision.requires_agent):
-        if PARTIAL_FEATURES.state.get('privacy_mode') == 'private':
-            add_chat_message('LOKY', 'وضع الخصوصية الخاص يمنع تشغيل الوكيل السحابي. أقدر أنفّذ الأوامر المحلية المتاحة فقط.', '#ffcc66')
-            finish_attached_files()
-            return
-        if PARTIAL_FEATURES.state.get('agent_council', True):
-            try:
-                _complexity = classify_request(message).complexity
-            except Exception:
-                _complexity = None
-            if _complexity == 'complex' and COUNCIL_HINT_RE.search(message) and _launch_council(full_message):
-                finish_attached_files()
-                return
-        _launch_tool_agent(full_message, mode_decision=mode_decision)
+        _submit_durable_agent_task(full_message, mode_decision=mode_decision)
         finish_attached_files()
         return
 
@@ -9607,21 +9698,30 @@ _bind_worker_services(
     warm_up_asr=warm_up_asr,
     whisper_transcribe=whisper_transcribe,
 )
-# Proactive Core background host — opt-in and disabled by default.
-# The host shares the app's central EventBus/PermissionManager when APP_FOUNDATION
-# is available; the five poll sources register in needs_setup until the owner binds
-# accounts (no network before setup and explicit approval). TaskBoard mirrors the
-# same bus into a Qt-safe bridge panel.
+# Proactive Core + durable autonomous agent host.
+# Enabled by default in the Windows desktop app. Set VEIO_BACKGROUND_HOST=0
+# only for a deliberate diagnostic run without autonomous execution.
 _background_host = None
 _task_board = None
 _source_registry = None
 _taskboard_bridge = None
 _taskboard_panel = None
-if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
+_DURABLE_AGENT_RUNTIME = None
+_DURABLE_AGENT_UI_BRIDGE = None
+_AGENT_EXECUTION_EVENT_DISPOSERS = []
+
+_background_host_enabled = str(os.environ.get('VEIO_BACKGROUND_HOST', '1')).strip().lower() not in {
+    '0', 'false', 'off', 'no'
+}
+if _background_host_enabled:
     try:
         from modules.host.veio_background_host import BackgroundHost
         from modules.integration.veio_poll_sources import default_sources, register_into_host
         from modules.core.veio_task_board import TaskBoard
+        from modules.core.agents.veio_agent_execution_runtime import AgentExecutionRuntime
+        from modules.core.agents.luna_task_orchestrator import TaskExecutionInterrupted
+        from modules.ui.agent_execution_bridge import AgentExecutionBridge
+
         _central_bus = APP_FOUNDATION.bus if APP_FOUNDATION is not None else None
         _central_permissions = APP_FOUNDATION.permissions if APP_FOUNDATION is not None else None
         _background_host = BackgroundHost(
@@ -9643,14 +9743,248 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
         _taskboard_panel = build_taskboard_panel()
         chat_layout.addWidget(_taskboard_panel)
 
+        def _durable_agent_progress(task_id, session_id, message):
+            if str(active_session().get('id', '') or '') == str(session_id or ''):
+                add_chat_message('LOKY', '⚙️ ' + str(message), '#8fd3ff', save=False)
+
+        def _durable_agent_result(task_id, session_id, result):
+            if str(active_session().get('id', '') or '') == str(session_id or ''):
+                _on_agent_reply(result)
+            else:
+                notify_if_background(
+                    'VEIO — اكتملت مهمة مستقلة',
+                    'المهمة ' + str(task_id) + ' اكتملت. افتح المحادثة التي بدأتها لمراجعة النتيجة.')
+            set_busy(False)
+
+        def _durable_agent_failure(task_id, session_id, reason):
+            message = 'توقفت المهمة ' + str(task_id) + ': ' + str(reason)
+            if str(active_session().get('id', '') or '') == str(session_id or ''):
+                add_chat_message('LOKY', '⚠️ ' + message, '#ffcc66')
+            else:
+                notify_if_background('VEIO — مهمة تحتاج مراجعة', message[:240])
+            set_busy(False)
+
+        def _resolve_durable_approval(request_id, approved):
+            try:
+                _background_host.approvals.resolve(
+                    request_id,
+                    bool(approved),
+                    'approved by user for this task' if approved else 'denied by user',
+                )
+                _background_host.wake()
+            except Exception as exc:
+                LOK.audit('durable_agent_approval_resolution_failed', {
+                    'request_id': str(request_id)[:80],
+                    'error': type(exc).__name__,
+                })
+
+        _DURABLE_AGENT_UI_BRIDGE = AgentExecutionBridge(
+            confirm=_confirm_dialog,
+            resolve_approval=_resolve_durable_approval,
+            on_progress=_durable_agent_progress,
+            on_result=_durable_agent_result,
+            on_failure=_durable_agent_failure,
+        )
+
+        def _execute_durable_agent_step(step):
+            """Run one approved ToolAgent request inside the host, not the Qt thread."""
+            payload = getattr(step, 'payload', None)
+            if not isinstance(payload, dict):
+                raise ValueError('durable agent step payload is missing')
+            task_text = str(payload.get('task') or '').strip()
+            if not task_text:
+                raise ValueError('durable agent task text is empty')
+            step_id = str(getattr(step, 'id', '') or '')
+            task_id = step_id.rsplit('-step-', 1)[0]
+            if not task_id:
+                raise ValueError('durable agent task id is missing')
+            session_id = str(payload.get('session_id') or '')[:120]
+
+            def _task_state():
+                return _background_host.durable.get(task_id) or {}
+
+            def _should_stop():
+                current = _task_state()
+                return bool(
+                    LOK.emergency_stopped
+                    or _background_host.stop_requested()
+                    or current.get('cancel_requested')
+                    or current.get('state') == 'CANCELLED'
+                )
+
+            def _confirm_tool_action(question):
+                return _DURABLE_AGENT_UI_BRIDGE.ask_confirmation(
+                    str(question),
+                    timeout=180.0,
+                    should_stop=_should_stop,
+                )
+
+            def _progress(message):
+                _DURABLE_AGENT_UI_BRIDGE.progressRequested.emit(
+                    task_id, session_id, str(message)[:300])
+
+            def _journal_tool_event(event):
+                mapping = {
+                    'tool.call_started': 'tool_call_started',
+                    'tool.call_completed': 'tool_call_completed',
+                    'tool.call_failed': 'tool_call_failed',
+                }
+                kind = mapping.get(str(event.get('event', '')))
+                if kind is None:
+                    return
+                metadata = {'tool': str(event.get('tool', ''))[:100]}
+                if kind == 'tool_call_failed':
+                    metadata['error_type'] = str(event.get('error_type', ''))[:80]
+                try:
+                    record_chat_event(kind, session_id, **metadata)
+                except Exception:
+                    return
+
+            mode_name = str(payload.get('mode') or '')
+            guidance = str(payload.get('mode_guidance') or '')[:800]
+            context = str(payload.get('context') or '')[:1200]
+            if guidance:
+                context += (
+                    '\n\n[VEIO AUTO MODE: ' + str(payload.get('mode_label') or mode_name)[:80] + ']\n'
+                    + guidance
+                    + '\nهذا توجيه للمهمة فقط ولا يمنح أي صلاحيات إضافية.'
+                )
+            level = str(payload.get('agent_level') or 'ask')
+            if level not in ('read', 'ask', 'auto'):
+                level = 'ask'
+            try:
+                max_steps = max(1, min(int(payload.get('max_steps', 16)), 30))
+                max_seconds = max(30, min(int(payload.get('max_seconds', 210)), 360))
+            except (TypeError, ValueError, OverflowError):
+                max_steps, max_seconds = 16, 210
+
+            agent = ToolAgent(
+                llm=lambda messages, **kwargs: _luna_model_complete(messages, **kwargs),
+                tools=_build_agent_tools(False),
+                confirm=_confirm_tool_action,
+                progress=_progress,
+                should_stop=_should_stop,
+                level=level,
+                max_steps=max_steps,
+                max_seconds=max_seconds,
+                verify='always',
+                grant_permission=_grant_agent_permission,
+                tool_event_listener=_journal_tool_event,
+            )
+            result = agent.run(task_text, context)
+            current = _task_state()
+            if current.get('cancel_requested') or current.get('state') == 'CANCELLED':
+                return 'تم إلغاء المهمة بناءً على طلبك.'
+            if _background_host.stop_requested() or LOK.emergency_stopped:
+                raise TaskExecutionInterrupted()
+            if result.stopped_reason:
+                raise TaskExecutionInterrupted()
+            if result.verified is not True:
+                raise RuntimeError(
+                    'final independent verification did not pass; result was not marked complete'
+                )
+            notes = []
+            if result.tools_used:
+                notes.append('الأدوات: ' + '، '.join(result.tools_used))
+            notes.append('تم التحقق النهائي من النتيجة.')
+            return (str(result.text) + '\n\n' + ' • '.join(notes))[:3900]
+
+        _DURABLE_AGENT_RUNTIME = AgentExecutionRuntime(
+            host=_background_host,
+            lifecycle=AGENT_TASK_LIFECYCLE,
+            store_dir=Path('lok_data') / 'background_host' / 'agent_execution',
+            executor=_execute_durable_agent_step,
+        )
+
+        def _durable_task_details(task_id):
+            task = _background_host.durable.get(str(task_id)) or {}
+            steps = task.get('steps') or []
+            step = steps[-1] if steps else {}
+            payload = step.get('payload') or {}
+            return {
+                'session_id': str(payload.get('session_id') or '')[:120],
+                'result': str(step.get('result') or ''),
+                'state': str(task.get('state') or ''),
+            }
+
+        def _on_agent_approval_requested(event):
+            request_id = str(event.payload.get('request_id') or '')
+            approval = _background_host.approvals.get(request_id)
+            if not approval or approval.get('status') != 'pending':
+                return
+            source = str(approval.get('source') or '')
+            source_parts = source.split(':')
+            task_id = source_parts[1] if len(source_parts) > 1 else ''
+            question = (
+                'VEIO جاهز لتنفيذ مهمة مستقلة طلبتها.\\n\\n'
+                'المهمة: ' + str(approval.get('data_summary') or 'طلب تنفيذ من المحادثة')[:300] + '\\n'
+                'الإجراء: ' + str(approval.get('action') or '')[:180] + '\\n'
+                'النطاق: ' + str(approval.get('target') or '')[:160] + '\\n'
+                'الصلاحية: ' + str(approval.get('permission') or '')[:60] + '\\n\\n'
+                'الموافقة دي للمهمة الحالية فقط؛ أي أداة حساسة هتطلب موافقة منفصلة.'
+                '\\nهل تسمح ببدء التنفيذ؟'
+            )
+            _DURABLE_AGENT_UI_BRIDGE.approvalRequested.emit(
+                request_id, task_id, question)
+
+        def _on_durable_task_completed(event):
+            task_id = str(event.payload.get('task_id') or '')
+            details = _durable_task_details(task_id)
+            if details['result']:
+                _DURABLE_AGENT_UI_BRIDGE.resultRequested.emit(
+                    task_id, details['session_id'], details['result'])
+            else:
+                _DURABLE_AGENT_UI_BRIDGE.failureRequested.emit(
+                    task_id, details['session_id'],
+                    'تم إنهاء المحرك دون نتيجة نصية محفوظة.')
+
+        def _on_durable_task_failed(event):
+            task_id = str(event.payload.get('task_id') or '')
+            details = _durable_task_details(task_id)
+            reason = str(event.payload.get('error') or 'تعذر إكمال المهمة والتحقق منها')
+            _DURABLE_AGENT_UI_BRIDGE.failureRequested.emit(
+                task_id, details['session_id'], reason)
+
+        def _on_durable_task_cancelled(event):
+            task_id = str(event.payload.get('task_id') or '')
+            details = _durable_task_details(task_id)
+            reason = str(event.payload.get('reason') or 'تم إلغاء المهمة')
+            _DURABLE_AGENT_UI_BRIDGE.failureRequested.emit(
+                task_id, details['session_id'], reason)
+
+        def _on_durable_task_reconciliation(event):
+            task_id = str(event.payload.get('task_id') or '')
+            details = _durable_task_details(task_id)
+            reason = (
+                'توقفت المهمة بأمان بسبب انقطاع التنفيذ. لا يعاد تنفيذ الأثر تلقائيًا؛ '
+                'يلزم فحصه ومصالحته قبل الاستئناف.'
+            )
+            _DURABLE_AGENT_UI_BRIDGE.failureRequested.emit(
+                task_id, details['session_id'], reason)
+
+        _AGENT_EXECUTION_EVENT_DISPOSERS.extend([
+            _background_host.bus.subscribe('approval.requested', _on_agent_approval_requested),
+            _background_host.bus.subscribe('task.completed', _on_durable_task_completed),
+            _background_host.bus.subscribe('task.failed', _on_durable_task_failed),
+            _background_host.bus.subscribe('task.cancelled', _on_durable_task_cancelled),
+            _background_host.bus.subscribe(
+                'task.needs_reconciliation', _on_durable_task_reconciliation),
+        ])
+
         def _shutdown_background_host():
             stopped = True
             if _background_host is not None:
                 stopped = _background_host.stop(timeout=3.0)
             if not stopped:
                 LOK.audit('background_host_stop_timeout', {'timeout_seconds': 3.0})
-                # لا نغلق لوحة الأحداث بينما خيط المضيف قد يظل ناشرًا.
+                # Preserve TaskBoard subscriptions while a daemon host may still publish.
                 return
+            for dispose in list(_AGENT_EXECUTION_EVENT_DISPOSERS):
+                try:
+                    dispose()
+                except Exception:
+                    pass
+            _AGENT_EXECUTION_EVENT_DISPOSERS.clear()
             if _taskboard_bridge is not None:
                 _taskboard_bridge.stop()
             if _task_board is not None:
@@ -9667,16 +10001,23 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
             'poll_sources': _background_host.poll_sources(),
             'shared_bus': _central_bus is not None,
             'central_permissions': _central_permissions is not None,
-            'task_board': True})
+            'task_board': True,
+            'durable_agent_orchestrator': _background_host.orchestrator_attached(),
+            'autonomous_agent_default_enabled': True,
+        })
     except Exception as _bg_exc:
         LOK.audit('background_host_start_failed', {'error': repr(_bg_exc)[:200]})
-        # Roll back partially created resources if initialization fails after
-        # the host, bridge timer, or TaskBoard has already been constructed.
         if _background_host is not None:
             try:
                 _background_host.stop(timeout=3.0)
             except Exception as _cleanup_exc:
                 LOK.audit('background_host_cleanup_error', {'stage': 'host', 'error': type(_cleanup_exc).__name__})
+        for _dispose in list(_AGENT_EXECUTION_EVENT_DISPOSERS):
+            try:
+                _dispose()
+            except Exception:
+                pass
+        _AGENT_EXECUTION_EVENT_DISPOSERS.clear()
         if _taskboard_bridge is not None:
             try:
                 _taskboard_bridge.stop()
@@ -9697,6 +10038,8 @@ if os.environ.get('VEIO_BACKGROUND_HOST', '') == '1':
         _source_registry = None
         _taskboard_bridge = None
         _taskboard_panel = None
+        _DURABLE_AGENT_RUNTIME = None
+        _DURABLE_AGENT_UI_BRIDGE = None
 
 _accessibility_labeler = install_accessibility_autolabeler(window)
 _ui_runtime = UiInteractionRuntime(window)
