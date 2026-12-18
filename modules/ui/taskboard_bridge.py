@@ -75,6 +75,22 @@ def format_snapshot(snapshot: dict) -> str:
         lines.append(
             f'<b>{escape(_tr("المهام"))}</b> — {escape(_tr("لا مهام مرآة بعد"))}'
         )
+    reconciliation_tasks = [
+        task for task in snapshot.get('tasks', [])
+        if str(task.get('state', '')).casefold() == 'needs_reconciliation'
+    ]
+    if reconciliation_tasks:
+        lines.append(f'<b>{escape(_tr("مهام تحتاج مصالحة"))}</b>')
+        for task in reconciliation_tasks[:5]:
+            title = str(
+                task.get('goal') or task.get('task_id') or '?'
+            )[:100]
+            lines.append(f'• {escape(title)}')
+        if len(reconciliation_tasks) > 5:
+            lines.append(
+                f'• +{len(reconciliation_tasks) - 5} {escape(_tr("أخرى"))}'
+            )
+
     approvals = snapshot.get('pending_approvals', [])
     if approvals:
         lines.append(f'<b>{escape(_tr("موافقات معلقة"))}</b>')
