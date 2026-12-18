@@ -5,60 +5,65 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_meal_timing import (
-    gap_ok,
-    late_night_flag,
-    meal_for_hour,
-    meal_spacing,
-    meals_per_day,
+    build_schedule,
+    eating_window,
+    gap_hours,
+    next_meal,
+    regularity_score,
+    validate_hour,
 )
 
 
-def test_meal_for_hour():
-    assert meal_for_hour(7) == "breakfast"
-    assert meal_for_hour(13) == "lunch"
-    assert meal_for_hour(19) == "dinner"
-    assert meal_for_hour(4) == "snack"
-    assert meal_for_hour(23) == "snack"
+def test_validate_hour():
+    assert validate_hour(0) is True
+    assert validate_hour(23) is True
+    assert validate_hour(24) is False
+    assert validate_hour(-1) is False
+
+
+def test_build_schedule():
+    schedule = build_schedule({"breakfast": 8, "lunch": 13})
+    assert schedule == {"breakfast": 8, "lunch": 13}
     try:
-        meal_for_hour(24)
+        build_schedule({"breakfast": 25})
+        assert False
+    except ValueError:
+        pass
+    try:
+        build_schedule({})
         assert False
     except ValueError:
         pass
 
 
-def test_gap_ok():
-    assert gap_ok(12 * 60, 15 * 60) is True
-    assert gap_ok(12 * 60, 14 * 60) is False
-    assert gap_ok(12 * 60, 13 * 60, 30) is True
+def test_gap_hours():
+    assert gap_hours({"a": 8, "b": 13, "c": 20}) == 7
+    assert gap_hours({"a": 8, "b": 12}) == 4
+
+
+def test_next_meal():
+    schedule = {"breakfast": 8, "lunch": 13, "dinner": 20}
+    assert next_meal(schedule, 7) == "breakfast"
+    assert next_meal(schedule, 15) == "dinner"
+    assert next_meal(schedule, 21) == "breakfast"
     try:
-        gap_ok(15 * 60, 12 * 60)
+        next_meal(schedule, 24)
         assert False
     except ValueError:
         pass
 
 
-def test_meal_spacing():
-    assert meal_spacing([8 * 60, 14 * 60, 20 * 60]) == 360.0
-    assert meal_spacing([0, 60]) == 60.0
+def test_eating_window():
+    schedule = {"breakfast": 8, "lunch": 13, "dinner": 20}
+    assert eating_window(schedule) == 12
+
+
+def test_regularity_score():
+    schedule = {"breakfast": 8, "lunch": 13}
+    assert regularity_score(schedule, {"breakfast": 8, "lunch": 13}) == 100.0
+    assert regularity_score(schedule, {"breakfast": 9, "lunch": 13}) == 90.0
     try:
-        meal_spacing([100])
+        regularity_score(schedule, {"midnight": 2})
         assert False
-    except ValueError:
-        pass
-
-
-def test_late_night_flag():
-    assert late_night_flag(23 * 60) is True
-    assert late_night_flag(21 * 60 + 30) is False
-    assert late_night_flag(23 * 60 + 59) is True
-
-
-def test_meals_per_day():
-    assert meals_per_day(2000) == 4
-    assert meals_per_day(1000) == 3
-    assert meals_per_day(1500, 300) == 5
-    try:
-        meals_per_day(0)
-        assert False
-    except ValueError:
+    except KeyError:
         pass
