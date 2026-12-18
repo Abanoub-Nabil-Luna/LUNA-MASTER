@@ -9937,13 +9937,13 @@ if _background_host_enabled:
             source_parts = source.split(':')
             task_id = source_parts[1] if len(source_parts) > 1 else ''
             question = (
-                'VEIO جاهز لتنفيذ مهمة مستقلة طلبتها.\\n\\n'
-                'المهمة: ' + str(approval.get('data_summary') or 'طلب تنفيذ من المحادثة')[:300] + '\\n'
-                'الإجراء: ' + str(approval.get('action') or '')[:180] + '\\n'
-                'النطاق: ' + str(approval.get('target') or '')[:160] + '\\n'
-                'الصلاحية: ' + str(approval.get('permission') or '')[:60] + '\\n\\n'
+                'VEIO جاهز لتنفيذ مهمة مستقلة طلبتها.\n\n'
+                'المهمة: ' + str(approval.get('data_summary') or 'طلب تنفيذ من المحادثة')[:300] + '\n'
+                'الإجراء: ' + str(approval.get('action') or '')[:180] + '\n'
+                'النطاق: ' + str(approval.get('target') or '')[:160] + '\n'
+                'الصلاحية: ' + str(approval.get('permission') or '')[:60] + '\n\n'
                 'الموافقة دي للمهمة الحالية فقط؛ أي أداة حساسة هتطلب موافقة منفصلة.'
-                '\\nهل تسمح ببدء التنفيذ؟'
+                '\nهل تسمح ببدء التنفيذ؟'
             )
             _DURABLE_AGENT_UI_BRIDGE.approvalRequested.emit(
                 request_id, task_id, question)
