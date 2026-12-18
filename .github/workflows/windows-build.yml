@@ -155,6 +155,7 @@ jobs:
           tests/test_veio_agent_execution_wiring.py
           tests/test_veio_durable_host.py
           tests/test_luna_task_orchestrator.py
+          tests/test_veio_task_board.py
           -q
 
       - name: Ruff checks for newly added code and tests
@@ -213,10 +214,13 @@ jobs:
           modules/host/veio_background_host.py
           modules/core/agents/luna_task_orchestrator.py
           modules/core/agents/veio_agent_execution_runtime.py
+          modules/core/features/veio_task_board.py
           modules/ui/agent_execution_bridge.py
           tests/test_veio_agent_execution_runtime.py
           tests/test_veio_agent_execution_wiring.py
           tests/test_veio_durable_host.py
+          tests/test_veio_task_board.py
+          tests/test_luna_task_orchestrator.py
           modules/core/features/veio_proactive_v2.py
           modules/core/features/veio_task_board.py
           modules/integration/veio_event_intake.py
