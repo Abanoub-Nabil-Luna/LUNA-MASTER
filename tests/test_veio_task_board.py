@@ -328,3 +328,39 @@ def test_failed_task_board_delta_is_retried_with_the_next_successful_save(tmp_pa
     assert {row['task_id'] for row in saved['tasks']} == {'queued-delta', 'new-delta'}
     assert board.snapshot()['persistence_error'] == ''
 
+
+
+def test_orchestrated_task_waits_for_final_verification_before_board_completion():
+    bus = EventBus()
+    board = TaskBoard(bus)
+
+    bus.publish('task.created', {
+        'task_id': 'agent-task-a',
+        'journal_id': 44,
+        'goal': 'مهمة وكيل مستقلة',
+        'priority': 4,
+        'steps': 1,
+    })
+    bus.publish('durable.task_updated', {
+        'task_id': 'agent-task-a',
+        'state': 'completed',
+    })
+
+    row = board.snapshot()['tasks'][0]
+    assert row['state'] == 'VERIFYING'
+    assert board.snapshot()['counts'] == {'running': 1}
+
+    bus.publish('task.verification', {
+        'task_id': 'agent-task-a',
+        'passed': True,
+        'reason': 'final output verifier passed',
+    })
+    assert board.snapshot()['tasks'][0]['state'] == 'VERIFYING'
+
+    bus.publish('task.completed', {
+        'task_id': 'agent-task-a',
+        'verified': True,
+    })
+    row = board.snapshot()['tasks'][0]
+    assert row['state'] == 'COMPLETED'
+    assert board.snapshot()['counts'] == {'completed': 1}
