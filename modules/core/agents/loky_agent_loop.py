@@ -583,6 +583,14 @@ class ToolAgent:
         allowed, why = self._permission(tool, args)
         if not allowed:
             return f"DENIED: {why}", False
+        # Permission prompts and central one-shot grants can take time. The
+        # parent task may be cancelled while the user is deciding; re-check
+        # immediately before crossing the tool dispatch boundary.
+        try:
+            if self.should_stop():
+                return "DENIED: task was cancelled before tool dispatch", False
+        except Exception:
+            return "DENIED: cancellation state could not be verified", False
         action_token = _ACTIVE_TOOL_ACTION.set((name, args))
         try:
             # The registry owns dispatch, per-tool serialization, result validation,
