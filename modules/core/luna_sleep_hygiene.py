@@ -1,65 +1,66 @@
 """luna_sleep_hygiene — نظافة النوم.
 
-عادات نوم صحية. مكتبة قياسية فقط.
+تقييم عادات النوم وحساب أوقات النوم. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-HABITS = (
-    "consistent_schedule",
-    "dark_room",
-    "cool_room",
-    "no_caffeine_late",
-    "no_screens_before",
-)
+RECOMMENDED_HOURS = (7.0, 9.0)
+SLEEP_CYCLE_MIN = 90
 
 
-def hygiene_score(habits):
-        "درجة نظافة النوم من 100."
-        if not isinstance(habits, (list, tuple, set)):
-                raise TypeError("habits must be a list")
-        kept = sum(1 for habit in habits if habit in HABITS)
-        return int(round(kept / len(HABITS) * 100))
+def hours_ok(hours):
+        "هل ساعات النوم ضمن المدى الموصى به؟"
+        hours = float(hours)
+        if hours < 0:
+                raise ValueError("negative hours")
+        return RECOMMENDED_HOURS[0] <= hours <= RECOMMENDED_HOURS[1]
 
 
-def caffeine_cutoff_hour(bedtime_hour):
-        "ساعة قطع الكافيين (6 ساعات قبل النوم)."
-        bedtime_hour = float(bedtime_hour)
-        if not 0 <= bedtime_hour <= 24:
-                raise ValueError("hour out of range")
-        return int(round((bedtime_hour - 6) % 24))
+def cycles_in(hours):
+        "عدد دورات النوم."
+        hours = float(hours)
+        if hours <= 0:
+                raise ValueError("hours must be positive")
+        return round(hours * 60 / SLEEP_CYCLE_MIN, 1)
 
 
-def wind_down_minutes(age):
-        "دقائق التهدئة قبل النوم."
-        age = int(age)
-        if age <= 0:
-                raise ValueError("age must be positive")
-        return 30 if age >= 18 else 45
+def bedtime_for(wake_hour, hours):
+        "ساعة النوم للحصول على المدة المطلوبة."
+        wake_hour = float(wake_hour)
+        hours = float(hours)
+        if hours <= 0:
+                raise ValueError("hours must be positive")
+        if not 0 <= wake_hour < 24:
+                raise ValueError("wake hour must be 0..24")
+        bedtime = (wake_hour - hours) % 24
+        return round(bedtime, 2)
 
 
-def bedroom_recommendations(score):
-        "توصيات الغرفة."
-        score = int(score)
-        if not 0 <= score <= 100:
-                raise ValueError("score out of range")
-        tips = []
-        if score < 100:
-            tips.append("dark_room")
-        if score < 80:
-            tips.append("cool_room")
-        return tips
+def sleep_quality_score(hours, interruptions):
+        "درجة جودة النوم من 100."
+        hours = float(hours)
+        interruptions = int(interruptions)
+        if hours < 0 or interruptions < 0:
+                raise ValueError("negative input")
+        if hours == 0:
+                return 0.0
+        ideal = sum(RECOMMENDED_HOURS) / 2
+        base = 100.0 * min(hours / ideal, 1.0)
+        penalty = interruptions * 5.0
+        return round(max(base - penalty, 0.0), 1)
 
 
-def consistency(week_bedtimes):
-        "ثبات مواعيد النوم (مدى التباين بالساعات)."
-        if len(week_bedtimes) < 2:
-                raise ValueError("need at least 2 bedtimes")
-        values = [float(value) % 24 for value in week_bedtimes]
-        return round(max(values) - min(values), 2)
+def wake_summary(wake_hour, hours, interruptions=0):
+        "ملخص ليلة نوم."
+        return {
+            "bedtime": bedtime_for(wake_hour, hours),
+            "cycles": cycles_in(hours),
+            "quality": sleep_quality_score(hours, interruptions),
+        }
 
 
 __all__ = [
-    "HABITS", "hygiene_score", "caffeine_cutoff_hour",
-    "wind_down_minutes", "bedroom_recommendations", "consistency",
+    "RECOMMENDED_HOURS", "SLEEP_CYCLE_MIN", "hours_ok",
+    "cycles_in", "bedtime_for", "sleep_quality_score", "wake_summary",
 ]

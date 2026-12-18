@@ -5,63 +5,56 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_sleep_hygiene import (
-    caffeine_cutoff_hour,
-    consistency,
-    hygiene_score,
-    bedroom_recommendations,
-    wind_down_minutes,
+    bedtime_for,
+    cycles_in,
+    hours_ok,
+    sleep_quality_score,
+    wake_summary,
 )
 
 
-def test_hygiene_score():
-    all_habits = ["consistent_schedule", "dark_room", "cool_room", "no_caffeine_late", "no_screens_before"]
-    assert hygiene_score(all_habits) == 100
-    assert hygiene_score([]) == 0
-    assert hygiene_score(["consistent_schedule", "dark_room"]) == 40
+def test_hours_ok():
+    assert hours_ok(8) is True
+    assert hours_ok(7) is True
+    assert hours_ok(6) is False
+    assert hours_ok(10) is False
     try:
-        hygiene_score("dark_room")
-        assert False
-    except TypeError:
-        pass
-
-
-def test_caffeine_cutoff_hour():
-    assert caffeine_cutoff_hour(23) == 17
-    assert caffeine_cutoff_hour(5) == 23
-    assert caffeine_cutoff_hour(10) == 4
-    try:
-        caffeine_cutoff_hour(25)
+        hours_ok(-1)
         assert False
     except ValueError:
         pass
 
 
-def test_wind_down_minutes():
-    assert wind_down_minutes(30) == 30
-    assert wind_down_minutes(10) == 45
+def test_cycles_in():
+    assert cycles_in(7.5) == 5.0
+    assert cycles_in(3) == 2.0
     try:
-        wind_down_minutes(0)
+        cycles_in(0)
         assert False
     except ValueError:
         pass
 
 
-def test_bedroom_recommendations():
-    assert bedroom_recommendations(100) == []
-    assert bedroom_recommendations(90) == ["dark_room"]
-    assert bedroom_recommendations(50) == ["dark_room", "cool_room"]
+def test_bedtime_for():
+    assert bedtime_for(6.5, 8) == 22.5
+    assert bedtime_for(6, 8) == 22.0
+    assert bedtime_for(5, 8) == 21.0
     try:
-        bedroom_recommendations(150)
+        bedtime_for(24, 8)
         assert False
     except ValueError:
         pass
 
 
-def test_consistency():
-    assert consistency([23, 23.5, 22.5]) == 1.0
-    assert consistency([23, 23]) == 0.0
-    try:
-        consistency([23])
-        assert False
-    except ValueError:
-        pass
+def test_sleep_quality_score():
+    assert sleep_quality_score(8, 0) == 100.0
+    assert sleep_quality_score(8, 2) == 90.0
+    assert sleep_quality_score(4, 0) == 50.0
+    assert sleep_quality_score(0, 0) == 0.0
+
+
+def test_wake_summary():
+    summary = wake_summary(6, 7.5)
+    assert summary["bedtime"] == 22.5
+    assert summary["cycles"] == 5.0
+    assert summary["quality"] == 100.0
