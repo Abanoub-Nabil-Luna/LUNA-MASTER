@@ -751,3 +751,69 @@ def test_recovery_refuses_reparse_durable_directory_before_enumeration(tmp_path,
     summary = host.recover_interrupted_tasks()
     assert summary["unreadable"] == 1
     assert summary["resumed"] == []
+
+
+# --- الدفع الفوري واسترداد المنسّق المشترك --------------------------------------------
+
+def test_host_wake_interrupts_long_poll_interval(tmp_path):
+    host = BackgroundHost(store_dir=tmp_path, poll_seconds=30.0)
+    first_run = threading.Event()
+    second_run = threading.Event()
+
+    class _WakeOrchestrator:
+        def __init__(self):
+            self.calls = 0
+
+        def recover(self):
+            return {'resumed': [], 'skipped': 0, 'unreadable': 0,
+                    'failed_to_resume': []}
+
+        def run_pending(self, limit=1):
+            self.calls += 1
+            if self.calls == 1:
+                first_run.set()
+            elif self.calls >= 2:
+                second_run.set()
+            return []
+
+    orchestrator = _WakeOrchestrator()
+    host.attach_orchestrator(orchestrator)
+    host.start()
+    try:
+        assert first_run.wait(2.0)
+        host.wake()
+        assert second_run.wait(2.0), 'wake() must not wait for the normal 30-second poll'
+        assert not host.stop_requested()
+    finally:
+        assert host.stop(timeout=3.0)
+    assert host.stop_requested()
+
+
+def test_host_delegates_recovery_to_attached_orchestrator(tmp_path, monkeypatch):
+    host = BackgroundHost(store_dir=tmp_path)
+    host.durable.create_task('مهمة تحتاج استرداد', [{'name': 'step'}])
+
+    class _RecoveryOrchestrator:
+        def __init__(self):
+            self.recover_calls = 0
+
+        def recover(self):
+            self.recover_calls += 1
+            return {'resumed': [{'task_id': 'delegated'}], 'skipped': 2,
+                    'unreadable': 0, 'failed_to_resume': []}
+
+        def run_pending(self, limit=1):
+            return []
+
+    orchestrator = _RecoveryOrchestrator()
+
+    def _must_not_resume_directly(_task_id):
+        raise AssertionError('host and orchestrator must not recover the same runner twice')
+
+    monkeypatch.setattr(host.durable, 'resume_task', _must_not_resume_directly)
+    host.attach_orchestrator(orchestrator)
+    summary = host.recover_interrupted_tasks()
+
+    assert orchestrator.recover_calls == 1
+    assert summary['orchestrator']['resumed'][0]['task_id'] == 'delegated'
+    assert summary['skipped'] == 2
