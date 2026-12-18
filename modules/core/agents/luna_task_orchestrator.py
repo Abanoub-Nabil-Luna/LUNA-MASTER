@@ -798,8 +798,12 @@ class AgentTaskOrchestrator:
                         'reason': scrub_text(str(exc), max_chars=200)}
             except TaskExecutionInterrupted:
                 # DurableRunner has already persisted the active step as requiring
-                # reconciliation. Keep the task parked; never replay an uncertain effect.
+                # reconciliation. A user-cancelled task must stay cancelled and
+                # must not be silently re-enqueued after a restart.
                 interrupted = self._runner.get(tid) or {}
+                user_cancelled = bool(
+                    meta.get('cancel_requested') or interrupted.get('cancel_requested')
+                )
                 for step_id in list(interrupted.get('reconciliation_required') or []):
                     spec = meta.get('steps', {}).get(str(step_id), {})
                     if spec.get('external'):
@@ -808,6 +812,13 @@ class AgentTaskOrchestrator:
                             'step_id': str(step_id),
                             'key': str(spec.get('key') or ''),
                         })
+                if user_cancelled:
+                    return {
+                        'task_id': tid, 'ran': False,
+                        'state': 'cancelled_needs_reconciliation',
+                        'verified': False,
+                        'reason': 'task was cancelled; uncertain external effect requires reconciliation',
+                    }
                 self._park(tid, meta)
                 return {
                     'task_id': tid, 'ran': False,
@@ -903,6 +914,12 @@ class AgentTaskOrchestrator:
             except Exception:
                 lifecycle_cancelled = False
         if runner_cancelled or queued:
+            fresh_meta = self.load_meta(tid)
+            if fresh_meta is not None:
+                fresh_meta['cancel_requested'] = True
+                fresh_meta['cancel_reason'] = safe_reason or 'cancelled by user'
+                self._write_meta(tid, fresh_meta)
+                meta = fresh_meta
             self._publish('task.cancelled', {
                 'task_id': tid, 'reason': safe_reason or 'cancelled by user'})
         return {'task_id': tid, 'queue_cancelled': queued,
