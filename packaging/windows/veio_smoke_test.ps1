@@ -53,11 +53,11 @@ function Clear-StaleStartupArtifacts {
     foreach ($Name in @("audit_log.jsonl", "startup_diagnostics.log", "loky_errors.log")) {
         $Candidates = @(
             (Join-Path $TempDirectory $Name),
-            (Join-Path $TempDirectory "logs\\$Name"),
-            (Join-Path $TempDirectory "lok_data\\$Name"),
-            (Join-Path $TempDirectory "_internal\\$Name"),
-            (Join-Path $TempDirectory "_internal\\logs\\$Name"),
-            (Join-Path $TempDirectory "_internal\\lok_data\\$Name")
+            (Join-Path $TempDirectory "logs\$Name"),
+            (Join-Path $TempDirectory "lok_data\$Name"),
+            (Join-Path $TempDirectory "_internal\$Name"),
+            (Join-Path $TempDirectory "_internal\logs\$Name"),
+            (Join-Path $TempDirectory "_internal\lok_data\$Name")
         )
         foreach ($Candidate in $Candidates) {
             if (Test-Path -LiteralPath $Candidate -PathType Leaf) {
