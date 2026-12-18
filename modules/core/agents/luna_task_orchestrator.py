@@ -945,8 +945,11 @@ class AgentTaskOrchestrator:
         - يعيد ربط المهام المعلقة بطابور الأولويات.
         - يبلّغ الأثر غير المحسوم في سجل المآثر (مرشح مصالحة صريح).
         """
-        summary: dict = {'resumed': [], 'reenqueued': [], 'enqueue_failed': [],
-                         'unresolved_effects': [], 'skipped': 0, 'unreadable': 0}
+        summary: dict = {
+            'resumed': [], 'reenqueued': [], 'enqueue_failed': [],
+            'finalized_completed': [], 'finalization_failed': [],
+            'unresolved_effects': [], 'skipped': 0, 'unreadable': 0,
+        }
         store = self._runner._store_dir
         try:
             with path_lock(store):
@@ -966,15 +969,72 @@ class AgentTaskOrchestrator:
             except Exception:
                 summary['unreadable'] += 1
                 continue
-            if state in (ORCH_COMPLETED, ORCH_CANCELLED):
+            meta = self.load_meta(task_id) or {}
+
+            if state == ORCH_CANCELLED:
                 summary['skipped'] += 1
                 continue
+
+            if state == ORCH_COMPLETED:
+                # DurableRunner persists the final step before the orchestrator
+                # publishes task.verification/task.completed. A crash in that
+                # narrow window must resume verification only — never re-run the
+                # external executor or mark the task complete from its checkpoint.
+                last_outcome = meta.get('last_outcome')
+                outcome_state = (
+                    str(last_outcome.get('state') or '')
+                    if type(last_outcome) is dict else ''
+                )
+                if outcome_state in {
+                    'completed', 'verification_failed', 'failed', 'cancelled', 'error',
+                }:
+                    summary['skipped'] += 1
+                    continue
+                if not meta:
+                    summary['skipped'] += 1
+                    continue
+                previous_journal = int(meta.get('journal_id') or 0)
+                try:
+                    new_journal = int(
+                        self._lifecycle.begin(str(meta.get('mode') or 'other'))
+                    )
+                    if new_journal <= 0:
+                        raise TaskOrchestratorError(
+                            'lifecycle journal refused recovered verification'
+                        )
+                    meta['journal_id'] = new_journal
+                    meta['previous_journal_id'] = previous_journal
+                    self._write_meta(task_id, meta)
+                    self._publish('task.created', {
+                        'task_id': task_id,
+                        'goal': scrub_text(str(meta.get('goal') or ''), max_chars=200),
+                        'priority': int(meta.get('priority') or DEFAULT_PRIORITY),
+                        'journal_id': new_journal,
+                        'steps': len(saved.steps),
+                        'recovered': True,
+                    })
+                    self._publish('task.recovered', {
+                        'task_id': task_id, 'state': state,
+                        'dead_letter': bool(saved.dead_letter),
+                    })
+                    finalized = self._finalize(task_id, saved.to_dict(), meta)
+                    summary['finalized_completed'].append({
+                        'task_id': task_id,
+                        'state': str(finalized.get('state') or ''),
+                        'verified': bool(finalized.get('verified')),
+                    })
+                except Exception as exc:
+                    summary['finalization_failed'].append({
+                        'task_id': task_id,
+                        'error': scrub_text(repr(exc), max_chars=200),
+                    })
+                continue
+
             try:
                 task = self._runner.resume_task(task_id)
             except DurableRunnerError:
                 summary['unreadable'] += 1
                 continue
-            meta = self.load_meta(task.id) or {}
             # سجل حياة المهمة القديم صار 'interrupted' بعد الانهيار (نهاية أمينة
             # لتلك المحاولة) — يُفتح سجل حياة جديد نشط مرتبط بنفس المهمة الدائمة،
             # فتظهر الاستعادة في الواجهة كمهمة حية تُكمل حتى الإتمام بلا اختلاق.
