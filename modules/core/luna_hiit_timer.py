@@ -1,55 +1,57 @@
 """luna_hiit_timer — مؤقت التدريب المتقطع.
 
-جلسات HIIT وتابوتا وإييموم. مكتبة قياسية فقط.
+حساب أزمنة جلسات HIIT. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-
-def phase_seconds(work_sec, rest_sec, rounds):
-        "تسلسل المراحل (راحة بين الجولات فقط)."
-        work_sec = int(work_sec)
-        rest_sec = int(rest_sec)
-        rounds = int(rounds)
-        if work_sec <= 0 or rest_sec <= 0:
-                raise ValueError("phases must be positive")
-        if rounds <= 0:
-                raise ValueError("rounds must be positive")
-        phases = []
-        for i in range(rounds):
-                phases.append(work_sec)
-                if i < rounds - 1:
-                        phases.append(rest_sec)
-        return phases
+WORK_SEC = 40
+REST_SEC = 20
 
 
-def total_seconds(phases):
-        "مجموع الثواني."
-        if any(int(sec) < 0 for sec in phases):
-                raise ValueError("negative phase")
-        return int(sum(int(sec) for sec in phases))
+def round_seconds():
+        "زمن الجولة."
+        return WORK_SEC + REST_SEC
 
 
-def tabata():
-        "بروتوكول تابوتا القياسي."
-        return phase_seconds(20, 10, 8)
-
-
-def emom(rounds):
-        "كل دقيقة في الدقيقة: جولة كل 60 ثانية."
+def session_seconds(rounds):
+        "زمن الجلسة."
         rounds = int(rounds)
         if rounds <= 0:
                 raise ValueError("rounds must be positive")
-        return [60] * rounds
+        return rounds * round_seconds() - REST_SEC
 
 
-def cycle_count(minutes, cycle_seconds):
-        "عدد الدورات الكاملة في المدة."
-        minutes = float(minutes)
-        cycle_seconds = float(cycle_seconds)
-        if minutes < 0 or cycle_seconds <= 0:
-                raise ValueError("invalid values")
-        return int((minutes * 60) // cycle_seconds)
+def work_ratio():
+        "نسبة العمل."
+        return round(WORK_SEC / round_seconds() * 100.0, 1)
 
 
-__all__ = ["phase_seconds", "total_seconds", "tabata", "emom", "cycle_count"]
+def circuits(rounds_per_circuit, total_rounds):
+        "عدد الدوائر."
+        rounds_per_circuit = int(rounds_per_circuit)
+        total_rounds = int(total_rounds)
+        if rounds_per_circuit <= 0 or total_rounds <= 0:
+                raise ValueError("bad input")
+        circuits_count = total_rounds // rounds_per_circuit
+        remainder = total_rounds % rounds_per_circuit
+        return {"circuits": circuits_count, "leftover": remainder}
+
+
+def intensity_label(rounds):
+        "تصنيف الشدة."
+        rounds = int(rounds)
+        if rounds <= 0:
+                raise ValueError("rounds must be positive")
+        total_min = session_seconds(rounds) / 60.0
+        if total_min <= 5:
+            return "light"
+        if total_min <= 15:
+            return "moderate"
+        return "intense"
+
+
+__all__ = [
+    "WORK_SEC", "REST_SEC", "round_seconds",
+    "session_seconds", "work_ratio", "circuits", "intensity_label",
+]

@@ -5,58 +5,50 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_hiit_timer import (
-    cycle_count,
-    emom,
-    phase_seconds,
-    tabata,
-    total_seconds,
+    circuits,
+    intensity_label,
+    round_seconds,
+    session_seconds,
+    work_ratio,
 )
 
 
-def test_phase_seconds():
-    assert phase_seconds(20, 10, 4) == [20, 10, 20, 10, 20, 10, 20]
-    assert phase_seconds(30, 15, 1) == [30]
-    assert len(phase_seconds(20, 10, 8)) == 15
+def test_round_seconds():
+    assert round_seconds() == 60
+
+
+def test_session_seconds():
+    assert session_seconds(10) == 580
+    assert session_seconds(1) == 40
     try:
-        phase_seconds(20, 10, 0)
+        session_seconds(0)
         assert False
     except ValueError:
         pass
 
 
-def test_total_seconds():
-    assert total_seconds([20, 10, 20]) == 50
-    assert total_seconds([]) == 0
+def test_work_ratio():
+    assert work_ratio() == 66.7
+
+
+def test_circuits():
+    result = circuits(4, 10)
+    assert result == {"circuits": 2, "leftover": 2}
+    result = circuits(5, 10)
+    assert result == {"circuits": 2, "leftover": 0}
     try:
-        total_seconds([-5])
+        circuits(0, 10)
         assert False
     except ValueError:
         pass
 
 
-def test_tabata():
-    protocol = tabata()
-    assert len(protocol) == 15
-    assert total_seconds(protocol) == 230
-    assert protocol[0] == 20 and protocol[1] == 10
-
-
-def test_emom():
-    assert emom(3) == [60, 60, 60]
-    assert total_seconds(emom(5)) == 300
+def test_intensity_label():
+    assert intensity_label(3) == "light"
+    assert intensity_label(10) == "moderate"
+    assert intensity_label(30) == "intense"
     try:
-        emom(0)
-        assert False
-    except ValueError:
-        pass
-
-
-def test_cycle_count():
-    assert cycle_count(2, 30) == 4
-    assert cycle_count(1, 45) == 1
-    assert cycle_count(0, 30) == 0
-    try:
-        cycle_count(1, 0)
+        intensity_label(0)
         assert False
     except ValueError:
         pass
