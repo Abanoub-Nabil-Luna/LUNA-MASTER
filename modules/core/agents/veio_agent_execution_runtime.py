@@ -11,15 +11,16 @@ import json
 from pathlib import Path
 from typing import Any, Callable
 
-from modules.core.agents.agent_priority_queue import AgentPriorityQueue
+from modules.core.agents.agent_priority_queue import (
+    AgentPriorityQueue,
+    MAX_PRIORITY,
+    MIN_PRIORITY,
+)
 from modules.core.agents.luna_effect_ledger import EffectLedger
 from modules.core.agents.luna_task_orchestrator import AgentTaskOrchestrator
 
 
 MAX_REQUEST_PAYLOAD_BYTES = 56 * 1024
-MAX_PRIORITY = 9
-MIN_PRIORITY = 1
-
 
 class AgentExecutionRuntimeError(RuntimeError):
     """Raised when the durable agent runtime cannot safely accept a request."""
