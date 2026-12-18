@@ -9895,7 +9895,10 @@ if _background_host_enabled:
             result = agent.run(task_text, context)
             current = _task_state()
             if current.get('cancel_requested') or current.get('state') == 'CANCELLED':
-                return 'تم إلغاء المهمة بناءً على طلبك.'
+                # An external agent may have acted before noticing cancellation.
+                # Do not mark the durable step successful; the runner will require
+                # explicit effect reconciliation before any future attempt.
+                raise TaskExecutionInterrupted()
             if _background_host.stop_requested() or LOK.emergency_stopped:
                 raise TaskExecutionInterrupted()
             if result.stopped_reason:
