@@ -1,63 +1,64 @@
 """luna_pasta_shapes — أشكال المكرونة.
 
-أشكال المكرونة والصلصات المناسبة. مكتبة قياسية فقط.
+أشكال المكرونة والصوصات المناسبة. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-SHAPES = ("spaghetti", "penne", "fusilli", "farfalle", "rigatoni", "linguine")
-
-COOK_MINUTES = {
-    "spaghetti": 9,
-    "penne": 11,
-    "fusilli": 10,
-    "farfalle": 11,
-    "rigatoni": 12,
-    "linguine": 9,
-}
-
-SAUCE_FOR = {
-    "spaghetti": "thin",
-    "penne": "chunky",
-    "fusilli": "chunky",
-    "farfalle": "creamy",
-    "rigatoni": "chunky",
-    "linguine": "thin",
+SHAPES = {
+    "penne": {"sauce": "thick", "cook_min": 11},
+    "spaghetti": {"sauce": "thin", "cook_min": 9},
+    "fusilli": {"sauce": "creamy", "cook_min": 10},
+    "farfalle": {"sauce": "light", "cook_min": 11},
 }
 
 
-def is_valid_shape(shape):
-        "هل الشكل معروف؟"
-        return shape in SHAPES
-
-
-def cook_time(shape):
-        "زمن الطهي بالدقائق."
-        if shape not in COOK_MINUTES:
+def shape_info(shape):
+        "معلومات الشكل."
+        if shape not in SHAPES:
                 raise KeyError("unknown shape")
-        return COOK_MINUTES[shape]
+        return dict(SHAPES[shape])
 
 
-def recommended_sauce(shape):
-        "الصلصة المناسبة."
-        if shape not in SAUCE_FOR:
+def sauce_match(sauce):
+        "أشكال تناسب الصوص."
+        if not sauce:
+                raise ValueError("sauce required")
+        return sorted(s for s, info in SHAPES.items() if info["sauce"] == sauce)
+
+
+def fastest_cooking():
+        "أسرع شكل طهيًا."
+        return min(SHAPES.items(), key=lambda pair: (pair[1]["cook_min"], pair[0]))[0]
+
+
+def al_dente_check(minutes, shape):
+        "هل وصل al dente؟"
+        if shape not in SHAPES:
                 raise KeyError("unknown shape")
-        return SAUCE_FOR[shape]
+        minutes = int(minutes)
+        if minutes < 0:
+                raise ValueError("negative minutes")
+        ideal = SHAPES[shape]["cook_min"]
+        return ideal - 2 <= minutes <= ideal - 1
 
 
-def shapes_for_sauce(sauce):
-        "الأشكال المناسبة لصلصة."
-        if sauce not in ("thin", "chunky", "creamy"):
-                raise ValueError("unknown sauce")
-        return sorted(shape for shape, suited in SAUCE_FOR.items() if suited == sauce)
-
-
-def al_dente(shape):
-        "زمن آل دنتي (أقل دقيقة)."
-        return cook_time(shape) - 1
+def batch_plan(shape, servings):
+        "خطة دفعة."
+        if shape not in SHAPES:
+                raise KeyError("unknown shape")
+        servings = int(servings)
+        if servings <= 0:
+                raise ValueError("servings must be positive")
+        grams = servings * 80
+        return {
+            "grams": grams,
+            "minutes": SHAPES[shape]["cook_min"],
+            "water_l": round(grams / 100.0, 1),
+        }
 
 
 __all__ = [
-    "SHAPES", "COOK_MINUTES", "SAUCE_FOR", "is_valid_shape",
-    "cook_time", "recommended_sauce", "shapes_for_sauce", "al_dente",
+    "SHAPES", "shape_info", "sauce_match",
+    "fastest_cooking", "al_dente_check", "batch_plan",
 ]
