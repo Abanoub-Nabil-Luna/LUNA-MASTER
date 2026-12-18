@@ -157,6 +157,7 @@ jobs:
           tests/test_luna_task_orchestrator.py
           tests/test_veio_task_board.py
           tests/test_veio_connectors_approval.py
+          tests/test_agent_loop_legacy.py
           -q
 
       - name: Ruff checks for newly added code and tests
@@ -214,6 +215,7 @@ jobs:
           modules/core/features/veio_durable_runner.py
           modules/host/veio_background_host.py
           modules/core/agents/luna_task_orchestrator.py
+          modules/core/agents/loky_agent_loop.py
           modules/core/agents/veio_agent_execution_runtime.py
           modules/core/features/veio_task_board.py
           modules/ui/taskboard_bridge.py
