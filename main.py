@@ -5476,111 +5476,8 @@ def _submit_durable_agent_task(task, mode_decision=None):
 
 
 def _launch_tool_agent(task, mode_decision=None):
-    global tool_agent_worker
-    if tool_agent_worker is not None and tool_agent_worker.isRunning():
-        add_chat_message('LOKY', 'فيه مهمة وكيل شغالة بالفعل.', '#ffcc66'); return False
-    if not _luna_model_is_ready():
-        add_chat_message('LOKY', 'مزود النموذج مش جاهز. تحقق من المفتاح في .env (اكتب: حالة مزودي الذكاء).', '#ff7777'); return False
-    privacy_local = PARTIAL_FEATURES.state.get('privacy_mode') == 'private'
-    level = PARTIAL_FEATURES.state.get('agent_level', 'ask')
-    context = '\n'.join(f"{m.get('role')}: {str(m.get('content', ''))[:400]}" for m in conversation_ref()[-6:]
-                        if m.get('role') in ('user', 'assistant'))
-    if mode_decision is not None:
-        context += (
-            f"\n\n[LUNA AUTO MODE: {mode_decision.label_ar}]\n"
-            + str(mode_decision.guidance or "")
-            + "\nهذا اختيار أسلوب/مسار للمهمة فقط؛ لا يمنح أي صلاحية إضافية."
-        )
-    browser_study_task = (
-        (mode_decision is not None and mode_decision.mode == 'study')
-        or bool(re.search(r'(?:منصة|المنصه|الكورس|الكورسات|محاضرات|محاضره|المحاضرات|lectures|course platform|learning platform)', task, re.I))
-    )
-    browser_general_task = mode_decision is not None and mode_decision.mode == 'browser'
-
-    def _journal_tool_event(event):
-        # أحداث دورة حياة الأدوات → دفتر الأحداث (بيانات تعريفية فقط: اسم الأداة
-        # ونوع الخطأ — لا مدخلات ولا مخرجات، تماشيًا مع عقد عدم تخزين معاملات الأدوات).
-        try:
-            mapping = {'tool.call_started': 'tool_call_started',
-                       'tool.call_completed': 'tool_call_completed',
-                       'tool.call_failed': 'tool_call_failed'}
-            journal_kind = mapping.get(str(event.get('event', '')))
-            if journal_kind is None:
-                return
-            payload = {'tool': str(event.get('tool', ''))}
-            if journal_kind == 'tool_call_failed':
-                payload['error_type'] = str(event.get('error_type', ''))
-            record_chat_event(journal_kind, active_session().get('id', ''), **payload)
-        except Exception:
-            return
-
-    worker = ToolAgentWorker(
-        task, context, level, _build_agent_tools(privacy_local),
-        max_steps=30 if browser_study_task else (24 if browser_general_task else 16),
-        max_seconds=360 if browser_study_task else (300 if browser_general_task else 210),
-        tool_event_listener=_journal_tool_event,
-    )
-    tool_agent_worker = worker
-    task_id = AGENT_TASK_LIFECYCLE.begin('tools')
-    _ACTIVE_AGENT_TASK_IDS['tools'] = task_id
-    _set_avatar_verified_task_state('working', task_id, approval_state='none')
-
-    def _answer_tool_agent_confirmation(question, w=worker, lifecycle_id=task_id):
-        AGENT_TASK_LIFECYCLE.request_approval(lifecycle_id)
-        _set_avatar_verified_task_state(
-            'needs_approval', lifecycle_id, source='approval_queue', approval_state='required'
-        )
-        approved = _confirm_dialog(question)
-        AGENT_TASK_LIFECYCLE.answer_approval(lifecycle_id, approved)
-        _set_avatar_verified_task_state(
-            'working' if approved else 'blocked',
-            lifecycle_id,
-            source='approval_queue',
-            approval_state='approved' if approved else 'denied',
-        )
-        w.answer_confirm(approved)
-
-    def _tool_agent_progress(text, lifecycle_id=task_id):
-        AGENT_TASK_LIFECYCLE.record_progress(lifecycle_id)
-        _set_avatar_verified_task_state('working', lifecycle_id, approval_state='none')
-        add_chat_message('LOKY', '🔧 ' + str(text), '#8fd3ff', save=False)
-
-    def _tool_agent_error(text, lifecycle_id=task_id):
-        AGENT_TASK_LIFECYCLE.fail(lifecycle_id, 'ToolAgentError')
-        _set_avatar_verified_task_state('failed', lifecycle_id)
-        add_chat_message('خطأ', 'تعذر تنفيذ مهمة الوكيل: ' + str(text), '#ff7777')
-
-    worker.confirm_requested.connect(_answer_tool_agent_confirmation)
-    worker.progress_ready.connect(_tool_agent_progress)
-    def _tool_agent_verification(verified, lifecycle_id=task_id):
-        AGENT_TASK_LIFECYCLE.complete(
-            lifecycle_id, verified if isinstance(verified, bool) else None
-        )
-        _set_avatar_verified_task_state(
-            'completed' if verified is True else 'uncertain',
-            lifecycle_id,
-        )
-
-    worker.verification_ready.connect(_tool_agent_verification)
-    worker.result_ready.connect(_on_agent_reply)
-    worker.error_ready.connect(_tool_agent_error)
-    def _tool_agent_finished(lifecycle_id=task_id):
-        AGENT_TASK_LIFECYCLE.cancel_if_active(lifecycle_id)
-        if _ACTIVE_AGENT_TASK_IDS.get('tools') == lifecycle_id:
-            _ACTIVE_AGENT_TASK_IDS.pop('tools', None)
-        set_busy(False)
-
-    worker.finished.connect(_tool_agent_finished)
-    _mode_note = f" · الوضع: {mode_decision.label_ar}" if mode_decision is not None else ""
-    add_chat_message('LOKY', f"تمام، شغّلت الوكيل (المستوى: {AGENT_LEVEL_HELP.get(level, level)}{_mode_note})", '#00d9ff', save=False)
-    if 'luna_status' in globals():
-        luna_status.hint('executing')
-    set_busy(True)
-    worker.start()
-    return True
-
-
-eval_worker = None
+    """Compatibility entry point: every ToolAgent request uses the durable host."""
+    return _submit_durable_agent_task(task, mode_decision=mode_decision)
 
 
 def _launch_eval():
@@ -8395,8 +8292,10 @@ def launch_agent_from_page(visual=False):
     agent_feedback.setText('تم إرسال المهمة إلى محرك الوكيل؛ ستظهر خطوات التنفيذ والنتيجة في المحادثة.')
     pages.setCurrentWidget(chat_page)
     if visual:
+        add_chat_message('أنت', task)
         _launch_computer_agent(task)
     else:
+        add_chat_message('أنت', task)
         _launch_tool_agent(task)
 
 agent_tools_button.clicked.connect(lambda: launch_agent_from_page(False))
