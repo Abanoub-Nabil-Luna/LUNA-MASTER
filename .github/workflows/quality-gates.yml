@@ -5,8 +5,18 @@ name: VEIO Quality gates (Windows, fast)
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "evals/**"
+      - "data/**"
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "evals/**"
+      - "data/**"
   workflow_dispatch:
 
 concurrency:
