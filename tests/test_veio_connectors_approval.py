@@ -11,6 +11,7 @@ from modules.foundation.permissions import (PermissionDenied,
                                             PermissionManager)
 from modules.core.veio_approval_inbox import (ApprovalInbox,
                                               ApprovalInboxError)
+from modules.core.veio_task_board import TaskBoard
 from modules.integration.veio_connectors import (ConnectorAction,
                                                  ConnectorError,
                                                  ConnectorProvider,
@@ -610,3 +611,30 @@ def test_restore_revoked_rejects_invalid_scope_values():
         manager.restore_revoked(
             provider="mcp", account="notion", scopes=("bad scope",)
         )
+
+
+def test_cancelling_pending_approval_publishes_resolution_and_clears_taskboard():
+    bus, inbox = _inbox()
+    board = TaskBoard(bus)
+    events = []
+    bus.subscribe('*', lambda event: events.append(event))
+
+    request = inbox.submit(
+        action='تشغيل مهمة وكيل',
+        permission='plugin_execute',
+        source='task:durable-agent-1:durable-agent-1-step-1',
+    )
+    assert len(board.snapshot()['pending_approvals']) == 1
+
+    cancelled = inbox.cancel(request.id, 'user cancelled the parent task')
+
+    assert cancelled['status'] == 'cancelled'
+    assert any(
+        event.name == 'approval.resolved'
+        and event.payload == {
+            'request_id': request.id,
+            'decision': 'cancelled',
+        }
+        for event in events
+    )
+    assert board.snapshot()['pending_approvals'] == []
