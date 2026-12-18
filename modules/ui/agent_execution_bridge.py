@@ -15,7 +15,7 @@ from PySide6.QtCore import QObject, Signal, Slot
 class AgentExecutionBridge(QObject):
     confirmationRequested = Signal(object, str)
     approvalRequested = Signal(str, str, str)
-    progressRequested = Signal(str, str)
+    progressRequested = Signal(str, str, str)
     resultRequested = Signal(str, str, str)
     failureRequested = Signal(str, str, str)
 
@@ -24,7 +24,7 @@ class AgentExecutionBridge(QObject):
         *,
         confirm: Callable[[str], bool],
         resolve_approval: Callable[[str, bool], None],
-        on_progress: Callable[[str, str], None],
+        on_progress: Callable[[str, str, str], None],
         on_result: Callable[[str, str, str], None],
         on_failure: Callable[[str, str, str], None],
         parent=None,
@@ -90,10 +90,10 @@ class AgentExecutionBridge(QObject):
             # The caller audits failure and the inbox remains fail-closed.
             return
 
-    @Slot(str, str)
-    def _handle_progress(self, task_id: str, message: str) -> None:
+    @Slot(str, str, str)
+    def _handle_progress(self, task_id: str, session_id: str, message: str) -> None:
         try:
-            self._on_progress(str(task_id), str(message))
+            self._on_progress(str(task_id), str(session_id), str(message))
         except Exception:
             return
 
