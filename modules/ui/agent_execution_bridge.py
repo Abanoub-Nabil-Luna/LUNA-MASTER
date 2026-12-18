@@ -62,7 +62,9 @@ class AgentExecutionBridge(QObject):
                 return bool(ticket["approved"])
             elapsed += 0.25
             if callable(should_stop) and should_stop():
+                ticket["cancelled"] = True
                 return False
+        ticket["cancelled"] = True
         return False
 
     @Slot(object, str)
@@ -70,6 +72,8 @@ class AgentExecutionBridge(QObject):
         if not isinstance(ticket, dict):
             return
         try:
+            if ticket.get("cancelled"):
+                return
             ticket["approved"] = bool(self._confirm(prompt))
         except Exception:
             ticket["approved"] = False
