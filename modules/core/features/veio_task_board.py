@@ -48,6 +48,7 @@ _STATE_BUCKETS: dict = {
     'running': 'running', 'RUNNING': 'running', 'VERIFYING': 'running',
     'retrying': 'running',
     'waiting_approval': 'waiting_for_user',
+    'needs_reconciliation': 'waiting_for_user',
     'WAITING_FOR_APPROVAL': 'waiting_for_user',
     'queued': 'queued', 'interrupted': 'other',
     'completed': 'completed', 'COMPLETED': 'completed',
@@ -99,6 +100,7 @@ class TaskBoard:
             self._bus.subscribe('task.needs_approval', self._on_needs_approval),
             self._bus.subscribe('task.permission', self._on_task_permission),
             self._bus.subscribe('task.verification', self._on_task_verification),
+            self._bus.subscribe('task.needs_reconciliation', self._on_task_needs_reconciliation),
             self._bus.subscribe('task.recovered', self._on_task_recovered),
             self._bus.subscribe('subagent.state', self._on_subagent_state),
             self._bus.subscribe('approval.requested', self._on_approval_requested),
@@ -222,6 +224,20 @@ class TaskBoard:
             'decision': str(event.payload.get('decision', ''))[:20],
             'at': _now_iso(),
         }, MAX_TASK_PERMISSION_LINKS)
+
+    def _on_task_needs_reconciliation(self, event) -> None:
+        """حالة صريحة لتأثير خارجي غير محسوم — لا تظهر المهمة كأنها تعمل."""
+        task_id = str(event.payload.get('task_id', ''))[:120]
+        if not task_id:
+            return
+        row = self._upsert(task_id, 'needs_reconciliation')
+        self._save({'kind': 'task_upsert', 'row': row})
+        self._append_task_link(task_id, 'events', {
+            'kind': 'needs_reconciliation',
+            'step_id': str(event.payload.get('step_id', ''))[:120],
+            'key': str(event.payload.get('key', ''))[:200],
+            'at': _now_iso(),
+        }, MAX_TASK_EVENT_LINKS)
 
     def _on_task_verification(self, event) -> None:
         """ربط تحقق: نتيجة فحص المخرجات — الإكمال لا يُعلن قبل اجتيازه."""
