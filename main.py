@@ -1307,7 +1307,6 @@ from modules.workers.background import (  # عمال الخلفية — مستخ
     SingleSuggestionWorker,
     SpeechInterruptMonitor,
     TTSWorker,
-    ToolAgentWorker,
     VisionAttachmentWorker,
     VoiceWorker,
     WebCommandWorker,
@@ -5019,7 +5018,6 @@ def _launch_computer_agent(task):
     return True
 
 
-tool_agent_worker = None
 council_worker = None
 # SQLite journal failure must degrade to the in-memory task registry,
 # never prevent the application from starting.
@@ -5094,7 +5092,6 @@ _ACTIVE_AGENT_TASK_IDS = {}
 def cancel_active_agent_tasks():
     """Cancel legacy workers and every queued/running durable agent task."""
     workers = (
-        ('tools', tool_agent_worker),
         ('computer', computer_agent_worker),
     )
     requested = 0
