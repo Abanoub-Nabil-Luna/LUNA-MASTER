@@ -174,9 +174,9 @@ def test_cancellation_after_permission_grant_blocks_tool_dispatch():
         return True
 
     tool = Tool(
-        "echo",
-        "network operation",
-        {"x": "value"},
+        "mcp_list_tools",
+        "list the tools on one MCP server",
+        {"server": "server name"},
         lambda args: calls.append(args) or "executed",
         risk="write",
         permission="network",
@@ -189,7 +189,7 @@ def test_cancellation_after_permission_grant_blocks_tool_dispatch():
         grant_permission=grant_permission,
     )
 
-    observation, ok = agent._call_tool("echo", {"x": "approved"})
+    observation, ok = agent._call_tool("mcp_list_tools", {"server": "demo"})
 
     assert not ok
     assert observation == "DENIED: task was cancelled before tool dispatch"
