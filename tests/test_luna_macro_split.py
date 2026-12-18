@@ -5,57 +5,31 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_macro_split import (
-    PRESETS,
-    grams_from_calories,
-    macro_calories,
-    preset_ratios,
+    macro_grams,
+    macro_summary,
+    meal_split,
     protein_target,
-    split_calories,
+    validate_ratios,
 )
 
 
-def test_presets():
-    assert preset_ratios("balanced") == (40, 30, 30)
-    assert preset_ratios("low_carb") == (20, 35, 45)
-    assert "endurance" in PRESETS
+def test_validate_ratios():
+    assert validate_ratios({"protein": 0.3, "carbs": 0.45, "fat": 0.25}) is True
+    assert validate_ratios({"protein": 0.5, "carbs": 0.5, "fat": 0.5}) is False
     try:
-        preset_ratios("nope")
-        assert False
-    except KeyError:
-        pass
-
-
-def test_split_calories():
-    out = split_calories(2000, (40, 30, 30))
-    assert out == [800.0, 600.0, 600.0]
-    assert sum(out) == 2000.0
-    try:
-        split_calories(2000, (0, 0, 0))
-        assert False
-    except ValueError:
-        pass
-    try:
-        split_calories(2000, (1, 1))
+        validate_ratios({"protein": 0.5})
         assert False
     except ValueError:
         pass
 
 
-def test_grams_from_calories():
-    out = grams_from_calories([800, 600, 450])
-    assert out == [200.0, 150.0, 50.0]
+def test_macro_grams():
+    grams = macro_grams(2000)
+    assert grams["protein"] == 150.0
+    assert grams["carbs"] == 225.0
+    assert grams["fat"] == 55.6
     try:
-        grams_from_calories([-1, 0, 0])
-        assert False
-    except ValueError:
-        pass
-
-
-def test_macro_calories():
-    assert macro_calories(10, 20, 5) == 145.0
-    assert macro_calories(0, 0, 0) == 0.0
-    try:
-        macro_calories(-1, 0, 0)
+        macro_grams(2000, {"protein": 1.0, "carbs": 1.0, "fat": 1.0})
         assert False
     except ValueError:
         pass
@@ -63,9 +37,25 @@ def test_macro_calories():
 
 def test_protein_target():
     assert protein_target(70) == 112.0
-    assert protein_target(80, 2.0) == 160.0
+    assert protein_target(70, 2.0) == 140.0
     try:
         protein_target(0)
         assert False
     except ValueError:
         pass
+
+
+def test_meal_split():
+    assert meal_split(2000, 4) == 500.0
+    assert meal_split(2000, 3) == 666.7
+    try:
+        meal_split(2000, 0)
+        assert False
+    except ValueError:
+        pass
+
+
+def test_macro_summary():
+    summary = macro_summary(2000, 70)
+    assert summary["protein"] == 150.0
+    assert summary["protein_target"] == 112.0
