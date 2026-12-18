@@ -98,7 +98,7 @@ def test_packaged_smoke_requires_fresh_marker_and_post_marker_process_stability(
     smoke_path = Path(__file__).resolve().parents[1] / "packaging" / "windows" / "veio_smoke_test.ps1"
     smoke = smoke_path.read_text(encoding="utf-8")
 
-    cleanup_call = smoke.index("    Clear-StaleStartupArtifacts\\n")
+    cleanup_call = smoke.index("    Clear-StaleStartupArtifacts\n")
     process_start = smoke.index("    $Process = Start-Process")
     marker_observed = smoke.index("$StartupMarkerObserved = $true")
     stability_confirmed = smoke.index(
