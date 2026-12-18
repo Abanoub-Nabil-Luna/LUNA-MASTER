@@ -1,63 +1,56 @@
-"""luna_run_pace — حسابات الجري.
+"""luna_run_pace — إيقاع الجري.
 
-إيقاع وأزمنة سباق. مكتبة قياسية فقط.
+حساب إيقاع وسرعة الجري. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
 
-def pace_seconds_per_km(distance_km, total_seconds):
+def pace_sec_per_km(distance_km, minutes):
         "الإيقاع بالثواني لكل كيلومتر."
         distance_km = float(distance_km)
-        total_seconds = float(total_seconds)
-        if distance_km <= 0 or total_seconds < 0:
-                raise ValueError("invalid values")
-        return round(total_seconds / distance_km, 1)
+        minutes = float(minutes)
+        if distance_km <= 0 or minutes <= 0:
+                raise ValueError("distance and time must be positive")
+        return round(minutes * 60 / distance_km, 1)
 
 
-def format_pace(sec_per_km):
-        "تنسيق الإيقاع mm:ss."
-        sec_per_km = int(sec_per_km)
-        if sec_per_km < 0:
-                raise ValueError("negative pace")
-        minutes, seconds = divmod(sec_per_km, 60)
-        return "{:02d}:{:02d}".format(minutes, seconds)
+def pace_display(distance_km, minutes):
+        "عرض الإيقاع د:ث."
+        seconds = int(pace_sec_per_km(distance_km, minutes))
+        return str(seconds // 60) + ":" + str(seconds % 60).zfill(2)
 
 
-def race_time(distance_km, pace_sec_per_km):
-        "زمن السباق الكلي بالثواني."
-        distance_km = float(distance_km)
-        pace_sec_per_km = float(pace_sec_per_km)
-        if distance_km <= 0 or pace_sec_per_km < 0:
-                raise ValueError("invalid values")
-        return round(distance_km * pace_sec_per_km, 1)
-
-
-def split_times(distance_km, pace_sec_per_km, split_km=1.0):
-        "الأزمنة التراكمية عند حدود التقسيم."
-        distance_km = float(distance_km)
-        pace_sec_per_km = float(pace_sec_per_km)
-        split_km = float(split_km)
-        if distance_km <= 0 or split_km <= 0 or pace_sec_per_km < 0:
-                raise ValueError("invalid values")
-        marks = []
-        current = split_km
-        while current < distance_km:
-                marks.append(round(current * pace_sec_per_km, 1))
-                current += split_km
-        marks.append(round(distance_km * pace_sec_per_km, 1))
-        return marks
-
-
-def speed_kmh(pace_sec_per_km):
+def speed_kmh(distance_km, minutes):
         "السرعة بالكيلومتر/ساعة."
-        pace_sec_per_km = float(pace_sec_per_km)
-        if pace_sec_per_km <= 0:
-                raise ValueError("pace must be positive")
-        return round(3600 / pace_sec_per_km, 2)
+        minutes = float(minutes)
+        if minutes <= 0:
+                raise ValueError("time must be positive")
+        distance_km = float(distance_km)
+        if distance_km < 0:
+                raise ValueError("negative distance")
+        return round(distance_km / (minutes / 60.0), 2)
+
+
+def estimated_time(distance_km, pace_seconds):
+        "الزمن المتوقع."
+        distance_km = float(distance_km)
+        pace_seconds = float(pace_seconds)
+        if distance_km < 0 or pace_seconds <= 0:
+                raise ValueError("bad input")
+        return round(distance_km * pace_seconds / 60.0, 1)
+
+
+def race_prediction(distance_km, minutes, target_km):
+        "توقع زمن سباق."
+        target_km = float(target_km)
+        if target_km <= 0:
+                raise ValueError("target must be positive")
+        pace = pace_sec_per_km(distance_km, minutes)
+        return estimated_time(target_km, pace)
 
 
 __all__ = [
-    "pace_seconds_per_km", "format_pace", "race_time",
-    "split_times", "speed_kmh",
+    "pace_sec_per_km", "pace_display", "speed_kmh",
+    "estimated_time", "race_prediction",
 ]

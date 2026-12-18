@@ -5,52 +5,49 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_run_pace import (
-    format_pace,
-    pace_seconds_per_km,
-    race_time,
+    estimated_time,
+    pace_display,
+    pace_sec_per_km,
+    race_prediction,
     speed_kmh,
-    split_times,
 )
 
 
-def test_pace():
-    assert pace_seconds_per_km(10, 3000) == 300.0
-    assert pace_seconds_per_km(3, 1000) == 333.3
+def test_pace_sec_per_km():
+    assert pace_sec_per_km(10, 50) == 300.0
+    assert pace_sec_per_km(5, 25) == 300.0
     try:
-        pace_seconds_per_km(0, 100)
+        pace_sec_per_km(0, 30)
         assert False
     except ValueError:
         pass
 
 
-def test_format_pace():
-    assert format_pace(300) == "05:00"
-    assert format_pace(245) == "04:05"
-    assert format_pace(59) == "00:59"
-    assert format_pace(3600) == "60:00"
-
-
-def test_race_time():
-    assert race_time(5, 300) == 1500.0
-    assert race_time(0.5, 300) == 150.0
-    try:
-        race_time(-1, 300)
-        assert False
-    except ValueError:
-        pass
-
-
-def test_split_times():
-    assert split_times(5, 300) == [300.0, 600.0, 900.0, 1200.0, 1500.0]
-    assert split_times(2.5, 300, 1.0) == [300.0, 600.0, 750.0]
-    assert split_times(1, 300) == [300.0]
+def test_pace_display():
+    assert pace_display(10, 50) == "5:00"
+    assert pace_display(5, 27.5) == "5:30"
 
 
 def test_speed_kmh():
-    assert speed_kmh(300) == 12.0
-    assert speed_kmh(240) == 15.0
+    assert speed_kmh(10, 60) == 10.0
+    assert speed_kmh(12, 60) == 12.0
     try:
-        speed_kmh(0)
+        speed_kmh(10, 0)
         assert False
     except ValueError:
         pass
+
+
+def test_estimated_time():
+    assert estimated_time(10, 300) == 50.0
+    assert estimated_time(0, 300) == 0.0
+    try:
+        estimated_time(5, 0)
+        assert False
+    except ValueError:
+        pass
+
+
+def test_race_prediction():
+    assert race_prediction(5, 25, 10) == 50.0
+    assert race_prediction(5, 25, 21.1) == 105.5
