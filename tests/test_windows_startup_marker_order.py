@@ -79,6 +79,21 @@ def test_semantic_memory_refresh_occurs_only_after_service_binding():
     )
 
 
+def test_packaged_build_declares_runtime_agent_modules_as_hidden_imports():
+    spec_path = Path(__file__).resolve().parents[1] / "VEIO.spec"
+    spec = spec_path.read_text(encoding="utf-8")
+
+    required_modules = (
+        "agents.luna_team_runtime",
+        "agents.luna_multi_provider_team",
+        "agents.computer_control_facade",
+    )
+    for module in required_modules:
+        assert f'"{module}"' in spec, (
+            f"PyInstaller must collect dynamically imported runtime module: {module}"
+        )
+
+
 def test_startup_complete_marker_is_the_last_initialization_before_qt_event_loop():
     tree = _main_tree()
     marker_indices: list[int] = []
