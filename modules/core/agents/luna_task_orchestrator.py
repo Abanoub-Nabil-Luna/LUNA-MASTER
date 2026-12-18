@@ -965,6 +965,7 @@ class AgentTaskOrchestrator:
         summary: dict = {
             'resumed': [], 'reenqueued': [], 'enqueue_failed': [],
             'finalized': [], 'finalization_failed': [],
+            'cancelled_pending_reconciliation': [],
             'unresolved_effects': [], 'skipped': 0, 'unreadable': 0,
         }
         store = self._runner._store_dir
@@ -989,6 +990,42 @@ class AgentTaskOrchestrator:
             meta = self.load_meta(task_id) or {}
 
             if state == ORCH_CANCELLED:
+                summary['skipped'] += 1
+                continue
+
+            durable_snapshot = saved.to_dict()
+            user_cancelled = bool(
+                meta.get('cancel_requested') or durable_snapshot.get('cancel_requested')
+            )
+            if user_cancelled:
+                previous_journal = int(meta.get('journal_id') or 0)
+                if not meta.get('cancel_requested'):
+                    meta['cancel_requested'] = True
+                    meta.setdefault('cancel_reason', 'cancelled before restart')
+                    if meta:
+                        self._write_meta(task_id, meta)
+                if previous_journal:
+                    try:
+                        self._lifecycle.cancel_if_active(previous_journal)
+                    except Exception:
+                        pass
+                unresolved_steps = list(durable_snapshot.get('reconciliation_required') or [])
+                for step_id in unresolved_steps:
+                    spec = meta.get('steps', {}).get(str(step_id), {})
+                    if spec.get('external'):
+                        self._publish('task.needs_reconciliation', {
+                            'task_id': task_id,
+                            'step_id': str(step_id),
+                            'key': str(spec.get('key') or ''),
+                        })
+                self._publish('task.cancelled', {
+                    'task_id': task_id,
+                    'reason': str(meta.get('cancel_reason') or 'cancelled by user')[:120],
+                })
+                summary['cancelled_pending_reconciliation'].append({
+                    'task_id': task_id,
+                    'reconciliation_required': unresolved_steps[:10],
+                })
                 summary['skipped'] += 1
                 continue
 
