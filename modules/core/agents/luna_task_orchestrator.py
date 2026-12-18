@@ -947,7 +947,7 @@ class AgentTaskOrchestrator:
         """
         summary: dict = {
             'resumed': [], 'reenqueued': [], 'enqueue_failed': [],
-            'finalized_completed': [], 'finalization_failed': [],
+            'finalized': [], 'finalization_failed': [],
             'unresolved_effects': [], 'skipped': 0, 'unreadable': 0,
         }
         store = self._runner._store_dir
@@ -1018,7 +1018,7 @@ class AgentTaskOrchestrator:
                         'dead_letter': bool(saved.dead_letter),
                     })
                     finalized = self._finalize(task_id, saved.to_dict(), meta)
-                    summary['finalized_completed'].append({
+                    summary['finalized'].append({
                         'task_id': task_id,
                         'state': str(finalized.get('state') or ''),
                         'verified': bool(finalized.get('verified')),
