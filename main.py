@@ -9835,11 +9835,19 @@ if _background_host_enabled:
         )
 
         def _durable_task_details(task_id):
-            task = _background_host.durable.get(str(task_id)) or {}
+            try:
+                status = _DURABLE_AGENT_RUNTIME.status(str(task_id))
+            except Exception:
+                return {'managed': False}
+            meta = status.get('meta') or {}
+            if str(meta.get('mode') or '') != 'tools':
+                return {'managed': False}
+            task = status.get('durable') or {}
             steps = task.get('steps') or []
             step = steps[-1] if steps else {}
             payload = step.get('payload') or {}
             return {
+                'managed': True,
                 'session_id': str(payload.get('session_id') or '')[:120],
                 'result': str(step.get('result') or ''),
                 'state': str(task.get('state') or ''),
@@ -9850,17 +9858,21 @@ if _background_host_enabled:
             approval = _background_host.approvals.get(request_id)
             if not approval or approval.get('status') != 'pending':
                 return
-            source = str(approval.get('source') or '')
-            source_parts = source.split(':')
-            task_id = source_parts[1] if len(source_parts) > 1 else ''
+            source_parts = str(approval.get('source') or '').split(':')
+            if len(source_parts) < 3 or source_parts[0] != 'task':
+                return
+            task_id = source_parts[1]
+            details = _durable_task_details(task_id)
+            if not details.get('managed'):
+                return
             question = (
-                'VEIO جاهز لتنفيذ مهمة مستقلة طلبتها.\n\n'
-                'المهمة: ' + str(approval.get('data_summary') or 'طلب تنفيذ من المحادثة')[:300] + '\n'
-                'الإجراء: ' + str(approval.get('action') or '')[:180] + '\n'
-                'النطاق: ' + str(approval.get('target') or '')[:160] + '\n'
-                'الصلاحية: ' + str(approval.get('permission') or '')[:60] + '\n\n'
+                'VEIO جاهز لتنفيذ مهمة مستقلة طلبتها.\\n\\n'
+                'المهمة: ' + str(approval.get('data_summary') or 'طلب تنفيذ من المحادثة')[:300] + '\\n'
+                'الإجراء: ' + str(approval.get('action') or '')[:180] + '\\n'
+                'النطاق: ' + str(approval.get('target') or '')[:160] + '\\n'
+                'الصلاحية: ' + str(approval.get('permission') or '')[:60] + '\\n\\n'
                 'الموافقة دي للمهمة الحالية فقط؛ أي أداة حساسة هتطلب موافقة منفصلة.'
-                '\nهل تسمح ببدء التنفيذ؟'
+                '\\nهل تسمح ببدء التنفيذ؟'
             )
             _DURABLE_AGENT_UI_BRIDGE.approvalRequested.emit(
                 request_id, task_id, question)
@@ -9868,6 +9880,8 @@ if _background_host_enabled:
         def _on_durable_task_completed(event):
             task_id = str(event.payload.get('task_id') or '')
             details = _durable_task_details(task_id)
+            if not details.get('managed'):
+                return
             if details['result']:
                 _DURABLE_AGENT_UI_BRIDGE.resultRequested.emit(
                     task_id, details['session_id'], details['result'])
@@ -9879,6 +9893,8 @@ if _background_host_enabled:
         def _on_durable_task_failed(event):
             task_id = str(event.payload.get('task_id') or '')
             details = _durable_task_details(task_id)
+            if not details.get('managed'):
+                return
             reason = str(event.payload.get('error') or 'تعذر إكمال المهمة والتحقق منها')
             _DURABLE_AGENT_UI_BRIDGE.failureRequested.emit(
                 task_id, details['session_id'], reason)
@@ -9886,6 +9902,8 @@ if _background_host_enabled:
         def _on_durable_task_cancelled(event):
             task_id = str(event.payload.get('task_id') or '')
             details = _durable_task_details(task_id)
+            if not details.get('managed'):
+                return
             reason = str(event.payload.get('reason') or 'تم إلغاء المهمة')
             _DURABLE_AGENT_UI_BRIDGE.failureRequested.emit(
                 task_id, details['session_id'], reason)
@@ -9893,6 +9911,8 @@ if _background_host_enabled:
         def _on_durable_task_reconciliation(event):
             task_id = str(event.payload.get('task_id') or '')
             details = _durable_task_details(task_id)
+            if not details.get('managed'):
+                return
             reason = (
                 'توقفت المهمة بأمان بسبب انقطاع التنفيذ. لا يعاد تنفيذ الأثر تلقائيًا؛ '
                 'يلزم فحصه ومصالحته قبل الاستئناف.'
