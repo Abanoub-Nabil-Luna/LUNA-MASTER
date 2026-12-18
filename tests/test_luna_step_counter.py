@@ -5,58 +5,51 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_step_counter import (
-    StepCounter,
-    active_minutes,
     best_day,
-    calories_from_steps,
+    goal_pct,
+    steps_km,
+    streak_days,
+    weekly_average,
 )
 
 
-def test_counter():
-    counter = StepCounter(goal_steps=100)
-    counter.add_steps(50)
-    assert counter.progress() == 50.0
-    assert counter.goal_met() is False
-    counter.add_steps(50)
-    assert counter.goal_met() is True
-    assert counter.progress() == 100.0
-    assert counter.distance_meters() == 75.0
-
-
-def test_counter_errors():
+def test_steps_km():
+    assert steps_km(1000) == 0.76
+    assert steps_km(0) == 0.0
     try:
-        StepCounter(goal_steps=0)
-        assert False
-    except ValueError:
-        pass
-    counter = StepCounter()
-    try:
-        counter.add_steps(-1)
+        steps_km(-10)
         assert False
     except ValueError:
         pass
 
 
-def test_calories():
-    assert calories_from_steps(100) == 4.0
-    assert calories_from_steps(0) == 0.0
-    try:
-        calories_from_steps(-5)
-        assert False
-    except ValueError:
-        pass
+def test_goal_pct():
+    assert goal_pct(8000) == 100.0
+    assert goal_pct(4000) == 50.0
+    assert goal_pct(16000) == 100.0
 
 
-def test_active_minutes():
-    assert active_minutes(200, 100) == 2.0
+def test_weekly_average():
+    assert weekly_average([8000] * 7) == 8000.0
+    assert weekly_average([1000, 2000]) == 1500.0
     try:
-        active_minutes(10, 0)
+        weekly_average([])
         assert False
     except ValueError:
         pass
 
 
 def test_best_day():
-    assert best_day([100, 500, 200]) == 1
-    assert best_day([]) is None
+    assert best_day([1, 5, 3]) == "sun"
+    assert best_day([9, 1, 2], ["a", "b", "c"]) == "a"
+    try:
+        best_day([1], ["a", "b"])
+        assert False
+    except ValueError:
+        pass
 
+
+def test_streak_days():
+    assert streak_days([9000, 8500, 3000, 9000]) == 2
+    assert streak_days([3000]) == 0
+    assert streak_days([]) == 0

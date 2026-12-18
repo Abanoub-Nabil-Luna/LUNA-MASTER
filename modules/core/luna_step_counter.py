@@ -1,69 +1,62 @@
 """luna_step_counter — عداد الخطوات.
 
-خطوات وأهداف الحركة. مكتبة قياسية فقط.
+تحليل الخطوات اليومية والأسبوعية. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-STRIDE_METERS = 0.75
+DAILY_GOAL = 8000
+KM_PER_STEP = 0.00076
 
 
-class StepCounter:
-        "عداد خطوات يومي."
-
-        def __init__(self, goal_steps=10000):
-                goal_steps = int(goal_steps)
-                if goal_steps <= 0:
-                        raise ValueError("goal must be positive")
-                self.goal = goal_steps
-                self.steps = 0
-
-        def add_steps(self, count):
-                "يضيف خطوات."
-                count = int(count)
-                if count < 0:
-                        raise ValueError("negative steps")
-                self.steps += count
-
-        def progress(self):
-                "نسبة التقدم نحو الهدف."
-                return round(min(self.steps * 100 / self.goal, 100), 2)
-
-        def goal_met(self):
-                "هل تحقق الهدف؟"
-                return self.steps >= self.goal
-
-        def distance_meters(self):
-                "المسافة المقطوعة بالأمتار."
-                return round(self.steps * STRIDE_METERS, 1)
-
-
-def calories_from_steps(steps, calories_per_step=0.04):
-        "سعرات مقدرة من الخطوات."
+def steps_km(steps):
+        "تحويل الخطوات إلى كيلومترات."
         steps = int(steps)
-        calories_per_step = float(calories_per_step)
-        if steps < 0 or calories_per_step < 0:
-                raise ValueError("negative inputs")
-        return round(steps * calories_per_step, 2)
+        if steps < 0:
+                raise ValueError("negative steps")
+        return round(steps * KM_PER_STEP, 2)
 
 
-def active_minutes(steps, steps_per_minute=100):
-        "دقائق النشاط المقدرة."
+def goal_pct(steps):
+        "نسبة تحقيق الهدف."
         steps = int(steps)
-        steps_per_minute = int(steps_per_minute)
-        if steps < 0 or steps_per_minute <= 0:
-                raise ValueError("bad inputs")
-        return round(steps / steps_per_minute, 1)
+        if steps < 0:
+                raise ValueError("negative steps")
+        return round(min(steps / DAILY_GOAL * 100.0, 100.0), 1)
 
 
-def best_day(daily_steps):
-        "أفضل يوم (مؤشر) بالخطوات."
-        if not daily_steps:
-                return None
-        return max(range(len(daily_steps)), key=lambda i: daily_steps[i])
+def weekly_average(week_steps):
+        "متوسط الأسبوع."
+        if not isinstance(week_steps, list) or not week_steps:
+                raise ValueError("week_steps must be non-empty list")
+        return round(sum(week_steps) / len(week_steps), 0)
+
+
+def best_day(week_steps, days=None):
+        "أفضل يوم خطوات."
+        if not isinstance(week_steps, list) or not week_steps:
+                raise ValueError("week_steps must be non-empty list")
+        days = days or ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
+        if len(days) != len(week_steps):
+                raise ValueError("days length mismatch")
+        best = max(range(len(week_steps)), key=lambda i: week_steps[i])
+        return days[best]
+
+
+def streak_days(daily_steps):
+        "أيام تحقيق الهدف المتتالية."
+        if not isinstance(daily_steps, list):
+                raise ValueError("daily_steps must be a list")
+        streak = 0
+        for steps in reversed(daily_steps):
+                if steps >= DAILY_GOAL:
+                        streak += 1
+                else:
+                        break
+        return streak
 
 
 __all__ = [
-    "STRIDE_METERS", "StepCounter", "calories_from_steps",
-    "active_minutes", "best_day",
+    "DAILY_GOAL", "KM_PER_STEP", "steps_km",
+    "goal_pct", "weekly_average", "best_day", "streak_days",
 ]
