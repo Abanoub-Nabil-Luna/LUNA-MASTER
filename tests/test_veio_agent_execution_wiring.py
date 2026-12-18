@@ -64,6 +64,8 @@ def test_legacy_tool_agent_entry_point_is_a_durable_compatibility_wrapper():
     wrapper = match.group(0)
     assert "_submit_durable_agent_task(task, mode_decision=mode_decision)" in wrapper
     assert "ToolAgentWorker(" not in wrapper
+    assert "tool_agent_worker" not in source
+    assert "ToolAgentWorker" not in source
 
 
 def test_agent_page_adds_user_request_before_durable_dispatch():
