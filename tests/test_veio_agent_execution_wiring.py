@@ -70,7 +70,7 @@ def test_agent_page_adds_user_request_before_durable_dispatch():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     match = re.search(
         r"def launch_agent_from_page\(visual=False\):"
-        r".*?(?=\npages\.currentChanged\.connect\(sync_agent_state_badge\))",
+        r".*?(?=\nagent_tools_button\.clicked\.connect\(lambda: launch_agent_from_page\(False\)\))",
         source,
         re.DOTALL,
     )
