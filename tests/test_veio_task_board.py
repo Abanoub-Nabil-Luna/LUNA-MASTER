@@ -395,6 +395,9 @@ def test_board_exposes_external_reconciliation_as_waiting_for_user():
         'reason': 'cancelled by user',
     })
     assert board.snapshot()['tasks'][0]['state'] == 'CANCELLED'
+    rendered = format_snapshot(board.snapshot())
+    assert 'مهام تحتاج مصالحة' in rendered
+    assert 'ملغاة — أثر خارجي غير محسوم' in rendered
 
 
 def test_taskboard_sidebar_lists_reconciliation_tasks_safely():
