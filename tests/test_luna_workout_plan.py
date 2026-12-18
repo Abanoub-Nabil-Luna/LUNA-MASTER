@@ -5,57 +5,49 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_workout_plan import (
-    one_rep_max_estimate,
-    progressive_overload,
-    rest_day_balance,
-    volume_estimate,
-    weekly_plan,
+    days_per_week,
+    rest_days,
+    session_minutes,
+    weekly_minutes,
+    weekly_volume,
 )
 
 
-def test_plan():
-    assert weekly_plan(["push", "pull"], 4) == ["push", "pull", "push", "pull"]
-    assert weekly_plan([], 3) == []
+def test_days_per_week():
+    assert days_per_week("full_body") == 3
+    assert days_per_week("push_pull_legs") == 6
     try:
-        weekly_plan(["x"], 0)
+        days_per_week("bro_split")
+        assert False
+    except KeyError:
+        pass
+
+
+def test_rest_days():
+    assert rest_days("full_body") == 4
+    assert rest_days("push_pull_legs") == 1
+
+
+def test_weekly_volume():
+    assert weekly_volume("full_body", 6) == 18
+    assert weekly_volume("upper_lower", 6) == 24
+    try:
+        weekly_volume("full_body", 0)
         assert False
     except ValueError:
         pass
 
 
-def test_volume():
-    assert volume_estimate(3, 10, 50) == 1500.0
+def test_session_minutes():
+    assert session_minutes(20) == 45.0
+    assert session_minutes(10, 60, 30) == 15.0
     try:
-        volume_estimate(0, 10, 50)
+        session_minutes(0)
         assert False
     except ValueError:
         pass
 
 
-def test_orm():
-    assert one_rep_max_estimate(100, 5) == 116.7
-    try:
-        one_rep_max_estimate(0, 5)
-        assert False
-    except ValueError:
-        pass
-
-
-def test_overload():
-    plan = progressive_overload(50, 3, 2.5)
-    assert plan == [50.0, 52.5, 55.0]
-    try:
-        progressive_overload(50, 0)
-        assert False
-    except ValueError:
-        pass
-
-
-def test_rest_balance():
-    assert rest_day_balance(7, 2) == 28.6
-    try:
-        rest_day_balance(7, 8)
-        assert False
-    except ValueError:
-        pass
-
+def test_weekly_minutes():
+    assert weekly_minutes("full_body", 6) == 135.0
+    assert weekly_minutes("push_pull_legs", 6) == 270.0
