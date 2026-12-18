@@ -103,3 +103,28 @@ def test_busy_state_tracks_all_active_durable_tool_tasks():
     assert "_DURABLE_AGENT_RUNTIME.overview().get('tasks', [])" in block
     assert "durable.get('reconciliation_required')" in block
     assert "outcome_state" in block
+
+
+def test_durable_agent_reaps_unused_central_permission_grants():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    grant_start = source.index("def _grant_agent_permission(")
+    grant_end = source.index("\ndef _publish_foundation_event(", grant_start)
+    grant_block = source[grant_start:grant_end]
+    assert "return_approval_id=False" in grant_block
+    assert "if return_approval_id:" in grant_block
+    assert "return approval_id" in grant_block
+    assert grant_block.index("approval_id = str(getattr(approval") < grant_block.index(
+        'LOK.audit("agent_permission_granted"'
+    )
+
+    executor_start = source.index("def _execute_durable_agent_step(")
+    executor_end = source.index("\n        _DURABLE_AGENT_RUNTIME = AgentExecutionRuntime(", executor_start)
+    executor_block = source[executor_start:executor_end]
+    assert "pending_permission_grant_ids = []" in executor_block
+    assert "approvals.revoke(" in executor_block
+    assert "pending_permission_grant_ids[:] = still_pending" in executor_block
+    assert "still_pending.append(approval_id)" in executor_block
+    assert "pending_permission_grant_ids.clear()" not in executor_block
+    assert "grant_permission=_grant_durable_tool_permission" in executor_block
+    assert "revoke_pending_permissions=_revoke_durable_tool_permissions" in executor_block
+    assert "finally:\n                _revoke_durable_tool_permissions()" in executor_block
