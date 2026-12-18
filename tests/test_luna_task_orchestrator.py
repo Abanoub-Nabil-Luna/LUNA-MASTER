@@ -352,7 +352,7 @@ def test_recovery_finalizes_completed_checkpoint_without_rerunning_executor(tmp_
 
     summary = fresh.orchestrator.recover()
 
-    assert summary['finalized_completed'] == [{
+    assert summary['finalized'] == [{
         'task_id': handle['task_id'],
         'state': 'completed',
         'verified': True,
