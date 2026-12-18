@@ -227,5 +227,6 @@ def test_user_cancel_during_external_execution_stays_cancelled_after_restart(tmp
         "reconciliation_required": durable["reconciliation_required"],
     }]
     assert fresh_runtime.queue.contains(handle["task_id"]) is False
+    assert fresh_runtime.status(handle["task_id"])["durable"]["cancel_requested"] is True
     assert fresh_runtime.orchestrator.run_pending(limit=1) == []
     fresh_lifecycle.close()
