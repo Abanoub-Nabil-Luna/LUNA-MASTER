@@ -5,65 +5,53 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_grocery_list import (
-    GroceryList,
-    categorize,
+    build_list,
     estimate_cost,
+    list_summary,
+    trim_to_budget,
+    within_budget,
 )
 
 
-def test_add_and_merge():
-    a = GroceryList()
-    a.add("موز", 2)
-    a.add("موز", 1)
-    assert a.items == {"موز": 3.0}
-    b = GroceryList()
-    b.add("تفاح", 4)
-    merged = a.merged_with(b)
-    assert merged.total_items() == 2
-    assert merged.items["موز"] == 3.0
-
-
-def test_remove():
-    lst = GroceryList()
-    lst.add("خبز")
-    lst.remove("خبز")
-    assert lst.total_items() == 0
+def test_build_list():
+    needed = {"rice": 2.0, "oil": 1.0}
+    owned = {"rice": 1.0}
+    assert build_list(needed, owned) == {"rice": 1.0, "oil": 1.0}
+    assert build_list({}, {}) == {}
     try:
-        lst.remove("خبز")
-        assert False
-    except KeyError:
-        pass
-
-
-def test_add_errors():
-    lst = GroceryList()
-    try:
-        lst.add("x", 0)
+        build_list("x", {})
         assert False
     except ValueError:
         pass
 
 
-def test_sorted():
-    lst = GroceryList()
-    lst.add("banana")
-    lst.add("apple")
-    assert lst.sorted_items() == [("apple", 1.0), ("banana", 1.0)]
-
-
-def test_estimate():
-    total = estimate_cost([("rice", 2), ("milk", 1)], {"rice": 10.0, "milk": 5.5})
-    assert total == 25.5
+def test_estimate_cost():
+    shopping = {"rice": 2.0, "oil": 1.0}
+    prices = {"rice": 10.0, "oil": 20.0}
+    assert estimate_cost(shopping, prices) == 40.0
     try:
-        estimate_cost([("unknown", 1)], {})
+        estimate_cost(shopping, {"rice": 10.0})
         assert False
     except KeyError:
         pass
 
 
-def test_categorize():
-    grouped = categorize(
-        [("rice", 1), ("milk", 1), ("bread", 1)],
-        {"rice": "dry", "milk": "dairy"},
-    )
-    assert grouped == {"dairy": ["milk"], "dry": ["rice"], "other": ["bread"]}
+def test_within_budget():
+    assert within_budget(40, 50) is True
+    assert within_budget(50, 50) is True
+    assert within_budget(60, 50) is False
+
+
+def test_trim_to_budget():
+    shopping = {"oil": 1.0, "rice": 2.0}
+    prices = {"oil": 20.0, "rice": 10.0}
+    kept = trim_to_budget(shopping, prices, 30.0)
+    assert kept == {"rice": 2.0}
+    assert trim_to_budget(shopping, prices, 100.0) == shopping
+
+
+def test_list_summary():
+    shopping = {"rice": 2.0}
+    prices = {"rice": 10.0}
+    summary = list_summary(shopping, prices)
+    assert summary == {"items": 1, "cost": 20.0}

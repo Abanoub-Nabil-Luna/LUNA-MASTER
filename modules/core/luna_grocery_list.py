@@ -1,70 +1,70 @@
-"""luna_grocery_list — قائمة مشتريات.
+"""luna_grocery_list — قائمة البقالة.
 
-قائمة مشتريات مع تجميع. مكتبة قياسية فقط.
+بناء قائمة شراء وتقدير تكلفتها. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
 
-class GroceryList:
-        "قائمة مشتريات بكميات."
-
-        def __init__(self):
-                self.items = {}
-
-        def add(self, item, quantity=1):
-                "يضيف عنصرًا أو يزيد كميته."
-                item = str(item)
-                quantity = float(quantity)
-                if quantity <= 0:
-                        raise ValueError("quantity must be positive")
-                self.items[item] = self.items.get(item, 0) + quantity
-
-        def remove(self, item):
-                "يزيل عنصرًا."
-                if item not in self.items:
-                        raise KeyError("unknown item")
-                del self.items[item]
-
-        def total_items(self):
-                "عدد أنواع العناصر."
-                return len(self.items)
-
-        def merged_with(self, other):
-                "يدمج قائمتين."
-                merged = GroceryList()
-                for item, quantity in self.items.items():
-                        merged.add(item, quantity)
-                for item, quantity in other.items.items():
-                        merged.add(item, quantity)
-                return merged
-
-        def sorted_items(self):
-                "العناصر مرتبة أبجديًا."
-                return sorted(self.items.items())
+def build_list(needed, owned):
+        "بناء قائمة الشراء."
+        if not isinstance(needed, dict) or not isinstance(owned, dict):
+                raise ValueError("needed and owned must be dict")
+        shopping = {}
+        for item, amount in needed.items():
+                have = float(owned.get(item, 0))
+                short = round(float(amount) - have, 3)
+                if short > 0:
+                        shopping[item] = short
+        return shopping
 
 
-def estimate_cost(items, prices):
-        "يقدّر تكلفة القائمة."
+def estimate_cost(shopping, prices):
+        "تقدير التكلفة."
+        if not isinstance(shopping, dict) or not isinstance(prices, dict):
+                raise ValueError("shopping and prices must be dict")
         total = 0.0
-        missing = []
-        for item, quantity in items:
+        for item, amount in shopping.items():
                 if item not in prices:
-                        missing.append(item)
-                        continue
-                total += prices[item] * quantity
-        if missing:
-                raise KeyError("missing prices for " + ", ".join(sorted(missing)))
+                        raise KeyError("no price for: " + str(item))
+                total += float(amount) * float(prices[item])
         return round(total, 2)
 
 
-def categorize(items, categories):
-        "يجمّع العناصر حسب فئات."
-        grouped = {}
-        for item, quantity in items:
-                category = categories.get(item, "other")
-                grouped.setdefault(category, []).append(item)
-        return {category: sorted(members) for category, members in grouped.items()}
+def within_budget(cost, budget):
+        "هل التكلفة ضمن الميزانية؟"
+        cost = float(cost)
+        budget = float(budget)
+        if budget < 0 or cost < 0:
+                raise ValueError("negative values")
+        return cost <= budget
 
 
-__all__ = ["GroceryList", "estimate_cost", "categorize"]
+def trim_to_budget(shopping, prices, budget):
+        "قص القائمة حسب الميزانية."
+        if not isinstance(shopping, dict) or not isinstance(prices, dict):
+                raise ValueError("shopping and prices must be dict")
+        budget = float(budget)
+        if budget < 0:
+                raise ValueError("negative budget")
+        kept = {}
+        spent = 0.0
+        for item in sorted(shopping, key=lambda i: (-float(prices.get(i, 0)), i)):
+                price = float(prices.get(item, 0))
+                line = float(shopping[item]) * price
+                if spent + line <= budget:
+                        kept[item] = shopping[item]
+                        spent += line
+        return kept
+
+
+def list_summary(shopping, prices):
+        "ملخص القائمة."
+        cost = estimate_cost(shopping, prices)
+        return {"items": len(shopping), "cost": cost}
+
+
+__all__ = [
+    "build_list", "estimate_cost", "within_budget",
+    "trim_to_budget", "list_summary",
+]
