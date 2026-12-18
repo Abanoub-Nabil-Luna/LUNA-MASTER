@@ -9894,6 +9894,9 @@ if _background_host_enabled:
                 'session_id': str(payload.get('session_id') or '')[:120],
                 'result': str(step.get('result') or ''),
                 'state': str(task.get('state') or ''),
+                'reconciliation_required': list(
+                    task.get('reconciliation_required') or []),
+                'cancel_requested': bool(meta.get('cancel_requested')),
             }
 
         def _on_agent_approval_requested(event):
@@ -9948,13 +9951,18 @@ if _background_host_enabled:
             if not details.get('managed'):
                 return
             reason = str(event.payload.get('reason') or 'تم إلغاء المهمة')
+            if details.get('reconciliation_required'):
+                reason += (
+                    ' الأثر الخارجي غير محسوم؛ لن يُعاد التنفيذ تلقائيًا، '
+                    'ويلزم فحصه ومصالحته قبل أي استئناف.'
+                )
             _DURABLE_AGENT_UI_BRIDGE.failureRequested.emit(
                 task_id, details['session_id'], reason)
 
         def _on_durable_task_reconciliation(event):
             task_id = str(event.payload.get('task_id') or '')
             details = _durable_task_details(task_id)
-            if not details.get('managed'):
+            if not details.get('managed') or details.get('cancel_requested'):
                 return
             reason = (
                 'توقفت المهمة بأمان بسبب انقطاع التنفيذ. لا يعاد تنفيذ الأثر تلقائيًا؛ '
