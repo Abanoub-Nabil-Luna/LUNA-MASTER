@@ -98,11 +98,21 @@ def test_packaged_smoke_requires_fresh_marker_and_post_marker_process_stability(
     smoke_path = Path(__file__).resolve().parents[1] / "packaging" / "windows" / "veio_smoke_test.ps1"
     smoke = smoke_path.read_text(encoding="utf-8")
 
-    assert "Clear-StaleStartupArtifacts" in smoke
-    assert smoke.index("Clear-StaleStartupArtifacts") < smoke.index("Start-Process")
+    cleanup_call = smoke.index("    Clear-StaleStartupArtifacts\\n")
+    process_start = smoke.index("    $Process = Start-Process")
+    marker_observed = smoke.index("$StartupMarkerObserved = $true")
+    stability_confirmed = smoke.index(
+        "Process remained alive for $PostMarkerStabilitySeconds seconds"
+    )
+
+    assert cleanup_call < process_start, (
+        "stale startup logs must be deleted before VEIO.exe is launched"
+    )
     assert "$PostMarkerStabilitySeconds = 3" in smoke
-    assert "Process remained alive for $PostMarkerStabilitySeconds seconds" in smoke
-    assert "$StartupMarkerObserved = $true" in smoke
+    assert marker_observed < stability_confirmed, (
+        "the post-marker stability check must occur after a fresh marker is observed"
+    )
+
 
 
 def test_startup_complete_marker_is_the_last_initialization_before_qt_event_loop():
