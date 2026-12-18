@@ -71,7 +71,12 @@ jobs:
         run: |
           # Small, focused bug fixes are not feature-expansion batches.
           # Keep the 10,000-line minimum for feature UI work; do not pad hotfixes.
-          if ($env:PR_TITLE -match '^(fix|hotfix)(\\(|:)') {
+          if (
+            $env:PR_TITLE.StartsWith("fix(") -or
+            $env:PR_TITLE.StartsWith("fix:") -or
+            $env:PR_TITLE.StartsWith("hotfix(") -or
+            $env:PR_TITLE.StartsWith("hotfix:")
+          ) {
             Write-Host "Bug-fix PR: the feature UI batch-size threshold does not apply; all regression, architecture, lint and security gates still run."
             exit 0
           }
