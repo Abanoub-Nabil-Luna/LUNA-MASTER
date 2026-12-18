@@ -2,6 +2,8 @@
 """Integration tests for the composed durable autonomous-agent runtime."""
 from __future__ import annotations
 
+import threading
+
 import pytest
 
 from modules.core.agents.agent_task_lifecycle import AgentTaskLifecycle
@@ -158,3 +160,64 @@ def test_cancel_revokes_pending_task_approval_and_cancels_durable_task(tmp_path)
     assert host.approvals.get(pending[0]["id"])["status"] == "cancelled"
     assert host.durable.get(handle["task_id"])["state"] == "cancelled"
     lifecycle.close()
+
+
+def test_user_cancel_during_external_execution_stays_cancelled_after_restart(tmp_path):
+    entered = threading.Event()
+    release = threading.Event()
+
+    def executor(_step):
+        entered.set()
+        assert release.wait(3.0)
+        raise TaskExecutionInterrupted()
+
+    host, lifecycle, runtime = _runtime(tmp_path, executor)
+    handle = runtime.submit_request(
+        goal="مهمة طويلة قابلة للإلغاء",
+        payload={"task": "مهمة طويلة قابلة للإلغاء"},
+    )
+    runtime.orchestrator.run_pending(limit=1)
+    _approve_pending(host)
+
+    outcomes = []
+    worker = threading.Thread(
+        target=lambda: outcomes.extend(runtime.orchestrator.run_pending(limit=1))
+    )
+    worker.start()
+    try:
+        assert entered.wait(2.0)
+        cancelled = runtime.cancel(handle["task_id"], "explicit user cancellation")
+        assert cancelled["runner_cancelled"] is True
+    finally:
+        release.set()
+        worker.join(3.0)
+
+    assert not worker.is_alive()
+    assert outcomes[0]["state"] == "cancelled_needs_reconciliation"
+    durable = host.durable.get(handle["task_id"])
+    assert durable["cancel_requested"] is True
+    assert durable["reconciliation_required"]
+    assert runtime.queue.contains(handle["task_id"]) is False
+    lifecycle.close()
+
+    # A new host/runtime must not re-enqueue or re-execute a user-cancelled
+    # task whose external effect was interrupted before its outcome checkpoint.
+    fresh_host = BackgroundHost(store_dir=tmp_path / "host")
+    fresh_lifecycle = AgentTaskLifecycle(
+        store_path=tmp_path / "lifecycle.sqlite3"
+    )
+    fresh_runtime = AgentExecutionRuntime(
+        host=fresh_host,
+        lifecycle=fresh_lifecycle,
+        store_dir=tmp_path / "agent_execution",
+        executor=lambda _step: pytest.fail("cancelled work must never be replayed"),
+    )
+    summary = fresh_runtime.orchestrator.recover()
+
+    assert summary["cancelled_pending_reconciliation"] == [{
+        "task_id": handle["task_id"],
+        "reconciliation_required": durable["reconciliation_required"],
+    }]
+    assert fresh_runtime.queue.contains(handle["task_id"]) is False
+    assert fresh_runtime.orchestrator.run_pending(limit=1) == []
+    fresh_lifecycle.close()
