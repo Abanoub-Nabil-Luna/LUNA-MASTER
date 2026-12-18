@@ -113,6 +113,9 @@ def test_durable_agent_reaps_unused_central_permission_grants():
     assert "return_approval_id=False" in grant_block
     assert "if return_approval_id:" in grant_block
     assert "return approval_id" in grant_block
+    assert grant_block.index("approval_id = str(getattr(approval") < grant_block.index(
+        'LOK.audit("agent_permission_granted"'
+    )
 
     executor_start = source.index("def _execute_durable_agent_step(")
     executor_end = source.index("\n        _DURABLE_AGENT_RUNTIME = AgentExecutionRuntime(", executor_start)
