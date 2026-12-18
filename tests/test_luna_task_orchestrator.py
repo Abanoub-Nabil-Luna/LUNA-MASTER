@@ -362,3 +362,8 @@ def test_recovery_finalizes_completed_checkpoint_without_rerunning_executor(tmp_
     assert len(fresh.events('task.completed')) == 1
     assert fresh.executor_calls == []
     assert fresh.orchestrator.status(handle['task_id'])['meta']['last_outcome']['verified'] is True
+    recovered_status = fresh.orchestrator.status(handle['task_id'])
+    assert recovered_status['durable']['state'] == 'completed'
+    assert recovered_status['durable']['steps'][0]['result'] == (
+        'recovered-result:prepare result'
+    )
