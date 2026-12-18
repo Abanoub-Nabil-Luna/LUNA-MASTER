@@ -315,3 +315,50 @@ def test_overview_reports_queue_and_unresolved(tmp_path):
     assert overview['queue']['depth'] == 1
     assert overview['unresolved_effects'] == 0
     assert len(overview['tasks']) == 1
+
+
+def test_recovery_finalizes_completed_checkpoint_without_rerunning_executor(tmp_path):
+    """Crash after the runner checkpoint but before orchestrator verification is recoverable."""
+    original = Harness(tmp_path)
+    handle = original.orchestrator.submit(
+        'تحقق بعد الاستعادة',
+        [{'name': 'prepare result'}],
+    )
+
+    # Simulate the crash window: DurableRunner persisted completion, but the
+    # orchestrator did not yet publish verification or persist last_outcome.
+    original.runner.run_task(
+        handle['task_id'],
+        lambda step: f'recovered-result:{step.name}',
+    )
+    assert original.runner.get(handle['task_id'])['state'] == 'completed'
+    assert original.events('task.completed') == []
+
+    fresh = Harness(tmp_path)
+    from modules.core.features.veio_durable_runner import DurableRunner as DR
+    from modules.core.agents.agent_priority_queue import AgentPriorityQueue as Q
+
+    fresh.runner = DR(fresh.bus, tmp_path / 'durable')
+    fresh.queue = Q()
+    fresh.orchestrator = AgentTaskOrchestrator(
+        bus=fresh.bus,
+        runner=fresh.runner,
+        lifecycle=fresh.lifecycle,
+        approvals=fresh.inbox,
+        ledger=fresh.ledger,
+        store_dir=tmp_path / 'orch',
+        queue=fresh.queue,
+    )
+
+    summary = fresh.orchestrator.recover()
+
+    assert summary['finalized_completed'] == [{
+        'task_id': handle['task_id'],
+        'state': 'completed',
+        'verified': True,
+    }]
+    assert fresh.events('task.verification')
+    assert fresh.events('task.verification')[0].payload['passed'] is True
+    assert len(fresh.events('task.completed')) == 1
+    assert fresh.executor_calls == []
+    assert fresh.orchestrator.status(handle['task_id'])['meta']['last_outcome']['verified'] is True
