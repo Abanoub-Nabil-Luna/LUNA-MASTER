@@ -945,15 +945,6 @@ def _grant_agent_permission(permission, description, *, return_approval_id=False
         approval = APP_FOUNDATION.permissions.approvals.grant(
             permission, str(description or "")[:400], scope="once", ttl_minutes=2, bind_description=True
         )
-        LOK.audit("agent_permission_granted", {
-            "permission": permission,
-            "approval_id": getattr(approval, "id", ""),
-            "description": str(description or "")[:200],
-        })
-        approval_id = str(getattr(approval, "id", "") or "")
-        if return_approval_id:
-            return approval_id
-        return bool(approval_id)
     except Exception as exc:
         try:
             LOK.audit("agent_permission_grant_failed", {
@@ -962,6 +953,22 @@ def _grant_agent_permission(permission, description, *, return_approval_id=False
         except Exception:
             pass
         return False
+
+    # Capture the revocation handle before best-effort auditing. If audit
+    # storage is unavailable, a granted one-shot permission must still be
+    # returned to the durable task so its cleanup callback can revoke it.
+    approval_id = str(getattr(approval, "id", "") or "")
+    try:
+        LOK.audit("agent_permission_granted", {
+            "permission": permission,
+            "approval_id": approval_id,
+            "description": str(description or "")[:200],
+        })
+    except Exception:
+        pass
+    if return_approval_id:
+        return approval_id
+    return bool(approval_id)
 
 
 def _publish_foundation_event(name, payload):
@@ -9860,10 +9867,14 @@ if _background_host_enabled:
                             approval_id,
                             reason='durable agent tool call finished or was cancelled',
                         )
-                    except Exception:
-                        LOK.audit('agent_permission_revoke_failed', {
-                            'permission_approval_id': str(approval_id)[:80],
-                        })
+                    except Exception as revoke_error:
+                        try:
+                            LOK.audit('agent_permission_revoke_failed', {
+                                'permission_approval_id': str(approval_id)[:80],
+                                'error': type(revoke_error).__name__,
+                            })
+                        except Exception:
+                            pass
                 pending_permission_grant_ids.clear()
 
             agent = ToolAgent(
