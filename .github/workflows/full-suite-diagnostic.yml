@@ -3,6 +3,11 @@ name: VEIO Full Python test suite (Windows diagnostic)
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "evals/**"
+      - "data/**"
   workflow_dispatch:
 
 permissions:

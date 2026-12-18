@@ -2,9 +2,23 @@ name: promptfoo-evals
 
 on:
   push:
-    paths: ['evals/**', '.github/workflows/promptfoo-evals.yml']
+    branches: [main]
+    paths:
+      - 'evals/promptfooconfig.yaml'
+      - 'evals/providers/**'
+      - '.github/workflows/promptfoo-evals.yml'
   pull_request:
-    paths: ['evals/**', '.github/workflows/promptfoo-evals.yml']
+    paths:
+      - 'evals/promptfooconfig.yaml'
+      - 'evals/providers/**'
+      - '.github/workflows/promptfoo-evals.yml'
+
+concurrency:
+  group: promptfoo-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   eval:
