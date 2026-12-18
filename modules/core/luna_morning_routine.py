@@ -1,68 +1,65 @@
 """luna_morning_routine — روتين الصباح.
 
-خطوات بداية اليوم. مكتبة قياسية فقط.
+بناء وتقييم روتين الصباح. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-STEPS = ("hydrate", "stretch", "shower", "breakfast", "plan_day")
+STEPS = {
+    "hydrate": 5,
+    "stretch": 10,
+    "shower": 15,
+    "breakfast": 20,
+}
 
 
-def routine_score(done):
-        "درجة إتمام الروتين الصباحي."
-        if not isinstance(done, (list, tuple, set)):
-                raise TypeError("done must be a list")
-        kept = sum(1 for step in done if step in STEPS)
-        return int(round(kept / len(STEPS) * 100))
+def total_minutes():
+        "زمن الروتين كاملًا."
+        return sum(STEPS.values())
 
 
-def time_needed(done, minutes_per_step=10):
-        "الوقت المتبقي للخطوات الناقصة."
-        if not isinstance(done, (list, tuple, set)):
-                raise TypeError("done must be a list")
-        minutes_per_step = float(minutes_per_step)
-        if minutes_per_step <= 0:
-                raise ValueError("minutes must be positive")
-        remaining = sum(1 for step in STEPS if step not in done)
-        return int(round(remaining * minutes_per_step))
+def wake_time(commit_hour, minutes_before):
+        "وقت الاستيقاظ قبل الالتزام."
+        commit_hour = float(commit_hour)
+        minutes_before = int(minutes_before)
+        if minutes_before < 0:
+                raise ValueError("negative minutes")
+        if not 0 <= commit_hour < 24:
+                raise ValueError("commit hour must be 0..24")
+        wake = (commit_hour * 60 - minutes_before) % (24 * 60)
+        return round(wake / 60.0, 2)
 
 
-def wake_time_calc(departure_minutes, prep_minutes, buffer_minutes=15):
-        "وقت الاستيقاظ المحسوب."
-        departure_minutes = float(departure_minutes)
-        prep_minutes = float(prep_minutes)
-        buffer_minutes = float(buffer_minutes)
-        if departure_minutes < 0 or prep_minutes < 0 or buffer_minutes < 0:
-                raise ValueError("negative values")
-        return int(round((departure_minutes - prep_minutes - buffer_minutes) % 1440))
+def routine_score(done_steps):
+        "درجة الالتزام بالروتين."
+        if not isinstance(done_steps, list):
+                raise ValueError("done_steps must be a list")
+        if not done_steps:
+                return 0.0
+        done = sum(1 for s in done_steps if s in STEPS)
+        return round(done / len(STEPS) * 100.0, 1)
 
 
-def rushed_flag(wake_minutes, departure_minutes, prep_minutes):
-        "هل الصباح مضغوط؟"
-        wake_minutes = float(wake_minutes)
-        departure_minutes = float(departure_minutes)
-        prep_minutes = float(prep_minutes)
-        if min(wake_minutes, departure_minutes, prep_minutes) < 0:
-                raise ValueError("negative values")
-        available = departure_minutes - wake_minutes
-        return prep_minutes > available
+def fastest_plan(skip):
+        "أقصر روتين مع تخطي خطوات."
+        if not isinstance(skip, list):
+                raise ValueError("skip must be a list")
+        total = 0
+        for step, minutes in STEPS.items():
+                if step not in skip:
+                        total += minutes
+        return total
 
 
-def sunlight_minutes(age, season):
-        "دقائق ضوء الصباح الموصى بها."
-        age = int(age)
-        if age <= 0:
-                raise ValueError("age must be positive")
-        seasons = {"summer": 15, "winter": 25}
-        if season not in seasons:
-                raise ValueError("unknown season")
-        minutes = seasons[season]
-        if age >= 65:
-                minutes += 5
-        return minutes
+def consistency_pct(week_flags):
+        "نسبة الالتزام الأسبوعية."
+        if not isinstance(week_flags, list) or not week_flags:
+                raise ValueError("week_flags must be non-empty list")
+        good = sum(1 for score in week_flags if float(score) >= 75.0)
+        return round(good / len(week_flags) * 100.0, 1)
 
 
 __all__ = [
-    "STEPS", "routine_score", "time_needed",
-    "wake_time_calc", "rushed_flag", "sunlight_minutes",
+    "STEPS", "total_minutes", "wake_time",
+    "routine_score", "fastest_plan", "consistency_pct",
 ]

@@ -5,64 +5,48 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_morning_routine import (
-    rushed_flag,
+    consistency_pct,
+    fastest_plan,
     routine_score,
-    sunlight_minutes,
-    time_needed,
-    wake_time_calc,
+    total_minutes,
+    wake_time,
 )
 
 
+def test_total_minutes():
+    assert total_minutes() == 50
+
+
+def test_wake_time():
+    assert wake_time(9, 50) == 8.17
+    assert wake_time(8, 0) == 8.0
+    try:
+        wake_time(24, 10)
+        assert False
+    except ValueError:
+        pass
+
+
 def test_routine_score():
-    all_steps = ["hydrate", "stretch", "shower", "breakfast", "plan_day"]
-    assert routine_score(all_steps) == 100
-    assert routine_score([]) == 0
-    assert routine_score(["hydrate"]) == 20
-    try:
-        routine_score("hydrate")
-        assert False
-    except TypeError:
-        pass
+    assert routine_score(["hydrate", "stretch", "shower", "breakfast"]) == 100.0
+    assert routine_score(["hydrate", "gaming"]) == 50.0
+    assert routine_score([]) == 0.0
 
 
-def test_time_needed():
-    all_steps = ["hydrate", "stretch", "shower", "breakfast", "plan_day"]
-    assert time_needed([]) == 50
-    assert time_needed(["hydrate"]) == 40
-    assert time_needed(all_steps) == 0
+def test_fastest_plan():
+    assert fastest_plan(["shower", "breakfast"]) == 15
+    assert fastest_plan([]) == 50
     try:
-        time_needed([], 0)
+        fastest_plan("x")
         assert False
     except ValueError:
         pass
 
 
-def test_wake_time_calc():
-    assert wake_time_calc(480, 45, 15) == 420
-    assert wake_time_calc(480, 60) == 405
+def test_consistency_pct():
+    assert consistency_pct([100, 75, 50]) == 66.7
     try:
-        wake_time_calc(-5, 10)
-        assert False
-    except ValueError:
-        pass
-
-
-def test_rushed_flag():
-    assert rushed_flag(420, 480, 90) is True
-    assert rushed_flag(420, 480, 50) is False
-    try:
-        rushed_flag(-1, 480, 10)
-        assert False
-    except ValueError:
-        pass
-
-
-def test_sunlight_minutes():
-    assert sunlight_minutes(30, "summer") == 15
-    assert sunlight_minutes(30, "winter") == 25
-    assert sunlight_minutes(70, "summer") == 20
-    try:
-        sunlight_minutes(30, "autumn")
+        consistency_pct([])
         assert False
     except ValueError:
         pass
