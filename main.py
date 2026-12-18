@@ -9680,7 +9680,7 @@ if _background_host_enabled:
                             str(outcome.get('state') or '').casefold()
                             if isinstance(outcome, dict) else ''
                         )
-                        if state in {'completed', 'failed', 'cancelled'}:
+                        if state in {'failed', 'cancelled'}:
                             continue
                         if outcome_state in {
                             'completed', 'failed', 'cancelled',
