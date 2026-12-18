@@ -123,9 +123,27 @@ class TaskBoard:
     def _on_task_state(self, event) -> None:
         task_id = str(event.payload.get('task_id', ''))[:120]
         state = str(event.payload.get('state', ''))[:40]
-        if task_id and state:
-            row = self._upsert(task_id, state)
-            self._save({'kind': 'task_upsert', 'row': row})
+        if not task_id or not state:
+            return
+
+        # DurableRunner completes its step checkpoint before the orchestrator
+        # runs the independent output verifier. For orchestrated tasks, expose
+        # that intermediate checkpoint as VERIFYING; only task.completed from
+        # the orchestrator may move the board to COMPLETED.
+        if state.casefold() == 'completed':
+            with self._lock:
+                current = self._tasks.get(task_id) or {}
+                journal_id = current.get('journal_id', 0)
+                managed = (
+                    isinstance(journal_id, int)
+                    and not isinstance(journal_id, bool)
+                    and journal_id > 0
+                )
+            if managed:
+                state = 'VERIFYING'
+
+        row = self._upsert(task_id, state)
+        self._save({'kind': 'task_upsert', 'row': row})
 
     def _on_task_created(self, event) -> None:
         task_id = str(event.payload.get('task_id', ''))[:120]
