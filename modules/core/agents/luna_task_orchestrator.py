@@ -86,6 +86,10 @@ class ReconciliationRequired(ValueError):
     """أثر خارجي غير محسوم — تنفيذ بلا مصالحة مرفوض (خطأ نهائي fail-closed)."""
 
 
+class TaskExecutionInterrupted(BaseException):
+    """A host shutdown interrupted an external task; keep it reconciliation-gated."""
+
+
 def _valid_permission(value: Any) -> str:
     level = str(value or '').strip()
     if level not in PERMISSION_LEVELS or level == 'none':
