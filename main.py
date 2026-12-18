@@ -9752,12 +9752,29 @@ if _background_host_enabled:
                 add_chat_message('LOKY', '⚙️ ' + str(message), '#8fd3ff', save=False)
 
         def _durable_agent_result(task_id, session_id, result):
+            target_session = next(
+                (row for row in chat_data().get('sessions', [])
+                 if str(row.get('id', '') or '') == str(session_id or '')),
+                None,
+            )
             if str(active_session().get('id', '') or '') == str(session_id or ''):
                 _on_agent_reply(result)
+            elif target_session is not None:
+                # Preserve the result in the originating conversation even when
+                # the user has switched to another chat while the host was working.
+                target_session.setdefault('messages', []).append({
+                    'role': 'assistant',
+                    'content': str(result),
+                })
+                target_session['updated_at'] = datetime.now().isoformat()
+                persist_chats()
+                notify_if_background(
+                    'VEIO — اكتملت مهمة مستقلة',
+                    'النتيجة اتحفظت في المحادثة الأصلية للمهمة ' + str(task_id) + '.')
             else:
                 notify_if_background(
                     'VEIO — اكتملت مهمة مستقلة',
-                    'المهمة ' + str(task_id) + ' اكتملت. افتح المحادثة التي بدأتها لمراجعة النتيجة.')
+                    'المهمة ' + str(task_id) + ' اكتملت، لكن المحادثة الأصلية لم تعد متاحة.')
             set_busy(False)
 
         def _durable_agent_failure(task_id, session_id, reason):
