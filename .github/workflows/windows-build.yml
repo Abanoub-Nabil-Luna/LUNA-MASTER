@@ -225,6 +225,7 @@ jobs:
           tests/test_veio_durable_host.py
           tests/test_veio_task_board.py
           tests/test_veio_connectors_approval.py
+          tests/test_agent_loop_legacy.py
           tests/test_luna_task_orchestrator.py
           modules/core/safety/veio_approval_inbox.py
           modules/core/features/veio_proactive_v2.py
