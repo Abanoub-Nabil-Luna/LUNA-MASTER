@@ -1,64 +1,64 @@
 """luna_weekly_review — المراجعة الأسبوعية.
 
-ملخص إنجازات أسبوع. مكتبة قياسية فقط.
+ملخص الأسبوع عبر مقاييس متعددة. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
+METRICS = ["sleep", "steps", "water", "focus"]
 
-def weekly_score(day_scores):
-        "درجة الأسبوع من درجات أيام."
-        if not day_scores:
+
+def average_metric(values):
+        "متوسط مقياس."
+        if not isinstance(values, list) or not values:
+                raise ValueError("values must be non-empty list")
+        return round(sum(float(v) for v in values) / len(values), 2)
+
+
+def week_report(metrics):
+        "تقرير الأسبوع."
+        if not isinstance(metrics, dict):
+                raise ValueError("metrics must be dict")
+        report = {}
+        for metric in METRICS:
+                if metric not in metrics:
+                        raise KeyError("missing metric: " + metric)
+                report[metric] = average_metric(metrics[metric])
+        return report
+
+
+def overall_score(report, targets):
+        "درجة الأسبوع الكلية."
+        if not isinstance(report, dict) or not isinstance(targets, dict):
+                raise ValueError("report and targets must be dict")
+        scores = []
+        for metric, target in targets.items():
+                if metric not in report:
+                        raise KeyError("missing report metric: " + metric)
+                target = float(target)
+                if target <= 0:
+                        raise ValueError("target must be positive")
+                scores.append(min(report[metric] / target, 1.0))
+        if not scores:
                 return 0.0
-        if any(not 0 <= s <= 100 for s in day_scores):
-                raise ValueError("scores must be 0..100")
-        return round(sum(day_scores) / len(day_scores), 2)
+        return round(sum(scores) / len(scores) * 100.0, 1)
 
 
-def best_and_worst(day_scores):
-        "أفضل وأسوأ يوم (مؤشرات)."
-        if not day_scores:
-                return None, None
-        best = max(range(len(day_scores)), key=lambda i: day_scores[i])
-        worst = min(range(len(day_scores)), key=lambda i: day_scores[i])
-        return best, worst
+def best_metric(report):
+        "أفضل مقياس."
+        if not isinstance(report, dict) or not report:
+                raise ValueError("report must be non-empty dict")
+        return max(report.items(), key=lambda pair: pair[1])[0]
 
 
-def consistent_days(day_scores, threshold):
-        "عدد الأيام فوق عتبة."
-        threshold = float(threshold)
-        if not 0 <= threshold <= 100:
-                raise ValueError("threshold must be 0..100")
-        return sum(1 for score in day_scores if score >= threshold)
-
-
-def week_over_week(this_week, last_week):
-        "التغير الأسبوعي."
-        if not this_week or not last_week:
-                return 0.0
-        delta = weekly_score(this_week) - weekly_score(last_week)
-        return round(delta, 2)
-
-
-def review_notes(day_scores):
-        "ملاحظات مراجعة تلقائية."
-        if not day_scores:
-                return ["no data"]
-        average = weekly_score(day_scores)
-        notes = []
-        if average >= 80:
-                notes.append("excellent")
-        elif average >= 60:
-                notes.append("good")
-        else:
-                notes.append("needs improvement")
-        best, worst = best_and_worst(day_scores)
-        notes.append("best day " + str(best))
-        notes.append("worst day " + str(worst))
-        return notes
+def worst_metric(report):
+        "أسوأ مقياس."
+        if not isinstance(report, dict) or not report:
+                raise ValueError("report must be non-empty dict")
+        return min(report.items(), key=lambda pair: pair[1])[0]
 
 
 __all__ = [
-        "weekly_score", "best_and_worst", "consistent_days",
-        "week_over_week", "review_notes",
+    "METRICS", "average_metric", "week_report",
+    "overall_score", "best_metric", "worst_metric",
 ]
