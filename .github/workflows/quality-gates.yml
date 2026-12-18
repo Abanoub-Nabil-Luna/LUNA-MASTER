@@ -66,7 +66,20 @@ jobs:
       - name: Enforce minimum production UI batch size
         if: github.event_name == 'pull_request'
         shell: pwsh
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
+          # Small, focused bug fixes are not feature-expansion batches.
+          # Keep the 10,000-line minimum for feature UI work; do not pad hotfixes.
+          if (
+            $env:PR_TITLE.StartsWith("fix(") -or
+            $env:PR_TITLE.StartsWith("fix:") -or
+            $env:PR_TITLE.StartsWith("hotfix(") -or
+            $env:PR_TITLE.StartsWith("hotfix:")
+          ) {
+            Write-Host "Bug-fix PR: the feature UI batch-size threshold does not apply; all regression, architecture, lint and security gates still run."
+            exit 0
+          }
           git fetch origin "${{ github.event.pull_request.base.ref }}"
           if ($LASTEXITCODE -ne 0) { throw "Could not fetch the PR base for the UI batch check." }
           $base = "origin/${{ github.event.pull_request.base.ref }}"

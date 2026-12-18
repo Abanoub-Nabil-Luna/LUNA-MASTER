@@ -8843,6 +8843,26 @@ settings_manage_apps_page = open_apps_center(
 )
 settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')
 
+def _bind_integrations_center_page_services(page):
+    _bind_integrations_center_services(
+        APP_FOUNDATION=APP_FOUNDATION,
+        INTEGRATIONS=INTEGRATIONS,
+        LOK=LOK,
+        _EXECUTION_GATE=_EXECUTION_GATE,
+        _grant_agent_permission=_grant_agent_permission,
+        _integration_bridge=_integration_bridge,
+        _luna_allow_cloud=_luna_allow_cloud,
+        _plain_build_card=_plain_build_card,
+        _plain_label=_plain_label,
+        _repolish=_repolish,
+        open_settings_section=open_settings_section,
+        settings_manage_integrations_page=page,
+        window=window,
+    )
+
+# The embedded integrations page calls these helpers during construction.
+# Bind them first, then rebind the final page reference after creation.
+_bind_integrations_center_page_services(None)
 settings_manage_integrations_page = open_integrations_center(embedded=True)
 settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')
 
@@ -9346,14 +9366,6 @@ window.showMaximized()
 if PARTIAL_FEATURES.state.get('wake_word_enabled', False):
     QTimer.singleShot(1200, start_wake_word_listener)
 LOK.audit('application_start', {'version': 'integrated-foundation-2026.11'})
-# Genuine startup-health marker for the Windows smoke test: written only after
-# the window is shown, the system prompt is built and the event loop is about
-# to run - not merely "the process is alive".
-LOK.audit('application_startup_complete', {
-    'status': 'ready',
-    'app_foundation': APP_FOUNDATION is not None,
-    'execution_gate': _EXECUTION_GATE is not None,
-})
 # التعلم المستقل يبدأ عند ضغط المستخدم على زر التشغيل فقط.
 # ربط عمال الخلفية المستخرجة (المرحلة الثالثة): بعد اكتمال كل تهيئة الإقلاع.
 _bind_agent_tools_services(AGENT_JOBS=AGENT_JOBS,
@@ -9405,19 +9417,7 @@ _bind_study_center_services(STUDY_SUITE=STUDY_SUITE,
                    study_center_button=study_tools_button,
                    window=window)
 _bind_feature_center_services(settings_manage_features_page, open_settings_section)
-_bind_integrations_center_services(APP_FOUNDATION=APP_FOUNDATION,
-                   INTEGRATIONS=INTEGRATIONS,
-                   LOK=LOK,
-                   _EXECUTION_GATE=_EXECUTION_GATE,
-                   _grant_agent_permission=_grant_agent_permission,
-                   _integration_bridge=_integration_bridge,
-                   _luna_allow_cloud=_luna_allow_cloud,
-                   _plain_build_card=_plain_build_card,
-                   _plain_label=_plain_label,
-                   _repolish=_repolish,
-                   open_settings_section=open_settings_section,
-                   settings_manage_integrations_page=settings_manage_integrations_page,
-                   window=window)
+_bind_integrations_center_page_services(settings_manage_integrations_page)
 _bind_semantic_memory_page_services(MEMORY_PLUS=MEMORY_PLUS,
                    semantic_memory_delete_button=semantic_memory_delete_button,
                    semantic_memory_export_button=semantic_memory_export_button,
@@ -9715,4 +9715,12 @@ pages.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 settings_tabs.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 settings_manage_tabs.currentChanged.connect(lambda *_: _ui_language_manager.refresh())
 
+# Final startup-health marker for the packaged Windows smoke test.
+# Keep this immediately before app.exec(): all window, page, service, worker,
+# optional-host and runtime-observer initialization must have completed first.
+LOK.audit('application_startup_complete', {
+    'status': 'ready',
+    'app_foundation': APP_FOUNDATION is not None,
+    'execution_gate': _EXECUTION_GATE is not None,
+})
 sys.exit(app.exec())
