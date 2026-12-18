@@ -188,6 +188,10 @@ def test_user_cancel_during_external_execution_stays_cancelled_after_restart(tmp
         assert entered.wait(2.0)
         cancelled = runtime.cancel(handle["task_id"], "explicit user cancellation")
         assert cancelled["runner_cancelled"] is True
+        assert not [
+            event for event in host.bus.history()
+            if event.name == 'task.cancelled'
+        ], 'a running task is not terminal until its executor settles'
     finally:
         release.set()
         worker.join(3.0)
@@ -198,6 +202,10 @@ def test_user_cancel_during_external_execution_stays_cancelled_after_restart(tmp
     assert durable["cancel_requested"] is True
     assert durable["reconciliation_required"]
     assert runtime.queue.contains(handle["task_id"]) is False
+    assert len([
+        event for event in host.bus.history()
+        if event.name == 'task.cancelled'
+    ]) == 1
     lifecycle.close()
 
     # A new host/runtime must not re-enqueue or re-execute a user-cancelled
