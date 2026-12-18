@@ -148,6 +148,17 @@ jobs:
       - name: Test Windows startup initialization order
         run: python -m pytest tests/test_windows_startup_marker_order.py -q
 
+      - name: Test durable autonomous agent runtime and task wiring
+        run: >-
+          python -m pytest
+          tests/test_veio_agent_execution_runtime.py
+          tests/test_veio_agent_execution_wiring.py
+          tests/test_veio_durable_host.py
+          tests/test_luna_task_orchestrator.py
+          tests/test_veio_task_board.py
+          tests/test_veio_connectors_approval.py
+          -q
+
       - name: Ruff checks for newly added code and tests
         run: >-
           python -m ruff check
@@ -202,6 +213,18 @@ jobs:
           modules/core/core_foundation/veio_background_jobs.py
           modules/core/features/veio_durable_runner.py
           modules/host/veio_background_host.py
+          modules/core/agents/luna_task_orchestrator.py
+          modules/core/agents/veio_agent_execution_runtime.py
+          modules/core/features/veio_task_board.py
+          modules/ui/taskboard_bridge.py
+          modules/ui/agent_execution_bridge.py
+          tests/test_veio_agent_execution_runtime.py
+          tests/test_veio_agent_execution_wiring.py
+          tests/test_veio_durable_host.py
+          tests/test_veio_task_board.py
+          tests/test_veio_connectors_approval.py
+          tests/test_luna_task_orchestrator.py
+          modules/core/safety/veio_approval_inbox.py
           modules/core/features/veio_proactive_v2.py
           modules/core/features/veio_task_board.py
           modules/integration/veio_event_intake.py

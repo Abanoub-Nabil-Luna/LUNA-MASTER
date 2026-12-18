@@ -232,12 +232,23 @@ class ApprovalInbox:
                 raise ApprovalInboxError(
                     f'unknown request: {_safe_text(request_id, limit=80)}'
                 )
-            if req.status != 'pending':
+            if req.status not in {'pending', 'approved'}:
                 raise ApprovalInboxError(f'request {req.id} already {req.status}')
+            if req.status == 'approved' and req.approval_id:
+                # An approved but unconsumed one-shot grant must not outlive
+                # cancellation of its owning task.
+                self._permissions.approvals.revoke(
+                    req.approval_id, reason='approval request cancelled')
             req.status = 'cancelled'
             req.resolved_at = _now_utc().isoformat()
             req.decision_reason = safe_reason
-            return req.to_dict()
+            result = req.to_dict()
+        self._bus.publish(
+            'approval.resolved',
+            {'request_id': req.id, 'decision': 'cancelled'},
+            source='approval_inbox',
+        )
+        return result
 
     def authorize(self, request_id: str, *, action: str | None = None) -> ApprovalRequest:
         """البوابة الوحيدة قبل تنفيذ الفعل: تتحقق من الطلب ثم تستهلك الموافقة المركزية.

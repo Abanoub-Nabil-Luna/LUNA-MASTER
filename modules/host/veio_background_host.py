@@ -71,6 +71,7 @@ class BackgroundHost:
         self.poll_seconds = poll
         self._poll_callbacks: list[tuple[str, Callable[[], list[dict]]]] = []
         self._stop = threading.Event()
+        self._wake_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._lock = threading.RLock()
         self._logger = logger
@@ -135,6 +136,14 @@ class BackgroundHost:
         with self._lock:
             return self._orchestrator is not None
 
+    def wake(self) -> None:
+        """Wake the host immediately after a task or approval state changes."""
+        self._wake_event.set()
+
+    def stop_requested(self) -> bool:
+        """Read-only stop signal for cooperative agent executors."""
+        return self._stop.is_set()
+
     # --- دورة الحياة ---------------------------------------------------------------
     def recover_interrupted_tasks(self) -> dict:
         """استئناف ما تبقّى من المهام الدائمة بعد إعادة تشغيل الكمبيوتر.
@@ -144,6 +153,42 @@ class BackgroundHost:
         مصالحة صريحة من المنفّذ (بروتوكول DurableRunner نفسه). الاسترداد
         يعيد بناء الحالة فقط ولا ينفّذ خطوات (التنفيذ قرار طبقة الموافقات).
         """
+        # A composed orchestrator owns recovery for the shared DurableRunner.
+        # Running both recovery paths would resume the same records twice.
+        with self._lock:
+            orchestrator = self._orchestrator
+        if orchestrator is not None:
+            try:
+                orchestration = orchestrator.recover()
+                resumed = list(orchestration.get('resumed') or [])
+                summary = {
+                    'resumed': resumed,
+                    'skipped': int(orchestration.get('skipped', 0) or 0),
+                    'unreadable': int(orchestration.get('unreadable', 0) or 0),
+                    'failed_to_resume': list(orchestration.get('failed_to_resume') or []),
+                    'orchestrator': orchestration,
+                }
+            except Exception as exc:
+                summary = {
+                    'resumed': [], 'skipped': 0, 'unreadable': 0,
+                    'failed_to_resume': [{'error': scrub_text(repr(exc), max_chars=200)}],
+                    'orchestrator': {'error': scrub_text(repr(exc), max_chars=200)},
+                }
+            try:
+                self._bus.publish('durable.recovered', {
+                    'resumed': len(summary['resumed']),
+                    'skipped': summary['skipped'],
+                    'unreadable': summary['unreadable'],
+                }, source='background_host')
+            except Exception:
+                pass
+            self._log('durable_recovery', {
+                'resumed': len(summary['resumed']),
+                'skipped': summary['skipped'],
+                'unreadable': summary['unreadable'],
+                'failed_to_resume': len(summary['failed_to_resume']),
+            })
+            return summary
         durable_dir = self.durable._store_dir
         summary: dict = {'resumed': [], 'skipped': 0, 'unreadable': 0,
                          'failed_to_resume': []}
@@ -283,6 +328,7 @@ class BackgroundHost:
             if self._thread is not None and self._thread.is_alive():
                 return
             self._stop.clear()
+            self._wake_event.set()
             self._thread = threading.Thread(
                 target=self.run_forever, name='veio-background-host', daemon=True)
             self._thread.start()
@@ -290,6 +336,7 @@ class BackgroundHost:
     def stop(self, timeout: float = 5.0) -> bool:
         """يوقف الدورة بأمان — يرجع True إن توقف الخيط فعلاً في المهلة."""
         self._stop.set()
+        self._wake_event.set()
         thread = self._thread
         if thread is None or not thread.is_alive():
             return True
@@ -305,6 +352,9 @@ class BackgroundHost:
             except Exception as exc:
                 self._log('durable_recovery_error', {'error': repr(exc)[:200]})
         while not self._stop.is_set():
+            # Clear before doing work: a concurrent wake during this cycle must
+            # remain set and bypass the normal source-poll interval.
+            self._wake_event.clear()
             started = time.monotonic()
             try:
                 self.poll_once()
@@ -321,7 +371,8 @@ class BackgroundHost:
                     self._log('orchestrator_cycle_error', {'error': repr(exc)[:200]})
             elapsed = time.monotonic() - started
             wait = max(0.5, self.poll_seconds - elapsed)
-            if self._stop.wait(wait):
+            self._wake_event.wait(wait)
+            if self._stop.is_set():
                 break
 
     def _attention_tasks(self) -> list[dict]:

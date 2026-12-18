@@ -86,6 +86,10 @@ class ReconciliationRequired(ValueError):
     """أثر خارجي غير محسوم — تنفيذ بلا مصالحة مرفوض (خطأ نهائي fail-closed)."""
 
 
+class TaskExecutionInterrupted(BaseException):
+    """A host shutdown interrupted an external task; keep it reconciliation-gated."""
+
+
 def _valid_permission(value: Any) -> str:
     level = str(value or '').strip()
     if level not in PERMISSION_LEVELS or level == 'none':
@@ -792,6 +796,42 @@ class AgentTaskOrchestrator:
                     'task_id': tid, 'error': scrub_text(str(exc), max_chars=300)})
                 return {'task_id': tid, 'ran': False, 'state': 'failed', 'verified': False,
                         'reason': scrub_text(str(exc), max_chars=200)}
+            except TaskExecutionInterrupted:
+                # DurableRunner has already persisted the active step as requiring
+                # reconciliation. A user-cancelled task must stay cancelled and
+                # must not be silently re-enqueued after a restart.
+                interrupted = self._runner.get(tid) or {}
+                user_cancelled = bool(
+                    meta.get('cancel_requested') or interrupted.get('cancel_requested')
+                )
+                for step_id in list(interrupted.get('reconciliation_required') or []):
+                    spec = meta.get('steps', {}).get(str(step_id), {})
+                    if spec.get('external'):
+                        self._publish('task.needs_reconciliation', {
+                            'task_id': tid,
+                            'step_id': str(step_id),
+                            'key': str(spec.get('key') or ''),
+                        })
+                if user_cancelled:
+                    outcome = {
+                        'task_id': tid, 'ran': False,
+                        'state': 'cancelled_needs_reconciliation',
+                        'verified': False,
+                        'reason': 'task was cancelled; uncertain external effect requires reconciliation',
+                    }
+                    self._record_outcome(tid, meta, outcome)
+                    self._publish('task.cancelled', {
+                        'task_id': tid,
+                        'reason': str(meta.get('cancel_reason') or 'cancelled by user')[:120],
+                    })
+                    return outcome
+                self._park(tid, meta)
+                return {
+                    'task_id': tid, 'ran': False,
+                    'state': STATE_NEEDS_RECONCILIATION,
+                    'verified': False,
+                    'reason': 'host shutdown interrupted an external effect; reconciliation is required',
+                }
         return self._finalize(tid, task, meta)
 
     def run_pending(self, limit: int = 1) -> list[dict]:
@@ -871,6 +911,11 @@ class AgentTaskOrchestrator:
             runner_cancelled = bool(self._runner.cancel(tid, reason=safe_reason))
         except Exception:
             runner_cancelled = False
+        runner_snapshot = self._runner.get(tid) or {}
+        running_in_flight = (
+            str(runner_snapshot.get('state') or '') == ORCH_RUNNING
+            and bool(runner_snapshot.get('cancel_requested'))
+        )
         meta = self.load_meta(tid)
         journal_id = int(meta.get('journal_id') or 0) if meta else 0
         lifecycle_cancelled = False
@@ -880,8 +925,15 @@ class AgentTaskOrchestrator:
             except Exception:
                 lifecycle_cancelled = False
         if runner_cancelled or queued:
-            self._publish('task.cancelled', {
-                'task_id': tid, 'reason': safe_reason or 'cancelled by user'})
+            fresh_meta = self.load_meta(tid)
+            if fresh_meta is not None:
+                fresh_meta['cancel_requested'] = True
+                fresh_meta['cancel_reason'] = safe_reason or 'cancelled by user'
+                self._write_meta(tid, fresh_meta)
+                meta = fresh_meta
+            if not running_in_flight:
+                self._publish('task.cancelled', {
+                    'task_id': tid, 'reason': safe_reason or 'cancelled by user'})
         return {'task_id': tid, 'queue_cancelled': queued,
                 'runner_cancelled': runner_cancelled,
                 'lifecycle_cancelled': lifecycle_cancelled}
@@ -922,8 +974,12 @@ class AgentTaskOrchestrator:
         - يعيد ربط المهام المعلقة بطابور الأولويات.
         - يبلّغ الأثر غير المحسوم في سجل المآثر (مرشح مصالحة صريح).
         """
-        summary: dict = {'resumed': [], 'reenqueued': [], 'enqueue_failed': [],
-                         'unresolved_effects': [], 'skipped': 0, 'unreadable': 0}
+        summary: dict = {
+            'resumed': [], 'reenqueued': [], 'enqueue_failed': [],
+            'finalized': [], 'finalization_failed': [],
+            'cancelled_pending_reconciliation': [],
+            'unresolved_effects': [], 'skipped': 0, 'unreadable': 0,
+        }
         store = self._runner._store_dir
         try:
             with path_lock(store):
@@ -943,15 +999,119 @@ class AgentTaskOrchestrator:
             except Exception:
                 summary['unreadable'] += 1
                 continue
-            if state in (ORCH_COMPLETED, ORCH_CANCELLED):
+            meta = self.load_meta(task_id) or {}
+
+            if state == ORCH_CANCELLED:
                 summary['skipped'] += 1
                 continue
+
+            durable_snapshot = saved.to_dict()
+            user_cancelled = bool(
+                meta.get('cancel_requested') or durable_snapshot.get('cancel_requested')
+            )
+            if user_cancelled:
+                loaded = self._runner.get(task_id)
+                if loaded is None:
+                    try:
+                        loaded_task = self._runner.resume_task(task_id)
+                        durable_snapshot = loaded_task.to_dict()
+                    except DurableRunnerError:
+                        summary['unreadable'] += 1
+                        continue
+                else:
+                    durable_snapshot = loaded
+
+                previous_journal = int(meta.get('journal_id') or 0)
+                if not meta.get('cancel_requested'):
+                    meta['cancel_requested'] = True
+                    meta.setdefault('cancel_reason', 'cancelled before restart')
+                    if meta:
+                        self._write_meta(task_id, meta)
+                if previous_journal:
+                    try:
+                        self._lifecycle.cancel_if_active(previous_journal)
+                    except Exception:
+                        pass
+                unresolved_steps = list(durable_snapshot.get('reconciliation_required') or [])
+                for step_id in unresolved_steps:
+                    spec = meta.get('steps', {}).get(str(step_id), {})
+                    if spec.get('external'):
+                        self._publish('task.needs_reconciliation', {
+                            'task_id': task_id,
+                            'step_id': str(step_id),
+                            'key': str(spec.get('key') or ''),
+                        })
+                self._publish('task.cancelled', {
+                    'task_id': task_id,
+                    'reason': str(meta.get('cancel_reason') or 'cancelled by user')[:120],
+                })
+                summary['cancelled_pending_reconciliation'].append({
+                    'task_id': task_id,
+                    'reconciliation_required': unresolved_steps[:10],
+                })
+                summary['skipped'] += 1
+                continue
+
+            if state == ORCH_COMPLETED:
+                # DurableRunner persists the final step before the orchestrator
+                # publishes task.verification/task.completed. A crash in that
+                # narrow window must resume verification only — never re-run the
+                # external executor or mark the task complete from its checkpoint.
+                last_outcome = meta.get('last_outcome')
+                outcome_state = (
+                    str(last_outcome.get('state') or '')
+                    if type(last_outcome) is dict else ''
+                )
+                if outcome_state in {
+                    'completed', 'verification_failed', 'failed', 'cancelled', 'error',
+                }:
+                    summary['skipped'] += 1
+                    continue
+                if not meta:
+                    summary['skipped'] += 1
+                    continue
+                previous_journal = int(meta.get('journal_id') or 0)
+                try:
+                    new_journal = int(
+                        self._lifecycle.begin(str(meta.get('mode') or 'other'))
+                    )
+                    if new_journal <= 0:
+                        raise TaskOrchestratorError(
+                            'lifecycle journal refused recovered verification'
+                        )
+                    meta['journal_id'] = new_journal
+                    meta['previous_journal_id'] = previous_journal
+                    self._write_meta(task_id, meta)
+                    self._publish('task.created', {
+                        'task_id': task_id,
+                        'goal': scrub_text(str(meta.get('goal') or ''), max_chars=200),
+                        'priority': int(meta.get('priority') or DEFAULT_PRIORITY),
+                        'journal_id': new_journal,
+                        'steps': len(saved.steps),
+                        'recovered': True,
+                    })
+                    self._publish('task.recovered', {
+                        'task_id': task_id, 'state': state,
+                        'dead_letter': bool(saved.dead_letter),
+                    })
+                    finalized = self._finalize(task_id, saved.to_dict(), meta)
+                    summary['finalized'].append({
+                        'task_id': task_id,
+                        'state': str(finalized.get('state') or ''),
+                        'verified': bool(finalized.get('verified')),
+                    })
+                except Exception as exc:
+                    summary['finalization_failed'].append({
+                        'task_id': task_id,
+                        'error': scrub_text(repr(exc), max_chars=200),
+                    })
+                continue
+
             try:
                 task = self._runner.resume_task(task_id)
             except DurableRunnerError:
                 summary['unreadable'] += 1
                 continue
-            meta = self.load_meta(task.id) or {}
             # سجل حياة المهمة القديم صار 'interrupted' بعد الانهيار (نهاية أمينة
             # لتلك المحاولة) — يُفتح سجل حياة جديد نشط مرتبط بنفس المهمة الدائمة،
             # فتظهر الاستعادة في الواجهة كمهمة حية تُكمل حتى الإتمام بلا اختلاق.
@@ -1065,6 +1225,7 @@ __all__ = [
     'AgentTaskOrchestrator',
     'TaskOrchestratorError',
     'ReconciliationRequired',
+    'TaskExecutionInterrupted',
     'DEFAULT_PRIORITY',
     'STATE_WAITING_APPROVAL',
     'STATE_NEEDS_RECONCILIATION',

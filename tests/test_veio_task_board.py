@@ -11,6 +11,7 @@ import modules.core.features.veio_task_board as task_board_module
 from modules.foundation.events import EventBus, EventError
 from modules.core.veio_task_board import (MAX_DECISIONS, MAX_TASKS,
                                           TaskBoard, TaskBoardError, bucket_of)
+from modules.ui.taskboard_bridge import format_snapshot
 
 
 def _board(store=None):
@@ -328,3 +329,90 @@ def test_failed_task_board_delta_is_retried_with_the_next_successful_save(tmp_pa
     assert {row['task_id'] for row in saved['tasks']} == {'queued-delta', 'new-delta'}
     assert board.snapshot()['persistence_error'] == ''
 
+
+
+def test_orchestrated_task_waits_for_final_verification_before_board_completion():
+    bus = EventBus()
+    board = TaskBoard(bus)
+
+    bus.publish('task.created', {
+        'task_id': 'agent-task-a',
+        'journal_id': 44,
+        'goal': 'مهمة وكيل مستقلة',
+        'priority': 4,
+        'steps': 1,
+    })
+    bus.publish('durable.task_updated', {
+        'task_id': 'agent-task-a',
+        'state': 'completed',
+    })
+
+    row = board.snapshot()['tasks'][0]
+    assert row['state'] == 'VERIFYING'
+    assert board.snapshot()['counts'] == {'running': 1}
+
+    bus.publish('task.verification', {
+        'task_id': 'agent-task-a',
+        'passed': True,
+        'reason': 'final output verifier passed',
+    })
+    assert board.snapshot()['tasks'][0]['state'] == 'VERIFYING'
+
+    bus.publish('task.completed', {
+        'task_id': 'agent-task-a',
+        'verified': True,
+    })
+    row = board.snapshot()['tasks'][0]
+    assert row['state'] == 'COMPLETED'
+    assert board.snapshot()['counts'] == {'completed': 1}
+
+
+def test_board_exposes_external_reconciliation_as_waiting_for_user():
+    bus = EventBus()
+    board = TaskBoard(bus)
+    bus.publish('task.created', {
+        'task_id': 'agent-reconcile-a',
+        'journal_id': 55,
+        'goal': 'إلغاء آمن',
+        'priority': 4,
+        'steps': 1,
+    })
+
+    bus.publish('task.needs_reconciliation', {
+        'task_id': 'agent-reconcile-a',
+        'step_id': 'agent-reconcile-a-step-1',
+        'key': 'effect-key-a',
+    })
+
+    row = board.snapshot()['tasks'][0]
+    assert row['state'] == 'needs_reconciliation'
+    assert board.snapshot()['counts'] == {'waiting_for_user': 1}
+    assert row['events'][-1]['kind'] == 'needs_reconciliation'
+    assert row['events'][-1]['step_id'] == 'agent-reconcile-a-step-1'
+
+    bus.publish('task.cancelled', {
+        'task_id': 'agent-reconcile-a',
+        'reason': 'cancelled by user',
+    })
+    assert board.snapshot()['tasks'][0]['state'] == 'CANCELLED'
+    rendered = format_snapshot(board.snapshot())
+    assert 'مهام تحتاج مصالحة' in rendered
+    assert 'ملغاة — أثر خارجي غير محسوم' in rendered
+
+
+def test_taskboard_sidebar_lists_reconciliation_tasks_safely():
+    rendered = format_snapshot({
+        'tasks': [{
+            'task_id': 'agent-1',
+            'goal': '<مهمة> تحتاج مصالحة',
+            'state': 'needs_reconciliation',
+        }],
+        'counts': {'waiting_for_user': 1},
+        'pending_approvals': [],
+        'decisions': [],
+        'sources': [],
+    })
+
+    assert 'مهام تحتاج مصالحة' in rendered
+    assert '&lt;مهمة&gt; تحتاج مصالحة' in rendered
+    assert '<مهمة>' not in rendered
