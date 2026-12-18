@@ -124,14 +124,14 @@ def test_interrupted_external_agent_task_is_parked_for_reconciliation(tmp_path):
 
 @pytest.mark.parametrize("payload", [None, [], "not-json", {"bad": object()}])
 def test_runtime_rejects_non_json_payloads(tmp_path, payload):
-    host, lifecycle, runtime = _runtime(tmp_path, lambda _step: "unused")
+    _host, lifecycle, runtime = _runtime(tmp_path, lambda _step: "unused")
     with pytest.raises(AgentExecutionRuntimeError):
         runtime.submit_request(goal="طلب", payload=payload)
     lifecycle.close()
 
 
 def test_runtime_rejects_oversized_payload(tmp_path):
-    host, lifecycle, runtime = _runtime(tmp_path, lambda _step: "unused")
+    _host, lifecycle, runtime = _runtime(tmp_path, lambda _step: "unused")
     with pytest.raises(AgentExecutionRuntimeError):
         runtime.submit_request(
             goal="طلب",
