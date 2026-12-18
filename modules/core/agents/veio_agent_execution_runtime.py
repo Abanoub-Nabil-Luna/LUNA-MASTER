@@ -120,15 +120,17 @@ class AgentExecutionRuntime:
         tid = str(task_id or "").strip()
         safe_reason = str(reason or "user requested cancellation")[:300]
         cancelled_approvals = []
-        for request in self.host.approvals.list(status="pending"):
+        for request in self.host.approvals.list():
+            if request.get("status") not in {"pending", "approved"}:
+                continue
             source = str(request.get("source") or "")
             if source.startswith(f"task:{tid}:"):
                 try:
                     self.host.approvals.cancel(request["id"], safe_reason)
                     cancelled_approvals.append(str(request["id"]))
                 except Exception:
-                    # Cancellation remains fail-closed; the orchestrator still
-                    # cancels the durable task and the unused approval cannot run it.
+                    # The task remains cancelled/reconciliation-gated; never
+                    # claim an unused central grant was revoked when revoke failed.
                     continue
         outcome = self.orchestrator.cancel(tid, safe_reason)
         outcome["cancelled_approvals"] = cancelled_approvals
