@@ -27,6 +27,9 @@ def test_background_execution_is_default_on_and_can_be_explicitly_disabled():
     assert "'0', 'false', 'off', 'no'" in source
     assert "AgentExecutionRuntime(" in source
     assert "_background_host.start()" in source
+    assert "store_dir=BASE_DIR / 'lok_data' / 'background_host'" in source
+    assert "store_path=BASE_DIR / 'lok_data' / 'background_host' / 'task_board.json'" in source
+    assert "store_dir=BASE_DIR / 'lok_data' / 'background_host' / 'agent_execution'" in source
 
 
 def test_durable_agent_requires_final_verification_and_keeps_approval_gates():
