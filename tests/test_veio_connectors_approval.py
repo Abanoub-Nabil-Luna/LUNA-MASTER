@@ -638,3 +638,20 @@ def test_cancelling_pending_approval_publishes_resolution_and_clears_taskboard()
         for event in events
     )
     assert board.snapshot()['pending_approvals'] == []
+
+
+def test_cancelling_approved_but_unconsumed_request_revokes_one_shot_grant():
+    bus, inbox = _inbox()
+    request = inbox.submit(
+        action='كتابة ملف محدد',
+        permission='fs_write',
+        source='task:durable-agent-2:durable-agent-2-step-1',
+    )
+    approved = inbox.resolve(request.id, approved=True)
+    assert approved['status'] == 'approved'
+    assert inbox._permissions.approvals.has_valid_approval('fs_write') is True
+
+    cancelled = inbox.cancel(request.id, 'parent task cancelled before execution')
+
+    assert cancelled['status'] == 'cancelled'
+    assert inbox._permissions.approvals.has_valid_approval('fs_write') is False
