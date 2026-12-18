@@ -5,39 +5,49 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_habit_streak import (
-    completion_rate,
+    completion_pct,
     current_streak,
     longest_streak,
-    milestone_next,
-    streak_at_risk,
+    milestone_for,
+    streak_report,
 )
 
 
-def test_current():
+def test_current_streak():
     assert current_streak([True, True, False, True]) == 1
-    assert current_streak([True, True]) == 2
-    assert current_streak([False]) == 0
+    assert current_streak([True, True, True]) == 3
     assert current_streak([]) == 0
+    assert current_streak([False]) == 0
 
 
-def test_longest():
+def test_longest_streak():
     assert longest_streak([True, True, False, True, True, True]) == 3
     assert longest_streak([False, False]) == 0
 
 
-def test_rate():
-    assert completion_rate([True, False]) == 50.0
-    assert completion_rate([]) == 0.0
+def test_completion_pct():
+    assert completion_pct([True, False, True, True]) == 75.0
+    try:
+        completion_pct([])
+        assert False
+    except ValueError:
+        pass
 
 
-def test_at_risk():
-    assert streak_at_risk([True], grace_days=1) is True
-    assert streak_at_risk([False, True], grace_days=1) is True
-    assert streak_at_risk([True, True, True], grace_days=1) is False
-    assert streak_at_risk([], grace_days=1) is False
+def test_streak_report():
+    report = streak_report([True, True, True, False, True])
+    assert report["current"] == 1
+    assert report["longest"] == 3
+    assert report["completion"] == 80.0
 
 
-def test_milestone():
-    assert milestone_next([True] * 5) == 7
-    assert milestone_next([True] * 25) == 30
-    assert milestone_next([True] * 100) is None
+def test_milestone_for():
+    assert milestone_for(1) == 0
+    assert milestone_for(5) == 3
+    assert milestone_for(30) == 30
+    assert milestone_for(150) == 100
+    try:
+        milestone_for(-1)
+        assert False
+    except ValueError:
+        pass

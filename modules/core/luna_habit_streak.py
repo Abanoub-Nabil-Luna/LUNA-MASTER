@@ -1,15 +1,17 @@
-"""luna_habit_streak — سلسلة العادة.
+"""luna_habit_streak — سلسلة العادات.
 
-تتبع أيام العادة المتتالية. مكتبة قياسية فقط.
+تتبع سلاسل الالتزام بالعادات. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
 
-def current_streak(done_flags):
-        "السلسلة الحالية (تُحسب من النهاية)."
+def current_streak(flags):
+        "السلسلة الحالية من النهاية."
+        if not isinstance(flags, list):
+                raise ValueError("flags must be a list")
         streak = 0
-        for flag in reversed(list(done_flags)):
+        for flag in reversed(flags):
                 if flag:
                         streak += 1
                 else:
@@ -17,45 +19,49 @@ def current_streak(done_flags):
         return streak
 
 
-def longest_streak(done_flags):
-        "أطول سلسلة تاريخية."
-        longest = current = 0
-        for flag in done_flags:
+def longest_streak(flags):
+        "أطول سلسلة."
+        if not isinstance(flags, list):
+                raise ValueError("flags must be a list")
+        best = 0
+        current = 0
+        for flag in flags:
                 if flag:
                         current += 1
-                        longest = max(longest, current)
+                        best = max(best, current)
                 else:
                         current = 0
-        return longest
+        return best
 
 
-def completion_rate(done_flags):
-        "نسبة أيام الإنجاز."
-        flags = list(done_flags)
-        if not flags:
-                return 0.0
-        return round(sum(1 for flag in flags if flag) * 100 / len(flags), 2)
+def completion_pct(flags):
+        "نسبة الإنجاز."
+        if not isinstance(flags, list) or not flags:
+                raise ValueError("flags must be non-empty list")
+        done = sum(1 for flag in flags if flag)
+        return round(done / len(flags) * 100.0, 1)
 
 
-def streak_at_risk(done_flags, grace_days=0):
-        "هل السلسلة معرضة للكسر؟"
-        grace_days = int(grace_days)
-        if grace_days < 0:
-                raise ValueError("negative grace")
-        streak = current_streak(done_flags)
-        return streak > 0 and streak <= grace_days
+def streak_report(flags):
+        "تقرير السلسلة."
+        return {
+            "current": current_streak(flags),
+            "longest": longest_streak(flags),
+            "completion": completion_pct(flags),
+        }
 
 
-def milestone_next(done_flags, milestones=(7, 21, 30, 100)):
-        "المحطة القادمة بعد السلسلة الحالية."
-        streak = current_streak(done_flags)
-        for milestone in milestones:
-                if streak < milestone:
-                        return milestone
-        return None
+def milestone_for(streak):
+        "المعلم الحالي."
+        streak = int(streak)
+        if streak < 0:
+                raise ValueError("negative streak")
+        milestones = [3, 7, 14, 30, 60, 100]
+        reached = [m for m in milestones if streak >= m]
+        return reached[-1] if reached else 0
 
 
 __all__ = [
-        "current_streak", "longest_streak", "completion_rate",
-        "streak_at_risk", "milestone_next",
+    "current_streak", "longest_streak", "completion_pct",
+    "streak_report", "milestone_for",
 ]
