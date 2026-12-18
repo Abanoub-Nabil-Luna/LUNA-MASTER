@@ -138,3 +138,23 @@ def test_runtime_rejects_oversized_payload(tmp_path):
             payload={"task": "x" * (60 * 1024)},
         )
     lifecycle.close()
+
+
+def test_cancel_revokes_pending_task_approval_and_cancels_durable_task(tmp_path):
+    host, lifecycle, runtime = _runtime(tmp_path, lambda _step: "must not run")
+    handle = runtime.submit_request(
+        goal="مهمة سيتم إلغاؤها",
+        payload={"task": "مهمة سيتم إلغاؤها"},
+    )
+    runtime.orchestrator.run_pending(limit=1)
+    pending = host.approvals.list(status="pending")
+    assert len(pending) == 1
+    assert pending[0]["source"].startswith(f'task:{handle["task_id"]}:')
+
+    outcome = runtime.cancel(handle["task_id"], "cancelled in test")
+
+    assert outcome["runner_cancelled"] is True
+    assert outcome["cancelled_approvals"] == [pending[0]["id"]]
+    assert host.approvals.get(pending[0]["id"])["status"] == "cancelled"
+    assert host.durable.get(handle["task_id"])["state"] == "cancelled"
+    lifecycle.close()
