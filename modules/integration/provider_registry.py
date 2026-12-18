@@ -32,6 +32,10 @@ MAX_PROVIDER_ID_LENGTH = 48
 MAX_ENDPOINT_LABEL = 80
 _SENSITIVE_METADATA_MARKERS = ("token", "secret", "password", "credential", "authorization", "api_key")
 
+# token_type مفتاح OAuth قياسي غير سري (قيمته نوع الرمز مثل "Bearer")؛ يُسمح به صراحة
+# بينما يظل أي مفتاح آخر يحتوي كلمات الاعتماد محظورًا (fail-closed).
+_SAFE_METADATA_KEYS = frozenset({"token_type"})
+
 _PROVIDER_ID = re.compile(r"^[a-z][a-z0-9_.-]{0,47}$")
 _CAPABILITY_ID = re.compile(r"^[a-z][a-z0-9_.:-]{0,79}$")
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -313,7 +317,9 @@ class ProviderManifest:
         for key, value in self.metadata:
             if type(key) is not str or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,79}", key):
                 raise ProviderRegistryError("provider metadata key is invalid")
-            if any(marker in key.casefold() for marker in _SENSITIVE_METADATA_MARKERS):
+            if key.casefold() not in _SAFE_METADATA_KEYS and any(
+                marker in key.casefold() for marker in _SENSITIVE_METADATA_MARKERS
+            ):
                 raise ProviderRegistryError("provider metadata keys must not contain credential fields")
             if type(value) is not str or len(value) > 500:
                 raise ProviderRegistryError("provider metadata value exceeds its limit")

@@ -530,3 +530,31 @@ def test_endpoint_timeout_rejects_boolean_values():
             kind=EndpointKind.API,
             timeout_seconds=True,
         )
+
+
+def test_provider_metadata_allows_standard_token_type_field():
+    manifest = ProviderManifest(
+        provider_id="test",
+        display_name="Test",
+        category="test",
+        auth_mode=ProviderAuthMode.OAUTH,
+        trust=ProviderTrust.UNKNOWN,
+        risk=ProviderRisk.UNKNOWN,
+        endpoints=(),
+        metadata=(("token_type", "Bearer"),),
+    )
+    assert manifest.to_dict()["metadata"] == {"token_type": "Bearer"}
+
+
+def test_provider_metadata_still_rejects_access_token_field():
+    with pytest.raises(ProviderRegistryError):
+        ProviderManifest(
+            provider_id="test",
+            display_name="Test",
+            category="test",
+            auth_mode=ProviderAuthMode.OAUTH,
+            trust=ProviderTrust.UNKNOWN,
+            risk=ProviderRisk.UNKNOWN,
+            endpoints=(),
+            metadata=(("access_token", "Bearer"),),
+        )
