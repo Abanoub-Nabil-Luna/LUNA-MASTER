@@ -5,56 +5,50 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_meeting_cost import (
-    annualized_cost,
+    agenda_needed,
     meeting_cost,
-    series_cost,
-    shorter_meeting_savings,
-    time_budget_percent,
+    meeting_hours,
+    shorten_savings,
+    weekly_cost,
 )
 
 
-def test_single():
-    assert meeting_cost(4, 60, 50) == 200.0
-    assert meeting_cost(2, 30, 60) == 60.0
-
-
-def test_single_errors():
+def test_meeting_cost():
+    assert meeting_cost(4, 60, 100) == 400.0
+    assert meeting_cost(3, 30, 120) == 180.0
+    assert meeting_cost(5, 0, 100) == 0.0
     try:
-        meeting_cost(0, 60, 50)
-        assert False
-    except ValueError:
-        pass
-    try:
-        meeting_cost(4, -10, 50)
+        meeting_cost(0, 60, 100)
         assert False
     except ValueError:
         pass
 
 
-def test_series():
-    total = series_cost([(4, 60), (2, 30)], 60)
-    assert total == 260.0
-    assert series_cost([], 60) == 0.0
-
-
-def test_annual():
-    assert annualized_cost(100, weeks=52) == 5200.0
+def test_meeting_hours():
+    assert meeting_hours(4, 60) == 4.0
+    assert meeting_hours(3, 90) == 4.5
     try:
-        annualized_cost(100, weeks=0)
+        meeting_hours(-1, 60)
         assert False
     except ValueError:
         pass
 
 
-def test_budget():
-    assert time_budget_percent(240, 2400) == 10.0
+def test_weekly_cost():
+    assert weekly_cost(2, 4, 60, 100) == 800.0
+    assert weekly_cost(0, 4, 60, 100) == 0.0
+
+
+def test_shorten_savings():
+    assert shorten_savings(4, 60, 100, 15) == 100.0
     try:
-        time_budget_percent(10, 0)
+        shorten_savings(4, 30, 100, 45)
         assert False
     except ValueError:
         pass
 
 
-def test_savings():
-    assert shorter_meeting_savings(4, 15, 60, 2) == 120.0
-
+def test_agenda_needed():
+    assert agenda_needed(3, 30) is True
+    assert agenda_needed(2, 60) is False
+    assert agenda_needed(5, 20) is False
