@@ -216,6 +216,7 @@ jobs:
           modules/core/agents/luna_task_orchestrator.py
           modules/core/agents/veio_agent_execution_runtime.py
           modules/core/features/veio_task_board.py
+          modules/ui/taskboard_bridge.py
           modules/ui/agent_execution_bridge.py
           tests/test_veio_agent_execution_runtime.py
           tests/test_veio_agent_execution_wiring.py
