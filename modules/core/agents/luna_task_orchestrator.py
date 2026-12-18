@@ -792,6 +792,25 @@ class AgentTaskOrchestrator:
                     'task_id': tid, 'error': scrub_text(str(exc), max_chars=300)})
                 return {'task_id': tid, 'ran': False, 'state': 'failed', 'verified': False,
                         'reason': scrub_text(str(exc), max_chars=200)}
+            except TaskExecutionInterrupted:
+                # DurableRunner has already persisted the active step as requiring
+                # reconciliation. Keep the task parked; never replay an uncertain effect.
+                interrupted = self._runner.get(tid) or {}
+                for step_id in list(interrupted.get('reconciliation_required') or []):
+                    spec = meta.get('steps', {}).get(str(step_id), {})
+                    if spec.get('external'):
+                        self._publish('task.needs_reconciliation', {
+                            'task_id': tid,
+                            'step_id': str(step_id),
+                            'key': str(spec.get('key') or ''),
+                        })
+                self._park(tid, meta)
+                return {
+                    'task_id': tid, 'ran': False,
+                    'state': STATE_NEEDS_RECONCILIATION,
+                    'verified': False,
+                    'reason': 'host shutdown interrupted an external effect; reconciliation is required',
+                }
         return self._finalize(tid, task, meta)
 
     def run_pending(self, limit: int = 1) -> list[dict]:
@@ -1065,6 +1084,7 @@ __all__ = [
     'AgentTaskOrchestrator',
     'TaskOrchestratorError',
     'ReconciliationRequired',
+    'TaskExecutionInterrupted',
     'DEFAULT_PRIORITY',
     'STATE_WAITING_APPROVAL',
     'STATE_NEEDS_RECONCILIATION',
