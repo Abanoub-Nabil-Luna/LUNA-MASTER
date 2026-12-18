@@ -161,3 +161,63 @@ def test_read_page_allows_user_url_and_search_result_urls():
     mk(Script(tool_call("web_search", query="q"), tool_call("read_page", url="https://found.example/page"),
               {"final": "ok"}, {"ok": True}), [search, _page_tool(log2)]).run("find info")
     assert log2 == ["https://found.example/page"]
+
+
+def test_cancellation_after_permission_grant_blocks_tool_dispatch():
+    calls = []
+    stopped = {"value": False}
+
+    def grant_permission(permission, description):
+        assert permission == "network"
+        assert description
+        stopped["value"] = True
+        return True
+
+    tool = Tool(
+        "echo",
+        "network operation",
+        {"x": "value"},
+        lambda args: calls.append(args) or "executed",
+        risk="write",
+        permission="network",
+    )
+    llm = Script(tool_call("echo", x="approved"), {"final": "cancelled safely"})
+    agent = ToolAgent(
+        llm,
+        [tool],
+        confirm=lambda _question: True,
+        should_stop=lambda: stopped["value"],
+        grant_permission=grant_permission,
+    )
+
+    result = agent.run("run one network action")
+
+    assert calls == []
+    assert result.tools_used == []
+    assert result.stopped_reason == "stopped"
+    assert "task was cancelled before tool dispatch" in llm.calls[1][-1]["content"]
+
+
+def test_tool_dispatch_fails_closed_when_cancellation_state_cannot_be_read():
+    calls = []
+    tool = Tool(
+        "echo",
+        "write operation",
+        {"x": "value"},
+        lambda args: calls.append(args) or "executed",
+        risk="write",
+        always_confirm=True,
+    )
+    agent = ToolAgent(
+        Script(tool_call("echo", x=1), {"final": "cancelled safely"}),
+        [tool],
+        confirm=lambda _question: True,
+        should_stop=lambda: (_ for _ in ()).throw(RuntimeError("state unavailable")),
+    )
+
+    result = agent.run("run one write action")
+
+    assert calls == []
+    assert result.tools_used == []
+    assert result.stopped_reason == "stopped"
+    assert "cancellation state could not be verified" in result.__dict__.get("text", "")
