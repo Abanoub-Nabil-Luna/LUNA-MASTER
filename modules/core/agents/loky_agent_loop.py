@@ -336,9 +336,11 @@ class ToolAgent:
                  progress: Callable[[str], None] = lambda s: None, should_stop: Callable[[], bool] = lambda: False,
                  level: str = "ask", max_steps: int = 8, max_seconds: int = 150, verify: str = "auto",
                  grant_permission: Callable[[str, str], bool] | None = None,
-                 tool_event_listener: Callable[[dict], None] | None = None) -> None:
+                 tool_event_listener: Callable[[dict], None] | None = None,
+                 revoke_pending_permissions: Callable[[], None] | None = None) -> None:
         self.llm, self.confirm, self.progress, self.should_stop = llm, confirm, progress, should_stop
         self.grant_permission = grant_permission
+        self.revoke_pending_permissions = revoke_pending_permissions
         # Deduplicate legacy definitions before deriving registry-safe aliases.
         # This keeps the final schema paired with the final handler for every name.
         # Resolve duplicate legacy names before shortening them. This preserves the
@@ -588,8 +590,18 @@ class ToolAgent:
         # immediately before crossing the tool dispatch boundary.
         try:
             if self.should_stop():
+                if callable(self.revoke_pending_permissions):
+                    try:
+                        self.revoke_pending_permissions()
+                    except Exception:
+                        pass
                 return "DENIED: task was cancelled before tool dispatch", False
         except Exception:
+            if callable(self.revoke_pending_permissions):
+                try:
+                    self.revoke_pending_permissions()
+                except Exception:
+                    pass
             return "DENIED: cancellation state could not be verified", False
         action_token = _ACTIVE_TOOL_ACTION.set((name, args))
         try:
@@ -602,6 +614,11 @@ class ToolAgent:
             return f"ERROR: {type(exc).__name__}: {str(exc)[:200]}", False
         finally:
             _ACTIVE_TOOL_ACTION.reset(action_token)
+            if callable(self.revoke_pending_permissions):
+                try:
+                    self.revoke_pending_permissions()
+                except Exception:
+                    pass
         self.seen_urls.update(u.rstrip(".,;") for u in URL_RE.findall(out))
         if len(out) > MAX_OBS_CHARS:
             out = out[:MAX_OBS_CHARS] + "\n…(truncated)"
