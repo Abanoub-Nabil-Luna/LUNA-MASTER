@@ -175,6 +175,11 @@ _AR_TO_EN = {
     "أنت": "You",
     "أنت (صوت)": "You (voice)",
     "ملف": "File",
+    # Task board and autonomous-agent safety states
+    "مهام تحتاج مصالحة": "Tasks requiring reconciliation",
+    "ملغاة — أثر خارجي غير محسوم": "Cancelled — external effect unresolved",
+    "بانتظار المصالحة": "Awaiting reconciliation",
+
     # Projects page and editor
     "اسم المشروع": "Project name",
     "وصف قصير (اختياري)": "Short description (optional)",
