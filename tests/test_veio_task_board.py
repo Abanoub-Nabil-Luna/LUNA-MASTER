@@ -11,6 +11,7 @@ import modules.core.features.veio_task_board as task_board_module
 from modules.foundation.events import EventBus, EventError
 from modules.core.veio_task_board import (MAX_DECISIONS, MAX_TASKS,
                                           TaskBoard, TaskBoardError, bucket_of)
+from modules.ui.taskboard_bridge import format_snapshot
 
 
 def _board(store=None):
@@ -394,3 +395,21 @@ def test_board_exposes_external_reconciliation_as_waiting_for_user():
         'reason': 'cancelled by user',
     })
     assert board.snapshot()['tasks'][0]['state'] == 'CANCELLED'
+
+
+def test_taskboard_sidebar_lists_reconciliation_tasks_safely():
+    rendered = format_snapshot({
+        'tasks': [{
+            'task_id': 'agent-1',
+            'goal': '<مهمة> تحتاج مصالحة',
+            'state': 'needs_reconciliation',
+        }],
+        'counts': {'waiting_for_user': 1},
+        'pending_approvals': [],
+        'decisions': [],
+        'sources': [],
+    })
+
+    assert 'مهام تحتاج مصالحة' in rendered
+    assert '&lt;مهمة&gt; تحتاج مصالحة' in rendered
+    assert '<مهمة>' not in rendered
