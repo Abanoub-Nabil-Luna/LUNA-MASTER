@@ -1,0 +1,140 @@
+# -*- coding: utf-8 -*-
+"""Integration tests for the composed durable autonomous-agent runtime."""
+from __future__ import annotations
+
+import pytest
+
+from modules.core.agents.agent_task_lifecycle import AgentTaskLifecycle
+from modules.core.agents.luna_task_orchestrator import (
+    STATE_NEEDS_RECONCILIATION,
+    TaskExecutionInterrupted,
+)
+from modules.core.agents.veio_agent_execution_runtime import (
+    AgentExecutionRuntime,
+    AgentExecutionRuntimeError,
+)
+from modules.host.veio_background_host import BackgroundHost
+
+
+def _runtime(tmp_path, executor):
+    host = BackgroundHost(store_dir=tmp_path / "host")
+    lifecycle = AgentTaskLifecycle(store_path=tmp_path / "lifecycle.sqlite3")
+    runtime = AgentExecutionRuntime(
+        host=host,
+        lifecycle=lifecycle,
+        store_dir=tmp_path / "agent_execution",
+        executor=executor,
+    )
+    return host, lifecycle, runtime
+
+
+def _approve_pending(host):
+    rows = host.approvals.list(status="pending")
+    assert len(rows) == 1
+    host.approvals.resolve(rows[0]["id"], True, "test approval")
+    return rows[0]
+
+
+def test_runtime_composes_host_services_and_runs_only_after_approval(tmp_path):
+    calls = []
+
+    def executor(step):
+        calls.append(step.id)
+        assert step.payload["task"] == "افحص المشكلة ثم تحقق من الإصلاح"
+        return "النتيجة التي اجتازت التحقق"
+
+    host, lifecycle, runtime = _runtime(tmp_path, executor)
+    assert host.orchestrator_attached()
+    assert runtime.orchestrator._runner is host.durable
+    assert runtime.orchestrator._approvals is host.approvals
+    assert runtime.orchestrator._bus is host.bus
+
+    handle = runtime.submit_request(
+        goal="افحص المشكلة ثم تحقق من الإصلاح",
+        payload={
+            "task": "افحص المشكلة ثم تحقق من الإصلاح",
+            "context": "سياق المحادثة",
+            "session_id": "session-42",
+        },
+    )
+    assert handle["task_id"]
+    assert host._wake_event.is_set()
+
+    waiting = runtime.orchestrator.run_pending(limit=1)
+    assert waiting[0]["state"] == "waiting_approval"
+    assert calls == []
+
+    approval = _approve_pending(host)
+    assert approval["permission"] == "plugin_execute"
+    completed = runtime.orchestrator.run_pending(limit=1)
+    assert completed[0]["state"] == "completed"
+    assert completed[0]["verified"] is True
+    assert calls == [f'{handle["task_id"]}-step-1']
+
+    durable = host.durable.get(handle["task_id"])
+    assert durable["state"] == "completed"
+    assert durable["steps"][0]["result"] == "النتيجة التي اجتازت التحقق"
+    assert durable["steps"][0]["payload"]["session_id"] == "session-42"
+    assert host.approvals.get(approval["id"])["status"] == "consumed"
+    lifecycle.close()
+
+
+def test_runtime_does_not_execute_denied_request(tmp_path):
+    calls = []
+    host, lifecycle, runtime = _runtime(tmp_path, lambda step: calls.append(step.id) or "unexpected")
+    handle = runtime.submit_request(
+        goal="نفذ إجراء يحتاج موافقة",
+        payload={"task": "نفذ إجراء يحتاج موافقة"},
+    )
+    runtime.orchestrator.run_pending(limit=1)
+    rows = host.approvals.list(status="pending")
+    assert len(rows) == 1
+    host.approvals.resolve(rows[0]["id"], False, "denied in test")
+    outcome = runtime.orchestrator.run_pending(limit=1)
+    assert outcome[0]["state"] == "denied"
+    assert calls == []
+    assert host.durable.get(handle["task_id"])["state"] == "cancelled"
+    lifecycle.close()
+
+
+def test_interrupted_external_agent_task_is_parked_for_reconciliation(tmp_path):
+    def interrupted(_step):
+        raise TaskExecutionInterrupted()
+
+    host, lifecycle, runtime = _runtime(tmp_path, interrupted)
+    handle = runtime.submit_request(
+        goal="نفذ مهمة مستقلة طويلة",
+        payload={"task": "نفذ مهمة مستقلة طويلة"},
+    )
+    runtime.orchestrator.run_pending(limit=1)
+    _approve_pending(host)
+    outcome = runtime.orchestrator.run_pending(limit=1)
+
+    assert outcome[0]["state"] == STATE_NEEDS_RECONCILIATION
+    durable = host.durable.get(handle["task_id"])
+    assert durable["reconciliation_required"]
+    assert len(runtime.ledger.unresolved()) == 1
+    assert any(
+        event.name == "task.needs_reconciliation"
+        and event.payload["task_id"] == handle["task_id"]
+        for event in host.bus.history()
+    )
+    lifecycle.close()
+
+
+@pytest.mark.parametrize("payload", [None, [], "not-json", {"bad": object()}])
+def test_runtime_rejects_non_json_payloads(tmp_path, payload):
+    host, lifecycle, runtime = _runtime(tmp_path, lambda _step: "unused")
+    with pytest.raises(AgentExecutionRuntimeError):
+        runtime.submit_request(goal="طلب", payload=payload)
+    lifecycle.close()
+
+
+def test_runtime_rejects_oversized_payload(tmp_path):
+    host, lifecycle, runtime = _runtime(tmp_path, lambda _step: "unused")
+    with pytest.raises(AgentExecutionRuntimeError):
+        runtime.submit_request(
+            goal="طلب",
+            payload={"task": "x" * (60 * 1024)},
+        )
+    lifecycle.close()
