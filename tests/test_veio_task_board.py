@@ -364,3 +364,33 @@ def test_orchestrated_task_waits_for_final_verification_before_board_completion(
     row = board.snapshot()['tasks'][0]
     assert row['state'] == 'COMPLETED'
     assert board.snapshot()['counts'] == {'completed': 1}
+
+
+def test_board_exposes_external_reconciliation_as_waiting_for_user():
+    bus = EventBus()
+    board = TaskBoard(bus)
+    bus.publish('task.created', {
+        'task_id': 'agent-reconcile-a',
+        'journal_id': 55,
+        'goal': 'إلغاء آمن',
+        'priority': 4,
+        'steps': 1,
+    })
+
+    bus.publish('task.needs_reconciliation', {
+        'task_id': 'agent-reconcile-a',
+        'step_id': 'agent-reconcile-a-step-1',
+        'key': 'effect-key-a',
+    })
+
+    row = board.snapshot()['tasks'][0]
+    assert row['state'] == 'needs_reconciliation'
+    assert board.snapshot()['counts'] == {'waiting_for_user': 1}
+    assert row['events'][-1]['kind'] == 'needs_reconciliation'
+    assert row['events'][-1]['step_id'] == 'agent-reconcile-a-step-1'
+
+    bus.publish('task.cancelled', {
+        'task_id': 'agent-reconcile-a',
+        'reason': 'cancelled by user',
+    })
+    assert board.snapshot()['tasks'][0]['state'] == 'CANCELLED'
