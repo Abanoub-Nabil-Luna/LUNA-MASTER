@@ -9034,7 +9034,25 @@ def _control_room_snapshot():
     wake_enabled = bool(PARTIAL_FEATURES.state.get('wake_word_enabled', False))
     continuous_running = _control_room_worker_running(continuous_voice_worker_ref())
     voice_reply_enabled = bool(voice_reply_checkbox.isChecked())
-    agent_running = _control_room_worker_running(tool_agent_worker)
+    agent_running = False
+    _durable_runtime = globals().get('_DURABLE_AGENT_RUNTIME')
+    if _durable_runtime is not None:
+        try:
+            for _durable_task in _durable_runtime.overview().get('tasks', []):
+                _state = str(_durable_task.get('state', '')).casefold()
+                if _state in {'completed', 'cancelled', 'failed'}:
+                    continue
+                _task_id = str(_durable_task.get('id', '') or '')
+                if not _task_id:
+                    continue
+                _task_meta = _durable_runtime.status(_task_id).get('meta') or {}
+                if str(_task_meta.get('mode') or '') == 'tools':
+                    agent_running = True
+                    break
+        except Exception as _agent_state_error:
+            LOK.audit('durable_agent_state_read_failed', {
+                'error': type(_agent_state_error).__name__,
+            })
     computer_agent_running = _control_room_worker_running(computer_agent_worker)
     council_running = _control_room_worker_running(council_worker)
     agent_panel_status = AGENT_TASK_LIFECYCLE.panel_status()
