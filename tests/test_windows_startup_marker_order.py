@@ -94,6 +94,17 @@ def test_packaged_build_declares_runtime_agent_modules_as_hidden_imports():
         )
 
 
+def test_packaged_smoke_requires_fresh_marker_and_post_marker_process_stability():
+    smoke_path = Path(__file__).resolve().parents[1] / "packaging" / "windows" / "veio_smoke_test.ps1"
+    smoke = smoke_path.read_text(encoding="utf-8")
+
+    assert "Clear-StaleStartupArtifacts" in smoke
+    assert smoke.index("Clear-StaleStartupArtifacts") < smoke.index("Start-Process")
+    assert "$PostMarkerStabilitySeconds = 3" in smoke
+    assert "Process remained alive for $PostMarkerStabilitySeconds seconds" in smoke
+    assert "$StartupMarkerObserved = $true" in smoke
+
+
 def test_startup_complete_marker_is_the_last_initialization_before_qt_event_loop():
     tree = _main_tree()
     marker_indices: list[int] = []
