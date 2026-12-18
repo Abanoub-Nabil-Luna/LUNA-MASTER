@@ -71,6 +71,7 @@ jobs:
           tests/test_veio_durable_host.py
           tests/test_luna_task_orchestrator.py
           tests/test_veio_task_board.py
+          tests/test_veio_connectors_approval.py
           -q
 
       - name: Enforce minimum production UI batch size
