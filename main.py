@@ -9643,7 +9643,7 @@ if _background_host_enabled:
         _central_bus = APP_FOUNDATION.bus if APP_FOUNDATION is not None else None
         _central_permissions = APP_FOUNDATION.permissions if APP_FOUNDATION is not None else None
         _background_host = BackgroundHost(
-            store_dir=Path('lok_data') / 'background_host',
+            store_dir=BASE_DIR / 'lok_data' / 'background_host',
             bus=_central_bus,
             permissions=_central_permissions,
             logger=lambda name, data: LOK.audit(f'bg_host_{name}', data))
@@ -9651,7 +9651,7 @@ if _background_host_enabled:
         register_into_host(_source_registry, _background_host)
         _task_board = TaskBoard(
             _background_host.bus,
-            store_path=Path('lok_data') / 'background_host' / 'task_board.json')
+            store_path=BASE_DIR / 'lok_data' / 'background_host' / 'task_board.json')
         from modules.ui.taskboard_bridge import (TaskBoardBridge, build_taskboard_panel,
                                                  update_taskboard_panel)
         _taskboard_bridge = TaskBoardBridge(
@@ -9873,7 +9873,7 @@ if _background_host_enabled:
         _DURABLE_AGENT_RUNTIME = AgentExecutionRuntime(
             host=_background_host,
             lifecycle=AGENT_TASK_LIFECYCLE,
-            store_dir=Path('lok_data') / 'background_host' / 'agent_execution',
+            store_dir=BASE_DIR / 'lok_data' / 'background_host' / 'agent_execution',
             executor=_execute_durable_agent_step,
         )
 
