@@ -9858,9 +9858,11 @@ if _background_host_enabled:
 
             def _revoke_durable_tool_permissions():
                 if APP_FOUNDATION is None:
-                    pending_permission_grant_ids.clear()
+                    # Keep the handles for a later retry; do not silently forget
+                    # grants when the authoritative permission service is absent.
                     return
                 approvals = APP_FOUNDATION.permissions.approvals
+                still_pending = []
                 for approval_id in list(pending_permission_grant_ids):
                     try:
                         approvals.revoke(
@@ -9868,6 +9870,7 @@ if _background_host_enabled:
                             reason='durable agent tool call finished or was cancelled',
                         )
                     except Exception as revoke_error:
+                        still_pending.append(approval_id)
                         try:
                             LOK.audit('agent_permission_revoke_failed', {
                                 'permission_approval_id': str(approval_id)[:80],
@@ -9875,7 +9878,7 @@ if _background_host_enabled:
                             })
                         except Exception:
                             pass
-                pending_permission_grant_ids.clear()
+                pending_permission_grant_ids[:] = still_pending
 
             agent = ToolAgent(
                 llm=lambda messages, **kwargs: _luna_model_complete(messages, **kwargs),
