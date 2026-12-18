@@ -13,6 +13,8 @@ $Report = [System.Collections.Generic.List[string]]::new()
 $TempDirectory = $null
 $Process = $null
 $StartupHealthy = $false
+$StartupMarkerObserved = $false
+$StartupMarkerObservedAt = 0.0
 $DiagnosticsPrinted = $false
 
 function Save-SmokeReport {
@@ -43,6 +45,26 @@ function Find-InPackage([string]$LeafName) {
         if (Test-Path -LiteralPath $Candidate -PathType Leaf) { return $Candidate }
     }
     return $null
+}
+
+function Clear-StaleStartupArtifacts {
+    # The health marker must belong to this exact launch. Never let a copied
+    # audit/diagnostic file from a previous run make the package pass early.
+    foreach ($Name in @("audit_log.jsonl", "startup_diagnostics.log", "loky_errors.log")) {
+        $Candidates = @(
+            (Join-Path $TempDirectory $Name),
+            (Join-Path $TempDirectory "logs\$Name"),
+            (Join-Path $TempDirectory "lok_data\$Name"),
+            (Join-Path $TempDirectory "_internal\$Name"),
+            (Join-Path $TempDirectory "_internal\logs\$Name"),
+            (Join-Path $TempDirectory "_internal\lok_data\$Name")
+        )
+        foreach ($Candidate in $Candidates) {
+            if (Test-Path -LiteralPath $Candidate -PathType Leaf) {
+                Remove-Item -LiteralPath $Candidate -Force
+            }
+        }
+    }
 }
 
 function Find-InPackageRecursive([string]$LeafName) {
@@ -106,6 +128,9 @@ try {
     $Report.Add("Executable: $TempExecutable")
     $Report.Add("Timeout: $TimeoutSeconds seconds")
 
+    Clear-StaleStartupArtifacts
+    $PostMarkerStabilitySeconds = 3
+    $Report.Add("Post-marker process stability: $PostMarkerStabilitySeconds seconds.")
     $Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     $Process = Start-Process -FilePath $TempExecutable -WorkingDirectory $TempDirectory -PassThru
 
@@ -129,17 +154,25 @@ try {
             throw "VEIO.exe raised an unhandled-exception dialog during startup (window title: '$WindowTitle')."
         }
 
-        # Genuine startup-health criterion: the application must write its
-        # 'application_startup_complete' audit marker (main.py, after the window is
-        # shown and the system prompt is built) somewhere inside the isolated
-        # directory (package root or _internal). Staying alive alone is NOT healthy.
-        if (-not $StartupHealthy) {
+        # Genuine startup-health criterion: the application must write a fresh
+        # 'application_startup_complete' marker during this exact launch. Then it
+        # must remain alive for a short stability window so a crash immediately
+        # after app.exec() begins cannot be reported as a successful startup.
+        if (-not $StartupMarkerObserved) {
             $AuditFile = Find-InPackage "audit_log.jsonl"
             if ($AuditFile -and (Select-String -LiteralPath $AuditFile -Pattern 'application_startup_complete' -Quiet)) {
-                $StartupHealthy = $true
-                $Report.Add("Startup marker found after $([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) seconds.")
-                break  # Healthy start proven - do not burn the whole timeout window.
+                $StartupMarkerObserved = $true
+                $StartupMarkerObservedAt = $Stopwatch.Elapsed.TotalSeconds
+                $Report.Add("Fresh startup marker observed after $([math]::Round($StartupMarkerObservedAt, 1)) seconds.")
             }
+        }
+        if (
+            $StartupMarkerObserved -and
+            ($Stopwatch.Elapsed.TotalSeconds - $StartupMarkerObservedAt -ge $PostMarkerStabilitySeconds)
+        ) {
+            $StartupHealthy = $true
+            $Report.Add("Process remained alive for $PostMarkerStabilitySeconds seconds after the startup marker.")
+            break  # Healthy start proven after the stability window.
         }
 
         # Persisted early-startup diagnostics (main.py excepthook) - real exception
