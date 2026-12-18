@@ -5119,10 +5119,14 @@ def cancel_active_agent_tasks():
             for durable_task in runtime.overview().get('tasks', []):
                 task_id = str(durable_task.get('id', '') or '')
                 state = str(durable_task.get('state', '') or '').casefold()
-                if task_id and state not in {'completed', 'cancelled', 'failed'}:
-                    outcome = runtime.cancel(task_id, 'user requested cancellation')
-                    if outcome.get('runner_cancelled') or outcome.get('queue_cancelled'):
-                        requested += 1
+                if not task_id or state in {'completed', 'cancelled', 'failed'}:
+                    continue
+                task_status = runtime.status(task_id)
+                if str((task_status.get('meta') or {}).get('mode') or '') != 'tools':
+                    continue
+                outcome = runtime.cancel(task_id, 'user requested cancellation')
+                if outcome.get('runner_cancelled') or outcome.get('queue_cancelled'):
+                    requested += 1
             runtime.host.wake()
         except Exception as exc:
             LOK.audit('durable_agent_cancel_failed', {'error': type(exc).__name__})
