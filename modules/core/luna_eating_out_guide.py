@@ -1,67 +1,66 @@
-"""luna_eating_out_guide — دليل الأكل الخارج.
+"""luna_eating_out_guide — دليل الأكل خارجيًا.
 
 اختيارات ذكية في المطاعم. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-MENU_ITEMS = {
-    "grilled_chicken": 400,
-    "burger": 800,
-    "salad": 250,
-    "fries": 380,
-    "grilled_fish": 350,
-    "pasta_cream": 700,
+COOKING_METHODS = {
+    "grilled": {"calories_factor": 1.0, "verdict": "best"},
+    "baked": {"calories_factor": 1.1, "verdict": "good"},
+    "fried": {"calories_factor": 1.6, "verdict": "limit"},
+    "deep_fried": {"calories_factor": 1.9, "verdict": "avoid"},
 }
 
 
-def best_choice(calories_limit):
-        "أفضل اختيار تحت سقف سعرات."
-        calories_limit = float(calories_limit)
-        if calories_limit < 0:
-                raise ValueError("negative limit")
-        candidates = [(name, calories) for name, calories in MENU_ITEMS.items() if calories <= calories_limit]
-        if not candidates:
-                return None
-        return min(candidates, key=lambda pair: (pair[1], pair[0]))[0]
+def method_verdict(method):
+        "حكم طريقة الطبخ."
+        if method not in COOKING_METHODS:
+                raise KeyError("unknown method")
+        return COOKING_METHODS[method]["verdict"]
 
 
-def worst_choice():
-        "أعلى عنصر سعراتًا."
-        return max(MENU_ITEMS.items(), key=lambda pair: pair[1])[0]
-
-
-def swap_savings(old_item, new_item):
-        "السعرات الموفرة عند الاستبدال."
-        if old_item not in MENU_ITEMS or new_item not in MENU_ITEMS:
-                raise KeyError("unknown item")
-        return MENU_ITEMS[old_item] - MENU_ITEMS[new_item]
-
-
-def combo_verdict(total):
-        "حكم الوجبة."
-        total = float(total)
-        if total < 0:
-                raise ValueError("negative total")
-        if total < 600:
-                return "reasonable"
-        if total <= 900:
-                return "indulgent"
-        return "over"
-
-
-def share_dish(calories, people):
-        "نصيب الشخص."
-        calories = float(calories)
-        people = int(people)
-        if people <= 0:
-                raise ValueError("people must be positive")
-        if calories < 0:
+def adjusted_calories(base_calories, method):
+        "سعرات معدلة بالطريقة."
+        if method not in COOKING_METHODS:
+                raise KeyError("unknown method")
+        base_calories = float(base_calories)
+        if base_calories < 0:
                 raise ValueError("negative calories")
-        return round(calories / people, 1)
+        return round(base_calories * COOKING_METHODS[method]["calories_factor"], 1)
+
+
+def menu_ranking(methods):
+        "ترتيب قائمة الطعام."
+        if not isinstance(methods, list) or not methods:
+                raise ValueError("methods must be non-empty list")
+        order = {"best": 0, "good": 1, "limit": 2, "avoid": 3}
+        ranked = sorted(set(methods), key=lambda m: (order[method_verdict(m)], m))
+        return ranked
+
+
+def meal_swap(base_calories, method, target_method):
+        "التوفير من التبديل."
+        adjusted = adjusted_calories(base_calories, method)
+        target = adjusted_calories(base_calories, target_method)
+        return round(adjusted - target, 1)
+
+
+def weekly_eating_out(occasions, avg_calories, daily_target):
+        "أثر الأكل الخارجي."
+        occasions = int(occasions)
+        avg_calories = float(avg_calories)
+        daily_target = float(daily_target)
+        if occasions < 0 or avg_calories < 0 or daily_target <= 0:
+                raise ValueError("bad input")
+        total = occasions * avg_calories
+        return {
+            "total": round(total, 1),
+            "vs_target_pct": round(total / (daily_target * 7) * 100.0, 1),
+        }
 
 
 __all__ = [
-    "MENU_ITEMS", "best_choice", "worst_choice",
-    "swap_savings", "combo_verdict", "share_dish",
+    "COOKING_METHODS", "method_verdict", "adjusted_calories",
+    "menu_ranking", "meal_swap", "weekly_eating_out",
 ]
