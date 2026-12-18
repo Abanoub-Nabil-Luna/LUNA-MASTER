@@ -8844,7 +8844,7 @@ settings_manage_apps_page = open_apps_center(
 )
 settings_manage_tabs.addTab(settings_manage_apps_page, 'التطبيقات وSkills')
 
-def _bind_integrations_center_page_services(page):
+def _bind_integrations_center_page_services(page, settings_section_callback):
     _bind_integrations_center_services(
         APP_FOUNDATION=APP_FOUNDATION,
         INTEGRATIONS=INTEGRATIONS,
@@ -8856,14 +8856,17 @@ def _bind_integrations_center_page_services(page):
         _plain_build_card=_plain_build_card,
         _plain_label=_plain_label,
         _repolish=_repolish,
-        open_settings_section=open_settings_section,
+        open_settings_section=settings_section_callback,
         settings_manage_integrations_page=page,
         window=window,
     )
 
 # The embedded integrations page calls these helpers during construction.
 # Bind them first, then rebind the final page reference after creation.
-_bind_integrations_center_page_services(None)
+_bind_integrations_center_page_services(
+    None,
+    lambda section='general': open_settings_section(section),
+)
 settings_manage_integrations_page = open_integrations_center(embedded=True)
 settings_manage_tabs.addTab(settings_manage_integrations_page, 'التكاملات وMCP')
 
@@ -9436,7 +9439,7 @@ _bind_study_center_services(STUDY_SUITE=STUDY_SUITE,
                    study_center_button=study_tools_button,
                    window=window)
 _bind_feature_center_services(settings_manage_features_page, open_settings_section)
-_bind_integrations_center_page_services(settings_manage_integrations_page)
+_bind_integrations_center_page_services(settings_manage_integrations_page, open_settings_section)
 _bind_semantic_memory_page_services(MEMORY_PLUS=MEMORY_PLUS,
                    semantic_memory_delete_button=semantic_memory_delete_button,
                    semantic_memory_export_button=semantic_memory_export_button,
