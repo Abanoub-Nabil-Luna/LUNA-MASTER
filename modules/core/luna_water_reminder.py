@@ -1,66 +1,73 @@
-"""luna_water_reminder — تذكير شرب الماء.
+"""luna_water_reminder — منبه الماء.
 
-جدولة أكواب الماء اليومية. مكتبة قياسية فقط.
+جدولة جرعات الماء اليومية. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
+GLASS_ML = 250
 
-def cups_per_day(target_ml, cup_ml=250):
-        "عدد الأكواب المطلوبة."
+
+def daily_target_ml(kg):
+        "الهدف اليومي بالمليلتر."
+        kg = float(kg)
+        if kg <= 0:
+                raise ValueError("kg must be positive")
+        return round(kg * 33.0, 1)
+
+
+def glasses_needed(ml):
+        "عدد الأكواب."
+        ml = float(ml)
+        if ml < 0:
+                raise ValueError("negative ml")
+        import math
+        return int(math.ceil(ml / GLASS_ML))
+
+
+def intake_schedule(wake_hour, sleep_hour, glasses):
+        "جدول شرب موزع."
+        wake_hour = float(wake_hour)
+        sleep_hour = float(sleep_hour)
+        glasses = int(glasses)
+        if glasses <= 0:
+                raise ValueError("glasses must be positive")
+        if not (0 <= wake_hour < 24 and 0 <= sleep_hour <= 24):
+                raise ValueError("bad hours")
+        span = (sleep_hour - wake_hour) % 24
+        if span == 0:
+                span = 24
+        step = round(span / glasses, 2)
+        times = []
+        current = wake_hour
+        for _ in range(glasses):
+                times.append(round(current, 2))
+                current = (current + step) % 24
+        return times
+
+
+def progress_pct(drunk_ml, target_ml):
+        "نسبة الإنجاز."
+        drunk_ml = float(drunk_ml)
         target_ml = float(target_ml)
-        cup_ml = float(cup_ml)
-        if target_ml <= 0 or cup_ml <= 0:
-                raise ValueError("values must be positive")
-        return int(-(-target_ml // cup_ml))
+        if target_ml <= 0 or drunk_ml < 0:
+                raise ValueError("bad input")
+        return round(min(drunk_ml / target_ml * 100.0, 100.0), 1)
 
 
-def interval_minutes(wake_min, sleep_min, cups):
-        "الفاصل بالدقائق بين الأكواب."
-        wake_min = float(wake_min)
-        sleep_min = float(sleep_min)
-        cups = int(cups)
-        if sleep_min <= wake_min:
-                raise ValueError("sleep must be after wake")
-        if cups <= 0:
-                raise ValueError("cups must be positive")
-        return round((sleep_min - wake_min) / cups, 1)
-
-
-def due_count(now_min, wake_min, interval):
-        "كم كوبًا استحق حتى الآن."
-        now_min = float(now_min)
-        wake_min = float(wake_min)
-        interval = float(interval)
-        if interval <= 0:
-                raise ValueError("interval must be positive")
-        if now_min < wake_min:
-                return 0
-        return int((now_min - wake_min) // interval)
-
-
-def bottles_needed(target_ml, bottle_ml):
-        "عدد القنينات."
-        target_ml = float(target_ml)
-        bottle_ml = float(bottle_ml)
-        if target_ml <= 0 or bottle_ml <= 0:
-                raise ValueError("values must be positive")
-        return int(-(-target_ml // bottle_ml))
-
-
-def hydration_score(cups_done, cups_target):
-        "درجة ترطيب 0-100."
-        cups_done = float(cups_done)
-        cups_target = int(cups_target)
-        if cups_target <= 0:
-                raise ValueError("target must be positive")
-        if cups_done < 0:
-                raise ValueError("negative cups")
-        pct = cups_done / cups_target * 100
-        return int(round(min(pct, 100.0)))
+def hydration_status(progress):
+        "حالة الترطيب."
+        progress = float(progress)
+        if progress < 0:
+                raise ValueError("negative progress")
+        if progress >= 100:
+                return "done"
+        if progress >= 50:
+                return "on_track"
+        return "behind"
 
 
 __all__ = [
-    "cups_per_day", "interval_minutes", "due_count",
-    "bottles_needed", "hydration_score",
+    "GLASS_ML", "daily_target_ml", "glasses_needed",
+    "intake_schedule", "progress_pct", "hydration_status",
 ]

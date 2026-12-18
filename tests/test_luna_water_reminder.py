@@ -5,66 +5,60 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_water_reminder import (
-    bottles_needed,
-    cups_per_day,
-    due_count,
-    hydration_score,
-    interval_minutes,
+    daily_target_ml,
+    glasses_needed,
+    hydration_status,
+    intake_schedule,
+    progress_pct,
 )
 
 
-def test_cups_per_day():
-    assert cups_per_day(2000) == 8
-    assert cups_per_day(2100, 250) == 9
-    assert cups_per_day(2000, 500) == 4
+def test_daily_target_ml():
+    assert daily_target_ml(60) == 1980.0
+    assert daily_target_ml(70) == 2310.0
     try:
-        cups_per_day(2000, 0)
+        daily_target_ml(0)
         assert False
     except ValueError:
         pass
 
 
-def test_interval_minutes():
-    assert interval_minutes(420, 1320, 8) == 112.5
-    try:
-        interval_minutes(1320, 420, 8)
-        assert False
-    except ValueError:
-        pass
-    try:
-        interval_minutes(420, 1320, 0)
-        assert False
-    except ValueError:
-        pass
+def test_glasses_needed():
+    assert glasses_needed(1980) == 8
+    assert glasses_needed(500) == 2
+    assert glasses_needed(0) == 0
 
 
-def test_due_count():
-    assert due_count(600, 420, 112.5) == 1
-    assert due_count(420, 420, 112.5) == 0
-    assert due_count(300, 420, 112.5) == 0
+def test_intake_schedule():
+    times = intake_schedule(7, 23, 4)
+    assert len(times) == 4
+    assert times[0] == 7
+    assert times[1] == 10
+    assert times[2] == 13
+    assert times[3] == 16
     try:
-        due_count(600, 420, 0)
+        intake_schedule(7, 23, 0)
         assert False
     except ValueError:
         pass
 
 
-def test_bottles_needed():
-    assert bottles_needed(2000, 500) == 4
-    assert bottles_needed(2100, 500) == 5
+def test_progress_pct():
+    assert progress_pct(990, 1980) == 50.0
+    assert progress_pct(2500, 1980) == 100.0
     try:
-        bottles_needed(100, 0)
+        progress_pct(-1, 100)
         assert False
     except ValueError:
         pass
 
 
-def test_hydration_score():
-    assert hydration_score(6, 8) == 75
-    assert hydration_score(10, 8) == 100
-    assert hydration_score(0, 8) == 0
+def test_hydration_status():
+    assert hydration_status(100) == "done"
+    assert hydration_status(60) == "on_track"
+    assert hydration_status(20) == "behind"
     try:
-        hydration_score(2, 0)
+        hydration_status(-5)
         assert False
     except ValueError:
         pass
