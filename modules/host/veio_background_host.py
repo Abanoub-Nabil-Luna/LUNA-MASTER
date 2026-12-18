@@ -137,11 +137,11 @@ class BackgroundHost:
             return self._orchestrator is not None
 
     def wake(self) -> None:
-        \"\"\"Wake the host immediately after a task or approval state changes.\"\"\"
+        """Wake the host immediately after a task or approval state changes."""
         self._wake_event.set()
 
     def stop_requested(self) -> bool:
-        \"\"\"Read-only stop signal for cooperative agent executors.\"\"\"
+        """Read-only stop signal for cooperative agent executors."""
         return self._stop.is_set()
 
     # --- دورة الحياة ---------------------------------------------------------------
