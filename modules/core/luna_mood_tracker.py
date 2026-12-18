@@ -1,72 +1,70 @@
 """luna_mood_tracker — متتبع المزاج.
 
-مزاجات يومية وملخصات. مكتبة قياسية فقط.
+تسجيل المزاج اليومي وتحليله. مكتبة قياسية فقط.
 جزء من دفعة w6 في LUNA.
 """
 from __future__ import annotations
 
-
-class MoodLog:
-        "سجل مزاج بمقياس 1-5."
-
-        def __init__(self):
-                self.entries = []
-
-        def log(self, score):
-                "يسجل مزاج يوم."
-                score = int(score)
-                if not 1 <= score <= 5:
-                        raise ValueError("score must be 1..5")
-                self.entries.append(score)
-
-        def average(self):
-                "متوسط المزاج."
-                if not self.entries:
-                        return 0.0
-                return round(sum(self.entries) / len(self.entries), 2)
-
-        def trend(self):
-                "اتجاه آخر إدخالين."
-                if len(self.entries) < 2:
-                        return "flat"
-                delta = self.entries[-1] - self.entries[-2]
-                if delta > 0:
-                        return "up"
-                if delta < 0:
-                        return "down"
-                return "flat"
-
-        def best_streak_above(self, threshold):
-                "أطول سلسلة فوق عتبة."
-                threshold = int(threshold)
-                longest = current = 0
-                for score in self.entries:
-                        if score >= threshold:
-                                current += 1
-                                longest = max(longest, current)
-                        else:
-                                current = 0
-                return longest
+MOOD_SCALE = (1, 5)
 
 
-def mood_distribution(scores):
-        "توزيع المزاج على المقياس."
-        distribution = {score: 0 for score in range(1, 6)}
-        for score in scores:
-                score = int(score)
-                if not 1 <= score <= 5:
-                        raise ValueError("score must be 1..5")
-                distribution[score] += 1
-        return distribution
+def valid_mood(value):
+        "هل القيمة ضمن المقياس؟"
+        value = int(value)
+        return MOOD_SCALE[0] <= value <= MOOD_SCALE[1]
 
 
-def mood_variance(scores):
-        "تباين المزاج."
-        if len(scores) < 2:
-                return 0.0
-        mean = sum(scores) / len(scores)
-        variance = sum((score - mean) ** 2 for score in scores) / len(scores)
-        return round(variance, 3)
+def average_mood(values):
+        "متوسط المزاج."
+        if not isinstance(values, list) or not values:
+                raise ValueError("values must be non-empty list")
+        for v in values:
+                if not valid_mood(v):
+                        raise ValueError("mood out of scale")
+        return round(sum(values) / len(values), 2)
 
 
-__all__ = ["MoodLog", "mood_distribution", "mood_variance"]
+def mood_label(value):
+        "تسمية المزاج."
+        if not valid_mood(value):
+                raise ValueError("mood out of scale")
+        labels = {1: "low", 2: "down", 3: "neutral", 4: "good", 5: "great"}
+        return labels[int(value)]
+
+
+def trend(values):
+        "اتجاه المزاج."
+        if not isinstance(values, list) or len(values) < 2:
+                raise ValueError("need at least two values")
+        for v in values:
+                if not valid_mood(v):
+                        raise ValueError("mood out of scale")
+        first, last = values[0], values[-1]
+        if last > first:
+                return "up"
+        if last < first:
+                return "down"
+        return "flat"
+
+
+def best_streak(values, mood=4):
+        "أطول سلسلة مزاج جيد."
+        if not isinstance(values, list):
+                raise ValueError("values must be a list")
+        if not valid_mood(mood):
+                raise ValueError("mood out of scale")
+        best = 0
+        current = 0
+        for v in values:
+                if v >= mood:
+                        current += 1
+                        best = max(best, current)
+                else:
+                        current = 0
+        return best
+
+
+__all__ = [
+    "MOOD_SCALE", "valid_mood", "average_mood",
+    "mood_label", "trend", "best_streak",
+]

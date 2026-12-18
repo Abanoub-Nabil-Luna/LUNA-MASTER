@@ -5,65 +5,59 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from modules.core.luna_mood_tracker import (
-    MoodLog,
-    mood_distribution,
-    mood_variance,
+    average_mood,
+    best_streak,
+    mood_label,
+    trend,
+    valid_mood,
 )
 
 
-def test_log():
-    log = MoodLog()
-    log.log(3)
-    log.log(4)
-    log.log(5)
-    assert log.average() == 4.0
-    assert log.trend() == "up"
-    log.log(5)
-    assert log.trend() == "flat"
+def test_valid_mood():
+    assert valid_mood(1) is True
+    assert valid_mood(5) is True
+    assert valid_mood(0) is False
+    assert valid_mood(6) is False
 
 
-def test_log_errors():
-    log = MoodLog()
+def test_average_mood():
+    assert average_mood([3, 4, 5]) == 4.0
+    assert average_mood([1, 2]) == 1.5
     try:
-        log.log(0)
+        average_mood([])
         assert False
     except ValueError:
         pass
     try:
-        log.log(6)
-        assert False
-    except ValueError:
-        pass
-
-
-def test_trend_down_and_flat():
-    log = MoodLog()
-    log.log(4)
-    log.log(2)
-    assert log.trend() == "down"
-    solo = MoodLog()
-    solo.log(3)
-    assert solo.trend() == "flat"
-
-
-def test_streak():
-    log = MoodLog()
-    for score in (4, 5, 3, 4):
-        log.log(score)
-    assert log.best_streak_above(4) == 2
-
-
-def test_distribution():
-    assert mood_distribution([1, 1, 5]) == {1: 2, 2: 0, 3: 0, 4: 0, 5: 1}
-    try:
-        mood_distribution([9])
+        average_mood([9])
         assert False
     except ValueError:
         pass
 
 
-def test_variance():
-    assert mood_variance([3, 3]) == 0.0
-    assert mood_variance([1, 3]) == 1.0
-    assert mood_variance([1]) == 0.0
+def test_mood_label():
+    assert mood_label(5) == "great"
+    assert mood_label(1) == "low"
+    assert mood_label(3) == "neutral"
+    try:
+        mood_label(0)
+        assert False
+    except ValueError:
+        pass
 
+
+def test_trend():
+    assert trend([2, 3, 4]) == "up"
+    assert trend([4, 3, 2]) == "down"
+    assert trend([3, 3]) == "flat"
+    try:
+        trend([3])
+        assert False
+    except ValueError:
+        pass
+
+
+def test_best_streak():
+    assert best_streak([5, 4, 3, 4, 5]) == 2
+    assert best_streak([1, 1, 1]) == 0
+    assert best_streak([], mood=3) == 0
