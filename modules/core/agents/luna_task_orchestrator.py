@@ -1090,11 +1090,19 @@ class AgentTaskOrchestrator:
                         'steps': len(saved.steps),
                         'recovered': True,
                     })
+                    # Hydrate the completed checkpoint into the live runner before
+                    # publishing task.completed. The UI reads the final step result
+                    # through runner.status(); finalizing only the disk snapshot
+                    # would emit completion while leaving no live result to relay.
+                    live_snapshot = self._runner.get(task_id)
+                    if live_snapshot is None:
+                        live_task = self._runner.resume_task(task_id)
+                        live_snapshot = live_task.to_dict()
                     self._publish('task.recovered', {
                         'task_id': task_id, 'state': state,
                         'dead_letter': bool(saved.dead_letter),
                     })
-                    finalized = self._finalize(task_id, saved.to_dict(), meta)
+                    finalized = self._finalize(task_id, live_snapshot, meta)
                     summary['finalized'].append({
                         'task_id': task_id,
                         'state': str(finalized.get('state') or ''),
