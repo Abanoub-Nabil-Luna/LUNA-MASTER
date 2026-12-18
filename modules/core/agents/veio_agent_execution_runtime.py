@@ -116,8 +116,26 @@ class AgentExecutionRuntime:
         return handle
 
     def cancel(self, task_id: str, reason: str = "user requested cancellation") -> dict:
-        """Cancel through the orchestrator so queue, durable runner and journal agree."""
-        return self.orchestrator.cancel(str(task_id), reason)
+        """Cancel queue/runner and revoke any still-pending approval for this task."""
+        tid = str(task_id or "").strip()
+        safe_reason = str(reason or "user requested cancellation")[:300]
+        cancelled_approvals = []
+        for request in self.host.approvals.list(status="pending"):
+            source = str(request.get("source") or "")
+            if source.startswith(f"task:{tid}:"):
+                try:
+                    self.host.approvals.cancel(request["id"], safe_reason)
+                    cancelled_approvals.append(str(request["id"]))
+                except Exception:
+                    # Cancellation remains fail-closed; the orchestrator still
+                    # cancels the durable task and the unused approval cannot run it.
+                    continue
+        outcome = self.orchestrator.cancel(tid, safe_reason)
+        outcome["cancelled_approvals"] = cancelled_approvals
+        wake = getattr(self.host, "wake", None)
+        if callable(wake):
+            wake()
+        return outcome
 
     def status(self, task_id: str) -> dict:
         return self.orchestrator.status(str(task_id))
