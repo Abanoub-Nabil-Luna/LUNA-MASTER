@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 import threading
 import time
@@ -30,6 +31,9 @@ from typing import Any, Callable
 
 from modules.foundation.secrets import scrub_text
 from modules.foundation.outbound_guard import find_outbound_secrets
+
+# صيغة نطاق الاتصال: بلا مسافات أو محارف تحكم (متسقة مع connection_policy._SCOPE_TOKEN).
+_SCOPE_FORMAT = re.compile(r"^[^\x00-\x20\x7f]+$")
 from modules.foundation.path_safety import has_reparse_component, path_lock
 
 MAX_ACTION_ARGS_CHARS = 4000
@@ -399,6 +403,7 @@ class ConnectionManager:
         if type(scopes) is not list or len(scopes) > MAX_CONNECTION_SCOPES:
             raise ConnectorError('connection store contains invalid scopes')
         if any(type(scope) is not str or not scope.strip() or len(scope) > 100
+               or _SCOPE_FORMAT.fullmatch(scope) is None
                for scope in scopes):
             raise ConnectorError('connection store contains invalid scopes')
         if len(scopes) != len(set(scopes)):
@@ -582,6 +587,8 @@ class ConnectionManager:
             if type(scope) is not str or not scope.strip() or len(scope.strip()) > 100:
                 raise ConnectorError('each scope must contain 1-100 characters')
             normalized = scope.strip()
+            if _SCOPE_FORMAT.fullmatch(normalized) is None:
+                raise ConnectorError('scope format is invalid: no whitespace or control characters')
             if normalized not in result:
                 result.append(normalized)
         return tuple(result)

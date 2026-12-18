@@ -508,7 +508,7 @@ class OAuthMCPClient:
         return result
 
     async def _prepare_provider(self):
-        import httpx2
+        import httpx
         from pydantic import AnyUrl
         from mcp.client.auth import OAuthClientProvider
         from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata
@@ -569,7 +569,7 @@ class OAuthMCPClient:
                 redirect_handler=callback.redirect,
                 callback_handler=callback.callback,
             )
-            return httpx2, provider, callback
+            return httpx, provider, callback
         except Exception:
             callback.close()
             raise
@@ -578,10 +578,10 @@ class OAuthMCPClient:
         from mcp import Client
         from mcp.client.streamable_http import streamable_http_client
 
-        httpx2, provider, callback = await self._prepare_provider()
+        httpx, provider, callback = await self._prepare_provider()
         try:
-            timeout = httpx2.Timeout(30.0, read=300.0)
-            async with httpx2.AsyncClient(auth=provider, timeout=timeout) as http_client:
+            timeout = httpx.Timeout(30.0, read=300.0)
+            async with httpx.AsyncClient(auth=provider, timeout=timeout) as http_client:
                 transport = streamable_http_client(self.server_url, http_client=http_client)
                 async with Client(transport) as client:
                     if operation == "tools/list":
