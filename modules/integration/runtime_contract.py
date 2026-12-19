@@ -1,12 +1,21 @@
 # -*- coding: utf-8 -*-
-"""تحقق عقود هوية الخدمات المشتركة في تركيب VEIO وقت التشغيل.
-
-هذه الوحدة لا تنشئ خدمات ولا تحتفظ بنسخ منها؛ دورها رفض تركيب التطبيق
-إذا أصبح ناقل الأحداث أو مدير الصلاحيات أو بوابة التنفيذ في مسارات مختلفة.
-"""
+"""Runtime identity and port checks for the VEIO desktop composition root."""
 from __future__ import annotations
 
 from typing import Any
+
+from modules.foundation.interfaces import (
+    EventBusPort,
+    ExecutionGatePort,
+    JsonSnapshotStorePort,
+    ModelRouterPort,
+    PermissionManagerPort,
+    ServiceRegistryPort,
+    SettingsPort,
+    StructuredLoggerPort,
+    ToolRegistryPort,
+    require_port,
+)
 
 
 class RuntimeWiringError(RuntimeError):
@@ -27,6 +36,25 @@ def _require_same_instance(
         )
 
 
+def assert_tool_agent_contract(agent: Any) -> dict[str, bool]:
+    """Verify ToolAgent exposes exactly the tools owned by its scoped registry."""
+    registry = getattr(agent, "tool_registry", None)
+    scope = getattr(agent, "tool_scope", "root")
+    tools = getattr(agent, "tools", None)
+    try:
+        require_port(registry, ToolRegistryPort, "tool_agent.tool_registry")
+    except TypeError as exc:
+        raise RuntimeWiringError(str(exc)) from exc
+    if not isinstance(tools, dict):
+        raise RuntimeWiringError("tool_agent.tools must be the registry's legacy mapping")
+    expected = registry.as_legacy_map(scope)
+    if set(tools) != set(expected) or any(
+        tools[name] is not expected[name] for name in expected
+    ):
+        raise RuntimeWiringError("tool_agent.tools diverged from its scoped ToolRegistry")
+    return {"tool_agent_uses_its_scoped_registry": True}
+
+
 def assert_shared_runtime(
     *,
     bus: Any,
@@ -35,29 +63,33 @@ def assert_shared_runtime(
     event_bridge: Any = None,
     background_host: Any = None,
     task_board: Any = None,
+    registry: Any = None,
+    logger: Any = None,
+    model_router: Any = None,
+    provider_adapter: Any = None,
+    settings_adapter: Any = None,
+    settings_owner: Any = None,
+    json_store: Any = None,
+    tool_agent: Any = None,
 ) -> dict[str, bool]:
-    """Validate object identity across one composed application runtime.
+    """Check interface conformance and identities that must share application owners."""
+    checks: dict[str, bool] = {}
 
-    The function intentionally checks object identity, not equality: two
-    services with equal configuration are still separate authorities and must
-    not be presented as one shared service.
-
-    bus and permissions are the declared owners. In the normal desktop
-    application they come from AppFoundation. In the documented degraded
-    background-host mode they may come from that host itself; callers must not
-    mix the two modes.
-    """
-    if bus is None:
-        raise RuntimeWiringError("a shared EventBus instance is required")
-    if permissions is None:
-        raise RuntimeWiringError("a shared PermissionManager instance is required")
-
-    checks: dict[str, bool] = {
-        "event_bus_owner_present": True,
-        "permission_manager_owner_present": True,
-    }
+    for value, contract, label, key in (
+        (bus, EventBusPort, "event_bus", "event_bus_port"),
+        (permissions, PermissionManagerPort, "permission_manager", "permission_manager_port"),
+    ):
+        try:
+            require_port(value, contract, label)
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        checks[key] = True
 
     if execution_gate is not None:
+        try:
+            require_port(execution_gate, ExecutionGatePort, "execution_gate")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
         _require_same_instance(
             component_name="execution_gate",
             component=execution_gate,
@@ -99,7 +131,72 @@ def assert_shared_runtime(
         )
         checks["task_board_uses_shared_bus"] = True
 
+    if registry is not None:
+        try:
+            require_port(registry, ServiceRegistryPort, "service_registry")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        checks["service_registry_port"] = True
+
+    if logger is not None:
+        try:
+            require_port(logger, StructuredLoggerPort, "structured_logger")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        checks["structured_logger_port"] = True
+
+    if model_router is not None:
+        try:
+            require_port(model_router, ModelRouterPort, "model_router")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        checks["model_router_port"] = True
+
+    if provider_adapter is not None:
+        if model_router is None:
+            raise RuntimeWiringError("provider_adapter requires the original model_router")
+        try:
+            require_port(provider_adapter, ModelRouterPort, "provider_adapter")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        _require_same_instance(
+            component_name="provider_adapter",
+            component=provider_adapter,
+            attribute="router",
+            expected=model_router,
+        )
+        checks["provider_adapter_wraps_original_router"] = True
+
+    if settings_adapter is not None:
+        try:
+            require_port(settings_adapter, SettingsPort, "settings_adapter")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        if settings_owner is None:
+            raise RuntimeWiringError("settings_adapter requires the original settings_owner")
+        _require_same_instance(
+            component_name="settings_adapter",
+            component=settings_adapter,
+            attribute="owner",
+            expected=settings_owner,
+        )
+        checks["settings_adapter_uses_original_owner"] = True
+
+    if json_store is not None:
+        try:
+            require_port(json_store, JsonSnapshotStorePort, "json_snapshot_store")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        checks["json_snapshot_store_port"] = True
+
+    if tool_agent is not None:
+        checks.update(assert_tool_agent_contract(tool_agent))
+
     return checks
 
 
-__all__ = ["RuntimeWiringError", "assert_shared_runtime"]
+__all__ = [
+    "RuntimeWiringError",
+    "assert_shared_runtime",
+    "assert_tool_agent_contract",
+]
