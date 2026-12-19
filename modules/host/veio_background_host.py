@@ -95,6 +95,12 @@ class BackgroundHost:
         """مدير الصلاحيات الفعلي — مدير التطبيق المركزي عند الحقن."""
         return self._permissions
 
+    @property
+    def orchestrator(self):
+        """The exact orchestrator attached to this host, if one exists."""
+        with self._lock:
+            return self._orchestrator
+
     # --- تسجيل المصادر -------------------------------------------------------------
     def register_poll_source(self, name: str, callback: Callable[[], list[dict]]) -> None:
         """يسجل مصدر أحداث: callback يرجع قائمة أحداث خام {source, kind, payload,...}.
