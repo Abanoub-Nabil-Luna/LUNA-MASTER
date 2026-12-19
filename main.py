@@ -893,7 +893,8 @@ def _update_last_call_chip():
 
 # --- طبقة تكامل الأساس (composition root صغير) — تهيئة وإيقاف صريحان، بلا موجّه ثانٍ ---
 # يُسجّل MODEL_ROUTER الحقيقي وذاكرة سياق المحادثة الحقيقية كما هما — لا نسخة ثانية ولا استبدال JSON.
-from modules.integration import AppFoundation, ExecutionGate
+from modules.integration import AppFoundation
+from modules.integration.runtime_contract import assert_shared_runtime as _assert_shared_runtime
 import luna_gate as _luna_gate
 from modules.integration.permissions_bridge import make_central_sync_callback
 
@@ -916,8 +917,13 @@ if APP_FOUNDATION is not None:
     def _gate_audit(action, details):
         LOK.audit('permission_denied', {'permission': str(action)[:80], 'detail': str(details)[:200]})
 
-    _EXECUTION_GATE = ExecutionGate(APP_FOUNDATION.permissions, audit=_gate_audit)
+    _EXECUTION_GATE = APP_FOUNDATION.create_execution_gate(audit=_gate_audit)
     _EXECUTION_GATE.set_emergency_stop(bool(LOK.emergency_stopped))
+    _assert_shared_runtime(
+        bus=APP_FOUNDATION.bus,
+        permissions=APP_FOUNDATION.permissions,
+        execution_gate=_EXECUTION_GATE,
+    )
     _luna_gate.configure(_EXECUTION_GATE)  # central gate, fail-closed
     register_loky_runtime('security_governance', connected=True, since=APP_STARTED_AT.isoformat())
 else:
@@ -1344,6 +1350,12 @@ app.setQuitOnLastWindowClosed(False)
 try:
     from modules.integration import QtEventBridge
     _FOUNDATION_BRIDGE = QtEventBridge(APP_FOUNDATION.bus)  # type: ignore[union-attr]
+    _assert_shared_runtime(
+        bus=APP_FOUNDATION.bus,
+        permissions=APP_FOUNDATION.permissions,
+        execution_gate=_EXECUTION_GATE,
+        event_bridge=_FOUNDATION_BRIDGE,
+    )
     _FOUNDATION_RECENT = []  # تشخيص فقط — لا تخزين دائم ولا أسرار
 
     def _on_foundation_event(event):
@@ -9665,6 +9677,21 @@ if _background_host_enabled:
         _task_board = TaskBoard(
             _background_host.bus,
             store_path=BASE_DIR / 'lok_data' / 'background_host' / 'task_board.json')
+        _runtime_bus = (
+            APP_FOUNDATION.bus if APP_FOUNDATION is not None else _background_host.bus
+        )
+        _runtime_permissions = (
+            APP_FOUNDATION.permissions
+            if APP_FOUNDATION is not None else _background_host.permissions
+        )
+        _assert_shared_runtime(
+            bus=_runtime_bus,
+            permissions=_runtime_permissions,
+            execution_gate=_EXECUTION_GATE if APP_FOUNDATION is not None else None,
+            event_bridge=_FOUNDATION_BRIDGE if APP_FOUNDATION is not None else None,
+            background_host=_background_host,
+            task_board=_task_board,
+        )
         from modules.ui.taskboard_bridge import (TaskBoardBridge, build_taskboard_panel,
                                                  update_taskboard_panel)
         _taskboard_bridge = TaskBoardBridge(

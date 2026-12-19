@@ -85,6 +85,16 @@ class AppFoundation:
         self.logger.info('foundation initialized', modules=str(len(report)))
         return report
 
+    def create_execution_gate(self, audit=None):
+        """إنشاء بوابة التنفيذ المرتبطة بمدير الصلاحيات المملوك لهذا التطبيق.
+
+        يجب أن تستخدم الوحدات هذه الدالة بدل إنشاء ExecutionGate مستقل؛
+        بذلك تظل كل موافقات التطبيق خلف PermissionManager واحد.
+        """
+        from .gates import ExecutionGate
+
+        return ExecutionGate(self.permissions, audit=audit)
+
     # --- الاستعلام ------------------------------------------------------------
     def service(self, module_id: str):
         return self.registry.get(module_id)
