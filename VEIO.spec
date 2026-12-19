@@ -115,9 +115,9 @@ local_adapter_hiddenimports = [
     "luna_avatar_behavior",
     "luna_avatar_director",
     # Imported by main.py at runtime; keep the agent services in frozen builds.
-    "agents.luna_team_runtime",
-    "agents.luna_multi_provider_team",
-    "agents.computer_control_facade",
+    "modules.core.agents.luna_team_runtime",
+    "modules.core.agents.luna_multi_provider_team",
+    "modules.core.agents.computer_control_facade",
 ]
 optional_runtime_binaries, optional_runtime_datas, optional_runtime_hiddenimports = [], [], []
 optional_runtime_modules = (

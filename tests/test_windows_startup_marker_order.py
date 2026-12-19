@@ -84,13 +84,17 @@ def test_packaged_build_declares_runtime_agent_modules_as_hidden_imports():
     spec = spec_path.read_text(encoding="utf-8")
 
     required_modules = (
-        "agents.luna_team_runtime",
-        "agents.luna_multi_provider_team",
-        "agents.computer_control_facade",
+        "modules.core.agents.luna_team_runtime",
+        "modules.core.agents.luna_multi_provider_team",
+        "modules.core.agents.computer_control_facade",
     )
+    main = MAIN_PATH.read_text(encoding="utf-8")
     for module in required_modules:
         assert f'"{module}"' in spec, (
-            f"PyInstaller must collect dynamically imported runtime module: {module}"
+            f"PyInstaller must collect the canonical runtime module: {module}"
+        )
+        assert f"from {module} import " in main, (
+            f"main.py must import the module using its packaged name: {module}"
         )
 
 
