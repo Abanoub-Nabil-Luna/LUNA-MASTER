@@ -77,7 +77,7 @@ def test_app_foundation_registers_original_router_context_and_settings_owners(tm
         assert settings.get("privacy_mode") == "normal"
         assert foundation.settings is settings
         clean, errors = configuration.validate(
-            {"theme": {"type": "string", "default": "dark"}},
+            {"theme": {"type": "str", "default": "dark"}},
             {"theme": "violet"},
         )
         assert clean == {"theme": "violet"}
@@ -278,7 +278,7 @@ def test_configuration_adapter_loads_only_schema_validated_values(tmp_path):
         adapter = foundation.service("veio.configuration")
         clean, errors = adapter.load(
             config_file,
-            {"theme": {"type": "string", "default": "dark"}},
+            {"theme": {"type": "str", "default": "dark"}},
         )
         assert clean == {"theme": "violet"}
         assert any("unexpected key" in error for error in errors)
