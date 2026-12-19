@@ -134,6 +134,7 @@ def test_runtime_contract_validates_real_service_ports_and_identity(tmp_path):
             provider_adapter=foundation.service("luna.model_router"),
             settings_adapter=foundation.settings,
             settings_owner=settings_owner,
+            configuration_adapter=foundation.configuration,
             json_store=store,
         )
         assert result["execution_gate_uses_shared_permissions"] is True
@@ -142,6 +143,8 @@ def test_runtime_contract_validates_real_service_ports_and_identity(tmp_path):
         assert result["json_snapshot_store_port"] is True
         assert result["service_registry_port"] is True
         assert result["structured_logger_port"] is True
+        assert result["configuration_adapter_port"] is True
+        assert result["service_registry_uses_shared_instances"] is True
     finally:
         foundation.shutdown()
 
@@ -391,3 +394,38 @@ def test_settings_adapter_restores_in_memory_value_when_persistence_fails(tmp_pa
     with pytest.raises(OSError, match="disk full"):
         adapter.set("privacy_mode", "private")
     assert owner.state["privacy_mode"] == "normal"
+
+
+
+def test_app_foundation_owns_one_execution_gate_and_registers_the_same_instance():
+    foundation = AppFoundation()
+    router = StubRouter()
+    try:
+        foundation.initialize(model_router=router)
+        first = foundation.create_execution_gate()
+        second = foundation.create_execution_gate()
+        assert first is second
+        assert first.permissions is foundation.permissions
+        assert foundation.service("veio.execution_gate") is first
+        report = assert_shared_runtime(
+            bus=foundation.bus,
+            permissions=foundation.permissions,
+            execution_gate=first,
+            registry=foundation.registry,
+        )
+        assert report["service_registry_uses_shared_instances"] is True
+    finally:
+        foundation.shutdown()
+
+
+def test_runtime_contract_rejects_event_bridge_with_private_bus():
+    foundation = AppFoundation()
+    try:
+        with pytest.raises(RuntimeWiringError, match="event_bridge.bus"):
+            assert_shared_runtime(
+                bus=foundation.bus,
+                permissions=foundation.permissions,
+                event_bridge=SimpleNamespace(bus=EventBus()),
+            )
+    finally:
+        foundation.shutdown()
