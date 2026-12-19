@@ -851,7 +851,11 @@ except Exception as _router_config_error:
 MODEL = MODEL_ROUTER.model
 
 def _luna_allow_cloud() -> bool:
-    """The private mode is enforced by the provider router, not just by UI controls."""
+    """Use the one existing settings owner; legacy fallback is only pre-composition."""
+    foundation = globals().get('APP_FOUNDATION')
+    settings = getattr(foundation, 'settings', None) if foundation is not None else None
+    if settings is not None:
+        return settings.get('privacy_mode', 'normal') != 'private'
     return PARTIAL_FEATURES.state.get('privacy_mode') != 'private'
 
 
@@ -894,7 +898,8 @@ def _update_last_call_chip():
 # --- طبقة تكامل الأساس (composition root صغير) — تهيئة وإيقاف صريحان، بلا موجّه ثانٍ ---
 # يُسجّل MODEL_ROUTER الحقيقي وذاكرة سياق المحادثة الحقيقية كما هما — لا نسخة ثانية ولا استبدال JSON.
 from modules.integration import AppFoundation
-from modules.integration.runtime_contract import assert_shared_runtime as _assert_shared_runtime
+from modules.integration.runtime_contract import (assert_shared_runtime as _assert_shared_runtime,
+                                                      assert_tool_agent_contract as _assert_tool_agent_contract)
 import luna_gate as _luna_gate
 from modules.integration.permissions_bridge import make_central_sync_callback
 
@@ -908,7 +913,11 @@ from modules.integration.permissions_bridge import make_central_sync_callback
 # denied, and the legacy object is never replaced with None.
 APP_FOUNDATION = AppFoundation()
 try:
-    APP_FOUNDATION.initialize(model_router=MODEL_ROUTER, context_memory_fn=build_model_context)
+    APP_FOUNDATION.initialize(
+        model_router=MODEL_ROUTER,
+        context_memory_fn=build_model_context,
+        settings_owner=PARTIAL_FEATURES,
+    )
 except Exception as _foundation_error:  # documented, observed, non-fatal
     LOK.audit('app_foundation_init_failed', {'error': str(_foundation_error)[:300]})
     APP_FOUNDATION = None  # legacy FOUNDATION remains untouched; integration layer disabled
@@ -923,6 +932,13 @@ if APP_FOUNDATION is not None:
         bus=APP_FOUNDATION.bus,
         permissions=APP_FOUNDATION.permissions,
         execution_gate=_EXECUTION_GATE,
+        registry=APP_FOUNDATION.registry,
+        logger=APP_FOUNDATION.logger,
+        model_router=MODEL_ROUTER,
+        provider_adapter=APP_FOUNDATION.service('luna.model_router'),
+        settings_adapter=APP_FOUNDATION.settings,
+        settings_owner=PARTIAL_FEATURES,
+        json_store=FOUNDATION.memory.store,
     )
     _luna_gate.configure(_EXECUTION_GATE)  # central gate, fail-closed
     register_loky_runtime('security_governance', connected=True, since=APP_STARTED_AT.isoformat())
@@ -9924,6 +9940,7 @@ if _background_host_enabled:
                 tool_event_listener=_journal_tool_event,
                 revoke_pending_permissions=_revoke_durable_tool_permissions,
             )
+            _assert_tool_agent_contract(agent)
             try:
                 result = agent.run(task_text, context)
             finally:
