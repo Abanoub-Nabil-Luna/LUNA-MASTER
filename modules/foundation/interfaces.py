@@ -28,6 +28,12 @@ class ExecutionGatePort(Protocol):
 
 
 @runtime_checkable
+class ContextMemoryPort(Protocol):
+    """Conversation-context builder; explicitly not a durable memory store."""
+    def build(self, conversation: list, query: str = "", **kwargs: Any) -> Any: ...
+
+
+@runtime_checkable
 class ModelRouterPort(Protocol):
     @property
     def provider(self) -> str: ...
@@ -101,6 +107,7 @@ __all__ = [
     "PermissionManagerPort",
     "ExecutionGatePort",
     "ModelRouterPort",
+    "ContextMemoryPort",
     "ToolRegistryPort",
     "JsonSnapshotStorePort",
     "IntegrityCheckedJournalPort",
