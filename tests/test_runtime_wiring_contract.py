@@ -295,7 +295,7 @@ def test_configuration_adapter_loads_only_schema_validated_values(tmp_path):
             {"theme": {"type": "str", "default": "dark"}},
         )
         assert clean == {"theme": "violet"}
-        assert any("unexpected key" in error for error in errors)
+        assert any("unknown key" in error for error in errors)
     finally:
         foundation.shutdown()
 
