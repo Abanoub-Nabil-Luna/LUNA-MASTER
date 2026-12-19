@@ -10,6 +10,11 @@
 """
 from __future__ import annotations
 
+import json
+from copy import deepcopy
+from typing import Any
+
+from modules.foundation.interfaces import ModelRouterPort, SettingsPort, require_port
 from modules.foundation.contracts import IMPLEMENTED, ModuleManifest, require_valid_manifest
 from modules.foundation.events import EventBus
 from modules.foundation.logging_setup import StructuredLogger
@@ -23,7 +28,12 @@ class RouterAdapter:
     """مهايئ رقيق فوق موجّه النماذج الحقيقي — **لا ينشئ موجّهًا** ولا يغيّر مزوّده."""
 
     def __init__(self, router):
-        self._router = router
+        self._router = require_port(router, ModelRouterPort, 'model_router')
+
+    @property
+    def router(self):
+        """Return the original router for identity checks; never mutate it here."""
+        return self._router
 
     def complete(self, messages, **kwargs):
         return self._router.complete(messages, **kwargs)
@@ -53,6 +63,62 @@ class ContextMemoryAdapter:
         return self._build(conversation, query, **kwargs)
 
 
+
+class SettingsAdapter:
+    """A shared view over the existing settings owner; it creates no second store."""
+
+    MAX_VALUE_BYTES = 1_048_576
+
+    def __init__(self, owner):
+        if not isinstance(getattr(owner, "state", None), dict):
+            raise TypeError("settings owner must expose a dictionary state")
+        if not callable(getattr(owner, "_save", None)):
+            raise TypeError("settings owner must expose a callable _save")
+        self._owner = owner
+
+    @property
+    def owner(self):
+        """The existing settings owner, exposed read-only for identity checks."""
+        return self._owner
+
+    def get(self, key: str, default: Any = None) -> Any:
+        if not isinstance(key, str) or not key:
+            raise ValueError("settings key must be a non-empty string")
+        return deepcopy(self._owner.state.get(key, default))
+
+    def snapshot(self) -> dict[str, Any]:
+        result = deepcopy(self._owner.state)
+        if not isinstance(result, dict):
+            raise TypeError("settings state must remain a dictionary")
+        return result
+
+    def set(self, key: str, value: Any) -> None:
+        if not isinstance(key, str) or not key.strip() or len(key) > 128:
+            raise ValueError("settings key must be a bounded non-empty string")
+        try:
+            encoded = json.dumps(
+                value, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+            )
+            if len(encoded.encode("utf-8")) > self.MAX_VALUE_BYTES:
+                raise ValueError("settings value exceeds the size limit")
+            safe_value = json.loads(encoded)
+        except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
+            raise ValueError("settings value must be bounded finite JSON data") from exc
+
+        existed = key in self._owner.state
+        previous = deepcopy(self._owner.state.get(key))
+        self._owner.state[key] = safe_value
+        try:
+            # The existing owner remains responsible for the file format and atomic save.
+            self._owner._save()
+        except Exception:
+            if existed:
+                self._owner.state[key] = previous
+            else:
+                self._owner.state.pop(key, None)
+            raise
+
+
 class AppFoundation:
     """الحد الوحيد بين التطبيق ووحدات الأساس — تهيئة وإيقاف صريحان."""
 
@@ -61,15 +127,18 @@ class AppFoundation:
         self.registry = ServiceRegistry()
         self.permissions = PermissionManager()
         self.logger = StructuredLogger(APP_LOGGER_NAME)
+        self._settings_adapter: SettingsAdapter | None = None
         self._initialized = False
 
     # --- التهيئة الصريحة ------------------------------------------------------
-    def initialize(self, model_router=None, context_memory_fn=None) -> dict:
+    def initialize(self, model_router=None, context_memory_fn=None, settings_owner=None) -> dict:
         """يسجّل الخدمات الحقيقية الموجودة — بلا إنشاء بدائل.
 
         model_router: نسخة ModelRouter الحالية من main.py (إلزامية عند التسجيل).
         context_memory_fn: دالة build_model_context الحقيقية من loky_dialog_memory.
         """
+        if self._initialized or self.registry.ids():
+            raise RuntimeError('AppFoundation cannot be initialized more than once')
         if model_router is not None:
             require_valid_manifest(MODEL_ROUTER_MANIFEST)
             self.registry.register(
@@ -80,7 +149,23 @@ class AppFoundation:
             self.registry.register(
                 DIALOG_MEMORY_MANIFEST,
                 factory=lambda: ContextMemoryAdapter(context_memory_fn))
+        if settings_owner is not None:
+            self._settings_adapter = SettingsAdapter(settings_owner)
+            require_valid_manifest(SETTINGS_MANIFEST)
+            self.registry.register(
+                SETTINGS_MANIFEST,
+                factory=lambda: self._settings_adapter)
+
         report = self.registry.initialize_all()
+        failed = {module_id: status for module_id, status in report.items()
+                  if status != 'healthy'}
+        if failed:
+            self.registry.stop_all()
+            self._settings_adapter = None
+            raise RuntimeError(
+                'required application services failed to initialize: '
+                + ', '.join(sorted(failed))
+            )
         self._initialized = True
         self.logger.info('foundation initialized', modules=str(len(report)))
         return report
@@ -95,6 +180,10 @@ class AppFoundation:
 
         return ExecutionGate(self.permissions, audit=audit)
 
+    @property
+    def settings(self) -> SettingsAdapter | None:
+        return self._settings_adapter
+
     # --- الاستعلام ------------------------------------------------------------
     def service(self, module_id: str):
         return self.registry.get(module_id)
@@ -107,6 +196,7 @@ class AppFoundation:
         """إيقاف مرتّب — يعيد أخطاء التنظيف المراقَبة إن وُجدت."""
         self.registry.stop_all()
         self._initialized = False
+        self._settings_adapter = None
         self.logger.info('foundation shutdown')
         return list(self.registry.last_stop_errors)
 
@@ -147,4 +237,23 @@ DIALOG_MEMORY_MANIFEST = ModuleManifest(
                 'ليس ذاكرة طويلة الأمد ولا تخزينًا دائمًا؛ JSON قائم لا يُلمس.',
     known_limitations='سياق طلب فقط؛ لا بحث دلالي ولا provenance بعد',
     test_evidence='tests/test_dialog_memory.py + tests/test_integration_bootstrap.py',
+)
+
+
+SETTINGS_MANIFEST = ModuleManifest(
+    id='veio.settings',
+    name='VEIO User Settings (existing PartialFeatureSuite state)',
+    version='1.0.0',
+    interface_role='utility',
+    implementation_status=IMPLEMENTED,
+    dependencies=(),
+    python_dependencies=(),
+    config_schema={},
+    permissions=(),
+    events_emitted=(),
+    events_subscribed=(),
+    entry_point='modules.core.core_foundation.lok_partial_features:PartialFeatureSuite',
+    description='واجهة موحدة فوق مالك الإعدادات الحالي partial_features.json دون ملف موازٍ.',
+    known_limitations='القراءات القديمة تظل متوافقة؛ التكاملات الجديدة تستخدم SettingsAdapter.',
+    test_evidence='tests/test_foundation_runtime_contracts.py',
 )
