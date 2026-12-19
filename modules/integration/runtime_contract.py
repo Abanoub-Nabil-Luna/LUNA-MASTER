@@ -57,7 +57,7 @@ def assert_tool_agent_contract(agent: Any) -> dict[str, bool]:
     return {"tool_agent_uses_its_scoped_registry": True}
 
 
-def assert_integrity_journal_contract(journal: Any, name: str = "journal") -> dict[str, bool]:
+def assert_integrity_journal_contract(journal: Any, name: str = "journal") -> dict[str, Any]:
     """Check the append-only journal interface and expose its actual integrity state.
 
     An integrity failure is reported, not raised, so an optional damaged journal
@@ -92,7 +92,10 @@ def assert_shared_runtime(
     bus: Any,
     permissions: Any,
     execution_gate: Any = None,
+    gate_facade: Any = None,
     event_bridge: Any = None,
+    agent_runtime: Any = None,
+    agent_lifecycle: Any = None,
     background_host: Any = None,
     task_board: Any = None,
     registry: Any = None,
@@ -132,6 +135,12 @@ def assert_shared_runtime(
         )
         checks["execution_gate_uses_shared_permissions"] = True
 
+    if gate_facade is not None:
+        gate_getter = getattr(gate_facade, "gate", None)
+        if not callable(gate_getter) or gate_getter() is not execution_gate:
+            raise RuntimeWiringError("luna_gate facade does not reference the shared ExecutionGate")
+        checks["luna_gate_facade_uses_shared_gate"] = True
+
     if event_bridge is not None:
         _require_same_instance(
             component_name="event_bridge",
@@ -155,6 +164,45 @@ def assert_shared_runtime(
             expected=permissions,
         )
         checks["background_host_uses_shared_services"] = True
+
+    if agent_runtime is not None:
+        if background_host is None:
+            raise RuntimeWiringError("agent_runtime requires the shared background_host")
+        _require_same_instance(
+            component_name="agent_runtime",
+            component=agent_runtime,
+            attribute="host",
+            expected=background_host,
+        )
+        orchestrator = getattr(agent_runtime, "orchestrator", None)
+        if orchestrator is None:
+            raise RuntimeWiringError("agent_runtime.orchestrator is required")
+        _require_same_instance(
+            component_name="agent_runtime.orchestrator",
+            component=orchestrator,
+            attribute="bus",
+            expected=bus,
+        )
+        _require_same_instance(
+            component_name="agent_runtime.orchestrator",
+            component=orchestrator,
+            attribute="runner",
+            expected=background_host.durable,
+        )
+        _require_same_instance(
+            component_name="agent_runtime.orchestrator",
+            component=orchestrator,
+            attribute="approvals",
+            expected=background_host.approvals,
+        )
+        if agent_lifecycle is not None:
+            _require_same_instance(
+                component_name="agent_runtime.orchestrator",
+                component=orchestrator,
+                attribute="lifecycle",
+                expected=agent_lifecycle,
+            )
+        checks["agent_runtime_uses_shared_host_services"] = True
 
     if task_board is not None:
         _require_same_instance(
