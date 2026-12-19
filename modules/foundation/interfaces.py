@@ -53,6 +53,22 @@ class ToolRegistryPort(Protocol):
 
 
 @runtime_checkable
+class ApprovalInboxPort(Protocol):
+    """Approval request facade sharing the app's EventBus and PermissionManager."""
+    @property
+    def bus(self) -> EventBusPort: ...
+    @property
+    def permissions(self) -> PermissionManagerPort: ...
+
+
+@runtime_checkable
+class DurableRunnerPort(Protocol):
+    """Durable task runner bound to the application's EventBus."""
+    @property
+    def bus(self) -> EventBusPort: ...
+
+
+@runtime_checkable
 class JsonSnapshotStorePort(Protocol):
     """One JSON snapshot store; not a substitute for SQLite event journals."""
     def read(self) -> Any: ...
@@ -108,6 +124,8 @@ __all__ = [
     "ExecutionGatePort",
     "ModelRouterPort",
     "ContextMemoryPort",
+    "ApprovalInboxPort",
+    "DurableRunnerPort",
     "ToolRegistryPort",
     "JsonSnapshotStorePort",
     "IntegrityCheckedJournalPort",
