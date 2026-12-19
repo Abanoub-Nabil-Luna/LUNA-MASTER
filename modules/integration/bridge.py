@@ -28,6 +28,11 @@ class QtEventBridge(QObject):
         self._unsubscribe = bus.subscribe('*', self._on_bus_event)
         self.received_count = 0  # تشخيص مراقَب
 
+    @property
+    def bus(self):
+        """الناقل الذي يشترك فيه الجسر — للقراءة والتحقق من هوية الربط فقط."""
+        return self._bus
+
     def _on_bus_event(self, event) -> None:
         self.received_count += 1
         # الإرسال عبر signal — الواجهة تُحدَّث في خيطها الرئيسي فقط.
