@@ -157,6 +157,8 @@ class AppFoundation:
         self.logger = StructuredLogger(APP_LOGGER_NAME)
         self._settings_adapter: SettingsAdapter | None = None
         self._configuration_adapter: ConfigurationAdapter | None = None
+        self._execution_gate = None
+        self._execution_gate_audit = None
         self._initialized = False
 
     # --- التهيئة الصريحة ------------------------------------------------------
@@ -168,6 +170,15 @@ class AppFoundation:
         """
         if self._initialized or self.registry.ids():
             raise RuntimeError('AppFoundation cannot be initialized more than once')
+        # Registry entries are references to the already-created owners, never new services.
+        for manifest, instance in (
+            (EVENT_BUS_MANIFEST, self.bus),
+            (PERMISSION_MANAGER_MANIFEST, self.permissions),
+            (LOGGER_MANIFEST, self.logger),
+        ):
+            require_valid_manifest(manifest)
+            self.registry.register(manifest, factory=lambda instance=instance: instance)
+
         if model_router is not None:
             require_valid_manifest(MODEL_ROUTER_MANIFEST)
             self.registry.register(
@@ -191,6 +202,12 @@ class AppFoundation:
                 SETTINGS_MANIFEST,
                 factory=lambda: self._settings_adapter)
 
+        if self._execution_gate is not None:
+            require_valid_manifest(EXECUTION_GATE_MANIFEST)
+            self.registry.register(
+                EXECUTION_GATE_MANIFEST,
+                factory=lambda: self._execution_gate)
+
         report = self.registry.initialize_all()
         failed = {module_id: status for module_id, status in report.items()
                   if status != 'healthy'}
@@ -198,6 +215,8 @@ class AppFoundation:
             self.registry.stop_all()
             self._settings_adapter = None
             self._configuration_adapter = None
+            self._execution_gate = None
+            self._execution_gate_audit = None
             raise RuntimeError(
                 'required application services failed to initialize: '
                 + ', '.join(sorted(failed))
@@ -207,14 +226,27 @@ class AppFoundation:
         return report
 
     def create_execution_gate(self, audit=None):
-        """إنشاء بوابة التنفيذ المرتبطة بمدير الصلاحيات المملوك لهذا التطبيق.
+        """Return the one ExecutionGate owned by this AppFoundation instance.
 
-        يجب أن تستخدم الوحدات هذه الدالة بدل إنشاء ExecutionGate مستقل؛
-        بذلك تظل كل موافقات التطبيق خلف PermissionManager واحد.
+        Repeated calls return the same gate so emergency-stop state and the
+        central permission manager cannot diverge across two gate objects.
         """
         from .gates import ExecutionGate
 
-        return ExecutionGate(self.permissions, audit=audit)
+        if self._execution_gate is None:
+            self._execution_gate = ExecutionGate(self.permissions, audit=audit)
+            self._execution_gate_audit = audit
+        elif audit is not None and audit is not self._execution_gate_audit:
+            raise RuntimeError("AppFoundation already owns an ExecutionGate with a different audit callback")
+
+        if self._initialized and "veio.execution_gate" not in self.registry.ids():
+            require_valid_manifest(EXECUTION_GATE_MANIFEST)
+            self.registry.register(
+                EXECUTION_GATE_MANIFEST,
+                factory=lambda: self._execution_gate)
+        if "veio.execution_gate" in self.registry.ids():
+            return self.registry.get("veio.execution_gate")
+        return self._execution_gate
 
     @property
     def settings(self) -> SettingsAdapter | None:
@@ -238,6 +270,8 @@ class AppFoundation:
         self._initialized = False
         self._settings_adapter = None
         self._configuration_adapter = None
+        self._execution_gate = None
+        self._execution_gate_audit = None
         self.logger.info('foundation shutdown')
         return list(self.registry.last_stop_errors)
 
@@ -316,4 +350,77 @@ CONFIGURATION_MANIFEST = ModuleManifest(
     description='واجهة واحدة للتحقق والتحميل المحدود بالمخطط عبر الدوال الأساسية الموجودة.',
     known_limitations='لا تملك ملف إعدادات ولا تكتب إعدادات المستخدم؛ مالك الإعدادات هو SettingsAdapter.',
     test_evidence='tests/test_runtime_wiring_contract.py + tests/test_foundation_security_infra.py',
+)
+
+
+EVENT_BUS_MANIFEST = ModuleManifest(
+    id='veio.event_bus',
+    name='VEIO Shared Event Bus (existing application instance)',
+    version='1.0.0',
+    interface_role='utility',
+    implementation_status=IMPLEMENTED,
+    dependencies=(),
+    python_dependencies=(),
+    config_schema={},
+    permissions=(),
+    events_emitted=(),
+    events_subscribed=(),
+    entry_point='modules.foundation.events:EventBus',
+    description='يمثل نفس كائن AppFoundation.bus؛ لا ينشئ سجل الخدمات ناقلًا ثانيًا.',
+    known_limitations='ناقل تكاملات التطبيق؛ EventBus القديم في LOKYFoundation له عقد مختلف ومفصول للتوافق.',
+    test_evidence='tests/test_runtime_wiring_contract.py + tests/test_integration_bootstrap.py',
+)
+
+PERMISSION_MANAGER_MANIFEST = ModuleManifest(
+    id='veio.permissions',
+    name='VEIO Shared Permission Manager (existing application instance)',
+    version='1.0.0',
+    interface_role='utility',
+    implementation_status=IMPLEMENTED,
+    dependencies=(),
+    python_dependencies=(),
+    config_schema={},
+    permissions=(),
+    events_emitted=(),
+    events_subscribed=(),
+    entry_point='modules.foundation.permissions:PermissionManager',
+    description='يمثل نفس كائن AppFoundation.permissions الذي تستخدمه بوابة التنفيذ والمضيف الخلفي.',
+    known_limitations='قرار الصلاحية لا ينفذ الفعل بنفسه؛ وحدات التنفيذ تفحصه عند نقطة الأثر الجانبي.',
+    test_evidence='tests/test_runtime_wiring_contract.py + tests/test_integration_bootstrap.py',
+)
+
+LOGGER_MANIFEST = ModuleManifest(
+    id='veio.logger',
+    name='VEIO Structured Application Logger (existing instance)',
+    version='1.0.0',
+    interface_role='utility',
+    implementation_status=IMPLEMENTED,
+    dependencies=(),
+    python_dependencies=(),
+    config_schema={},
+    permissions=(),
+    events_emitted=(),
+    events_subscribed=(),
+    entry_point='modules.foundation.logging_setup:StructuredLogger',
+    description='يمثل نفس StructuredLogger المملوك لـAppFoundation دون إنشاء logger موازٍ.',
+    known_limitations='لا يستبدل LOK audit؛ كلاهما يخدمان سجلين مختلفين حاليًا.',
+    test_evidence='tests/test_runtime_wiring_contract.py + tests/test_foundation_security_infra.py',
+)
+
+EXECUTION_GATE_MANIFEST = ModuleManifest(
+    id='veio.execution_gate',
+    name='VEIO Central Execution Gate (single application instance)',
+    version='1.0.0',
+    interface_role='utility',
+    implementation_status=IMPLEMENTED,
+    dependencies=('veio.permissions', 'veio.event_bus'),
+    python_dependencies=(),
+    config_schema={},
+    permissions=(),
+    events_emitted=(),
+    events_subscribed=(),
+    entry_point='modules.integration.gates:ExecutionGate',
+    description='بوابة واحدة تعتمد على PermissionManager المملوك للتطبيق؛ لا تنشأ بوابات مستقلة لكل خدمة.',
+    known_limitations='Facade luna_gate يمرر إليها طلبات التحقق؛ إيقاف الطوارئ حالة واحدة مشتركة.',
+    test_evidence='tests/test_runtime_wiring_contract.py + tests/test_integration_bootstrap.py',
 )
