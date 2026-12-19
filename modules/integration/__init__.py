@@ -9,7 +9,7 @@
 libglib (بعض حاويات CI على Linux) يفشل استيراد PySide6 — نُعيد None موثقًا بدل
 كسر استيراد الطبقة كلها. على Windows/main.py يعمل الجسر كالمعتاد.
 """
-from .bootstrap import AppFoundation, ContextMemoryAdapter, RouterAdapter
+from .bootstrap import AppFoundation, ContextMemoryAdapter, RouterAdapter, SettingsAdapter
 from .gates import ExecutionGate
 
 try:
@@ -18,6 +18,6 @@ except Exception:  # بيئة بلا مكتبات Qt النظام — الجسر
     QtEventBridge = None
 
 __all__ = [
-    'AppFoundation', 'ContextMemoryAdapter', 'RouterAdapter',
+    'AppFoundation', 'ContextMemoryAdapter', 'RouterAdapter', 'SettingsAdapter',
     'ExecutionGate', 'QtEventBridge',
 ]
