@@ -58,11 +58,12 @@ class StubSettingsOwner:
 def test_app_foundation_registers_original_router_context_and_settings_owners(tmp_path):
     router = StubRouter()
     owner = StubSettingsOwner(tmp_path / "lok_data" / "partial_features.json")
+    context_builder = lambda messages, query="", **kwargs: messages
     foundation = AppFoundation()
     try:
         foundation.initialize(
             model_router=router,
-            context_memory_fn=lambda messages, query="", **kwargs: messages,
+            context_memory_fn=context_builder,
             settings_owner=owner,
         )
         provider = foundation.service("luna.model_router")
@@ -77,6 +78,15 @@ def test_app_foundation_registers_original_router_context_and_settings_owners(tm
         assert settings.owner is owner
         assert settings.get("privacy_mode") == "normal"
         assert foundation.settings is settings
+        assert_shared_runtime(
+            bus=foundation.bus,
+            permissions=foundation.permissions,
+            registry=foundation.registry,
+            model_router=router,
+            provider_adapter=provider,
+            context_adapter=context,
+            context_builder=context_builder,
+        )
         clean, errors = configuration.validate(
             {"theme": {"type": "str", "default": "dark"}},
             {"theme": "violet"},
@@ -428,4 +438,48 @@ def test_runtime_contract_rejects_event_bridge_with_private_bus():
                 event_bridge=SimpleNamespace(bus=EventBus()),
             )
     finally:
+        foundation.shutdown()
+
+
+
+def test_runtime_contract_rejects_context_adapter_wrapping_another_builder(tmp_path):
+    foundation = AppFoundation()
+    original = lambda messages, query="", **kwargs: messages
+    replacement = lambda messages, query="", **kwargs: []
+    try:
+        foundation.initialize(model_router=StubRouter(), context_memory_fn=original)
+        with pytest.raises(RuntimeWiringError, match="context_adapter.builder"):
+            assert_shared_runtime(
+                bus=foundation.bus,
+                permissions=foundation.permissions,
+                registry=foundation.registry,
+                provider_adapter=foundation.service("luna.model_router"),
+                model_router=foundation.service("luna.model_router").router,
+                context_adapter=foundation.service("luna.dialog_memory"),
+                context_builder=replacement,
+            )
+    finally:
+        foundation.shutdown()
+
+
+def test_approval_inbox_and_durable_runner_are_bound_to_same_host_owners(tmp_path):
+    foundation = AppFoundation()
+    host = BackgroundHost(
+        store_dir=tmp_path / "background",
+        bus=foundation.bus,
+        permissions=foundation.permissions,
+    )
+    try:
+        assert host.approvals.bus is foundation.bus
+        assert host.approvals.permissions is foundation.permissions
+        assert host.durable.bus is foundation.bus
+        report = assert_shared_runtime(
+            bus=foundation.bus,
+            permissions=foundation.permissions,
+            background_host=host,
+        )
+        assert report["approval_inbox_uses_shared_services"] is True
+        assert report["durable_runner_uses_shared_bus"] is True
+    finally:
+        host.stop(timeout=0.1)
         foundation.shutdown()
