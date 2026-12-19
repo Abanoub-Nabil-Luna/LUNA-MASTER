@@ -54,6 +54,13 @@ class JsonSnapshotStorePort(Protocol):
 
 
 @runtime_checkable
+class IntegrityCheckedJournalPort(Protocol):
+    """Append-only SQLite journal exposing integrity diagnostics and orderly close."""
+    def integrity_report(self) -> dict[str, Any]: ...
+    def close(self) -> None: ...
+
+
+@runtime_checkable
 class SettingsPort(Protocol):
     def get(self, key: str, default: Any = None) -> Any: ...
     def snapshot(self) -> dict[str, Any]: ...
@@ -89,6 +96,7 @@ __all__ = [
     "ModelRouterPort",
     "ToolRegistryPort",
     "JsonSnapshotStorePort",
+    "IntegrityCheckedJournalPort",
     "SettingsPort",
     "ServiceRegistryPort",
     "StructuredLoggerPort",
