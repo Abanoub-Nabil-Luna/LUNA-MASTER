@@ -12,6 +12,7 @@ import pytest
 from modules.core.core_foundation.veio_tool_registry import ToolRegistry
 from modules.core.core_foundation.veio_session_event_store import SessionEventStore
 from modules.core.agents.agent_task_lifecycle import AgentTaskLifecycle
+from modules.core.agents.veio_agent_execution_runtime import AgentExecutionRuntime
 from modules.core.features.veio_task_board import TaskBoard
 from modules.foundation.events import EventBus
 from modules.foundation.permissions import PermissionManager
@@ -324,3 +325,69 @@ def test_integrity_failure_is_reported_without_becoming_a_port_failure():
     assert report["port_valid"] is True
     assert report["integrity_report_available"] is True
     assert report["integrity_ok"] is False
+
+
+
+def test_gate_facade_must_reference_the_application_execution_gate():
+    foundation = AppFoundation()
+    gate = foundation.create_execution_gate()
+    facade = SimpleNamespace(gate=lambda: gate)
+    try:
+        result = assert_shared_runtime(
+            bus=foundation.bus,
+            permissions=foundation.permissions,
+            execution_gate=gate,
+            gate_facade=facade,
+        )
+        assert result["luna_gate_facade_uses_shared_gate"] is True
+        with pytest.raises(RuntimeWiringError, match="luna_gate facade"):
+            assert_shared_runtime(
+                bus=foundation.bus,
+                permissions=foundation.permissions,
+                execution_gate=gate,
+                gate_facade=SimpleNamespace(gate=lambda: ExecutionGate(PermissionManager())),
+            )
+    finally:
+        foundation.shutdown()
+
+
+def test_agent_execution_runtime_reuses_host_runner_bus_approvals_and_lifecycle(tmp_path):
+    foundation = AppFoundation()
+    host = BackgroundHost(
+        store_dir=tmp_path / "background",
+        bus=foundation.bus,
+        permissions=foundation.permissions,
+    )
+    lifecycle = AgentTaskLifecycle(store_path=tmp_path / "agent-lifecycle.sqlite3")
+    try:
+        runtime = AgentExecutionRuntime(
+            host=host,
+            lifecycle=lifecycle,
+            store_dir=tmp_path / "agent-runtime",
+            executor=lambda step: "verified",
+        )
+        report = assert_shared_runtime(
+            bus=foundation.bus,
+            permissions=foundation.permissions,
+            background_host=host,
+            agent_runtime=runtime,
+            agent_lifecycle=lifecycle,
+        )
+        assert report["agent_runtime_uses_shared_host_services"] is True
+    finally:
+        host.stop(timeout=0.1)
+        lifecycle.close()
+        foundation.shutdown()
+
+
+def test_settings_adapter_restores_in_memory_value_when_persistence_fails(tmp_path):
+    owner = StubSettingsOwner(tmp_path / "partial_features.json")
+    adapter = SettingsAdapter(owner)
+
+    def fail_save():
+        raise OSError("disk full")
+
+    owner._save = fail_save
+    with pytest.raises(OSError, match="disk full"):
+        adapter.set("privacy_mode", "private")
+    assert owner.state["privacy_mode"] == "normal"
