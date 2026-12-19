@@ -355,7 +355,8 @@ from modules.services.chat_runtime import (bind as _bind_chat_runtime_services,
                                           rebuild_conversation,
                                           collect_session_sources,
                                           extract_message_sources,
-                                          record_chat_event)
+                                          record_chat_event,
+                                          event_store_instance as _chat_event_store_instance)
 from modules.services.json_store import JSON_SAVE_LOCK, load_json, save_json
 from modules.services.voice_runtime import (bind as _bind_voice_runtime_services,
                                           cancel_voice_worker,
@@ -899,6 +900,7 @@ def _update_last_call_chip():
 # يُسجّل MODEL_ROUTER الحقيقي وذاكرة سياق المحادثة الحقيقية كما هما — لا نسخة ثانية ولا استبدال JSON.
 from modules.integration import AppFoundation
 from modules.integration.runtime_contract import (assert_shared_runtime as _assert_shared_runtime,
+                                                      assert_integrity_journal_contract as _assert_integrity_journal_contract,
                                                       assert_tool_agent_contract as _assert_tool_agent_contract)
 import luna_gate as _luna_gate
 from modules.integration.permissions_bridge import make_central_sync_callback
@@ -938,6 +940,7 @@ if APP_FOUNDATION is not None:
         provider_adapter=APP_FOUNDATION.service('luna.model_router'),
         settings_adapter=APP_FOUNDATION.settings,
         settings_owner=PARTIAL_FEATURES,
+        configuration_adapter=APP_FOUNDATION.configuration,
         json_store=FOUNDATION.memory.store,
     )
     _luna_gate.configure(_EXECUTION_GATE)  # central gate, fail-closed
@@ -1293,6 +1296,17 @@ _bind_chat_runtime_services(BASE_DIR=BASE_DIR, CHAT_HISTORY_PATH=CHAT_HISTORY_PA
                             load_json=load_json, save_json=save_json,
                             UI=UI, PARTIAL_FEATURES=PARTIAL_FEATURES)
 _initialize_chat_runtime()
+_CHAT_EVENT_STORE = _chat_event_store_instance()
+if _CHAT_EVENT_STORE is not None:
+    try:
+        _chat_journal_status = _assert_integrity_journal_contract(
+            _CHAT_EVENT_STORE, "chat_session_event_store")
+        if not _chat_journal_status.get("integrity_ok", False):
+            LOK.audit("chat_session_journal_integrity_warning", _chat_journal_status)
+    except Exception as _chat_journal_contract_error:
+        LOK.audit("chat_session_journal_contract_failed", {
+            "error": type(_chat_journal_contract_error).__name__,
+        })
 
 
 def save_memory(fact):
@@ -5066,6 +5080,15 @@ try:
 except Exception:
     AGENT_TASK_LIFECYCLE = AgentTaskLifecycle()
 atexit.register(AGENT_TASK_LIFECYCLE.close)
+try:
+    _agent_task_journal_status = _assert_integrity_journal_contract(
+        AGENT_TASK_LIFECYCLE, "agent_task_lifecycle")
+    if not _agent_task_journal_status.get("integrity_ok", False):
+        LOK.audit("agent_task_journal_integrity_warning", _agent_task_journal_status)
+except Exception as _agent_task_journal_contract_error:
+    LOK.audit("agent_task_journal_contract_failed", {
+        "error": type(_agent_task_journal_contract_error).__name__,
+    })
 _AGENT_JOB_STORE = None
 try:
     from veio_background_jobs import JobStore as _AgentJobStore
