@@ -9800,6 +9800,12 @@ if _background_host_enabled:
             set_busy(active)
 
         def _durable_agent_progress(task_id, session_id, message):
+            # AgentExecutionBridge dispatches this callback onto the Qt/UI thread.
+            # Update the shared LUNA status pill here; never touch the widget from
+            # the background worker that emits progressRequested.
+            if 'luna_status' in globals():
+                luna_status.hint('executing')
+                set_busy(True)
             if str(active_session().get('id', '') or '') == str(session_id or ''):
                 add_chat_message('LOKY', '⚙️ ' + str(message), '#8fd3ff', save=False)
 
