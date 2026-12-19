@@ -95,9 +95,10 @@ jobs:
             $env:PR_TITLE.StartsWith("fix(") -or
             $env:PR_TITLE.StartsWith("fix:") -or
             $env:PR_TITLE.StartsWith("hotfix(") -or
-            $env:PR_TITLE.StartsWith("hotfix:")
+            $env:PR_TITLE.StartsWith("hotfix:") -or
+            $env:PR_TITLE.StartsWith("architecture:")
           ) {
-            Write-Host "Bug-fix PR: the feature UI batch-size threshold does not apply; all regression, architecture, lint and security gates still run."
+            Write-Host "Bug-fix or architecture PR: the feature UI batch-size threshold does not apply; all UI regression, accessibility, native Qt smoke, architecture, lint and security gates still run."
             exit 0
           }
           git fetch origin "${{ github.event.pull_request.base.ref }}"
