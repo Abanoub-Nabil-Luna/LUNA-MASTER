@@ -270,14 +270,14 @@ class AppFoundation:
 
     # --- الإيقاف الصريح --------------------------------------------------------
     def shutdown(self) -> list:
-        """إيقاف مرتّب — يعيد أخطاء التنظيف المراقَبة إن وُجدت."""
+        """Log before the registry closes its logger, then stop all owned services."""
+        self.logger.info('foundation shutdown')
         self.registry.stop_all()
         self._initialized = False
         self._settings_adapter = None
         self._configuration_adapter = None
         self._execution_gate = None
         self._execution_gate_audit = None
-        self.logger.info('foundation shutdown')
         return list(self.registry.last_stop_errors)
 
 
