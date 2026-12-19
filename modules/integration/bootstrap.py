@@ -16,7 +16,7 @@ from copy import deepcopy
 from typing import Any
 
 from modules.foundation.config import load_validated_config, validate_config
-from modules.foundation.interfaces import (ConfigurationPort, ModelRouterPort, SettingsPort,
+from modules.foundation.interfaces import (ConfigurationPort, ContextMemoryPort, ModelRouterPort, SettingsPort,
                                            require_port)
 from modules.foundation.contracts import IMPLEMENTED, ModuleManifest, require_valid_manifest
 from modules.foundation.events import EventBus
@@ -63,6 +63,11 @@ class ContextMemoryAdapter:
         if not callable(build_context_fn):
             raise TypeError('context memory builder must be callable')
         self._build = build_context_fn
+
+    @property
+    def builder(self):
+        """Return the original context-builder function for identity validation."""
+        return self._build
 
     def build(self, conversation: list, query: str = '', **kwargs):
         return self._build(conversation, query, **kwargs)
