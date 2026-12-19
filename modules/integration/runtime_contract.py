@@ -5,8 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from modules.foundation.interfaces import (
+    ApprovalInboxPort,
     ConfigurationPort,
     ContextMemoryPort,
+    DurableRunnerPort,
     EventBusPort,
     ExecutionGatePort,
     JsonSnapshotStorePort,
@@ -169,9 +171,10 @@ def assert_shared_runtime(
         approvals = getattr(background_host, "approvals", None)
         durable_runner = getattr(background_host, "durable", None)
         try:
-            require_port(approvals, type("ApprovalPort", (), {}) , "background_host.approvals")
-        except TypeError:
-            pass
+            require_port(approvals, ApprovalInboxPort, "background_host.approvals")
+            require_port(durable_runner, DurableRunnerPort, "background_host.durable")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
         _require_same_instance(
             component_name="background_host.approvals",
             component=approvals,
