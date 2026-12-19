@@ -173,6 +173,15 @@ def record_chat_event(event_type, session_id=None, **payload):
         return False
 
 
+def event_store_instance():
+    """Return the optional SQLite journal owner for runtime contract checks.
+
+    The chats.json snapshot remains authoritative for compatibility. This
+    accessor only exposes the existing side-journal instance read-only.
+    """
+    return CHAT_EVENT_STORE
+
+
 def chat_journal_report():
     """تقرير سلامة دفتر الأحداث للفحص والتشخيص — بلا استثناءات."""
     store = CHAT_EVENT_STORE
