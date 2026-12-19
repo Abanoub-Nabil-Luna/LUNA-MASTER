@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from modules.foundation.interfaces import (
+    ConfigurationPort,
     EventBusPort,
     ExecutionGatePort,
     JsonSnapshotStorePort,
@@ -56,6 +57,36 @@ def assert_tool_agent_contract(agent: Any) -> dict[str, bool]:
     return {"tool_agent_uses_its_scoped_registry": True}
 
 
+def assert_integrity_journal_contract(journal: Any, name: str = "journal") -> dict[str, bool]:
+    """Check the append-only journal interface and expose its actual integrity state.
+
+    An integrity failure is reported, not raised, so an optional damaged journal
+    does not prevent VEIO from opening when its compatibility snapshot remains.
+    """
+    try:
+        require_port(journal, IntegrityCheckedJournalPort, name)
+    except TypeError as exc:
+        raise RuntimeWiringError(str(exc)) from exc
+    try:
+        report = journal.integrity_report()
+    except Exception as exc:
+        return {
+            "port_valid": True,
+            "integrity_report_available": False,
+            "integrity_ok": False,
+            "error_type": type(exc).__name__,
+        }
+    if not isinstance(report, dict) or type(report.get("ok")) is not bool:
+        raise RuntimeWiringError(
+            f"{name}.integrity_report must return a dictionary with boolean 'ok'"
+        )
+    return {
+        "port_valid": True,
+        "integrity_report_available": True,
+        "integrity_ok": report["ok"],
+    }
+
+
 def assert_shared_runtime(
     *,
     bus: Any,
@@ -71,6 +102,7 @@ def assert_shared_runtime(
     settings_adapter: Any = None,
     settings_owner: Any = None,
     json_store: Any = None,
+    configuration_adapter: Any = None,
     journals: dict[str, Any] | None = None,
     tool_agent: Any = None,
 ) -> dict[str, bool]:
@@ -184,6 +216,13 @@ def assert_shared_runtime(
         )
         checks["settings_adapter_uses_original_owner"] = True
 
+    if configuration_adapter is not None:
+        try:
+            require_port(configuration_adapter, ConfigurationPort, "configuration_adapter")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        checks["configuration_adapter_port"] = True
+
     if json_store is not None:
         try:
             require_port(json_store, JsonSnapshotStorePort, "json_snapshot_store")
@@ -195,11 +234,9 @@ def assert_shared_runtime(
         if not isinstance(journals, dict):
             raise RuntimeWiringError("journals must be a name-to-instance mapping")
         for name, journal in journals.items():
-            try:
-                require_port(journal, IntegrityCheckedJournalPort, f"journal.{name}")
-            except TypeError as exc:
-                raise RuntimeWiringError(str(exc)) from exc
-            checks[f"journal.{name}.integrity_port"] = True
+            journal_report = assert_integrity_journal_contract(journal, f"journal.{name}")
+            checks[f"journal.{name}.integrity_port"] = journal_report["port_valid"]
+            checks[f"journal.{name}.integrity_ok"] = journal_report["integrity_ok"]
 
     if tool_agent is not None:
         checks.update(assert_tool_agent_contract(tool_agent))
@@ -210,5 +247,6 @@ def assert_shared_runtime(
 __all__ = [
     "RuntimeWiringError",
     "assert_shared_runtime",
+    "assert_integrity_journal_contract",
     "assert_tool_agent_contract",
 ]
