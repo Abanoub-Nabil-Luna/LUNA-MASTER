@@ -109,6 +109,11 @@ class TaskBoard:
             self._bus.subscribe('proactive.brief_ready', self._on_brief),
         ]
 
+    @property
+    def bus(self) -> EventBus:
+        """ناقل الأحداث الذي تعكسه اللوحة — لا تملك اللوحة ناقلًا خاصًا بها."""
+        return self._bus
+
     def close(self) -> None:
         """Flush pending mirror deltas, then unsubscribe without stopping services."""
         try:
