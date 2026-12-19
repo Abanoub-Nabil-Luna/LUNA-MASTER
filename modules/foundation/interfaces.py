@@ -61,6 +61,13 @@ class IntegrityCheckedJournalPort(Protocol):
 
 
 @runtime_checkable
+class ConfigurationPort(Protocol):
+    """Schema validation and bounded loading over the existing config helpers."""
+    def validate(self, schema: dict, values: dict | None = None) -> tuple[dict, list[str]]: ...
+    def load(self, path: Any, schema: dict) -> tuple[dict, list[str]]: ...
+
+
+@runtime_checkable
 class SettingsPort(Protocol):
     def get(self, key: str, default: Any = None) -> Any: ...
     def snapshot(self) -> dict[str, Any]: ...
@@ -98,6 +105,7 @@ __all__ = [
     "JsonSnapshotStorePort",
     "IntegrityCheckedJournalPort",
     "SettingsPort",
+    "ConfigurationPort",
     "ServiceRegistryPort",
     "StructuredLoggerPort",
     "require_port",
