@@ -1,14 +1,17 @@
 # المرحلة 1 — عقود ملكية خدمات التشغيل في VEIO
 
-**الحالة البرمجية:** استكمال المرحلة موجود على فرع مستقل؛ قبول CI النهائي ما زال مطلوبًا.  
+**حالة التنفيذ:** كود المرحلة 1 وعقودها المستهدفة مكتمل على فرع متابعة مستقل. قبول المستودع بالكامل ما زال محجوبًا باختبارات قديمة لا تخص الملفات المعدلة في هذه المرحلة.  
 **نطاق المنتج:** تطبيق VEIO المكتبي على Windows فقط.  
-**حالة البيانات:** لا ترحيل تلقائي ولا حذف ولا دمج بين مخازن المستخدم.
+**حالة البيانات:** لا ترحيل تلقائي ولا حذف ولا دمج بين مخازن المستخدم.  
+**آخر commit للمتابعة:** `068793b968cbdbc5db3e496783f297e988d6e4f1`.  
+**التسليم:** PR #497 مسودة مفتوحة وغير مدموجة.
 
 ## 1. سجل الدمج وحدود التسليم
 
 - PR #496 أُنشئ بالدفعة التأسيسية الأولى ثم دُمج في `main` بتاريخ 19 ديسمبر 2026 عند 01:47:42 UTC، بواسطة حساب المستودع `Abanoub-Nabil-Luna`. commit الدمج: `23f8923fdd4b3840ea5ceaaa6a696fa7a221e95d`.
-- استكمال المرحلة بعد الدمج موجود على الفرع `architecture/phase1-runtime-ownership-contracts-20261219` عند commit `de31455222f9549c728a966c7c8a234b0df71eee`.
-- المقارنة مع `main` بعد الدمج تُظهر 38 commit إضافيًا و13 ملفًا متغيرًا. يجب تقديم هذه التغييرات في PR متابعة مسودة منفصل؛ لا تُدمج تلقائيًا.
+- استكمال المرحلة موجود على الفرع `architecture/phase1-runtime-ownership-contracts-20261219` في PR #497.
+- مقارنة GitHub الحالية: الفرع متقدم 46 commit عن `main`، ومتغير في 14 ملفًا. يتضمن العدد تاريخ الدمج السابق والـcommits المتتابعة؛ لذلك يُستخدم عدد الملفات كحد تغييرات التسليم الفعلي.
+- PR #497 مفتوح ومسودة (`draft=true`, `merged=false`)؛ لا يوجد دمج إلى `main` ضمن هذه المتابعة.
 
 ## 2. قاعدة الملكية
 
@@ -54,21 +57,59 @@
 6. لا تُعامل بروتوكولات الواجهات كخدمات تنفيذ جديدة. هي حدود نوعية فوق المكونات الموجودة.
 7. لا تغيير في مستويات المخاطر أو سياسة الموافقات أو صيغة البيانات أو آلية تخزين المستخدم.
 
-## 5. اختبارات القبول المطلوبة
+## 5. نتائج القبول الفعلية — commit `068793b9`
 
-يُغلق العمل فقط بعد الحصول على نتائج فعلية ناجحة للآتي:
+<badge>اختبارات المرحلة المستهدفة ناجحة</badge>
 
-- `tests/test_runtime_wiring_contract.py`
-- `tests/test_integration_bootstrap.py`
-- `tests/test_foundation_contracts.py`
-- `tests/test_foundation_events_tasks.py`
-- `tests/test_foundation_security_infra.py`
-- اختبارات أدوات الوكيل وسجل المهام و`BackgroundHost` و`TaskBoard` و`SessionEventStore`.
-- Ruff وArchitecture Guards وSecurity Scan.
-- Windows release acceptance واختبار Qt الأصلي.
-- المجموعة الكاملة لاختبارات Python على Windows.
+| الفحص | النتيجة |
+|---|---|
+| `tests/test_runtime_wiring_contract.py` + اختبارات bootstrap/unification المجمعة في خطوة المرحلة | **74 passed** |
+| UI control audit regression | **11 passed** |
+| Desktop accessibility/UI contracts | **290 passed** |
+| Durable autonomous agent execution | **184 passed** |
+| Ruff | **نجاح** |
+| Security scan / Gitleaks | **نجاح** — run `50432982475` |
+| Windows release acceptance | **نجاح** — run `50432982479`؛ يشمل Windows startup order، durable-agent wiring، Native Qt smoke وViolet Glass |
+| VRoid source/license/Python syntax | **نجاح** — run `50432982479` |
+| Dependency vulnerability audit | **نجاح** — run `50432982479` |
+| Architecture / secrets / traceability suite | **1,700 passed / 52 failed** — run `50432982447` |
+| Full Python suite diagnostic | ما زال قيد التشغيل في run `50432982497` عند آخر تحديث |
+| Windows packaged EXE / ZIP / SHA256 | البناء قيد التشغيل في run `50432982479`؛ لم يُعلن قبول الحزمة |
 
-**النتيجة الحالية:** لا تُكتب «مكتملة» قبل وصول تشغيلات CI الجديدة على commit المتابعة. نجاح فحص مستقل لا يثبت نجاح المرحلة كلها.
+### ما تعنيه الـ52 حالة الفشل
+
+بعد إضافة تبعيات الاختبار الأساسية `mcp` و`httpx` و`PyYAML` إلى بيئة الجودة، اختفت حالات الفشل الناتجة عن نقص هذه المكتبات. المتبقي **52** حالة موزعة كالتالي:
+
+| مجموعة الاختبارات | الفشل |
+|---|---:|
+| Provider lifecycle | 18 |
+| Connection control plane | 8 |
+| Connection access | 3 |
+| OAuth flow guard | 3 |
+| Integration policy profiles | 3 |
+| Architecture guards | 2 |
+| Connection diagnostics | 2 |
+| Connection reconciler | 2 |
+| OAuth diagnostics | 2 |
+| Provider registry | 2 |
+| Provider registry store | 2 |
+| Connection activity | 1 |
+| Provider catalog | 1 |
+| Agent task lifecycle | 1 |
+| Session event store | 1 |
+| Built-in skill catalog | 1 |
+| **الإجمالي** | **52** |
+
+راجعت بصمات Git لملفات التنفيذ والاختبارات المقابلة لهذه المجموعات على `main` وعلى فرع المرحلة؛ الملفات التي ظهرت في هذه الفشلات متطابقة ولم تتغير ضمن PR #497. ومن أمثلة ذلك وحدات `provider_lifecycle` و`connection_control_plane` و`connection_policy` و`loky_skills` و`loky_extensions`، واختبارات هذه المجالات. كذلك فإن الوحدات العشر التي أشار إليها اختبارا `test_architecture_guards.py` هي نفسها حرفيًا في `main` وفرع المرحلة.
+
+لذلك لا أصنف هذه الـ52 على أنها regressions أدخلتها المرحلة 1، ولا أضيفها إلى قوائم استثناء مخالفة لقواعد الحراسة. لكنها تظل **فشلًا فعليًا في بوابة الجودة الكاملة** وتحتاج معالجة مستقلة قبل وصف مستودع VEIO بالكامل بأنه أخضر.
+
+### حكم المرحلة
+
+- **تنفيذ عقود المرحلة 1 واختباراتها المستهدفة:** مكتمل وناجح.
+- **قبول الجودة الكامل للمستودع:** غير أخضر بسبب 52 فشلًا في اختبارات أنظمة قديمة غير معدلة.
+- **المجموعة الشاملة لبايثون وحزمة EXE:** لم تنتهيا بعد عند آخر تحديث.
+- PR #497 يظل مسودة وغير مدموج حتى تُراجع بقية نتائج CI.
 
 ## 6. قيد إصدار Windows منفصل
 
