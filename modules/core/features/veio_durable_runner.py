@@ -192,6 +192,11 @@ class DurableRunner:
             if has_reparse_component(self._store_dir) or not self._store_dir.is_dir():
                 raise DurableRunnerError("durable store directory is not a safe directory")
 
+    @property
+    def bus(self) -> EventBus:
+        """The EventBus used for durable task lifecycle events."""
+        return self._bus
+
     # --- التخزين ---------------------------------------------------------------
     def _task_path(self, task_id: str) -> Path:
         tid = _valid_task_id(task_id)
