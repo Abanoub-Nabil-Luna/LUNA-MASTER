@@ -10,6 +10,8 @@ from types import SimpleNamespace
 import pytest
 
 from modules.core.core_foundation.veio_tool_registry import ToolRegistry
+from modules.core.core_foundation.veio_session_event_store import SessionEventStore
+from modules.core.agents.agent_task_lifecycle import AgentTaskLifecycle
 from modules.core.features.veio_task_board import TaskBoard
 from modules.foundation.events import EventBus
 from modules.foundation.permissions import PermissionManager
@@ -17,6 +19,7 @@ from modules.host.veio_background_host import BackgroundHost
 from modules.integration import AppFoundation, ExecutionGate, SettingsAdapter
 from modules.integration.runtime_contract import (
     RuntimeWiringError,
+    assert_integrity_journal_contract,
     assert_shared_runtime,
     assert_tool_agent_contract,
 )
@@ -64,6 +67,7 @@ def test_app_foundation_registers_original_router_context_and_settings_owners(tm
         provider = foundation.service("luna.model_router")
         context = foundation.service("luna.dialog_memory")
         settings = foundation.service("veio.settings")
+        configuration = foundation.service("veio.configuration")
         assert provider.router is router
         assert provider.provider == "stub"
         assert context.build([{"role": "user", "content": "hello"}]) == [
@@ -72,6 +76,13 @@ def test_app_foundation_registers_original_router_context_and_settings_owners(tm
         assert settings.owner is owner
         assert settings.get("privacy_mode") == "normal"
         assert foundation.settings is settings
+        clean, errors = configuration.validate(
+            {"theme": {"type": "string", "default": "dark"}},
+            {"theme": "violet"},
+        )
+        assert clean == {"theme": "violet"}
+        assert errors == []
+        assert foundation.configuration is configuration
     finally:
         foundation.shutdown()
 
@@ -252,3 +263,64 @@ def test_tool_agent_registry_is_the_authoritative_tool_mapping():
     agent.tools = {"search": object()}
     with pytest.raises(RuntimeWiringError, match="diverged"):
         assert_tool_agent_contract(agent)
+
+
+
+def test_configuration_adapter_loads_only_schema_validated_values(tmp_path):
+    foundation = AppFoundation()
+    config_file = tmp_path / "veio-config.json"
+    config_file.write_text(
+        json.dumps({"theme": "violet", "unexpected": "no"}),
+        encoding="utf-8",
+    )
+    try:
+        foundation.initialize()
+        adapter = foundation.service("veio.configuration")
+        clean, errors = adapter.load(
+            config_file,
+            {"theme": {"type": "string", "default": "dark"}},
+        )
+        assert clean == {"theme": "violet"}
+        assert any("unexpected key" in error for error in errors)
+    finally:
+        foundation.shutdown()
+
+
+def test_integrity_journal_contracts_cover_real_chat_and_agent_sqlite_stores(tmp_path):
+    chat = SessionEventStore(tmp_path / "chat.sqlite3")
+    lifecycle = AgentTaskLifecycle(
+        store_path=tmp_path / "agent-lifecycle.sqlite3"
+    )
+    foundation = AppFoundation()
+    try:
+        lifecycle.begin("tools")
+        report = assert_shared_runtime(
+            bus=foundation.bus,
+            permissions=foundation.permissions,
+            journals={
+                "chat_session": chat,
+                "agent_task_lifecycle": lifecycle,
+            },
+        )
+        assert report["journal.chat_session.integrity_port"] is True
+        assert report["journal.chat_session.integrity_ok"] is True
+        assert report["journal.agent_task_lifecycle.integrity_port"] is True
+        assert report["journal.agent_task_lifecycle.integrity_ok"] is True
+    finally:
+        chat.close()
+        lifecycle.close()
+        foundation.shutdown()
+
+
+def test_integrity_failure_is_reported_without_becoming_a_port_failure():
+    class UnhealthyJournal:
+        def integrity_report(self):
+            return {"ok": False, "events": 3}
+
+        def close(self):
+            return None
+
+    report = assert_integrity_journal_contract(UnhealthyJournal(), "unhealthy")
+    assert report["port_valid"] is True
+    assert report["integrity_report_available"] is True
+    assert report["integrity_ok"] is False
