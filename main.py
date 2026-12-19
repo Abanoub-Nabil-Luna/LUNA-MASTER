@@ -930,10 +930,12 @@ if APP_FOUNDATION is not None:
 
     _EXECUTION_GATE = APP_FOUNDATION.create_execution_gate(audit=_gate_audit)
     _EXECUTION_GATE.set_emergency_stop(bool(LOK.emergency_stopped))
+    _luna_gate.configure(_EXECUTION_GATE)  # central gate, fail-closed
     _assert_shared_runtime(
         bus=APP_FOUNDATION.bus,
         permissions=APP_FOUNDATION.permissions,
         execution_gate=_EXECUTION_GATE,
+        gate_facade=_luna_gate,
         registry=APP_FOUNDATION.registry,
         logger=APP_FOUNDATION.logger,
         model_router=MODEL_ROUTER,
@@ -943,7 +945,6 @@ if APP_FOUNDATION is not None:
         configuration_adapter=APP_FOUNDATION.configuration,
         json_store=FOUNDATION.memory.store,
     )
-    _luna_gate.configure(_EXECUTION_GATE)  # central gate, fail-closed
     register_loky_runtime('security_governance', connected=True, since=APP_STARTED_AT.isoformat())
 else:
     _EXECUTION_GATE = None  # no gate: agent-origin protected actions DENY inside luna_gate
@@ -9993,6 +9994,13 @@ if _background_host_enabled:
             lifecycle=AGENT_TASK_LIFECYCLE,
             store_dir=BASE_DIR / 'lok_data' / 'background_host' / 'agent_execution',
             executor=_execute_durable_agent_step,
+        )
+        _assert_shared_runtime(
+            bus=_background_host.bus,
+            permissions=_background_host.permissions,
+            background_host=_background_host,
+            agent_runtime=_DURABLE_AGENT_RUNTIME,
+            agent_lifecycle=AGENT_TASK_LIFECYCLE,
         )
 
         def _durable_task_details(task_id):
