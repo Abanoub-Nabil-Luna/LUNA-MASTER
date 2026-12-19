@@ -6,6 +6,7 @@ from typing import Any
 
 from modules.foundation.interfaces import (
     ConfigurationPort,
+    ContextMemoryPort,
     EventBusPort,
     ExecutionGatePort,
     JsonSnapshotStorePort,
@@ -102,6 +103,8 @@ def assert_shared_runtime(
     logger: Any = None,
     model_router: Any = None,
     provider_adapter: Any = None,
+    context_adapter: Any = None,
+    context_builder: Any = None,
     settings_adapter: Any = None,
     settings_owner: Any = None,
     json_store: Any = None,
@@ -163,7 +166,33 @@ def assert_shared_runtime(
             attribute="permissions",
             expected=permissions,
         )
+        approvals = getattr(background_host, "approvals", None)
+        durable_runner = getattr(background_host, "durable", None)
+        try:
+            require_port(approvals, type("ApprovalPort", (), {}) , "background_host.approvals")
+        except TypeError:
+            pass
+        _require_same_instance(
+            component_name="background_host.approvals",
+            component=approvals,
+            attribute="bus",
+            expected=bus,
+        )
+        _require_same_instance(
+            component_name="background_host.approvals",
+            component=approvals,
+            attribute="permissions",
+            expected=permissions,
+        )
+        _require_same_instance(
+            component_name="background_host.durable",
+            component=durable_runner,
+            attribute="bus",
+            expected=bus,
+        )
         checks["background_host_uses_shared_services"] = True
+        checks["approval_inbox_uses_shared_services"] = True
+        checks["durable_runner_uses_shared_bus"] = True
 
     if agent_runtime is not None:
         if background_host is None:
@@ -202,6 +231,12 @@ def assert_shared_runtime(
                 attribute="lifecycle",
                 expected=agent_lifecycle,
             )
+        _require_same_instance(
+            component_name="background_host",
+            component=background_host,
+            attribute="orchestrator",
+            expected=orchestrator,
+        )
         checks["agent_runtime_uses_shared_host_services"] = True
 
     if task_board is not None:
@@ -226,6 +261,7 @@ def assert_shared_runtime(
             "veio.execution_gate": execution_gate,
             "veio.logger": logger,
             "luna.model_router": provider_adapter,
+            "luna.dialog_memory": context_adapter,
             "veio.settings": settings_adapter,
             "veio.configuration": configuration_adapter,
         }
@@ -271,6 +307,21 @@ def assert_shared_runtime(
             expected=model_router,
         )
         checks["provider_adapter_wraps_original_router"] = True
+
+    if context_adapter is not None:
+        try:
+            require_port(context_adapter, ContextMemoryPort, "context_adapter")
+        except TypeError as exc:
+            raise RuntimeWiringError(str(exc)) from exc
+        if context_builder is None:
+            raise RuntimeWiringError("context_adapter requires the original context_builder")
+        _require_same_instance(
+            component_name="context_adapter",
+            component=context_adapter,
+            attribute="builder",
+            expected=context_builder,
+        )
+        checks["context_adapter_uses_original_builder"] = True
 
     if settings_adapter is not None:
         try:
