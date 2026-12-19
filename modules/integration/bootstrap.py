@@ -11,10 +11,13 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 from copy import deepcopy
 from typing import Any
 
-from modules.foundation.interfaces import ModelRouterPort, SettingsPort, require_port
+from modules.foundation.config import load_validated_config, validate_config
+from modules.foundation.interfaces import (ConfigurationPort, ModelRouterPort, SettingsPort,
+                                           require_port)
 from modules.foundation.contracts import IMPLEMENTED, ModuleManifest, require_valid_manifest
 from modules.foundation.events import EventBus
 from modules.foundation.logging_setup import StructuredLogger
@@ -57,6 +60,8 @@ class ContextMemoryAdapter:
     """
 
     def __init__(self, build_context_fn):
+        if not callable(build_context_fn):
+            raise TypeError('context memory builder must be callable')
         self._build = build_context_fn
 
     def build(self, conversation: list, query: str = '', **kwargs):
@@ -75,6 +80,11 @@ class SettingsAdapter:
         if not callable(getattr(owner, "_save", None)):
             raise TypeError("settings owner must expose a callable _save")
         self._owner = owner
+        require_port(self, SettingsPort, 'settings_adapter')
+
+    def _lock(self):
+        lock = getattr(self._owner, '_lock', None)
+        return lock if lock is not None else nullcontext()
 
     @property
     def owner(self):
@@ -84,10 +94,12 @@ class SettingsAdapter:
     def get(self, key: str, default: Any = None) -> Any:
         if not isinstance(key, str) or not key:
             raise ValueError("settings key must be a non-empty string")
-        return deepcopy(self._owner.state.get(key, default))
+        with self._lock():
+            return deepcopy(self._owner.state.get(key, default))
 
     def snapshot(self) -> dict[str, Any]:
-        result = deepcopy(self._owner.state)
+        with self._lock():
+            result = deepcopy(self._owner.state)
         if not isinstance(result, dict):
             raise TypeError("settings state must remain a dictionary")
         return result
@@ -105,18 +117,34 @@ class SettingsAdapter:
         except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
             raise ValueError("settings value must be bounded finite JSON data") from exc
 
-        existed = key in self._owner.state
-        previous = deepcopy(self._owner.state.get(key))
-        self._owner.state[key] = safe_value
-        try:
-            # The existing owner remains responsible for the file format and atomic save.
-            self._owner._save()
-        except Exception:
-            if existed:
-                self._owner.state[key] = previous
-            else:
-                self._owner.state.pop(key, None)
-            raise
+        with self._lock():
+            existed = key in self._owner.state
+            previous = deepcopy(self._owner.state.get(key))
+            self._owner.state[key] = safe_value
+            try:
+                # The existing owner remains responsible for the file format and atomic save.
+                self._owner._save()
+            except Exception:
+                if existed:
+                    self._owner.state[key] = previous
+                else:
+                    self._owner.state.pop(key, None)
+                raise
+
+
+
+
+class ConfigurationAdapter:
+    """Stable app-facing port over the existing schema validation functions."""
+
+    def __init__(self):
+        require_port(self, ConfigurationPort, "configuration_adapter")
+
+    def validate(self, schema: dict, values: dict | None = None) -> tuple[dict, list[str]]:
+        return validate_config(schema, values)
+
+    def load(self, path, schema: dict) -> tuple[dict, list[str]]:
+        return load_validated_config(path, schema)
 
 
 class AppFoundation:
@@ -128,6 +156,7 @@ class AppFoundation:
         self.permissions = PermissionManager()
         self.logger = StructuredLogger(APP_LOGGER_NAME)
         self._settings_adapter: SettingsAdapter | None = None
+        self._configuration_adapter: ConfigurationAdapter | None = None
         self._initialized = False
 
     # --- التهيئة الصريحة ------------------------------------------------------
@@ -149,6 +178,12 @@ class AppFoundation:
             self.registry.register(
                 DIALOG_MEMORY_MANIFEST,
                 factory=lambda: ContextMemoryAdapter(context_memory_fn))
+        self._configuration_adapter = ConfigurationAdapter()
+        require_valid_manifest(CONFIGURATION_MANIFEST)
+        self.registry.register(
+            CONFIGURATION_MANIFEST,
+            factory=lambda: self._configuration_adapter)
+
         if settings_owner is not None:
             self._settings_adapter = SettingsAdapter(settings_owner)
             require_valid_manifest(SETTINGS_MANIFEST)
@@ -162,6 +197,7 @@ class AppFoundation:
         if failed:
             self.registry.stop_all()
             self._settings_adapter = None
+            self._configuration_adapter = None
             raise RuntimeError(
                 'required application services failed to initialize: '
                 + ', '.join(sorted(failed))
@@ -184,6 +220,10 @@ class AppFoundation:
     def settings(self) -> SettingsAdapter | None:
         return self._settings_adapter
 
+    @property
+    def configuration(self) -> ConfigurationAdapter | None:
+        return self._configuration_adapter
+
     # --- الاستعلام ------------------------------------------------------------
     def service(self, module_id: str):
         return self.registry.get(module_id)
@@ -197,6 +237,7 @@ class AppFoundation:
         self.registry.stop_all()
         self._initialized = False
         self._settings_adapter = None
+        self._configuration_adapter = None
         self.logger.info('foundation shutdown')
         return list(self.registry.last_stop_errors)
 
@@ -255,5 +296,24 @@ SETTINGS_MANIFEST = ModuleManifest(
     entry_point='modules.core.core_foundation.lok_partial_features:PartialFeatureSuite',
     description='واجهة موحدة فوق مالك الإعدادات الحالي partial_features.json دون ملف موازٍ.',
     known_limitations='القراءات القديمة تظل متوافقة؛ التكاملات الجديدة تستخدم SettingsAdapter.',
-    test_evidence='tests/test_foundation_runtime_contracts.py',
+    test_evidence='tests/test_runtime_wiring_contract.py',
+)
+
+
+CONFIGURATION_MANIFEST = ModuleManifest(
+    id='veio.configuration',
+    name='VEIO Configuration Validation (existing foundation helpers)',
+    version='1.0.0',
+    interface_role='utility',
+    implementation_status=IMPLEMENTED,
+    dependencies=(),
+    python_dependencies=(),
+    config_schema={},
+    permissions=(),
+    events_emitted=(),
+    events_subscribed=(),
+    entry_point='modules.foundation.config:validate_config',
+    description='واجهة واحدة للتحقق والتحميل المحدود بالمخطط عبر الدوال الأساسية الموجودة.',
+    known_limitations='لا تملك ملف إعدادات ولا تكتب إعدادات المستخدم؛ مالك الإعدادات هو SettingsAdapter.',
+    test_evidence='tests/test_runtime_wiring_contract.py + tests/test_foundation_security_infra.py',
 )
