@@ -1,71 +1,75 @@
-# عقد ملكية الخدمات المشتركة في VEIO — المرحلة 1
+# المرحلة 1 — عقود ملكية خدمات التشغيل في VEIO
 
-**الحالة:** دفعة تأسيسية أولى على فرع مراجعة مستقل؛ لا تعني اكتمال المرحلة 1 كلها.  
-**الخط الأساسي:** main عند 1145f6c0fad16867fb9ed7975f53941ac6af5402 بتاريخ 19 ديسمبر 2026.  
-**النطاق:** تطبيق Windows المكتبي. لا تغيير في صيغة بيانات المستخدم أو حذف للأنظمة القديمة.
+**الحالة البرمجية:** استكمال المرحلة موجود على فرع مستقل؛ قبول CI النهائي ما زال مطلوبًا.  
+**نطاق المنتج:** تطبيق VEIO المكتبي على Windows فقط.  
+**حالة البيانات:** لا ترحيل تلقائي ولا حذف ولا دمج بين مخازن المستخدم.
 
-## 1. الهدف
+## 1. سجل الدمج وحدود التسليم
 
-منع وجود نسخ مستقلة من ناقل الأحداث أو مدير الصلاحيات داخل أجزاء التطبيق التي يفترض أنها تعمل كمنظومة واحدة. المعيار هو هوية الكائن نفسه (Python is)، لا تساوي الإعدادات أو تشابه الأسماء.
+- PR #496 أُنشئ بالدفعة التأسيسية الأولى ثم دُمج في `main` بتاريخ 19 ديسمبر 2026 عند 01:47:42 UTC، بواسطة حساب المستودع `Abanoub-Nabil-Luna`. commit الدمج: `23f8923fdd4b3840ea5ceaaa6a696fa7a221e95d`.
+- استكمال المرحلة بعد الدمج موجود على الفرع `architecture/phase1-runtime-ownership-contracts-20261219` عند commit `de31455222f9549c728a966c7c8a234b0df71eee`.
+- المقارنة مع `main` بعد الدمج تُظهر 38 commit إضافيًا و13 ملفًا متغيرًا. يجب تقديم هذه التغييرات في PR متابعة مسودة منفصل؛ لا تُدمج تلقائيًا.
 
-هذه الدفعة تثبّت ملكية الخدمات وتضيف حارسًا تنفيذيًا واختبارات انحدار. لا تنقل كل الخدمات إلى حاوية جديدة ولا تعيد كتابة main.py.
+## 2. قاعدة الملكية
 
-## 2. خريطة الملكية الحالية بعد الفحص
+القاعدة هي مشاركة **نفس كائن الخدمة** عند وجود مالك واحد، وليس إنشاء نسخ متطابقة أو متشابهة في الإعدادات. أضيفت واجهات Python بنمط `Protocol` مع تحقق وقت التشغيل من أن الكائن يحقق الواجهة المطلوبة.
 
-| المسؤولية | المالك في تطبيق سطح المكتب | المستهلكون الملزمون بإعادة استخدامه |
+| المجال | المالك الفعلي | العقد/التحقق |
 |---|---|---|
-| ناقل أحداث التكاملات | AppFoundation.bus من modules.foundation.events.EventBus | QtEventBridge وBackgroundHost وTaskBoard ومراقبو الأحداث |
-| قرارات الصلاحيات للتطبيق | AppFoundation.permissions من modules.foundation.permissions.PermissionManager | ExecutionGate وluna_gate ومزامنة بوابات الواجهة وBackgroundHost |
-| نقطة فرض الصلاحية | ExecutionGate المربوط بمدير الصلاحيات نفسه | modules.core.safety.luna_gate عبر configure؛ لا تنشئ الوحدات بوابة بديلة |
-| مهام الخلفية الدائمة | BackgroundHost في وضع التطبيق | AgentExecutionRuntime يعيد استخدام host.bus وhost.durable وhost.approvals؛ ولا ينشئ Runner موازيًا |
-| مرآة المهام للواجهة | TaskBoard | يستهلك ناقل BackgroundHost نفسه؛ لا ينفّذ المهام ولا يقرر الموافقات |
-| سجل الخدمات والتوافق | AppFoundation.registry | يسجّل محولات رفيعة فوق MODEL_ROUTER وbuild_model_context الموجودين |
+| ناقل الأحداث | `AppFoundation.bus` | `EventBusPort`، والتحقق من الهوية في الجسر والمضيف ولوحة المهام |
+| الصلاحيات | `AppFoundation.permissions` | `PermissionManagerPort`، ويجب أن تستخدمه بوابة التنفيذ وصندوق الموافقات |
+| بوابة التنفيذ | بوابة واحدة ينشئها `AppFoundation.create_execution_gate()` | `ExecutionGatePort`، وفحص واجهة `luna_gate` |
+| سجل الخدمات | `AppFoundation.registry` | `ServiceRegistryPort`، والتحقق أن `get()` يعيد نفس الكائنات المالكة |
+| السجل المنظم | `AppFoundation.logger` | `StructuredLoggerPort`؛ يُغلق بعد رسالة الإيقاف |
+| توجيه النماذج | كائن `ModelRouter` الفعلي في `main.py` | `RouterAdapter` يلف الكائن نفسه ولا ينشئ موجّهًا ثانيًا |
+| سياق المحادثة | الدالة `build_model_context` الحالية | `ContextMemoryAdapter`؛ ليست ذاكرة دائمة |
+| إعدادات المستخدم | `PartialFeatureSuite` وملف `partial_features.json` | `SettingsAdapter` يقرأ ويكتب عبر المالك الحالي |
+| التحقق من الإعدادات | `modules.foundation.config` | `ConfigurationAdapter` فوق `validate_config` و`load_validated_config` |
+| لقطة الذاكرة الموحدة | `FOUNDATION.memory.store` | `JsonSnapshotStorePort` فوق `AtomicJSONStore.read/write` |
+| سجل جلسات المحادثات | `SessionEventStore` | `IntegrityCheckedJournalPort` مع بقاء JSON snapshot مصدر التوافق |
+| سجل دورة حياة الوكيل | `AgentTaskLifecycle` | `IntegrityCheckedJournalPort`، مع بيانات تشغيلية لا تحفظ prompts أو معاملات الأدوات |
+| أدوات الوكيل | `ToolAgent.tool_registry` الخاص بالمهمة | `ToolRegistryPort`، والتحقق من تطابق خريطة الأدوات مع السجل والنطاق |
+| المضيف الخلفي | `BackgroundHost` | نفس الناقل ومدير الصلاحيات، و`ApprovalInbox` و`DurableRunner` مرتبطان بهما |
+| تنفيذ الوكيل الدائم | `AgentExecutionRuntime` | نفس المضيف والمشغّل وصندوق الموافقات وسجل دورة الحياة والمنسّق المعلّق بالمضيف |
+| واجهة المهام | `TaskBoard` | مرآة أحداث فقط على ناقل المضيف؛ لا تنفذ المهام ولا تمنح الموافقات |
 
-في الوضع الطبيعي، يأخذ main.py الناقل ومدير الصلاحيات من AppFoundation ويمررهما إلى المضيف. إذا تعذر إنشاء AppFoundation، يمكن للمضيف المعزول أن يملك ناقلًا ومديرًا محليين خاصين به؛ هذا وضع متدهور منفصل وليس مصدر صلاحيات التطبيق. يجب أن يظل مسار الإجراءات الحساسة للوكيل مغلقًا عند غياب البوابة المركزية.
+## 3. ملفات العقود المضافة
 
-## 3. ما ليس خدمة مشتركة واحدة
+- `modules/foundation/interfaces.py`: واجهات الخدمات المشتركة: الأحداث، الصلاحيات، بوابة التنفيذ، مزود النموذج، سياق المحادثة، الأدوات، الموافقات، المشغّل الدائم، إعدادات المستخدم، التكوين، مخازن JSON وسجلات SQLite، سجل الخدمات والـlogger.
+- `modules/integration/bootstrap.py`: تسجيل المالكين الفعليين في `AppFoundation`، ومهايئات Router/Context/Settings/Configuration، وبوابة تنفيذ واحدة فقط.
+- `modules/integration/runtime_contract.py`: تحقق هوية الخدمات وروابط `BackgroundHost` و`AgentExecutionRuntime` وسلامة سجلات SQLite.
+- `main.py`: ربط الخدمات والتحقق منها عند تركيب التطبيق. قراءات `privacy_mode` تمر عبر `_veio_setting()` بعد إنشاء `AppFoundation` مع fallback إلى المالك القديم قبل التهيئة.
+- `modules/core/agents/luna_task_orchestrator.py` و`modules/host/veio_background_host.py` و`modules/core/safety/veio_approval_inbox.py` و`modules/core/features/veio_durable_runner.py`: كشف مراجع قراءة فقط للمالكين المطلوبين للتحقق من الهوية.
+- `modules/services/chat_runtime.py`: إتاحة سجل جلسات SQLite الحالي لفحص عقده من دون تغيير JSON snapshot.
+- `tests/test_runtime_wiring_contract.py`: اختبارات ربط المالكين ورفض الكائنات المنفصلة، بما في ذلك إعدادات الخصوصية والمزود وسياق المحادثة وسجلات SQLite وصندوق الموافقات والمشغّل الدائم.
+- `.github/workflows/quality-gates.yml`: إضافة تشغيل اختبارات عقود الأساس صراحةً ضمن بوابة الجودة.
 
-لا ندمج كل ما يحمل اسم EventBus أو Foundation بشكل أعمى:
+## 4. حدود التوافق التي يجب الحفاظ عليها
 
-- LOKYFoundation في modules.core.core_foundation.loky_foundation ما زال يقدم سياق الذاكرة، وإرشادات النظام، وملف الموارد والكتالوج. ويحتوي ناقلًا داخليًا بسيطًا وسياسة مهام قديمة (SecurityPolicy/TaskOrchestrator). هذه ليست نسخة AppFoundation.bus ولا بديلًا عن بوابة ExecutionGate التي يمر بها تنفيذ الأدوات الحساسة. تظل هذه الأجزاء تحت التوافق إلى أن يكتمل جرد المستهلكين.
-- modules.core.luna_event_bus.EventBus له واجهة مختلفة (emit) عن ناقل التكاملات (publish مع مخططات مدققة). لا يجوز حقنه مكانه دون محول واختبارات توافق.
-- AgentJobRegistry وAgentTaskLifecycle وDurableRunner وTaskBoard لها مسؤوليات وتخزين مختلف؛ لا تعتبر نسخًا متكررة لمجرد أنها تتعامل مع المهام.
-- ApprovalInbox ينسق موافقات مهام الـRunner، بينما PermissionManager يملك منح الصلاحيات المركزية الفعلية. وجود سجل أو واجهة موافقات ليس ترخيصًا لإنشاء مدير صلاحيات ثانٍ.
+1. `LOKYFoundation` يظل مالك خدماته القديمة: الذاكرة الموحدة وإرشادات النظام وملف موارد الجهاز والكتالوج. لا يُستبدل بـ`AppFoundation`.
+2. `modules.core.luna_event_bus.EventBus` يظل منفصلًا؛ واجهته `emit` مختلفة عن `publish` في ناقل الأساس.
+3. `chats.json` يظل لقطة التوافق ومصدر الاسترداد؛ دفتر SQLite يثري سجل الأحداث ولا يحل محله.
+4. `AgentTaskLifecycle` و`AgentJobRegistry` و`DurableRunner` و`TaskBoard` ليست نسخًا مكررة؛ لكل منها وظيفة ومالك بيانات مختلف.
+5. `ApprovalInbox` واجهة تنسيق لطلبات الموافقة؛ `PermissionManager` يظل مصدر قرار الصلاحية المركزي.
+6. لا تُعامل بروتوكولات الواجهات كخدمات تنفيذ جديدة. هي حدود نوعية فوق المكونات الموجودة.
+7. لا تغيير في مستويات المخاطر أو سياسة الموافقات أو صيغة البيانات أو آلية تخزين المستخدم.
 
-## 4. قواعد الإضافة من الآن
+## 5. اختبارات القبول المطلوبة
 
-1. أي مكوّن داخل تطبيق VEIO يحتاج صلاحيات مركزية يأخذ AppFoundation.permissions بالحقن؛ لا ينشئ PermissionManager() خاصًا به.
-2. أي مكوّن داخل مسار أحداث التطبيق يأخذ AppFoundation.bus بالحقن؛ لا ينشئ EventBus() بديلًا.
-3. تُنشأ بوابة التنفيذ عبر AppFoundation.create_execution_gate() لضمان ربطها بمدير الصلاحيات المالك.
-4. الوحدات التي تنفذ فعلًا حساسًا تستدعي luna_gate.require أو عقد البوابة المعتمد مباشرة قبل الأثر الجانبي. حدث أو قرار في TaskBoard ليس موافقة.
-5. ربط Qt يتم عبر QtEventBridge وsignals؛ لا تستدعِ خيوط الخلفية عناصر الواجهة مباشرة.
-6. أي نقل لخدمة أو مخزن يحتاج واجهة توافق، واختبارات تكافؤ، وترحيل بيانات قابلًا للرجوع. لا حذف أو نقل بيانات في هذه الدفعة.
+يُغلق العمل فقط بعد الحصول على نتائج فعلية ناجحة للآتي:
 
-## 5. ما تم في هذه الدفعة
+- `tests/test_runtime_wiring_contract.py`
+- `tests/test_integration_bootstrap.py`
+- `tests/test_foundation_contracts.py`
+- `tests/test_foundation_events_tasks.py`
+- `tests/test_foundation_security_infra.py`
+- اختبارات أدوات الوكيل وسجل المهام و`BackgroundHost` و`TaskBoard` و`SessionEventStore`.
+- Ruff وArchitecture Guards وSecurity Scan.
+- Windows release acceptance واختبار Qt الأصلي.
+- المجموعة الكاملة لاختبارات Python على Windows.
 
-- إضافة AppFoundation.create_execution_gate() لإنشاء بوابة فوق مدير الصلاحيات الذي يملكه التطبيق.
-- إضافة assert_shared_runtime() للتحقق من هوية ناقل الأحداث ومدير الصلاحيات بين البوابة والجسر والمضيف ولوحة المهام.
-- كشف خاصية قراءة فقط bus في QtEventBridge وTaskBoard لتكون عقود الربط قابلة للفحص دون الوصول إلى الحقول الخاصة.
-- استبدال إنشاء ExecutionGate المباشر في main.py بمصنع AppFoundation، والتحقق من الربط عند إنشاء البوابة والجسر ومضيف الخلفية.
-- اختبارات تثبت رفض مدير صلاحيات أو ناقل أحداث منفصل عن المالك.
+**النتيجة الحالية:** لا تُكتب «مكتملة» قبل وصول تشغيلات CI الجديدة على commit المتابعة. نجاح فحص مستقل لا يثبت نجاح المرحلة كلها.
 
-## 6. حدود الدفعة وما لم يُنفذ
+## 6. قيد إصدار Windows منفصل
 
-- لم يتم توحيد ناقل LOKYFoundation القديم أو إزالة luna_event_bus.
-- لم يتم دمج مخازن JSON/SQLite أو نقل بيانات المستخدم.
-- لم يتم تغيير سياسة الموافقات أو مستويات المخاطر أو سلوك luna_gate.
-- لم يتم إعادة هيكلة main.py أو نقل الخدمات إلى حاوية عامة.
-- لم يتم إعلان نجاح Windows أو PyInstaller؛ ذلك يحتاج تشغيل CI على الفرع ومراجعة النتائج.
-- لم يتم اختبار هذه التغييرات بعد على جهاز Windows فعلي.
-
-## 7. بوابة قبول هذه الدفعة
-
-تُعد هذه الدفعة ناجحة فقط عند تحقق كل ما يلي:
-
-- اختبارات العقود الجديدة ناجحة.
-- اختبارات التكامل الحالية للصلاحيات وAppFoundation وBackgroundHost وTaskBoard ناجحة.
-- Quality Gates لا تسقط بسبب تغيير جديد.
-- Windows Release Acceptance وPackage Smoke لا يتراجعان.
-- لا تغيير في بيانات المستخدم ولا حذف للأنظمة ولا دمج تلقائي.
-
-الحالة لا ترتفع إلى مكتمل بمجرد فتح PR أو نجاح الاختبارات النظرية؛ يلزم مراجعة CI والقبول المناسب قبل الإغلاق.
+كان اختبار تشغيل `VEIO.exe` المعبأ على `main` قبل هذه التغييرات يفشل بالرمز `-1073741819`، مع نجاح بناء الملفات والتحقق منها. تكرر الفشل في تشغيل الفرع الأول، لذلك يُعامل كعائق إصدار سابق يحتاج تشخيصًا مستقلًا؛ ولا يُنسب لعقود المرحلة 1 من دون دليل. لا تعتبر حزمة Windows جاهزة للتوزيع حتى ينجح اختبار الإقلاع وZIP وSHA256.
