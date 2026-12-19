@@ -1,6 +1,8 @@
 # Core application modules
 
-This directory contains the desktop application's shared Python modules. It is intentionally kept as a **flat import directory** for now: the maintained entry point, tests, and PyInstaller spec add `modules/core` to the module search path, and modules import one another by their existing top-level names (for example, `from lok_capabilities import ...`). Moving files into nested packages requires a coordinated import migration and packaging tests; do not move files based on filenames alone.
+This directory uses a **hybrid import layout**, not a wholly flat package. Legacy top-level modules remain in `modules/core/` because `main.py`, tests, and compatibility imports still resolve names such as `lok_capabilities`. Newer and extracted code also lives in canonical namespace packages such as `agents/`, `core_foundation/`, `features/`, `integrations/`, `memory/`, `providers/`, `safety/`, and `ui_support/`.
+
+The source tree uses PEP 420 namespace-package behavior for `modules/` and `modules/core/`. Keep both import styles working while migrating: do not move a compatibility module based on its filename alone. The root entry point adds the legacy module search paths, while the PyInstaller configuration discovers dynamic `modules.*` imports and their namespace ancestors.
 
 ## Module groups
 
@@ -17,7 +19,7 @@ These labels describe the main responsibility, not exclusive dependencies. Some 
 ## Import and runtime contracts
 
 - The root `main.py` adds `modules/core`, `modules/study`, `modules/learning`, and `modules/ui` to `sys.path` before importing application modules.
-- `pytest.ini` and `LUNA.spec` maintain corresponding module search paths. Update all three locations, plus affected tests, whenever a module is moved or renamed.
+- `pytest.ini` and `VEIO.spec` maintain corresponding module search paths. Update all three locations, plus affected tests, whenever a module is moved or renamed.
 - Several core modules import modules from other source groups (notably the study export helpers). Keep the existing search-path setup unless imports are migrated as one tested change.
 - Runtime files and user data belong under the project directory supplied to each service, not beside the source module. In particular, memory, settings, logs, and study data must not start writing under `modules/core`.
 - The codebase is **not entirely framework-independent**. Most services are plain Python, while desktop-facing pieces use Qt and other integrations load platform-specific or optional libraries conditionally.
@@ -27,11 +29,11 @@ These labels describe the main responsibility, not exclusive dependencies. Some 
 
 1. Search all imports and dynamic module-loading references before moving or removing a module.
 2. Inspect the relevant tests and the root entry point.
-3. Update `main.py`, `pytest.ini`, and `LUNA.spec` together when the import path changes.
-4. Preserve project-root data paths and the independent `LOK/` application.
+3. Update `main.py`, `pytest.ini`, and `VEIO.spec` together when the import path changes.
+4. Preserve project-root data paths; `LOK/` is not part of the current tracked root tree (pytest excludes any old local copy).
 5. Run the relevant tests and a PyInstaller build in a suitable Windows environment before declaring a runtime or packaging change verified.
 
-The legacy `LOK/` application has its own source tree and remains separate from these maintained root-application modules.
+The current maintained desktop application is the root VEIO tree. A local legacy `LOK/` directory, if present from an older checkout, is excluded from the maintained pytest discovery scope.
 
 
 ## Local knowledge search and device diagnostics
