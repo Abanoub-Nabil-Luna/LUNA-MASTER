@@ -940,6 +940,8 @@ if APP_FOUNDATION is not None:
         logger=APP_FOUNDATION.logger,
         model_router=MODEL_ROUTER,
         provider_adapter=APP_FOUNDATION.service('luna.model_router'),
+        context_adapter=APP_FOUNDATION.service('luna.dialog_memory'),
+        context_builder=build_model_context,
         settings_adapter=APP_FOUNDATION.settings,
         settings_owner=PARTIAL_FEATURES,
         configuration_adapter=APP_FOUNDATION.configuration,
@@ -1385,6 +1387,7 @@ try:
         bus=APP_FOUNDATION.bus,
         permissions=APP_FOUNDATION.permissions,
         execution_gate=_EXECUTION_GATE,
+        gate_facade=_luna_gate,
         event_bridge=_FOUNDATION_BRIDGE,
     )
     _FOUNDATION_RECENT = []  # تشخيص فقط — لا تخزين دائم ولا أسرار
@@ -9728,6 +9731,7 @@ if _background_host_enabled:
             bus=_runtime_bus,
             permissions=_runtime_permissions,
             execution_gate=_EXECUTION_GATE if APP_FOUNDATION is not None else None,
+            gate_facade=_luna_gate if APP_FOUNDATION is not None else None,
             event_bridge=_FOUNDATION_BRIDGE if APP_FOUNDATION is not None else None,
             background_host=_background_host,
             task_board=_task_board,
