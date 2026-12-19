@@ -54,6 +54,14 @@ jobs:
       - name: Ruff (error rules)
         run: python -m ruff check .
 
+      - name: Shared foundation and runtime ownership contracts
+        run: >-
+          python -m pytest
+          tests/test_runtime_wiring_contract.py
+          tests/test_integration_bootstrap.py
+          tests/test_foundation_unification.py
+          -q
+
       - name: Static Qt control inventory
         run: python scripts/audit_ui_controls.py --root . --output artifacts/ui-control-audit.json
 
