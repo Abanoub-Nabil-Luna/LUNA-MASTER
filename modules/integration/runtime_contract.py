@@ -219,6 +219,29 @@ def assert_shared_runtime(
         except TypeError as exc:
             raise RuntimeWiringError(str(exc)) from exc
         checks["service_registry_port"] = True
+        registered_ids = set(registry.ids())
+        expected_registered_services = {
+            "veio.event_bus": bus,
+            "veio.permissions": permissions,
+            "veio.execution_gate": execution_gate,
+            "veio.logger": logger,
+            "luna.model_router": provider_adapter,
+            "veio.settings": settings_adapter,
+            "veio.configuration": configuration_adapter,
+        }
+        for module_id, expected_service in expected_registered_services.items():
+            if expected_service is None:
+                continue
+            if module_id not in registered_ids:
+                raise RuntimeWiringError(
+                    f"service_registry is missing the shared owner {module_id}"
+                )
+            actual_service = registry.get(module_id)
+            if actual_service is not expected_service:
+                raise RuntimeWiringError(
+                    f"service_registry.{module_id} is not the shared application instance"
+                )
+        checks["service_registry_uses_shared_instances"] = True
 
     if logger is not None:
         try:
