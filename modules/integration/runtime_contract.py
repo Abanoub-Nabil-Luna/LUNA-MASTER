@@ -8,6 +8,7 @@ from modules.foundation.interfaces import (
     EventBusPort,
     ExecutionGatePort,
     JsonSnapshotStorePort,
+    IntegrityCheckedJournalPort,
     ModelRouterPort,
     PermissionManagerPort,
     ServiceRegistryPort,
@@ -70,6 +71,7 @@ def assert_shared_runtime(
     settings_adapter: Any = None,
     settings_owner: Any = None,
     json_store: Any = None,
+    journals: dict[str, Any] | None = None,
     tool_agent: Any = None,
 ) -> dict[str, bool]:
     """Check interface conformance and identities that must share application owners."""
@@ -188,6 +190,16 @@ def assert_shared_runtime(
         except TypeError as exc:
             raise RuntimeWiringError(str(exc)) from exc
         checks["json_snapshot_store_port"] = True
+
+    if journals is not None:
+        if not isinstance(journals, dict):
+            raise RuntimeWiringError("journals must be a name-to-instance mapping")
+        for name, journal in journals.items():
+            try:
+                require_port(journal, IntegrityCheckedJournalPort, f"journal.{name}")
+            except TypeError as exc:
+                raise RuntimeWiringError(str(exc)) from exc
+            checks[f"journal.{name}.integrity_port"] = True
 
     if tool_agent is not None:
         checks.update(assert_tool_agent_contract(tool_agent))
