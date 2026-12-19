@@ -137,6 +137,26 @@ class AgentTaskOrchestrator:
         except OSError:
             raise TaskOrchestratorError('orchestrator store dir could not be created') from None
 
+    @property
+    def bus(self):
+        """Shared EventBus owner injected by BackgroundHost."""
+        return self._bus
+
+    @property
+    def runner(self):
+        """Shared DurableRunner owner injected by BackgroundHost."""
+        return self._runner
+
+    @property
+    def lifecycle(self):
+        """Shared privacy-preserving AgentTaskLifecycle journal."""
+        return self._lifecycle
+
+    @property
+    def approvals(self):
+        """Shared ApprovalInbox owner injected by BackgroundHost."""
+        return self._approvals
+
     # --- البيانات الوصفية لكل مهمة (تبقى بعد إعادة التشغيل) -----------------------
     def _meta_path(self, task_id: str) -> Path:
         tid = str(task_id or '').strip()

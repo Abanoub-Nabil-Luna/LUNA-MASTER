@@ -397,8 +397,10 @@ class TestMainSourceProtections:
         # separate integration layer. The pre-repair wrong assignment is forbidden.
         assert not any(l.strip() == 'FOUNDATION = AppFoundation()' for l in MAIN_SOURCE.splitlines())
         assert 'APP_FOUNDATION = AppFoundation()' in MAIN_SOURCE
-        assert 'APP_FOUNDATION.initialize(model_router=MODEL_ROUTER' in MAIN_SOURCE
-        assert '_EXECUTION_GATE = ExecutionGate(APP_FOUNDATION.permissions' in MAIN_SOURCE
+        assert 'APP_FOUNDATION.initialize(' in MAIN_SOURCE
+        assert 'model_router=MODEL_ROUTER' in MAIN_SOURCE
+        assert 'settings_owner=PARTIAL_FEATURES' in MAIN_SOURCE
+        assert '_EXECUTION_GATE = APP_FOUNDATION.create_execution_gate(audit=_gate_audit)' in MAIN_SOURCE
         # Failure of the integration layer disables APP_FOUNDATION only - the
         # legacy foundation is never replaced with None.
         assert 'APP_FOUNDATION = None' in MAIN_SOURCE
@@ -410,8 +412,11 @@ class TestMainSourceProtections:
         assert not any("FOUNDATION.bus.publish" in l and "APP_FOUNDATION.bus.publish" not in l for l in MAIN_SOURCE.splitlines())
     def test_real_router_registered_not_duplicated(self):
         # الموجّه الحقيقي يُمرَّر كما هو — لا استدعاء ModelRouter ثانٍ عند التسجيل
-        assert 'initialize(model_router=MODEL_ROUTER, context_memory_fn=build_model_context)' in MAIN_SOURCE
-        assert 'from modules.integration import AppFoundation, ExecutionGate' in MAIN_SOURCE
+        assert 'model_router=MODEL_ROUTER,' in MAIN_SOURCE
+        assert 'context_memory_fn=build_model_context,' in MAIN_SOURCE
+        assert 'from modules.integration import AppFoundation' in MAIN_SOURCE
+        assert '_assert_shared_runtime(' in MAIN_SOURCE
+        assert 'context_adapter=APP_FOUNDATION.service(\'luna.dialog_memory\')' in MAIN_SOURCE
 
     def test_luna_gate_configured_in_main(self):
         assert 'luna_gate.configure(_EXECUTION_GATE)' in MAIN_SOURCE

@@ -103,6 +103,16 @@ class ApprovalInbox:
         self._lock = threading.RLock()
         self._requests: dict[str, ApprovalRequest] = {}
 
+    @property
+    def bus(self) -> EventBus:
+        """The shared application EventBus used for approval lifecycle events."""
+        return self._bus
+
+    @property
+    def permissions(self) -> PermissionManager:
+        """The one PermissionManager that owns the underlying approval grants."""
+        return self._permissions
+
     def submit(self, *, action: str, permission: str, target: str = '',
                data_summary: str = '', source: str = '',
                ttl_minutes: int | None = None) -> ApprovalRequest:
