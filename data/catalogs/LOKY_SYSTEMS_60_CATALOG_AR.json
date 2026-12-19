@@ -21,7 +21,7 @@
       "name_ar": "العقل والتفكير",
       "category": "أساسي",
       "description": "الاستدلال والتخطيط والنقد الذاتي واتخاذ القرار.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
@@ -32,7 +32,7 @@
       "name_ar": "الوكلاء المستقلون",
       "category": "أساسي",
       "description": "تنسيق الوكلاء والمهام ومراجعة النتائج.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
@@ -98,7 +98,7 @@
       "name_ar": "الوسائط",
       "category": "أساسي",
       "description": "التعامل مع الصور والصوت والفيديو والعروض.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
@@ -109,7 +109,7 @@
       "name_ar": "التطور والتخصيص",
       "category": "أساسي",
       "description": "التكيف والتخصيص والتعلم من التصحيحات بإشراف المستخدم.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": true,
       "verified": false
     },
@@ -175,7 +175,7 @@
       "name_ar": "علوم البيانات",
       "category": "توسعة سابقة",
       "description": "تحليل البيانات والإحصاء والتصورات.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": true,
       "verified": false
     },
@@ -197,7 +197,7 @@
       "name_ar": "منشئ سير العمل المرئي",
       "category": "توسعة سابقة",
       "description": "بناء تدفقات عمل مرئية قابلة للمراجعة.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
@@ -263,7 +263,7 @@
       "name_ar": "مراقبة الأنظمة",
       "category": "توسعة سابقة",
       "description": "السجلات والمقاييس والتتبع واكتشاف الأعطال.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
@@ -274,7 +274,7 @@
       "name_ar": "متجر الإضافات",
       "category": "توسعة سابقة",
       "description": "اكتشاف الإضافات والتحقق من توافقها وإدارتها.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
@@ -571,7 +571,7 @@
       "name_ar": "مركز قيادة لوكي",
       "category": "أنظمة متقدمة",
       "description": "لوحة موحدة لحالة الأنظمة والمهام والصلاحيات.",
-      "implementation_state": "partial",
+      "implementation_state": "implemented_needs_device_test",
       "runtime_connected": false,
       "verified": false
     },
